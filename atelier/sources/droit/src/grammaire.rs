@@ -8,12 +8,14 @@ pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 
 use crate::mots::{mots, Facons, MotsSeuls, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
+use crate::regles::SeuilDEffectif;
 use socle::echec::R;
 use socle::date::Jour;
 use socle::mois::Annee;
 use socle::grandeurs::{Coefficient, Effectif, Montant, NombreDeMois, NonNul, Taux};
 use faits::Faits;
 use socle::texte::COUPURE;
+use socle::valeur_de_texte::Borne;
 use std::cell::RefCell;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -100,6 +102,8 @@ pub enum Sur {
     #[serde(rename = "tranches_1_et_2")]
     Tranches1Et2,
     AssietteDuChomage,
+    /// Son texte ne dit pas sur quoi.
+    NonDite,
 }
 
 /// Une regle de grammaire.
@@ -172,6 +176,12 @@ enum Regle {
     PrevuPar,
     /// Tous ceux dont le texte parle : aucune condition.
     ToutLePersonnel,
+    /// Qui paie est nomme ensuite.
+    ALaChargeDe,
+    /// Dans la situation qu'elle vient de dire.
+    DansCeCas,
+    /// Le taux que chaque employeur recoit, a part.
+    TauxModule,
     /// Le mot ne prend pas la part de la remuneration nommee ensuite.
     Sauf,
     SaufCette(PartDeLaRemuneration),
@@ -203,7 +213,7 @@ enum Regle {
 const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si"]),
-    (Regle::Depasse, &["dépasse", "excède"]),
+    (Regle::Depasse, &["dépasse"]),
     (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à", "limitée à la", "égale au"]),
     (Regle::AuDelaDe, &["supérieure à la"]),
     (Regle::Non, &["non", "autres que les"]),
@@ -213,10 +223,10 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
     (Regle::Fois, &["fois"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "équivalent de", "soit"]),
-    (Regle::ACompterDu, &["a compter du", "à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
+    (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
     (Regle::Au, &["au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
-    (Regle::Reparti, &["réparti entre l'", "réparti à raison de"]),
+    (Regle::Reparti, &["réparti entre l'"]),
     (Regle::JusquAu, &["jusqu'au"]),
     (Regle::PourLaPeriode, &["pour la période du"]),
     (Regle::PourLesAnnees, &["pour les salaires de"]),
@@ -238,6 +248,9 @@ const REGLES: &[(Regle, &[&str])] = &[
         Regle::EstDeduite,
         &["admise en déduction du montant brut des sommes payées et des avantages en nature ou en argent accordés, ou du bénéfice imposable, au titre desquels la contribution a été acquittée"],
     ),
+    (Regle::ALaChargeDe, &["à la charge de", "à la charge des", "à la charge du", "due par"]),
+    (Regle::DansCeCas, &["dans ce cas"]),
+    (Regle::TauxModule, &["taux modulé"]),
     (Regle::Sauf, &["à l'exception de"]),
     (Regle::SaufCette(PartDeLaRemuneration::HorsDeLAssiette), &["ceux mentionnés au ii de l'article l. 242-1"]),
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
@@ -282,8 +295,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
-    (Regle::Renvoi, &["article", "articles", "art"]),
-    (Regle::PrevuPar, &["prévu à l'article", "prévue à l'article", "prévu par l'article", "prévue par l'article", "selon les modalités prévues à l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
+    (Regle::Renvoi, &["article"]),
+    (Regle::PrevuPar, &["prévu à l'article", "prévu par l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
     (
         Regle::ToutLePersonnel,
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
@@ -331,6 +344,31 @@ enum Lu {
 #[derive(Debug, Clone, Copy, PartialEq)]
 struct Plafonds(Coefficient);
 
+/// SUR QUOI UN TAUX SE PREND, tel que son texte le dit.
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
+enum Assiette {
+    #[default]
+    NonDite,
+    TouteLaRemuneration,
+    Une(Tranche),
+}
+
+impl std::fmt::Display for Assiette {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        match self {
+            Assiette::NonDite => f.write_str("(assiette non dite)"),
+            Assiette::TouteLaRemuneration => f.write_str("de la rémunération"),
+            Assiette::Une(t) => {
+                f.write_str("de la rémunération")?;
+                if let Some(Plafonds(n)) = t.au_dela_de {
+                    write!(f, " au-delà de {} plafond(s)", socle::texte::virgule(n))?;
+                }
+                write!(f, " dans la limite de {} plafond(s)", socle::texte::virgule(t.dans_la_limite_de.0))
+            }
+        }
+    }
+}
+
 /// UNE PART DE LA REMUNERATION, qu'un texte nomme pour la laisser hors de son calcul.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PartDeLaRemuneration {
@@ -354,7 +392,7 @@ struct Bornes {
 }
 
 impl Bornes {
-    /// Le decret s'y tient-il ? Deux SMIC de deux jours ne se comparent pas.
+    /// Le decret s'y tient-il ? Une borne au SMIC d'un jour ne se verifie pas.
     fn tiennent(&self, decret: Smics) -> bool {
         let calcule = |s: &&Smics| s.du.is_none();
         self.au_moins.iter().filter(calcule).all(|s| decret.fois >= s.fois) && Some(&self.au_plus).filter(calcule).is_none_or(|s| decret.fois <= s.fois)
@@ -464,6 +502,13 @@ enum Cas {
 }
 
 impl Cas {
+    fn effectif(self) -> Option<Borne<Effectif>> {
+        match self {
+            Cas::MoinsDe(n) => Some(Borne::moins_de(n)),
+            _ => None,
+        }
+    }
+
     /// Un fait de plus parmi ceux d'une phrase ; aucun quand elle a dit le contraire. Deux metiers font l'un ou l'autre.
     fn ajoute(self, vrai: bool, faits: &mut Faits<Cas>) -> Option<()> {
         let autre = match self {
@@ -509,10 +554,15 @@ impl Part {
         let mut dite = if faits.is_empty() { String::new() } else { format!("{} ALORS ", faits::si(&faits)) };
         if !self.preleves_au.is_empty() {
             let taux: Vec<String> = self.preleves_au.iter().map(|t| format!("{} %", socle::texte::virgule(*t))).collect();
-            dite = format!("SI [revenus de remplacement prélevés à {}] ALORS ", taux.join(" ou "));
+            dite.push_str(&format!("SI [revenus de remplacement prélevés à {}] ALORS ", taux.join(" ou ")));
         }
         dite.push_str(if self.au_moins { "au moins " } else { "" });
-        dite.push_str(&format!("{} %", socle::texte::virgule(self.taux)));
+        dite.push_str(&format!("{} % {}", socle::texte::virgule(self.taux), self.sur));
+        dite.push_str(match self.qui {
+            Some(Qui::Employeur) => ", employeur",
+            Some(Qui::Salarie) => ", salarié",
+            None => ", payeur non dit",
+        });
         for (mot, jour) in [("à compter du", a_compter_du), ("jusqu'au", self.jusqu_au)] {
             dite.extend(jour.map(|j| format!(" {} {}", mot, j.jj_mm_aaaa())));
         }
@@ -526,7 +576,7 @@ struct Part {
     cas: Faits<Cas>,
     pour: Option<Pour>,
     colonne: Option<ColonneDeTaux>,
-    sur: Option<Tranche>,
+    sur: Assiette,
     qui: Option<Qui>,
     /// Sur les seuls revenus de remplacement preleves a l'un de ces taux.
     preleves_au: Vec<Taux>,
@@ -592,6 +642,8 @@ pub struct Calculs {
     tranches: Tranches,
     cotisations: BTreeMap<(NomDeCotisation, NomDeDefinition), Cotisation>,
     retraite: BTreeMap<(NomDeTableau, NomDeCotisation), Cotisation>,
+    /// L'effectif sous lequel une cotisation change.
+    seuils: BTreeMap<NomDeCotisation, SeuilDEffectif>,
     /// La part des taux du regime general que paie un artiste.
     pub tarif_des_artistes: TauxLu,
     limites_des_frais: frais::Limites,
@@ -608,6 +660,11 @@ impl Calculs {
     /// Le taux de cette part, dans un tableau de la retraite complementaire.
     pub fn taux_du_tableau(&self, tableau: &NomDeTableau, cotisation: &NomDeCotisation, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
         self.part(self.retraite.get(&(tableau.clone(), cotisation.clone())), cotisation, part, jour)
+    }
+
+    /// L'EFFECTIF SOUS LEQUEL CETTE COTISATION CHANGE, tel que ses phrases le disent.
+    pub fn seuil_d_effectif(&self, cotisation: &NomDeCotisation) -> R<&SeuilDEffectif> {
+        self.seuils.get(cotisation).ok_or_else(|| socle::refus!("Aucune phrase de cette cotisation ne dit d'effectif : {}.", cotisation))
     }
 
     /// LES JOURS A COMPTER DESQUELS CETTE COTISATION CHANGE.
@@ -643,13 +700,15 @@ impl Calculs {
         let Some(v) = c.versions.iter().rev().find(|v| v.a_compter_du.is_none_or(|d| d <= jour)) else {
             return Ok(None);
         };
-        let sur = part.sur.map(|s| match s {
-            Sur::Tranche1 => self.tranches.la_1,
-            Sur::Tranche2 => self.tranches.la_2,
-            Sur::Tranche2DeLaPrevoyance => self.tranches.la_2_de_la_prevoyance,
-            Sur::Tranches1Et2 => self.tranches.les_deux,
-            Sur::AssietteDuChomage => self.tranches.du_chomage,
-        });
+        let sur = match part.sur {
+            None => Assiette::TouteLaRemuneration,
+            Some(Sur::NonDite) => Assiette::NonDite,
+            Some(Sur::Tranche1) => Assiette::Une(self.tranches.la_1),
+            Some(Sur::Tranche2) => Assiette::Une(self.tranches.la_2),
+            Some(Sur::Tranche2DeLaPrevoyance) => Assiette::Une(self.tranches.la_2_de_la_prevoyance),
+            Some(Sur::Tranches1Et2) => Assiette::Une(self.tranches.les_deux),
+            Some(Sur::AssietteDuChomage) => Assiette::Une(self.tranches.du_chomage),
+        };
         let mut siennes = v.parts.iter().filter(|p| p.preleves_au.is_empty() && p.pour == part.pour && p.colonne == part.colonne && p.sur == sur && p.qui == part.qui);
         match (siennes.next(), siennes.next()) {
             (Some(p), None) => Ok(Some(TauxLu { taux: p.taux, source: p.source.clone() })),
@@ -699,6 +758,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
     if !fautes.is_empty() {
         return Err(socle::refus!("{}", fautes.join("\n")));
     }
+    let seuils = seuils_d_effectif(&cotisations)?;
     let c = Calculs {
         tranche_1,
         tranche_2,
@@ -711,6 +771,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
         tranches,
         cotisations,
         retraite,
+        seuils,
         tarif_des_artistes: l.tarif_des_artistes(&mots.tarif_des_artistes)?,
         limites_des_frais: l.limites_des_frais(&mots.limites_des_frais)?,
         buts: BTreeSet::new(),
@@ -720,6 +781,24 @@ pub fn calculs() -> R<Arc<Calculs>> {
     Ok(CACHE.get_or_init(|| c).clone())
 }
 
+/// L'effectif sous lequel chaque cotisation change ; une cotisation n'en dit qu'un.
+fn seuils_d_effectif(cotisations: &BTreeMap<(NomDeCotisation, NomDeDefinition), Cotisation>) -> R<BTreeMap<NomDeCotisation, SeuilDEffectif>> {
+    let mut seuils: BTreeMap<NomDeCotisation, SeuilDEffectif> = BTreeMap::new();
+    for ((nom, _), c) in cotisations {
+        for part in c.versions.iter().flat_map(|v| v.parts.iter()) {
+            for effectif in part.cas.iter().filter_map(|(cas, vrai)| cas.effectif().filter(|_| *vrai)) {
+                let seuil = SeuilDEffectif { effectif, source: part.source.clone() };
+                if seuils.entry(nom.clone()).or_insert(seuil).effectif != effectif {
+                    return Err(socle::refus!("Les textes d'une cotisation disent deux seuils d'effectif ({}).", nom));
+                }
+            }
+        }
+    }
+    Ok(seuils)
+}
+
+pub const FORMATION_PROFESSIONNELLE: NomDeCotisation = NomDeCotisation::du_moteur("formation_professionnelle");
+pub const FNAS: NomDeCotisation = NomDeCotisation::du_moteur("fonds_national_d_activites_sociales");
 const CET: NomDeCotisation = NomDeCotisation::du_moteur("contribution_d_equilibre_technique");
 const APEC: NomDeCotisation = NomDeCotisation::du_moteur("apec");
 const CSG: NomDeCotisation = NomDeCotisation::du_moteur("contribution_sociale_generalisee");
@@ -887,14 +966,16 @@ impl<'a> Lecteur<'a> {
     }
 
     /// Sur quoi porte cette cotisation, dont une autre dit la meme assiette.
-    fn assiettes_de(&self, nom: &NomDeCotisation) -> R<Vec<Option<Tranche>>> {
+    fn assiettes_de(&self, nom: &NomDeCotisation) -> R<Vec<Assiette>> {
         let c = self.mots.cotisations.get(nom).ok_or_else(|| socle::fichiers::absent("une cotisation"))?;
         for textes in c.taux.values() {
             let dite = self.cotisation(nom, c, textes)?;
             if !dite.points {
                 let mut sur: Vec<_> = dite.versions.iter().flat_map(|v| v.parts.iter().map(|p| p.sur)).collect();
                 sur.dedup();
-                return Ok(sur);
+                if !sur.contains(&Assiette::NonDite) {
+                    return Ok(sur);
+                }
             }
         }
         Err(socle::fichiers::absent("l'assiette d'une cotisation"))
@@ -953,7 +1034,7 @@ impl<'a> Lecteur<'a> {
             let source = Fondement::de(vec![s.au_passage(&format!("{}{}{}", entete, suit, rangee.trim()))?].into());
             for part in taux.chunks(2) {
                 let [(Lu::Qui(qui), _), (Lu::Taux(taux), _)] = part else { return Err(faute()) };
-                parts.push((nom.clone(), Part { cas: cas.clone(), pour: None, colonne: None, sur: Some(sur), qui: Some(*qui), preleves_au: Vec::new(), taux: *taux, au_moins: false, jusqu_au: None, source: source.clone() }));
+                parts.push((nom.clone(), Part { cas: cas.clone(), pour: None, colonne: None, sur: Assiette::Une(sur), qui: Some(*qui), preleves_au: Vec::new(), taux: *taux, au_moins: false, jusqu_au: None, source: source.clone() }));
             }
         }
         Ok(parts)
@@ -1045,7 +1126,8 @@ impl<'a> Lecteur<'a> {
             }
         }
         if lus.iter().any(|(l, _)| ecarte(l)) {
-            lus.retain(|(l, _)| !ecarte(l) && *l != Lu::Regle(Regle::SousReserve));
+            let reserves: BTreeSet<usize> = lus.windows(2).enumerate().filter(|(_, d)| matches!(d, [(Lu::Regle(Regle::SousReserve), _), (l, _)] if ecarte(l))).map(|(i, _)| i).collect();
+            lus = lus.into_iter().enumerate().filter(|(i, (l, _))| !ecarte(l) && !reserves.contains(i)).map(|(_, l)| l).collect();
         }
         Ok(lus)
     }
@@ -1223,7 +1305,7 @@ struct CotisationDite {
     /// Il parle de ceux que les autres alineas ne disent pas.
     les_autres: bool,
     pour: Vec<Pour>,
-    sur: Vec<Option<Tranche>>,
+    sur: Vec<Assiette>,
     qui: Vec<Qui>,
     cellules: Vec<(ColonneDeTaux, Option<Qui>)>,
     taux: Vec<Taux>,
@@ -1309,7 +1391,7 @@ impl CotisationDite {
                     n if nombre % n == 0 => self.cellules.get(i % n).map(|(c, q)| (Some(*c), *q))?,
                     _ => return None,
                 };
-                let (pour, sur) = (du_taux(&self.pour, i, nombre)?, du_taux(&self.sur, i, nombre)?.flatten());
+                let (pour, sur) = (du_taux(&self.pour, i, nombre)?, du_taux(&self.sur, i, nombre)?.unwrap_or_default());
                 let preleves_au = self.preleves_au.get(i).cloned().unwrap_or_default();
                 Some(Part { cas: self.cas.clone(), pour, colonne, sur, qui, preleves_au, taux: *taux, au_moins: self.au_moins, jusqu_au: self.jusqu_au, source: source.clone() })
             })
@@ -1317,9 +1399,9 @@ impl CotisationDite {
         parts.map(pour_tous).filter(|p| chaque_total_est_la_somme(p))
     }
 
-    fn sur(&mut self, t: Option<Tranche>) {
-        if self.sur.last() != Some(&t) {
-            self.sur.push(t);
+    fn sur(&mut self, a: Assiette) {
+        if self.sur.last() != Some(&a) {
+            self.sur.push(a);
         }
     }
 }
@@ -1392,7 +1474,7 @@ impl Phrase<'_> {
                 Lu::Regle(Regle::PourLAssietteDe) if self.reste.next() == Some(Lu::Calcule(MotCalcule::Cotisation(CSG))) => {}
                 Lu::Calcule(m) if nomme.as_ref().is_none_or(|n| *n == m) => nomme = Some(m),
                 Lu::Mot(MotDeLaPaie::Remuneration) => remuneration = true,
-                Lu::Regle(Regle::Sauf) => {
+                Lu::Regle(Regle::Sauf) if matches!(self.reste.peek(), Some(Lu::Regle(Regle::SaufCette(_)))) => {
                     while let Some(Lu::Regle(Regle::SaufCette(part))) = self.reste.next_if(|l| matches!(l, Lu::Regle(Regle::SaufCette(_)))) {
                         sauf.push(part);
                         self.reste.next_if_eq(&Lu::Regle(Regle::Et));
@@ -1427,14 +1509,17 @@ impl Phrase<'_> {
         const PLACE: &str = "un de ses mots n'est pas à sa place";
         let mut dites = Vec::new();
         let mut d = CotisationDite::default();
+        let mut nommee = false;
         while let Some(lu) = self.reste.next() {
             match lu {
-                Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => {}
-                Lu::Calcule(m) => d.sur(Some(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
+                Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => nommee = true,
+                Lu::Calcule(m) => d.sur(Assiette::Une(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
-                Lu::PrevuPar(_) => {}
+                Lu::PrevuPar(a) if nommee || self.lecteur.connait_l_article(c, &a) => {}
+                Lu::Regle(Regle::ALaChargeDe) if matches!(self.reste.peek(), Some(Lu::Qui(_))) => {}
+                Lu::Regle(Regle::TauxModule) if !d.taux.is_empty() => {}
                 Lu::Mot(MotDeLaPaie::Remuneration) => {
-                    let sur = self.tranche_de_la_remuneration(c.tranche_2)?;
+                    let sur = self.part_de_la_remuneration(c.tranche_2)?;
                     d.sur(sur);
                 }
                 Lu::Regle(Regle::MemeAssiette) => match self.reste.next() {
@@ -1489,7 +1574,7 @@ impl Phrase<'_> {
                 Lu::Regle(Regle::Ou) if d.points && d.preleves_au.is_empty() && self.reste.next_if_eq(&Lu::Regle(Regle::RevenusDeRemplacement)).is_some() => d.preleves_au = vec![Vec::new(); d.taux.len()],
                 Lu::Regle(Regle::DansLaLimiteDe) if !d.taux.is_empty() => {
                     let dans_la_limite_de = self.limite(c.tranche_2)?;
-                    d.sur(Some(Tranche { au_dela_de: None, dans_la_limite_de }));
+                    d.sur(Assiette::Une(Tranche { au_dela_de: None, dans_la_limite_de }));
                 }
                 Lu::Regle(Regle::FixeParDecret) if d.points && d.bornes.is_none() => {
                     let mut au_moins = vec![self.smics()?];
@@ -1576,8 +1661,8 @@ impl Phrase<'_> {
         }
     }
 
-    /// La part de la remuneration dont elle vient de parler ; aucune, quand c'est toute la remuneration.
-    fn tranche_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<Option<Tranche>> {
+    /// La part de la remuneration dont elle vient de parler.
+    fn part_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<Assiette> {
         self.reste.next_if_eq(&Lu::Regle(Regle::Et));
         let au_dela_de = match self.reste.next_if_eq(&Lu::Regle(Regle::AuDelaDe)) {
             Some(_) => {
@@ -1588,9 +1673,9 @@ impl Phrase<'_> {
             None => None,
         };
         match self.reste.next_if_eq(&Lu::Regle(Regle::DansLaLimiteDe)) {
-            Some(_) => Ok(Some(Tranche { au_dela_de, dans_la_limite_de: self.limite(la_2)? })),
+            Some(_) => Ok(Assiette::Une(Tranche { au_dela_de, dans_la_limite_de: self.limite(la_2)? })),
             None if au_dela_de.is_some() => Err(self.faute("elle ne dit aucune limite")),
-            None => Ok(None),
+            None => Ok(Assiette::TouteLaRemuneration),
         }
     }
 
@@ -1773,8 +1858,8 @@ fn est_un_numero_d_alinea(mot: &str) -> bool {
     mot.strip_suffix('°').is_some_and(|n| n.chars().all(|c| c.is_ascii_digit()))
 }
 
-/// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » et « € » sont des mots, la ponctuation n'en est pas un.
-fn en_mots(texte: &str) -> Vec<String> {
+/// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % », « ‰ » et « € » sont des mots, la ponctuation n'en est pas un.
+pub(crate) fn en_mots(texte: &str) -> Vec<String> {
     en_mots_et_ou(texte).into_iter().map(|(m, _)| m).collect()
 }
 
@@ -1801,7 +1886,7 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         if !mot.is_empty() {
             mots.push((std::mem::take(&mut mot), debut..i));
         }
-        if ['%', '€'].contains(&c) {
+        if ['%', '‰', '€'].contains(&c) {
             mots.push((c.to_string(), i..i + c.len_utf8()));
         }
     }

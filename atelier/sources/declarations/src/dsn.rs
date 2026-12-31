@@ -4946,9 +4946,9 @@ impl Seuils {
     /// La ligne `ctp` du fichier des organismes s'ecrit-elle a l'effectif de ce mois ? Un effectif inconnu compte sous le
     /// seuil (`EffectifsParAnnee::atteint`).
     fn retient(&self, ctp: &Ctp) -> R<bool> {
-        let regles = droit::regles::regles()?;
-        let atteint = |seuil: droit::regles::SeuilNomme| self.effectif.atteint(seuil.regle(&regles).effectif, self.an);
-        Ok(ctp.au_dela_de.map(atteint).transpose()?.is_none_or(|a| a) && ctp.sous.map(atteint).transpose()?.is_none_or(|a| !a))
+        let calculs = droit::grammaire::calculs()?;
+        let atteint = |cotisation: &droit::mots::NomDeCotisation| self.effectif.atteint(calculs.seuil_d_effectif(cotisation)?.effectif, self.an);
+        Ok(ctp.au_dela_de.as_ref().map(atteint).transpose()?.is_none_or(|a| a) && ctp.sous.as_ref().map(atteint).transpose()?.is_none_or(|a| !a))
     }
 }
 

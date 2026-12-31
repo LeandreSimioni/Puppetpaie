@@ -372,6 +372,7 @@ impl Phrase<'_> {
                     !s.ou
                 }
                 Lu::Regle(Regle::Et) => i.exoneree,
+                Lu::Regle(Regle::DansCeCas) => !s.faits.is_empty(),
                 Lu::Qui(_) | Lu::DesFrais(M::FraisProfessionnels) => true,
                 Lu::Regle(Regle::Ou) if s.dernier.is_some() && !nommee => !std::mem::replace(&mut s.ou, true),
                 Lu::DesFrais(M::Fait(f)) if !s.nie => match i.montants.last_mut() {

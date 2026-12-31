@@ -1723,7 +1723,7 @@ regles! {
     }
     designe {
         pub cle: Libelle,
-        pub seuil: crate::regles::SeuilNomme,
+        pub seuil: crate::mots::NomDeCotisation,
         pub libelle: Libelle,
         /// Ce que le bareme porte une fois le seuil franchi, pose par-dessus la convention (`contexte::franchir_les_seuils`).
         pub au_dela: AuDelaDuSeuil,

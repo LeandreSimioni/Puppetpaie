@@ -637,6 +637,11 @@ impl<V: Copy + PartialOrd> Borne<V> {
         }
     }
 
+    /// La borne que « moins de » dit.
+    pub fn moins_de(nombre: V) -> Borne<V> {
+        Borne { sens: Sens::InferieurA, nombre }
+    }
+
     pub(crate) fn ouvre(self) -> bool {
         matches!(self.sens, Sens::AuMoins | Sens::AuDela)
     }

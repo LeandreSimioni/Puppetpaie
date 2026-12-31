@@ -125,7 +125,7 @@ impl TryFrom<Vec<String>> for MotsSeuls {
     type Error = String;
 
     fn try_from(mots: Vec<String>) -> Result<MotsSeuls, String> {
-        match mots.iter().find(|m| m.split_whitespace().count() != 1) {
+        match mots.iter().find(|m| crate::grammaire::en_mots(m).len() != 1) {
             Some(m) => Err(format!("« {} » n'est pas un mot seul", m)),
             None => Ok(MotsSeuls(mots)),
         }

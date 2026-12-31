@@ -329,9 +329,10 @@ impl EffectifsParAnnee {
     pub fn a_dire(&self, annee_paie: Annee) -> R<Vec<Annee>> {
         let regles = crate::regles::regles()?;
         let effectifs = &regles.effectifs;
+        let seuil = crate::grammaire::calculs()?.seuil_d_effectif(&crate::grammaire::FORMATION_PROFESSIONNELLE)?.effectif;
         let fenetre = annee_paie.les_precedentes(effectifs.franchissement.annees);
         // Une annee connue sous le seuil le departage deja : il n'est pas franchi (`atteint`).
-        if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| !effectifs.formation_professionnelle.effectif.franchi(v))) {
+        if fenetre.iter().copied().any(|a| self.annee(a).is_some_and(|v| !seuil.franchi(v))) {
             return Ok(Vec::new());
         }
         Ok(fenetre.into_iter().filter(|a| self.annee(*a).is_none()).collect())
@@ -617,10 +618,10 @@ fn fondre_les_modifications(
 }
 
 fn seuils<'a>(decl: &'a [crate::forme_bareme::SeuilEffectif], eff: &EffectifsParAnnee, an: Annee, franchis: bool) -> R<Vec<&'a crate::forme_bareme::SeuilEffectif>> {
-    let regles = crate::regles::regles()?;
+    let calculs = crate::grammaire::calculs()?;
     let mut out = Vec::new();
     for v in decl {
-        if eff.atteint(v.seuil.regle(&regles).effectif, an)? == franchis {
+        if eff.atteint(calculs.seuil_d_effectif(&v.seuil)?.effectif, an)? == franchis {
             out.push(v);
         }
     }
@@ -839,7 +840,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
     let an = pile.annee;
     let ou = if ou.is_empty() { "config/baremes/<annee>.json" } else { ou };
     let (mut griefs, mut noms): (Vec<String>, Vec<String>) = (vec![], vec![]);
-    let regles = crate::regles::regles()?;
+    let (regles, calculs) = (crate::regles::regles()?, crate::grammaire::calculs()?);
     let mut seuil_le_plus_petit: Option<Borne<socle::grandeurs::Effectif>> = None;
     for v in seuils(decl, eff, an, false)? {
         let Some(raison) = &v.sous_le_seuil else { continue };
@@ -859,7 +860,7 @@ fn controler_effectif(pile: &Pile, eff: &EffectifsParAnnee, ou: &str) -> R<()> {
         }
         autres.sort();
         noms.push(v.cle.to_string());
-        let seuil = v.seuil.regle(&regles).effectif;
+        let seuil = calculs.seuil_d_effectif(&v.seuil)?.effectif;
         seuil_le_plus_petit = Some(match seuil_le_plus_petit {
             Some(s) if s.nombre() <= seuil.nombre() => s,
             _ => seuil,
@@ -2379,7 +2380,7 @@ mod tests {
     fn un_seuil_ne_se_franchit_qu_apres_cinq_annees_au_dessus() {
         let fiche = socle::forme::lire_texte::<ChampsEntreprise>("{}", "la fiche").unwrap();
         let an = |ecrit: &str| -> Annee { socle::forme::lire_texte(ecrit, "l'annee du test").unwrap() };
-        let onze = crate::regles::regles().unwrap().effectifs.formation_professionnelle.effectif;
+        let onze = crate::grammaire::calculs().unwrap().seuil_d_effectif(&crate::grammaire::FORMATION_PROFESSIONNELLE).unwrap().effectif;
         let fichier = |texte: &str| socle::forme::lire_texte::<FichierEffectifs>(texte, "les effectifs").unwrap();
         assert!(!EffectifsParAnnee::des_effectifs(None, &fiche).atteint(onze, an("2026")).unwrap());
         let ancien = fichier(r#"{"quoi": "q", "annees": {"2023": {"A01": {"valeur": 3.0, "calcule_le": "2024-07-01T00:00:00", "source": "s"}}}}"#);

@@ -2,30 +2,30 @@
   "choix_de_sens": {
     "article": ["la", "le", "les", "l'", "un", "une"],
     "preposition": ["d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon"],
-    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "également", "ailleurs"],
+    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs"],
     "qui": ["qui", "que", "qu'", "dont"],
     "soi": ["s'", "se"],
-    "etre": ["est", "sont", "être", "pourra"],
-    "fixer": ["fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "modulé", "égal", "égale", "suit", "obligatoires"],
+    "etre": ["est", "sont"],
+    "fixer": ["fixée", "fixé", "indiqué", "instituée", "instauré", "ramené", "égal", "égale", "suit", "obligatoires"],
     "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit"],
-    "devoir": ["due", "dues", "dû", "charge", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement"],
+    "devoir": ["due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement"],
     "percevoir": ["perçus", "bénéficient"],
     "comprendre": ["constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales"],
     "renvoyer": ["mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre"],
-    "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "cas", "particulier", "autres", "spécifiques"],
+    "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques"],
     "parler_de": ["agissant", "considérés"],
     "decider": ["organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
     "changer": ["révisé", "évolutions", "modification"],
-    "somme": ["montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "ressources"],
+    "somme": ["montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe"],
     "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette"],
-    "personne": ["assurés", "salariés", "personnel"],
-    "travail": ["emploi", "occupant", "activités"],
+    "personne": ["assurés", "salariés"],
+    "travail": ["emploi", "occupant"],
     "ecrit": ["avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent"],
     "jour_d_un_ecrit": ["date", "signature", "an", "annuellement"],
     "numero_d_une_partie": ["II", "III", "IV", "Ier"],
-    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "paramétrage", "pers"]
+    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
   },
-  "locutions": ["dans le cadre", "par entreprise"],
+  "locutions": ["dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable"],
   "noms_des_textes": ["code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition"],
   "duree_legale": {
     "par_semaine": 35,
@@ -1437,16 +1437,9 @@
     },
     "activites_sociales": {
       "facons": [
-        "CASCSVP"
+        "contribution à ces activités"
       ],
       "taux": {
-        "du_spectacle_vivant_prive": {
-          "fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt",
-          "emetteur": "casc_svp",
-          "article": "fiche de codification DSN, l. 6",
-          "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf",
-          "phrases": ["Bloc | Rubrique | Libellé", "Bloc Adhésion Prévoyance | S21.G00.15.001"]
-        },
         "de_la_3090": {
           "fichier": "atelier/reference/sources/kali-3090-titres-iv-v-sante-20260923.md",
           "emetteur": "convention",

@@ -405,7 +405,7 @@ pub fn manques(ctx: &Contexte) -> R<Vec<Manque>> {
     // compagnie compte sous onze salaries, et le CSE ne se demande pas.
     match bareme {
         Ok(b) if par_representation(&b) => {
-            let par_comite = droit::regles::regles()?.effectifs.fnas_par_comite.effectif;
+            let par_comite = droit::grammaire::calculs()?.seuil_d_effectif(&droit::grammaire::FNAS)?.effectif;
             let cse = effectif.cse(an)?;
             let dit = cse.as_ref().is_some_and(|k| ent.cse.ouvrir(k).representation_personnel.est_dite());
             if effectif.valeur(an).is_some_and(|e| par_comite.franchi(e)) && cse.is_some() && !dit {

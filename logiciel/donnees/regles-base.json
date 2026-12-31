@@ -489,35 +489,6 @@
     "phrases": ["Toutefois, les rémunérations"]
    }
   },
-  "formation_professionnelle": {
-   "quoi": "La contribution à la formation professionnelle change de taux.",
-   "effectif": {
-    "inferieur_a": 11
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "travail",
-     "article": "L6331-1"
-    },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927",
-    "phrases": ["L'employeur de moins"]
-   }
-  },
-  "fnal": {
-   "quoi": "Le Fnal change de taux et d'assiette.",
-   "effectif": {
-    "inferieur_a": 50
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/urssaf-reduction-generale/urssaf-reduction-generale-degressive-unique-20261123.txt",
-    "emetteur": "urssaf",
-    "article": "la réduction générale, le Fnal",
-    "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/reduction-generale-cotisation.html",
-    "phrases": ["La réduction s’applique aux cotisations et contributions patronales", "de fonds national"]
-   }
-  },
   "forfait_social": {
    "quoi": "Qui ne doit pas le forfait social sur la prévoyance.",
    "effectif": {
@@ -578,18 +549,6 @@
       "phrases": ["A l'expiration du"]
      }
     ]
-   }
-  },
-  "fnas_par_comite": {
-   "quoi": "La contribution au FNAS ne dépend pas du comité.",
-   "effectif": {
-    "inferieur_a": 11
-   },
-   "source": {
-    "idcc": "1285",
-    "emetteur": "convention",
-    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000053405949",
-    "phrases": ["Dans les entreprises de"]
    }
   },
   "deduction_des_heures_supplementaires": {

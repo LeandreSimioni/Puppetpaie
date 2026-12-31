@@ -957,7 +957,7 @@ pub fn bareme_casc(mut bar: Pile, ent: &EntrepriseLue) -> Pile {
 /// 20/12/2026 : « Je voulais que l'on suppose de base moins de 11 », « Pour justement éviter de bloquer ») : sans la cle
 /// d'un comite possible (`contexte::EffectifsParAnnee::cse`), 1,45 %.
 pub fn representation_du_personnel(ent: &EntrepriseLue) -> R<RepresentationPersonnel> {
-    let par_comite = crate::regles::regles()?.effectifs.fnas_par_comite.effectif;
+    let par_comite = crate::grammaire::calculs()?.seuil_d_effectif(&crate::grammaire::FNAS)?.effectif;
     match (ent.effectif, ent.cse.as_ref()) {
         (Some(e), Some(cle)) if par_comite.franchi(e) => match ent.fiche.cse.ouvrir(cle).representation_personnel.dite() {
             Some(v) => Ok(*v),

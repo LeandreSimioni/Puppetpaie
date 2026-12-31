@@ -272,11 +272,8 @@ regles! {
         pub contrats_exclus: ContratsExclus,
         pub versement_mobilite: SeuilDEffectif,
         pub paie_d_un_apprenti: SeuilDEffectif,
-        pub formation_professionnelle: SeuilDEffectif,
-        pub fnal: SeuilDEffectif,
         pub forfait_social: SeuilDEffectif,
         pub comite: ComiteSocialEtEconomique,
-        pub fnas_par_comite: SeuilDEffectif,
         pub deduction_des_heures_supplementaires: SeuilDEffectif,
         pub travailleurs_handicapes: SeuilDEffectif,
         pub echeance_de_la_dsn: EcheanceDeLaDsn,
@@ -316,24 +313,6 @@ regle! {
         pub effectif: Borne<Effectif>,
         pub jour: JourDUnMois,
         pub jour_sinon: JourDUnMois,
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum SeuilNomme {
-    FormationProfessionnelle,
-    Fnal,
-}
-
-impl socle::valeur_de_texte::Designation for SeuilNomme {}
-
-impl SeuilNomme {
-    pub fn regle(self, regles: &Regles) -> &SeuilDEffectif {
-        match self {
-            SeuilNomme::FormationProfessionnelle => &regles.effectifs.formation_professionnelle,
-            SeuilNomme::Fnal => &regles.effectifs.fnal,
-        }
     }
 }
 
