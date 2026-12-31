@@ -606,6 +606,40 @@
               ]
             }
           }
+        },
+        {
+          "depuis": {"suit": "2026-12-30", "au_mois": 3},
+          "valeur": {
+            "type": "13",
+            "tranches": [
+              {"sous": {"inferieur_a": 1671}, "taux": 0},
+              {"des": {"au_moins": 1671}, "sous": {"inferieur_a": 1735}, "taux": 0.5},
+              {"des": {"au_moins": 1735}, "sous": {"inferieur_a": 1847}, "taux": 1.3},
+              {"des": {"au_moins": 1847}, "sous": {"inferieur_a": 1970}, "taux": 2.1},
+              {"des": {"au_moins": 1970}, "sous": {"inferieur_a": 2105}, "taux": 2.9},
+              {"des": {"au_moins": 2105}, "sous": {"inferieur_a": 2218}, "taux": 3.5},
+              {"des": {"au_moins": 2218}, "sous": {"inferieur_a": 2366}, "taux": 4.1},
+              {"des": {"au_moins": 2366}, "sous": {"inferieur_a": 2798}, "taux": 5.3},
+              {"des": {"au_moins": 2798}, "sous": {"inferieur_a": 3204}, "taux": 7.5},
+              {"des": {"au_moins": 3204}, "sous": {"inferieur_a": 3650}, "taux": 9.9},
+              {"des": {"au_moins": 3650}, "sous": {"inferieur_a": 4107}, "taux": 11.9},
+              {"des": {"au_moins": 4107}, "sous": {"inferieur_a": 4793}, "taux": 13.8},
+              {"des": {"au_moins": 4793}, "sous": {"inferieur_a": 5748}, "taux": 15.8},
+              {"des": {"au_moins": 5748}, "sous": {"inferieur_a": 7192}, "taux": 17.9},
+              {"des": {"au_moins": 7192}, "sous": {"inferieur_a": 8982}, "taux": 20},
+              {"des": {"au_moins": 8982}, "sous": {"inferieur_a": 12468}, "taux": 24},
+              {"des": {"au_moins": 12468}, "sous": {"inferieur_a": 16887}, "taux": 28},
+              {"des": {"au_moins": 16887}, "sous": {"inferieur_a": 26508}, "taux": 33},
+              {"des": {"au_moins": 26508}, "sous": {"inferieur_a": 56780}, "taux": 38},
+              {"des": {"au_moins": 56780}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["LOI n° 2026-1330 du 30 décembre 2026", "A. - Le 2° du"]},
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["Inférieure à 1 671 €","Supérieure ou égale à 1 671 € et inférieure à 1 735 €","Supérieure ou égale à 1 735 € et inférieure à 1 847 €","Supérieure ou égale à 1 847 € et inférieure à 1 970 €","Supérieure ou égale à 1 970 € et inférieure à 2 105 €","Supérieure ou égale à 2 105 € et inférieure à 2 218 €","Supérieure ou égale à 2 218 € et inférieure à 2 366 €","Supérieure ou égale à 2 366 € et inférieure à 2 798 €","Supérieure ou égale à 2 798 € et inférieure à 3 204 €","Supérieure ou égale à 3 204 € et inférieure à 3 650 €","Supérieure ou égale à 3 650 € et inférieure à 4 107 €","Supérieure ou égale à 4 107 € et inférieure à 4 793 €","Supérieure ou égale à 4 793 € et inférieure à 5 748 €","Supérieure ou égale à 5 748 € et inférieure à 7 192 €","Supérieure ou égale à 7 192 € et inférieure à 8 982 €","Supérieure ou égale à 8 982 € et inférieure à 12 468 €","Supérieure ou égale à 12 468 € et inférieure à 16 887 €","Supérieure ou égale à 16 887 € et inférieure à 26 508 €","Supérieure ou égale à 26 508 € et inférieure à 56 780 €","Supérieure ou égale à 56 780 €"]}
+              ]
+            }
+          }
         }
       ],
       "guadeloupe_reunion_martinique": [
@@ -745,6 +779,40 @@
               ]
             }
           }
+        },
+        {
+          "depuis": {"suit": "2026-12-30", "au_mois": 3},
+          "valeur": {
+            "type": "23",
+            "tranches": [
+              {"sous": {"inferieur_a": 1916}, "taux": 0},
+              {"des": {"au_moins": 1916}, "sous": {"inferieur_a": 2033}, "taux": 0.5},
+              {"des": {"au_moins": 2033}, "sous": {"inferieur_a": 2239}, "taux": 1.3},
+              {"des": {"au_moins": 2239}, "sous": {"inferieur_a": 2445}, "taux": 2.1},
+              {"des": {"au_moins": 2445}, "sous": {"inferieur_a": 2700}, "taux": 2.9},
+              {"des": {"au_moins": 2700}, "sous": {"inferieur_a": 2847}, "taux": 3.5},
+              {"des": {"au_moins": 2847}, "sous": {"inferieur_a": 2944}, "taux": 4.1},
+              {"des": {"au_moins": 2944}, "sous": {"inferieur_a": 3240}, "taux": 5.3},
+              {"des": {"au_moins": 3240}, "sous": {"inferieur_a": 4006}, "taux": 7.5},
+              {"des": {"au_moins": 4006}, "sous": {"inferieur_a": 5126}, "taux": 9.9},
+              {"des": {"au_moins": 5126}, "sous": {"inferieur_a": 5822}, "taux": 11.9},
+              {"des": {"au_moins": 5822}, "sous": {"inferieur_a": 6744}, "taux": 13.8},
+              {"des": {"au_moins": 6744}, "sous": {"inferieur_a": 8081}, "taux": 15.8},
+              {"des": {"au_moins": 8081}, "sous": {"inferieur_a": 8982}, "taux": 17.9},
+              {"des": {"au_moins": 8982}, "sous": {"inferieur_a": 10209}, "taux": 20},
+              {"des": {"au_moins": 10209}, "sous": {"inferieur_a": 14040}, "taux": 24},
+              {"des": {"au_moins": 14040}, "sous": {"inferieur_a": 18655}, "taux": 28},
+              {"des": {"au_moins": 18655}, "sous": {"inferieur_a": 28471}, "taux": 33},
+              {"des": {"au_moins": 28471}, "sous": {"inferieur_a": 62233}, "taux": 38},
+              {"des": {"au_moins": 62233}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["LOI n° 2026-1330 du 30 décembre 2026", "A. - Le 2° du"]},
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["Inférieure à 1 916 €","Supérieure ou égale à 1 916 € et inférieure à 2 033 €","Supérieure ou égale à 2 033 € et inférieure à 2 239 €","Supérieure ou égale à 2 239 € et inférieure à 2 445 €","Supérieure ou égale à 2 445 € et inférieure à 2 700 €","Supérieure ou égale à 2 700 € et inférieure à 2 847 €","Supérieure ou égale à 2 847 € et inférieure à 2 944 €","Supérieure ou égale à 2 944 € et inférieure à 3 240 €","Supérieure ou égale à 3 240 € et inférieure à 4 006 €","Supérieure ou égale à 4 006 € et inférieure à 5 126 €","Supérieure ou égale à 5 126 € et inférieure à 5 822 €","Supérieure ou égale à 5 822 € et inférieure à 6 744 €","Supérieure ou égale à 6 744 € et inférieure à 8 081 €","Supérieure ou égale à 8 081 € et inférieure à 8 982 €","Supérieure ou égale à 8 982 € et inférieure à 10 209 €","Supérieure ou égale à 10 209 € et inférieure à 14 040 €","Supérieure ou égale à 14 040 € et inférieure à 18 655 €","Supérieure ou égale à 18 655 € et inférieure à 28 471 €","Supérieure ou égale à 28 471 € et inférieure à 62 233 €","Supérieure ou égale à 62 233 €"]}
+              ]
+            }
+          }
         }
       ],
       "guyane_mayotte": [
@@ -881,6 +949,40 @@
                   "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407",
                   "phrases": ["Inférieure à 2", "Supérieure ou égale à 2 008", "Supérieure ou égale à 2 170 euros et inférieure à 2 420", "Supérieure ou égale à 2 420", "Supérieure ou égale à 2 728", "Supérieure ou égale à 2 833", "Supérieure ou égale à 2 930", "Supérieure ou égale à 3 026", "Supérieure ou égale à 3 362", "Supérieure ou égale à 4 639", "Supérieure ou égale à 6 005", "Supérieure ou égale à 6 772", "Supérieure ou égale à 7 858", "Supérieure ou égale à 8 644", "Supérieure ou égale à 9 577", "Supérieure ou égale à 11", "Supérieure ou égale à 14", "Supérieure ou égale à 19", "Supérieure ou égale à 30", "Supérieure ou égale à 64"]
                 }
+              ]
+            }
+          }
+        },
+        {
+          "depuis": {"suit": "2026-12-30", "au_mois": 3},
+          "valeur": {
+            "type": "33",
+            "tranches": [
+              {"sous": {"inferieur_a": 2052}, "taux": 0},
+              {"des": {"au_moins": 2052}, "sous": {"inferieur_a": 2218}, "taux": 0.5},
+              {"des": {"au_moins": 2218}, "sous": {"inferieur_a": 2473}, "taux": 1.3},
+              {"des": {"au_moins": 2473}, "sous": {"inferieur_a": 2788}, "taux": 2.1},
+              {"des": {"au_moins": 2788}, "sous": {"inferieur_a": 2895}, "taux": 2.9},
+              {"des": {"au_moins": 2895}, "sous": {"inferieur_a": 2994}, "taux": 3.5},
+              {"des": {"au_moins": 2994}, "sous": {"inferieur_a": 3093}, "taux": 4.1},
+              {"des": {"au_moins": 3093}, "sous": {"inferieur_a": 3436}, "taux": 5.3},
+              {"des": {"au_moins": 3436}, "sous": {"inferieur_a": 4741}, "taux": 7.5},
+              {"des": {"au_moins": 4741}, "sous": {"inferieur_a": 6137}, "taux": 9.9},
+              {"des": {"au_moins": 6137}, "sous": {"inferieur_a": 6921}, "taux": 11.9},
+              {"des": {"au_moins": 6921}, "sous": {"inferieur_a": 8031}, "taux": 13.8},
+              {"des": {"au_moins": 8031}, "sous": {"inferieur_a": 8834}, "taux": 15.8},
+              {"des": {"au_moins": 8834}, "sous": {"inferieur_a": 9788}, "taux": 17.9},
+              {"des": {"au_moins": 9788}, "sous": {"inferieur_a": 11360}, "taux": 20},
+              {"des": {"au_moins": 11360}, "sous": {"inferieur_a": 15282}, "taux": 24},
+              {"des": {"au_moins": 15282}, "sous": {"inferieur_a": 19438}, "taux": 28},
+              {"des": {"au_moins": 19438}, "sous": {"inferieur_a": 31153}, "taux": 33},
+              {"des": {"au_moins": 31153}, "sous": {"inferieur_a": 65757}, "taux": 38},
+              {"des": {"au_moins": 65757}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["LOI n° 2026-1330 du 30 décembre 2026", "A. - Le 2° du"]},
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["Inférieure à 2 052 €","Supérieure ou égale à 2 052 € et inférieure à 2 218 €","Supérieure ou égale à 2 218 € et inférieure à 2 473 €","Supérieure ou égale à 2 473 € et inférieure à 2 788 €","Supérieure ou égale à 2 788 € et inférieure à 2 895 €","Supérieure ou égale à 2 895 € et inférieure à 2 994 €","Supérieure ou égale à 2 994 € et inférieure à 3 093 €","Supérieure ou égale à 3 093 € et inférieure à 3 436 €","Supérieure ou égale à 3 436 € et inférieure à 4 741 €","Supérieure ou égale à 4 741 € et inférieure à 6 137 €","Supérieure ou égale à 6 137 € et inférieure à 6 921 €","Supérieure ou égale à 6 921 € et inférieure à 8 031 €","Supérieure ou égale à 8 031 € et inférieure à 8 834 €","Supérieure ou égale à 8 834 € et inférieure à 9 788 €","Supérieure ou égale à 9 788 € et inférieure à 11 360 €","Supérieure ou égale à 11 360 € et inférieure à 15 282 €","Supérieure ou égale à 15 282 € et inférieure à 19 438 €","Supérieure ou égale à 19 438 € et inférieure à 31 153 €","Supérieure ou égale à 31 153 € et inférieure à 65 757 €","Supérieure ou égale à 65 757 €"]}
               ]
             }
           }
@@ -2364,7 +2466,8 @@
      "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."
     }
    },
-   {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026", "annee": 2026, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.5, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.3AD |"]}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.07, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.1CC |"]}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.2, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 91.3EA |"]}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.78, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.7CC |"]}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."}}
+   {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026", "annee": 2026, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.5, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.3AD |"]}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.07, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.1CC |"]}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.2, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 91.3EA |"]}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.78, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.7CC |"]}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."}},
+   {"depuis": {"l_annee": 2027}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["Arrêté du 30 décembre"]}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2026 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2027", "annee": 2027, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["Arrêté du 30 décembre"]}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.63, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 92.3AD |"]}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.22, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 92.1CC |"]}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.24, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 91.3EA |"]}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.88, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 92.7CC |"]}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."}}
   ],
   "seuils_effectif": [
    {

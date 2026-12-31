@@ -194,6 +194,8 @@ enum Regle {
     Renvoi,
     /// Le texte qui institue ce qu'il vient de nommer.
     PrevuPar,
+    /// Un texte nomme par son numero et son jour (« decret n° 2026-1240 du 22 decembre 2026 »).
+    TexteNumerote,
     /// Tous ceux dont le texte parle : aucune condition.
     ToutLePersonnel,
     /// Qui paie est nomme ensuite.
@@ -415,6 +417,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
     (Regle::Renvoi, &["article", "articles", "cet article", "art"]),
+    (Regle::TexteNumerote, &["décret n°"]),
     (Regle::PrevuPar, &["prévu à l'article", "prévue à l'article", "prévu par l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
     (
         Regle::ToutLePersonnel,
@@ -1535,6 +1538,7 @@ impl<'a> Lecteur<'a> {
             Regle::SansEffet | Regle::ToutLePersonnel => Ok((None, reste)),
             Regle::Renvoi => Ok(suivi(article_en_tete(reste).map(|(a, suite)| (Lu::Article(a), les_autres_articles(suite))), None, reste)),
             Regle::PrevuPar => article_en_tete(reste).map(|(a, suite)| (Some(Lu::PrevuPar(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
+            Regle::TexteNumerote => texte_numerote(reste).map(|suite| (None, suite)).ok_or("elle nomme un texte dont le numéro ou le jour ne se lit pas"),
             Regle::Au => Ok(suivi(jour_en_tete(reste).map(|(j, suite)| (Lu::Jour(j), suite)), None, reste)),
             // « à compter du premier jour d'absence ».
             Regle::ACompterDu if RangDit::en_tete(reste).is_some() => Ok((Some(Lu::Regle(Regle::AuMoins)), reste)),
@@ -2609,6 +2613,13 @@ fn mois_civil_en_tete(mots: &[String]) -> Option<(socle::mois::Mois, &[String])>
 fn annee_en_tete(mots: &[String]) -> Option<(Annee, &[String])> {
     let (annee, suite) = mots.split_first()?;
     Some((socle::mois::jour_en_mots("1", "janvier", annee)?.annee(), suite))
+}
+
+/// Ce qui suit le numero et le jour d'un texte (« 2026-1240 du 22 decembre 2026 »).
+fn texte_numerote(mots: &[String]) -> Option<&[String]> {
+    let numeros = mots.iter().take_while(|m| m.chars().all(|c| c.is_ascii_digit())).count();
+    let (du, reste) = mots.get(numeros..).filter(|_| numeros > 0)?.split_first()?;
+    (du == "du").then(|| jour_en_tete(reste)).flatten().map(|(_, suite)| suite)
 }
 
 /// L'article par lequel commencent ces mots (« l. 241-3 » : « L241-3 »), et ce qui le suit.

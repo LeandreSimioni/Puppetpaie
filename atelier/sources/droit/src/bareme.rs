@@ -2398,7 +2398,7 @@ impl ValeurDeTexte for LettresTc {
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
-        texte.split_once('%').is_some_and(|(_, suite)| (suite.split(['|', ' ', '\n']).find(|m| !m.is_empty()) == Some("TC")) == self.0)
+        texte.lines().find(|l| l.contains('%')).is_some_and(|l| l.split(['|', ' ']).any(|m| m == "TC") == self.0)
     }
 }
 

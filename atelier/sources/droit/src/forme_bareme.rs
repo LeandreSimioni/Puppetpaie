@@ -854,7 +854,7 @@ impl ValeurDeTexte for TranchePas {
     fn se_lit_dans(&self, texte: &str) -> bool {
         texte.split_inclusive('%').any(|ligne| {
             let bornes = [self.des, self.sous];
-            bornes.iter().flatten().all(|b| b.0.se_lit_dans(ligne)) && ligne.matches("euros").count() == bornes.iter().flatten().count() && self.taux.0.se_lit_dans(ligne)
+            bornes.iter().flatten().all(|b| b.0.se_lit_dans(ligne)) && ligne.matches("euros").count() + ligne.matches('€').count() == bornes.iter().flatten().count() && self.taux.0.se_lit_dans(ligne)
         })
     }
 }

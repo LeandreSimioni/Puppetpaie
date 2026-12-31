@@ -92,6 +92,51 @@
           "Les seuils déterminés"
         ]
       }
+    },
+    {
+      "entree_en_vigueur": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml-versions/R3252-2-20270101.xml",
+        "emetteur": "loi",
+        "article": "R3252-2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055350650",
+        "phrases": [
+          "Conformément à l'article"
+        ]
+      },
+      "revision": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "R3252-4",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000034747531",
+        "phrases": [
+          "Les seuils et correctifs"
+        ]
+      },
+      "saisissable": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml-versions/R3252-2-20270101.xml",
+        "emetteur": "loi",
+        "article": "R3252-2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055350650",
+        "phrases": [
+          "La proportion dans",
+          "1° Le vingtième,",
+          "2° Le dixième, sur",
+          "3° Le cinquième,",
+          "4° Le quart, sur la",
+          "5° Le tiers, sur la",
+          "6° Les deux tiers,",
+          "7° La totalité, sur"
+        ]
+      },
+      "par_personne_a_charge": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml-versions/R3252-3-20270101.xml",
+        "emetteur": "loi",
+        "article": "R3252-3",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055350652",
+        "phrases": [
+          "Les seuils déterminés"
+        ]
+      }
     }
   ],
   "toujours_laisse": [

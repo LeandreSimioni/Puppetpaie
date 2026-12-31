@@ -1992,6 +1992,8 @@ enum PriseDite {
     LeJour,
     LAnnee(Annee),
     LAnneeQuiSuit(Jour),
+    /// « le premier jour du troisieme mois suivant » : le jour dit, et le rang du mois.
+    LeMoisQuiSuit(Jour, u32),
 }
 
 impl PriseDEffet {
@@ -2008,6 +2010,7 @@ impl ValeurDeTexte for PriseDEffet {
             Le(Jour),
             LAnnee { l_annee: Annee },
             LAnneeQuiSuit { l_annee_qui_suit: Jour },
+            LeMoisQuiSuit { suit: Jour, au_mois: std::num::NonZeroU32 },
         }
         Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
             Ecrite::Le(jour) => PriseDEffet { jour, dite: PriseDite::LeJour },
@@ -2015,6 +2018,10 @@ impl ValeurDeTexte for PriseDEffet {
             Ecrite::LAnneeQuiSuit { l_annee_qui_suit: dit } => {
                 let suivante = dit.annee().suivante().map_err(|e| serde::de::Error::custom(e.phrase))?;
                 PriseDEffet { jour: suivante.premier_jour(), dite: PriseDite::LAnneeQuiSuit(dit) }
+            }
+            Ecrite::LeMoisQuiSuit { suit: dit, au_mois } => {
+                let mois = (0..au_mois.get()).fold(dit.mois_civil(), |m, _| m.suivant());
+                PriseDEffet { jour: mois.premier_jour(), dite: PriseDite::LeMoisQuiSuit(dit, au_mois.get()) }
             }
         })
     }
@@ -2024,6 +2031,7 @@ impl ValeurDeTexte for PriseDEffet {
             PriseDite::LeJour => self.jour.se_lit_dans(texte),
             PriseDite::LAnnee(annee) => annee.se_lit_dans(texte),
             PriseDite::LAnneeQuiSuit(dit) => dit.se_lit_dans(texte) && dit_l_annee_suivante(texte),
+            PriseDite::LeMoisQuiSuit(dit, rang) => dit.se_lit_dans(texte) && dit_le_mois_suivant(texte, rang),
         }
     }
 
@@ -2031,6 +2039,7 @@ impl ValeurDeTexte for PriseDEffet {
         match self.dite {
             PriseDite::LeJour | PriseDite::LAnnee(_) => textes.iter().any(|t| self.se_lit_dans(t)),
             PriseDite::LAnneeQuiSuit(dit) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_l_annee_suivante(t)),
+            PriseDite::LeMoisQuiSuit(dit, rang) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_le_mois_suivant(t, rang)),
         }
     }
 }
@@ -2076,6 +2085,11 @@ pub fn nombre_dit<G: Grandeur>(texte: &str, n: G) -> bool {
 
 fn dit_l_annee_suivante(texte: &str) -> bool {
     a_plat(texte).contains("premier jour de l'année suivant")
+}
+
+fn dit_le_mois_suivant(texte: &str, rang: u32) -> bool {
+    let plat = a_plat(texte);
+    mots_de(&plat).windows(6).any(|m| [m[0], m[1], m[2], m[4], m[5]] == ["premier", "jour", "du", "mois", "suivant"] && rang_du_mot(m[3]) == Some(rang))
 }
 
 pub(crate) fn a_plat(texte: &str) -> String {

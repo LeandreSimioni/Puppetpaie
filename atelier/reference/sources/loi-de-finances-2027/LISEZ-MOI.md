@@ -1,0 +1,22 @@
+# La loi de finances pour 2027 : articles 2, 86 et 87
+
+Relevé le 31/12/2026 dans la base JORF de la DILA (livraison `JORF_20261231-051558`) : loi n° 2026-1330 du 30 décembre 2026, JORF n° 0305 du 31/12/2026, NOR CPPX2622903L.
+Le texte sur Légifrance : https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte
+
+Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
+
+**Où le moteur s'en sert.** `logiciel/donnees/bareme.json`, `pas_taux_par_defaut.grilles` : les trois grilles du taux non
+personnalisé, au premier jour du troisième mois suivant la loi (art. 2).
+
+**Lu, pas encore dans les données** : la CSG des indemnités journalières et l'impôt des indemnités de rupture (art. 2), les
+frais de carburant (art. 2, III), le versement mobilité (art. 86 et 87) ; leurs articles codifiés de 2027 sont attendus.
+
+## Empreintes
+
+Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
+
+- `dila-jorf-loi-2026-1330-20261231-article-2.xml` : `aae51ac9880f36f2851c73785d5648474eec39514c63cf66cb0cddd10022cd43`
+- `dila-jorf-loi-2026-1330-20261231-article-86.xml` : `5c787c8ac85bb2531110abe7e87ded58935f8010ecbfdc1895847bab85f5716e`
+- `dila-jorf-loi-2026-1330-20261231-article-87.xml` : `f0cd6a355c75c42d8a13dfb88f9e1d01070b861049ca6d61f047f15b6e40218a`
+- `dila-jorf-loi-2026-1330-20261231-texte.xml` : `81fde3a537e4d74a9d420fe213e3bc1b1aef69a2883d1ecb096139582758e07d`
+- `dila-jorf-loi-2026-1330-20261231.txt` : `c2004e7af05946aed464ba53f40f75350d377b617ecbb8a5a586a025e5008046`

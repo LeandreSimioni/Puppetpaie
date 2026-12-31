@@ -52,6 +52,9 @@ même mois retiennent donc moins que ne le permettrait leur total (inférence, a
 ne connaît pas les personnes à charge, qui baissent la part saisissable « sur justification présentée par l'intéressé »
 (R3252-3) : la carte dit le montant à ne pas dépasser selon leur nombre.
 
+**Le barème de 2027** : R3252-2 et R3252-3 dans leur version du 01/01/2027 (`../code-du-travail/xml-versions/`), et le décret
+qui les change (`../decret-2026-1240-saisies-2027/`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
