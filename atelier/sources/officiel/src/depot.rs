@@ -35,7 +35,7 @@ const CITATION: &str = "citation";
 const ENDROIT: [&str; 6] = ["fichier", "article", "idcc", "lien", PHRASES, CITATION];
 
 /// Les passages que la grammaire ne lit pas encore entiers ; la liste se vide un a un.
-const LUES_COUPEES: [&str; 20] = [
+const LUES_COUPEES: [&str; 16] = [
     "vocabulaire.json/tranche_1/source/sources/1",
     "vocabulaire.json/abattement_de_la_csg/source/sources/0",
     "vocabulaire.json/limites_des_frais/sources/4",
@@ -44,14 +44,10 @@ const LUES_COUPEES: [&str; 20] = [
     "vocabulaire.json/cotisations/assurance_maladie/taux/reduction",
     "vocabulaire.json/cotisations/assurance_vieillesse/taux/plein/sources/0",
     "vocabulaire.json/cotisations/assurance_vieillesse/taux/plein/sources/1",
-    "vocabulaire.json/cotisations/allocations_familiales/taux/plein/sources/0",
-    "vocabulaire.json/cotisations/allocations_familiales/taux/plein/sources/1",
     "vocabulaire.json/cotisations/allocations_familiales/taux/reduction",
     "vocabulaire.json/cotisations/contribution_sociale_generalisee/taux/part_deductible",
-    "vocabulaire.json/cotisations/regime_local/taux/plein",
     "vocabulaire.json/cotisations/garantie_des_salaires/taux/plein",
     "vocabulaire.json/cotisations/assurance_chomage/taux/de_droit_commun",
-    "vocabulaire.json/cotisations/assurance_chomage/taux/majoration_des_cddu",
     "vocabulaire.json/cotisations/formation_professionnelle/taux/conventionnelle_des_intermittents",
     "vocabulaire.json/cotisations/taxe_d_apprentissage/taux/solde",
     "vocabulaire.json/cotisations/sante_au_travail/taux/des_intermittents",

@@ -139,6 +139,9 @@ enum Regle {
     MoinsDe,
     LesAutres,
     Dit(Cas),
+    /// Le texte ne vaut pas dans ce cas.
+    Exclut(Cas),
+    DUneDureeAuPlus,
     Lorsque,
     Ou,
     Empeche,
@@ -158,8 +161,10 @@ enum Regle {
     ParJour,
     /// Le renvoi d'un mot a l'article qui le definit.
     Renvoi,
-    /// Tous les salaries de la convention : aucune condition.
+    /// Tous ceux dont le texte parle : aucune condition.
     ToutLePersonnel,
+    /// Le texte laisse ce qu'il nomme ensuite a un autre.
+    SousReserve,
     /// Une decision ecarte ce qu'elle nomme ensuite.
     NeTientPasCompte,
     /// Un petit mot, sans effet sur le calcul.
@@ -200,8 +205,11 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::MemeAssiette, &["cette contribution a la même assiette que les", "de la même assiette que celle de la"]),
     (Regle::MoinsDe, &["moins de"]),
     (Regle::LesAutres, &["pour les autres"]),
-    (Regle::Dit(Cas::EnCdd), &["des titulaires d'un contrat à durée déterminée", "au titre des cdd"]),
-    (Regle::Dit(Cas::Intermittent), &["fixées par la présente annexe", "mentionnés au 2° de l'article l. 5422-9 du code du travail"]),
+    (Regle::Dit(Cas::EnCdd), &["des titulaires d'un contrat à durée déterminée"]),
+    (Regle::Dit(Cas::EnCddDUsage), &["au titre des cdd visés à l'article l. 1242-2 3° du code du travail cdd dits d'usage"]),
+    (Regle::Exclut(Cas::Saisonnier), &["excepté pour les emplois à caractère saisonnier"]),
+    (Regle::DUneDureeAuPlus, &["d'une durée inférieure ou égale à"]),
+    (Regle::Dit(Cas::Intermittent), &["fixées par la présente annexe", "mentionnés au 2° de l'article l. 5422-9 du code du travail", "intermittents du spectacle visés à l'article l. 5424-20 du code du travail"]),
     (Regle::Dit(Cas::NonResident), &["toutefois, pour les personnes mentionnées à l'article l. 131-9"]),
     (Regle::Dit(Cas::Technicien), &["techniciens"]),
     (Regle::Dit(Cas::Permanent), &["permanents"]),
@@ -227,8 +235,9 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Renvoi, &["visé à l'article", "mentionné au premier alinéa de l'article", "prévues aux 1°, 2° et 3° de l'article", "visés au 15° de l'article", "mentionné à l'article", "mentionnées à l'article", "prévu au premier alinéa de l'article", "fixé en application de l'article", "entendues au sens de l'article", "de l'article"]),
     (
         Regle::ToutLePersonnel,
-        &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées"],
+        &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
+    (Regle::SousReserve, &["sous réserve des dispositions de"]),
     (Regle::NeTientPasCompte, &["le logiciel ne tient pas compte de ce qu'un texte dit"]),
     (
         Regle::Petit,
@@ -252,6 +261,8 @@ const REGLES: &[(Regle, &[&str])] = &[
             "les indemnités forfaitaires de grand déplacement se définissent de la façon suivante : 1°",
             "et prévu par l'article l. 5424-20 du code du travail",
             "est destinée au financement de l'apprentissage en application du 2° de l'article l. 6211-2", "et reversée à france compétences selon les modalités prévues à l'article l. 6123-5",
+            "les cotisations, contributions et autres ressources mentionnées au premier alinéa comprennent : 1°", "est applicable pour l'emploi",
+            "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50-1 § 2", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50 § 2",
             "cas particulier : la cet", "il est instauré une", "a la date de la signature du présent accord", "a la date de signature du présent accord",
             "et des missions dévolues à celui-ci",
             "le financement du", "prévu à l'article 10 du titre ier de la convention collective", "relevant de la convention collective dont le montant, qui est révisé par avenant",
@@ -365,6 +376,9 @@ struct Tranches {
 enum Cas {
     MoinsDe(Effectif),
     EnCdd,
+    EnCddDUsage,
+    Saisonnier,
+    DUneDureeAuPlus(NombreDeMois),
     Cadre,
     Intermittent,
     Permanent,
@@ -394,6 +408,9 @@ impl std::fmt::Display for Cas {
         match self {
             Cas::MoinsDe(n) => write!(f, "moins de {} salariés", socle::texte::virgule(*n)),
             Cas::EnCdd => f.write_str("contrat à durée déterminée"),
+            Cas::EnCddDUsage => f.write_str("contrat à durée déterminée d'usage"),
+            Cas::Saisonnier => f.write_str("emploi saisonnier"),
+            Cas::DUneDureeAuPlus(n) => write!(f, "durée de {} mois au plus", socle::texte::virgule(*n)),
             Cas::Cadre => f.write_str("cadre"),
             Cas::Intermittent => f.write_str("intermittent"),
             Cas::Permanent => f.write_str("permanent"),
@@ -884,10 +901,19 @@ impl<'a> Lecteur<'a> {
                 }
             };
             reste = suite;
-            let lu = lu.filter(|lu| !self.ecartes.get().is_some_and(|e| e.contains(lu)));
             if let (Some(lu), Some(debut), Some(fin)) = (lu, ou.get(depart), ou.get(mots.len() - reste.len() - 1)) {
                 lus.push((lu, debut.start..fin.end));
             }
+        }
+        let Some(ecartes) = self.ecartes.get() else { return Ok(lus) };
+        let ecarte = |l: &Lu| ecartes.contains(l);
+        for (i, _) in lus.iter().enumerate().filter(|(_, (l, _))| ecarte(l)) {
+            if !a_cote_d_un_servi(&s.citation, &lus, i, &ecarte) {
+                return Err(self.faute(s, "elle ne parle que de ceux que le logiciel écarte"));
+            }
+        }
+        if lus.iter().any(|(l, _)| ecarte(l)) {
+            lus.retain(|(l, _)| !ecarte(l) && *l != Lu::Regle(Regle::SousReserve));
         }
         Ok(lus)
     }
@@ -934,6 +960,11 @@ impl<'a> Lecteur<'a> {
                 Ok((Some(Lu::Cas(Cas::MoinsDe(n), *regle == Regle::MoinsDe)), suite))
             }
             Regle::Dit(cas) => Ok((Some(Lu::Cas(*cas, true)), reste)),
+            Regle::Exclut(cas) => Ok((Some(Lu::Cas(*cas, false)), reste)),
+            Regle::DUneDureeAuPlus => match un_nombre(reste) {
+                Some((Lu::Mois(n), suite)) => Ok((Some(Lu::Cas(Cas::DUneDureeAuPlus(n), true)), suite)),
+                _ => Err("une durée se compte en mois"),
+            },
             autre => Ok((Some(Lu::Regle(*autre)), reste)),
         }
     }
@@ -1414,6 +1445,24 @@ fn apres_le_numero(passage: &str) -> &str {
 }
 
 /// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » et « € » sont des mots, la ponctuation n'en est pas un.
+/// L'ecarte qui se lit en `i` est-il dit avec un autre, que le logiciel sert (« X et lui », « X, lui », « lui ; X ») ?
+fn a_cote_d_un_servi(texte: &str, lus: &[(Lu, Range<usize>)], i: usize, ecarte: &impl Fn(&Lu) -> bool) -> bool {
+    let servi = |l: &Lu| matches!(l, Lu::Cas(..) | Lu::Pour(_) | Lu::Qui(_) | Lu::Calcule(_) | Lu::Article(_) | Lu::Mot(_));
+    let entre = |a: usize, b: usize| lus.get(a).zip(lus.get(b)).and_then(|((_, a), (_, b))| texte.get(a.end..b.start)).unwrap_or_default();
+    let mut avant = i;
+    while let Some(j) = avant.checked_sub(1) {
+        match &lus[j].0 {
+            Lu::Regle(Regle::SousReserve) => return true,
+            Lu::Regle(Regle::Et) if j > 0 && servi(&lus[j - 1].0) => return true,
+            Lu::Regle(Regle::Et) => avant = j,
+            l if ecarte(l) => avant = j,
+            l if servi(l) && entre(j, avant).trim() == "," => return true,
+            _ => break,
+        }
+    }
+    lus.get(i + 1).is_some_and(|(l, _)| servi(l) && !ecarte(l)) && entre(i, i + 1).contains(';')
+}
+
 fn en_mots(texte: &str) -> Vec<String> {
     en_mots_et_ou(texte).into_iter().map(|(m, _)| m).collect()
 }
