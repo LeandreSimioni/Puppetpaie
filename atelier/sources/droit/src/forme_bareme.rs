@@ -59,7 +59,7 @@ macro_rules! ligne {
 const fn est_livree<R: Regle>() {}
 
 /// L'ASSIETTE D'UNE LIGNE EST CELLE QUE LES TEXTES DE SES TAUX DISENT.
-fn assiette_de_ses_taux<'a>(base: Option<Assiette>, taux: impl IntoIterator<Item = &'a Option<TauxDeCotisation>>) -> Result<(), String> {
+pub(crate) fn assiette_de_ses_taux<'a>(base: Option<Assiette>, taux: impl IntoIterator<Item = &'a Option<TauxDeCotisation>>) -> Result<(), String> {
     for t in taux.into_iter().flatten() {
         let sur = t.porte_sur().map_err(|e| e.phrase.to_string())?;
         if sur != Sur::NonDite && base.and_then(Assiette::prise_sur) != Some(sur) {
@@ -70,7 +70,17 @@ fn assiette_de_ses_taux<'a>(base: Option<Assiette>, taux: impl IntoIterator<Item
 }
 
 fn de_la_rubrique(r: &Rubrique) -> Result<(), String> {
-    assiette_de_ses_taux(r.base, [&r.taux_pat, &r.taux_sal])
+    match r.assiette_de.is_some() {
+        true => sans_base(r.base.is_none()),
+        false => assiette_de_ses_taux(r.base, [&r.taux_pat, &r.taux_sal]),
+    }
+}
+
+fn sans_base(absente: bool) -> Result<(), String> {
+    match absente {
+        true => Ok(()),
+        false => Err("une ligne qui prend l'assiette d'une autre n'en écrit pas".to_string()),
+    }
 }
 
 fn de_la_cotisation(c: &CotisationDsn) -> Result<(), String> {
@@ -78,6 +88,9 @@ fn de_la_cotisation(c: &CotisationDsn) -> Result<(), String> {
 }
 
 fn de_la_contribution(c: &Contribution) -> Result<(), String> {
+    if c.assiette_de.is_some() {
+        return sans_base(c.base.is_none());
+    }
     let (intermittent, permanent) = match &c.base {
         None => (None, None),
         Some(BaseParPopulation::Une(b)) => (Some(*b), Some(*b)),
@@ -1058,6 +1071,8 @@ ligne! {
         pub libelle: Option<Libelle>,
         /// Son assiette dans les bases du calcul.
         pub base: Option<Assiette>,
+        /// La ligne dont elle prend l'assiette, posee une fois la pile faite (`bareme::bareme_de_la_meme_assiette`).
+        pub assiette_de: Option<IdDeCotisation>,
         /// Les deux parts, en pourcent ; absente ou nulle : pas de part de ce cote.
         pub taux_pat: Option<TauxDeCotisation>,
         pub taux_sal: Option<TauxDeCotisation>,
@@ -1164,6 +1179,7 @@ impl Rubrique {
             famille: None,
             libelle: None,
             base: None,
+            assiette_de: None,
             taux_pat: None,
             taux_sal: None,
             complement: None,
@@ -1240,6 +1256,8 @@ pub struct RubriqueModifiee {
     pub famille: Option<FamilleDeCotisation>,
     pub libelle: Option<Libelle>,
     pub base: Option<Assiette>,
+    /// Comme `Rubrique::assiette_de`.
+    pub assiette_de: Option<IdDeCotisation>,
     pub taux_pat: Option<TauxDeCotisation>,
     pub taux_sal: Option<TauxDeCotisation>,
     pub efface: Option<Vec<Part>>,
@@ -1256,6 +1274,7 @@ struct RubriqueEcrite {
     famille: Option<FamilleDeCotisation>,
     libelle: Option<Libelle>,
     base: Option<Assiette>,
+    assiette_de: Option<IdDeCotisation>,
     taux_pat: Option<TauxDeCotisation>,
     taux_sal: Option<TauxDeCotisation>,
     efface: Option<Vec<Part>>,
@@ -1273,7 +1292,10 @@ impl TryFrom<RubriqueEcrite> for RubriqueModifiee {
     type Error = String;
 
     fn try_from(e: RubriqueEcrite) -> Result<RubriqueModifiee, String> {
-        assiette_de_ses_taux(e.base, [&e.taux_pat, &e.taux_sal])?;
+        match e.assiette_de.is_some() {
+            true => sans_base(e.base.is_none())?,
+            false => assiette_de_ses_taux(e.base, [&e.taux_pat, &e.taux_sal])?,
+        }
         let taux_pat = taux::d_une_couche(e.taux_pat, e.composants.or(e.composants_pat), e.source.as_ref());
         let taux_sal = taux::d_une_couche(e.taux_sal, e.composants_sal, e.source.as_ref());
         let source = taux::hors_des_taux(e.source, taux_pat.is_some() || taux_sal.is_some());
@@ -1281,6 +1303,7 @@ impl TryFrom<RubriqueEcrite> for RubriqueModifiee {
             famille: e.famille,
             libelle: e.libelle,
             base: e.base,
+            assiette_de: e.assiette_de,
             taux_pat,
             taux_sal,
             efface: e.efface,
@@ -2171,6 +2194,8 @@ ligne! {
         pub famille: Option<FamilleDeCotisation>,
         pub libelle: Option<Libelle>,
         pub base: Option<BaseParPopulation>,
+        /// La ligne du bulletin dont son texte lui donne l'assiette, a la place d'une base.
+        pub assiette_de: Option<IdDeCotisation>,
         pub taux_pat: Option<TauxDeCotisation>,
         pub taux_sal: Option<TauxDeCotisation>,
         pub efface: Option<Vec<Part>>,

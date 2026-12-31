@@ -1575,7 +1575,7 @@
     "id": "ccn",
     "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
     "libelle": "Cotisations conventionnelles IDCC 3090",
-    "base": "brut_plafonne",
+    "assiette_de": "retraite_t1",
     "taux_pat": "activites_sociales",
     "taux_sal": null,
     "masquer_base_et_taux": true,
@@ -1867,7 +1867,7 @@
       "id": "ccn",
       "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
       "libelle": "Cotisations conventionnelles IDCC 3090",
-      "base": "brut_plafonne",
+      "assiette_de": "retraite_t1",
       "taux_pat": "activites_sociales",
       "taux_sal": null,
       "masquer_base_et_taux": true,
@@ -2073,8 +2073,7 @@
       "taux_pat": {"chacun_au_centime": ["retraite_t1_technicien_pat", "ceg_t1_pat"]},
       "taux_sal": {"chacun_au_centime": ["retraite_t1_technicien_sal", "ceg_t1_sal"]},
       "cet_si_depasse": {"pat": "cet_pat", "sal": "cet_sal"}
-     },
-     "ccn": {"base": "t1_journaliere"}
+     }
     },
     "rubriques_ajoutees": [
      {
@@ -2180,7 +2179,7 @@
       "efface": ["taux_pat", "taux_sal"],
       "rempli_par": "prevoyance"
      },
-     "ccn": {"taux_pat": "activites_sociales", "efface": ["taux_sal"], "base": "t1_mensuelle", "source": {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "article": "fiche CASC-SVP", "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf", "phrases": ["Bloc | Rubrique | Libellé"]}}
+     "ccn": {"taux_pat": "activites_sociales", "efface": ["taux_sal"], "assiette_de": "retraite_t1", "source": {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "article": "fiche CASC-SVP", "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf", "phrases": ["Bloc | Rubrique | Libellé"]}}
     },
     "rubriques_retirees": ["conges_spec", "thalie", "thalie_tb", "retraite_t2", "cet"],
     "rubriques_ajoutees": [
@@ -2950,7 +2949,7 @@
        "id": "ccn",
        "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
        "libelle": "Cotisations conventionnelles IDCC 2642 (APPAV)",
-       "base": {"intermittent": "t1_annuelle", "permanent": "t1_mensuelle"},
+       "assiette_de": "retraite_t1",
        "taux_pat": ["hygiene_et_securite_2642", "delegues_de_branche_2642", "paritarisme_2642"],
        "efface": ["taux_sal"],
        "masquer_base_et_taux": true,

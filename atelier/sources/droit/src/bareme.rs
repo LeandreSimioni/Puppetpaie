@@ -67,13 +67,17 @@ fn nom_du_salarie(sal: &SalarieDuContrat) -> String {
 }
 
 pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
-    if m.base.is_some() {
+    if m.base.is_some() && m.base != r.base || m.assiette_de.is_some() {
         r.source = None;
     }
     macro_rules! si {
         ($($c:ident),*) => { $( if let Some(x) = &m.$c { r.$c = Some(x.clone()); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, composant_79, source);
+    si!(famille, libelle, cet_si_depasse, composant_79, source);
+    if m.base.is_some() || m.assiette_de.is_some() {
+        r.base = m.base;
+        r.assiette_de = m.assiette_de.clone();
+    }
     // Un autre taux patronal remplace celui que les composants encaisses faisaient : ils ne disent plus la part.
     if let Some(t) = &m.taux_pat {
         r.taux_pat = Some(t.pose_sur(r.taux_pat.as_ref()));
@@ -97,13 +101,17 @@ pub(crate) fn modifier(r: &mut Rubrique, m: &RubriqueModifiee) {
 /// Ce qu'une couche ecrit d'une modification s'ajoute a ce qu'une autre en ecrit (une couche de statut sur celle de sa
 /// categorie).
 pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
-    if m.base.is_some() {
+    if m.base.is_some() && m.base != base.base || m.assiette_de.is_some() {
         base.source = None;
     }
     macro_rules! si {
         ($($c:ident),*) => { $( if m.$c.is_some() { base.$c = m.$c.clone(); } )* };
     }
-    si!(famille, libelle, base, cet_si_depasse, composant_79, source);
+    si!(famille, libelle, cet_si_depasse, composant_79, source);
+    if m.base.is_some() || m.assiette_de.is_some() {
+        base.base = m.base;
+        base.assiette_de = m.assiette_de.clone();
+    }
     if let Some(t) = &m.taux_pat {
         base.taux_pat = Some(t.pose_sur(base.taux_pat.as_ref()));
     }
@@ -127,7 +135,7 @@ pub(crate) fn par_dessus(base: &mut RubriqueModifiee, m: &RubriqueModifiee) {
 
 /// Ce qu'une couche ecrit d'une cotisation de la DSN remplace ce qu'elle portait.
 pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee) {
-    if m.base.is_some() {
+    if m.base.is_some() && m.base != c.base {
         c.source = None;
     }
     if let Some(b) = &m.bloc78 {
@@ -155,7 +163,7 @@ pub(crate) fn modifier_cotisation(c: &mut CotisationDsn, m: &CotisationModifiee)
 
 /// `par_dessus`, pour une cotisation.
 pub(crate) fn cotisation_par_dessus(base: &mut CotisationModifiee, m: &CotisationModifiee) {
-    if m.base.is_some() {
+    if m.base.is_some() && m.base != base.base {
         base.source = None;
     }
     macro_rules! si {
@@ -1197,8 +1205,9 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             }
             si!(famille, libelle, composant_79);
             r.source = c.source.clone();
-            if base.is_some() {
+            if base.is_some() || c.assiette_de.is_some() {
                 r.base = base;
+                r.assiette_de = c.assiette_de.clone();
             }
             if taux_pat.is_some() || efface_pat {
                 r.taux_pat = taux_pat;
@@ -1216,6 +1225,7 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
             famille: c.famille.clone(),
             libelle: c.libelle.clone(),
             base,
+            assiette_de: c.assiette_de.clone(),
             taux_pat,
             taux_sal: c.taux_sal.clone(),
             masquer_base_et_taux: c.masquer_base_et_taux,
@@ -1227,6 +1237,21 @@ pub fn bareme_convention(mut bar: Pile, ent: &EntrepriseLue, nat: Option<&Nature
     }
     bar.rubriques_bulletin = rubriques;
     bar.contributions_conventionnelles = Some(contributions);
+    Ok(bar)
+}
+
+/// L'ASSIETTE QU'UNE LIGNE PREND D'UNE AUTRE (`Rubrique::assiette_de`), celle que la pile lui donne pour ce contrat.
+fn bareme_de_la_meme_assiette(mut bar: Pile) -> R<Pile> {
+    let prises = bar.rubriques_bulletin.iter().filter_map(|r| r.assiette_de.as_ref()).map(|de| {
+        let base = bar.rubrique(de).and_then(|r| r.base).ok_or_else(|| socle::echec::livree(&crate::contexte::BAREME, &format!("{}.base", de)))?;
+        Ok((de.clone(), base))
+    });
+    let prises = prises.collect::<R<BTreeMap<_, _>>>()?;
+    for r in bar.rubriques_bulletin.iter_mut() {
+        let Some(base) = r.assiette_de.as_ref().and_then(|de| prises.get(de)) else { continue };
+        crate::forme_bareme::assiette_de_ses_taux(Some(*base), [&r.taux_pat, &r.taux_sal]).map_err(|dit| refus(socle::du_logiciel!("Le barème de l'année calcule une cotisation sur une autre assiette que celle de son texte."), dit))?;
+        r.base = Some(*base);
+    }
     Ok(bar)
 }
 
@@ -1275,6 +1300,7 @@ pub fn bareme_applique(
     bar = bareme_retraite_t1(bar, fiche, sal, Some(nat))?;
     bar = bareme_cadre(bar, sal, Some(nat))?;
     bar = bareme_prevoyance(bar, fiche, sal, Some(nat), Some(fin_periode))?;
+    bar = bareme_de_la_meme_assiette(bar)?;
     bar = bareme_regime_local(bar, fiche, sal)?;
     bar = bareme_non_resident(bar, sal)?;
     bar = bareme_vm(bar, sal, fin_periode)?;

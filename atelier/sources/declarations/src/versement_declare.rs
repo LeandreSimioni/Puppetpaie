@@ -237,9 +237,9 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
     let frais = frais_de(&lignes, &quoi)?;
     Ok(VersementDeclare {
         declaree: Some(mois),
-        net_imposable: p.net_imposable,
-        non_imposable: p.non_imposable(),
-        net_verse: p.net_verse()?,
+        net_imposable: p.net_imposable_verse(),
+        non_imposable: p.non_imposable_verse(),
+        net_verse: p.net_verse_avec_les_rappels()?,
         net_social,
         rappels_net_social: Montant::ZERO,
         rappels_en_net: Default::default(),
