@@ -1266,6 +1266,7 @@ lisent au-dessus du type, dans le code.
 | commune d'un code postal dans la base officielle de La Poste | `droit::communes::CommuneDeLaPoste` | `droit/src/communes.rs` |
 | nom daté d'une commune | `droit::communes_de_naissance::CoupleDeCommune` | `droit/src/communes_de_naissance.rs` |
 | les taux du versement mobilité d'une commune un jour donné | `droit::mobilite::TauxDeLaCommune` | `droit/src/mobilite.rs` |
+| la clé du versement mobilité, que donne l'effectif | `droit::contexte::DoitLeVersementMobilite` | `droit/src/contexte.rs` |
 | sorte d'un versement mobilité | `droit::bareme::SorteDeMobilite` | `droit/src/bareme.rs` |
 | un versement mobilité qu'une paie doit | `droit::bareme::VersementDeMobilite` | `droit/src/bareme.rs` |
 | ce que le barème porte au-delà d'un seuil d'effectif | `droit::forme_bareme::AuDelaDuSeuil` | `droit/src/forme_bareme.rs` |

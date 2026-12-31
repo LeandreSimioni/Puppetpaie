@@ -648,7 +648,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     });
     // A partir de onze salaries, le versement mobilite de la commune du siege (`droit::mobilite`), que son code postal dit
     // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
-    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)? {
+    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)?.is_some() {
         let Some(cp) = c.code_postal.as_ref() else {
             sous.dire(cle!(C, code_postal), "À cet effectif, la compagnie doit le versement mobilité, qui dépend de la commune où l'on travaille : ici, celle du siège.".to_string());
             return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));

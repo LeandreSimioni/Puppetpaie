@@ -175,6 +175,11 @@ pub struct EffectifsParAnnee {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UnCsePossible(());
 
+/// LA CLE DU VERSEMENT MOBILITE (`fiche::Piece::Mobilite`) : seul l'effectif la donne
+/// (`EffectifsParAnnee::doit_le_versement_mobilite`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DoitLeVersementMobilite(());
+
 /// LA CLE DE CE QUI NE VAUT QU'A PARTIR DE CINQUANTE SALARIES (l'exemption de la CASC-SVP, 3090, art. 4.22 B :
 /// `fiche::ChampsEntreprise::exemption_casc`) : seul l'effectif la donne (`EffectifsParAnnee::cinquante`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -306,8 +311,8 @@ impl EffectifsParAnnee {
         Ok(vu.then_some(UnCsePossible(())))
     }
 
-    pub fn doit_le_versement_mobilite(&self, annee: Annee) -> R<bool> {
-        self.atteint(crate::regles::regles()?.effectifs.versement_mobilite.effectif, annee)
+    pub fn doit_le_versement_mobilite(&self, annee: Annee) -> R<Option<DoitLeVersementMobilite>> {
+        Ok(self.atteint(crate::regles::regles()?.effectifs.versement_mobilite.effectif, annee)?.then_some(DoitLeVersementMobilite(())))
     }
 
     pub fn doit_la_taxe_d_un_apprenti(&self, annee: Annee) -> R<bool> {
@@ -643,7 +648,9 @@ fn franchir_les_seuils(pile: &mut Pile, eff: &EffectifsParAnnee) -> R<()> {
 }
 
 fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
-    if !eff.doit_le_versement_mobilite(pile.annee)? {
+    let Some(cle) = eff.doit_le_versement_mobilite(pile.annee)? else { return Ok(()) };
+    if fiche.mobilite.ouvrir(&cle).siege_exonere_du_versement_mobilite.oui() {
+        pile.versement_mobilite = Some(VersementMobiliteDit::SiegeExonere);
         return Ok(());
     }
     let Some(cp) = fiche.code_postal.portee() else { return Ok(()) };
@@ -655,7 +662,7 @@ fn versement_mobilite_du_siege(pile: &mut Pile, fiche: &ChampsEntreprise, eff: &
 }
 
 fn controler_le_versement_mobilite(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee) -> R<()> {
-    if !eff.doit_le_versement_mobilite(pile.annee)? {
+    if eff.doit_le_versement_mobilite(pile.annee)?.is_none() {
         if !matches!(pile.versement_mobilite, Some(VersementMobiliteDit::Du(_))) {
             return Ok(());
         }

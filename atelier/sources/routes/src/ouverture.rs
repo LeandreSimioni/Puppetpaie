@@ -626,7 +626,7 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
 }
 
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
-    ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())
+    Ok(ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())?.is_some())
 }
 
 /// La racine des donnees du poste (`contexte.RACINE`) : `PUPPETPAIE_DONNEES`,

@@ -1467,7 +1467,8 @@ pub fn surcharger(mut bar: Pile, fiche: &ChampsEntreprise, nic: &Nic) -> R<Pile>
             None => (None, None),
         },
     };
-    if crate::fiche::cochee(e.moins_de_onze_salaries) || !verse_un_versement_mobilite(&bar) {
+    let du = verse_un_versement_mobilite(&bar) || bar.versement_mobilite == Some(VersementMobiliteDit::SiegeExonere);
+    if crate::fiche::cochee(e.moins_de_onze_salaries) || crate::fiche::cochee(e.versement_mobilite_exonere) || !du {
         bar.versement_mobilite = None;
     } else {
         let Some(commune) = e.commune_du_versement_mobilite()? else {
@@ -1528,6 +1529,8 @@ pub enum VersementMobiliteDit {
     /// si elle a un versement mobilite au jour de la paie, le zero disait qu'il y emploie moins de onze salaries, et il n'en
     /// paie aucun ; sinon, il ne disait que l'absence de ce versement, et l'etablissement paie ceux que sa commune a.
     DeLaCommuneSaufMoinsDeOnze(crate::fiche::CodeInsee),
+    /// Le siege en est exonere (`fiche::Piece::Mobilite`) ; un autre etablissement dit le sien.
+    SiegeExonere,
 }
 
 impl VersementMobiliteDit {
@@ -1641,7 +1644,7 @@ pub fn versements_mobilite(bar: &Pile, jour: &Jour) -> R<Vec<VersementDeMobilite
                 .filter_map(|(sorte, taux)| taux.filter(|t| !t.est_nul()).map(|taux| VersementDeMobilite { sorte, taux, code_insee: c.clone() }))
                 .collect()
         }
-        Some(VersementMobiliteDit::Reponse(_)) | None => Vec::new(),
+        Some(VersementMobiliteDit::Reponse(_) | VersementMobiliteDit::SiegeExonere) | None => Vec::new(),
     })
 }
 

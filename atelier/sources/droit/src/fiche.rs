@@ -2534,6 +2534,9 @@ pub enum Piece {
     /// L'exemption de la CASC-SVP : seule une compagnie d'au moins cinquante salaries dotee d'un comite l'ouvre
     /// (`ExemptionCasc`).
     Casc,
+    /// L'exoneration du versement mobilite du siege : seule une compagnie qui le doit par son effectif l'ouvre
+    /// (`contexte::DoitLeVersementMobilite`).
+    Mobilite,
     /// Les cumuls de l'annee qu'un ancien logiciel avait faits : seule une paie que la compagnie a reprise de lui
     /// l'ouvre (`RepriseDesCumuls`).
     Reprise,
@@ -4365,6 +4368,8 @@ cases! {
         /// Moins de onze salaries dans la zone de sa commune : il n'y paie pas le versement mobilite (CGCT, L. 2333-64, I :
         /// « l'effectif salarie employe dans chacune des zones »).
         MoinsDeOnzeSalaries(bool) = "moins_de_onze_salaries" => moins_de_onze_salaries,
+        /// L'autorite de la mobilite de sa zone l'a exonere.
+        VersementMobiliteExonere(bool) = "versement_mobilite_exonere" => versement_mobilite_exonere,
         VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
     }
 }
@@ -4638,6 +4643,10 @@ fiche! {
         /// comite l'ouvre (`ChampsEntreprise::exemption_casc`).
         casc: Casc, CasesDeLaCasc, ExemptionCasc {
             CascSvpExemptee(bool) = "casc_svp_exemptee" => casc_svp_exemptee,
+        }
+        /// L'EXONERATION DU VERSEMENT MOBILITE DU SIEGE : seule une compagnie qui le doit par son effectif l'ouvre.
+        mobilite: Mobilite, CasesDeLaMobilite, crate::contexte::DoitLeVersementMobilite {
+            SiegeExonereDuVersementMobilite(bool) = "siege_exonere_du_versement_mobilite" => siege_exonere_du_versement_mobilite,
         }
     }
     notes {
