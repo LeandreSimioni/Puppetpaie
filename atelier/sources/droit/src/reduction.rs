@@ -120,5 +120,5 @@ pub fn au_dela_du_seuil(
         Some(d) => remuneration - d,
         None => remuneration,
     };
-    Ok(revenus > pile.seuil_de_smic(seuil)?.le_montant((heures * smic).au_centime()))
+    Ok(revenus > (heures * smic).au_centime() * pile.seuil_de_smic(seuil)?)
 }

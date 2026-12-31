@@ -92,13 +92,13 @@
    "quoi": "Les seuils des taux réduits de 2025, en nombre de SMIC ; le SMIC est celui de la réduction générale (`reduction_generale.smic`).",
    "maladie": [
     {
-     "valeur": {"smic": 2.25, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "D241-1-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434587", "phrases": ["Le montant prévu"]}}
+     "valeur": {"cotisation": "assurance_maladie", "definition": "reduction"}
     },
     {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L241-2-1-20250101.xml", "emetteur": "loi", "article": "CSS L. 241-2-1, fin de vigueur", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051285461", "phrases": ["2026-01-01"]}, "valeur": null}
    ],
    "famille": [
     {
-     "valeur": {"smic": 3.3, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "D241-3-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434574", "phrases": ["Le montant prévu"]}}
+     "valeur": {"cotisation": "allocations_familiales", "definition": "reduction"}
     },
     {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L241-6-1-20250101.xml", "emetteur": "loi", "article": "CSS L. 241-6-1, fin de vigueur", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051285453", "phrases": ["2026-01-01"]}, "valeur": null}
    ]

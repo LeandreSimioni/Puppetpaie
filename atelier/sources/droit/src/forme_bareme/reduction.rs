@@ -1,4 +1,6 @@
 use super::{datee, Pile, TauxDeCotisation};
+use crate::grammaire::calculs;
+use crate::mots::{NomDeCotisation, NomDeDefinition};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, Par};
@@ -24,9 +26,30 @@ impl AssietteDuFnal {
     }
 }
 
-regle! {
-    pub struct EnSmic {
-        pub smic: Fois,
+/// TANT DE FOIS LE SMIC, que la phrase d'une cotisation dit.
+#[derive(Debug, Clone)]
+pub struct EnSmic {
+    fois: Coefficient,
+    source: Fondement,
+}
+
+impl<'de> serde::Deserialize<'de> for EnSmic {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<EnSmic, D::Error> {
+        #[derive(serde::Deserialize)]
+        #[serde(deny_unknown_fields)]
+        struct Ecrite {
+            cotisation: NomDeCotisation,
+            definition: NomDeDefinition,
+        }
+        let e = Ecrite::deserialize(d)?;
+        let (fois, source) = calculs().and_then(|c| c.revenus_en_smic(&e.cotisation, &e.definition)).map_err(serde::de::Error::custom)?;
+        Ok(EnSmic { fois, source })
+    }
+}
+
+impl socle::valeur_de_texte::Regle for EnSmic {
+    fn citations(&self) -> Vec<&str> {
+        self.source.citations()
     }
 }
 
@@ -186,9 +209,9 @@ impl Pile {
         }
     }
 
-    pub fn seuil_de_smic(&self, seuil: SeuilDeSmic) -> R<Fois> {
+    pub fn seuil_de_smic(&self, seuil: SeuilDeSmic) -> R<Coefficient> {
         match self.seuils_de_smic.du(seuil) {
-            Some(s) => Ok(s.smic),
+            Some(s) => Ok(s.fois),
             None => Err(socle::fichiers::absent(seuil.nom())),
         }
     }

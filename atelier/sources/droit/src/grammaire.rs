@@ -509,6 +509,13 @@ impl Cas {
         }
     }
 
+    fn en_smic(self) -> Option<Coefficient> {
+        match self {
+            Cas::AuPlusTantDeSmic(n, _) => Some(n),
+            _ => None,
+        }
+    }
+
     /// Un fait de plus parmi ceux d'une phrase ; aucun quand elle a dit le contraire. Deux metiers font l'un ou l'autre.
     fn ajoute(self, vrai: bool, faits: &mut Faits<Cas>) -> Option<()> {
         let autre = match self {
@@ -665,6 +672,16 @@ impl Calculs {
     /// L'EFFECTIF SOUS LEQUEL CETTE COTISATION CHANGE, tel que ses phrases le disent.
     pub fn seuil_d_effectif(&self, cotisation: &NomDeCotisation) -> R<&SeuilDEffectif> {
         self.seuils.get(cotisation).ok_or_else(|| socle::refus!("Aucune phrase de cette cotisation ne dit d'effectif : {}.", cotisation))
+    }
+
+    /// A COMBIEN DE SMIC S'ARRETE CETTE DEFINITION, et le texte qui le dit.
+    pub fn revenus_en_smic(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition) -> R<(Coefficient, Fondement)> {
+        let parts = self.cotisations.get(&(cotisation.clone(), definition.clone())).into_iter().flat_map(|c| c.versions.iter().flat_map(|v| v.parts.iter()));
+        let mut dits = parts.flat_map(|p| p.cas.iter().filter_map(|(cas, vrai)| cas.en_smic().filter(|_| *vrai)).map(|n| (n, p.source.clone())));
+        match (dits.next(), dits.next()) {
+            (Some(dit), None) => Ok(dit),
+            _ => Err(socle::refus!("Les phrases de cette cotisation ne disent pas une limite en SMIC, et une seule : {} ({}).", cotisation, definition)),
+        }
     }
 
     /// LES JOURS A COMPTER DESQUELS CETTE COTISATION CHANGE.

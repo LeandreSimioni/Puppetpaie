@@ -41,12 +41,12 @@
       "du_bareme": {
        "au": "2025-12",
        "taux": [
-        "activites_sociales_3090"
+        "activites_sociales"
        ]
       }
      },
      "texte": [
-      "activites_sociales_3090"
+      "activites_sociales"
      ]
     }
    },
@@ -75,7 +75,7 @@
       }
      },
      "texte": [
-      "activites_sociales_3090"
+      "activites_sociales"
      ]
     }
    },
