@@ -492,7 +492,7 @@ fn texte_fixe(x: Mesure, y: Mesure, texte: &str, police: &str, corps: Mesure, la
 }
 
 fn a_l_euro(m: Montant) -> R<Montant> {
-    Ok(droit::regles::regles()?.arrondis.certificat_conges_spectacles.a.de(m))
+    Ok(droit::grammaire::calculs()?.arrondis.certificat_conges_spectacles.de(m))
 }
 
 fn blocs_certificat(c: &Certificat, p: &ContratDuCertificat, ent: &EntrepriseDuDocument) -> R<Vec<pdf::Bloc>> {

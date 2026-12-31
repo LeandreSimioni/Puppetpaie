@@ -169,7 +169,6 @@ regles! {
         pub imputation: ImputationDeLaReduction,
         #[serde(deserialize_with = "datee::regle")]
         pub majoration_des_caisses: MajorationDesCaisses,
-        pub arrondi: crate::regles::ArrondiDit,
     }
 }
 

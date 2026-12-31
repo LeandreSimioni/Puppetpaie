@@ -34,6 +34,7 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
     let rg = &pile.reduction_generale;
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
     let plafond = rg.plafond().le_montant(smic_ref);
+    let arrondi = &crate::grammaire::calculs()?.arrondis.reduction_generale;
     let mut coefficient = Coefficient::ZERO;
     if brut < plafond {
         let rapport = plafond.par(remuneration).en_coefficient() - Coefficient::UN;
@@ -41,7 +42,7 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
             FormuleDeLaReduction::ParT(f) => {
                 let t = f.t.de(pile.fnal).valeur.nombre();
                 let x = t.par(f.calcul.diviseur.nombre()) * rapport;
-                socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(t.min(x)), 4)
+                arrondi.en_toutes_decimales(t.min(x))
             }
             FormuleDeLaReduction::ParTdelta(f) => {
                 let (crochet, puissance) = (Coefficient::UN.min(f.calcul.fraction.de(rapport)), f.puissance.valeur.nombre());
@@ -55,7 +56,7 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
     if caisse_conges && !coefficient.est_nul() {
         coefficient = rg.majoration_des_caisses.fraction.de(coefficient);
     }
-    let coefficient = if coefficient.est_nul() { coefficient } else { socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(coefficient), 4) };
+    let coefficient = if coefficient.est_nul() { coefficient } else { arrondi.en_toutes_decimales(coefficient) };
     reduction_au_coefficient(pile, coefficient, brut, heures).map(Some)
 }
 

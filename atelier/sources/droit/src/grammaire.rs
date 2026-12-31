@@ -1,6 +1,7 @@
 //! LA GRAMMAIRE : elle lit la phrase d'un texte, mot a mot, avec le vocabulaire (`mots`), et le calcul en sort. Un mot que ni
 //! l'un ni l'autre ne connait, et le logiciel ne se fabrique pas.
 
+pub mod arrondis;
 mod faits;
 mod frais;
 pub mod seuils;
@@ -215,6 +216,7 @@ enum Regle {
     NEst,
     QueSi,
     Effet(seuils::Effet),
+    DesArrondis(arrondis::MotDesArrondis),
     /// Ce dont la phrase d'avant parle.
     LeSien,
     Atteint,
@@ -247,7 +249,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Si, &["si"]),
     (Regle::Depasse, &["dépasse"]),
     (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "n'excède pas", "inférieur à", "inférieures à", "limitée à la", "égale au"]),
-    (Regle::AuDelaDe, &["supérieure à la"]),
+    (Regle::AuDelaDe, &["supérieure à la", "au-delà de la"]),
     (Regle::Non, &["non", "autres que les"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::Et, &["et", "mais"]),
@@ -333,7 +335,7 @@ const REGLES: &[(Regle, &[&str])] = &[
         Regle::ToutLePersonnel,
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
-    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "afin de", "notamment en raison de", "en particulier"]),
+    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "afin de", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
     (Regle::QuelQueSoit, &["quel que soit"]),
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
     (Regle::Nie, &["n'est pas", "ne sont pas"]),
@@ -730,6 +732,7 @@ pub struct Calculs {
     pub tarif_des_artistes: TauxLu,
     limites_des_frais: frais::Limites,
     pub effectifs: seuils::Effectifs,
+    pub arrondis: arrondis::Arrondis,
     /// Les buts que ses phrases disent, lus et laisses de cote.
     pub buts: BTreeSet<String>,
 }
@@ -868,6 +871,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
         tarif_des_artistes: l.tarif_des_artistes(&mots.tarif_des_artistes)?,
         limites_des_frais: l.limites_des_frais(&mots.limites_des_frais)?,
         effectifs: l.effectifs()?,
+        arrondis: l.arrondis()?,
         buts: BTreeSet::new(),
     };
     l.chaque_facon_sert()?;
@@ -936,10 +940,11 @@ impl<'a> Lecteur<'a> {
         let des_seuils = seuils::mots_des_seuils(mots).into_iter().map(|(m, lu)| (&m.facons, Lu::DesSeuils(lu)));
         let des_publics = mots.publics.iter().map(|(nom, m)| (&m.facons, Lu::Public(nom.clone())));
         let du_vocabulaire = vocabulaire.into_iter().chain(des_cotisations).chain(des_frais).chain(des_seuils).chain(des_publics).flat_map(|(f, lu)| f.toutes().iter().map(move |f| (en_mots(f), lu.clone())));
+        let des_arrondis = arrondis::REGLES_DES_ARRONDIS.iter().flat_map(|(m, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(Regle::DesArrondis(*m)))));
         let des_regles = REGLES.iter().flat_map(|(r, f)| f.iter().map(|f| (en_mots(f), Lu::Regle(*r))));
         let sans_effet = mots.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(mots.locutions.toutes()).chain(mots.noms_des_textes.toutes()).map(|m| (en_mots(m), Lu::Regle(Regle::SansEffet)));
         let heure_supplementaire = (en_mots(mots.heure_supplementaire.mot.as_str()), Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire));
-        let mut facons: Vec<_> = du_vocabulaire.chain([heure_supplementaire]).chain(des_regles).chain(sans_effet).collect();
+        let mut facons: Vec<_> = du_vocabulaire.chain([heure_supplementaire]).chain(des_regles).chain(des_arrondis).chain(sans_effet).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
         Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }
     }

@@ -77,6 +77,7 @@ regles! {
         pub periode_de_travail: UnMot,
         pub echeances: UnMot,
         pub seuils_d_effectif: TextesDesSeuils,
+        pub arrondis: TextesDesArrondis,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
         pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
@@ -179,6 +180,22 @@ regles! {
         pub echeance_de_la_dsn: Fondement,
         pub hors_de_la_casc: Fondement,
         pub effort_de_construction: Fondement,
+    }
+}
+
+regles! {
+    /// LES TEXTES DES ARRONDIS.
+    pub struct TextesDesArrondis {
+        pub cotisations: Fondement,
+        pub declares: Fondement,
+        pub dus_au_fisc: Fondement,
+        pub effectif: Fondement,
+        pub travailleurs_handicapes: Fondement,
+        pub grand_deplacement: Fondement,
+        pub certificat_conges_spectacles: Fondement,
+        pub liste_du_casc: Fondement,
+        pub tarif_d_un_artiste: Fondement,
+        pub reduction_generale: Fondement,
     }
 }
 

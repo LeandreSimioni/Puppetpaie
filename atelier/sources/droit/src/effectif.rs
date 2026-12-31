@@ -113,5 +113,5 @@ pub fn effectif_annuel(mois: impl IntoIterator<Item = Option<Effectif>>) -> R<Op
     let Some(moyenne) = socle::grandeurs::moyenne(mois) else { return Ok(None) };
     // Le milliardieme ajoute avant de tronquer : un quotient qui tombe juste sur un centieme (un tiers fois trois)
     // s'ecrit en decimal une unite du dernier chiffre en dessous, et ne doit pas perdre ce centieme.
-    Ok(Some(crate::regles::regles()?.arrondis.effectif.a.de(moyenne + Effectif::UN_MILLIARDIEME)))
+    Ok(Some(crate::grammaire::calculs()?.arrondis.effectif.de(moyenne + Effectif::UN_MILLIARDIEME)))
 }

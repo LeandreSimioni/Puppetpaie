@@ -3,8 +3,65 @@ use crate::num::Decimal;
 use rust_decimal::RoundingStrategy;
 use crate::valeur_de_texte::{a_plat, nombre_dit_dans, ValeurDeTexte};
 
+/// A QUELLE UNITE UN NOMBRE S'ARRONDIT.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Arrondi(Forme);
+pub enum Unite {
+    Entier,
+    DizaineDeCentimes,
+    /// Un montant, ses deux decimales ecrites.
+    Centime,
+    Centieme,
+    DixMillieme,
+}
+
+/// VERS OU.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Vers {
+    /// Un demi compte pour un.
+    LePlusProche,
+    LePlusProcheUnDemiPourRien,
+    LeBas,
+    LeHaut,
+}
+
+impl Unite {
+    fn decimales(self) -> u32 {
+        match self {
+            Unite::Entier => 0,
+            Unite::DizaineDeCentimes => 1,
+            Unite::Centime | Unite::Centieme => 2,
+            Unite::DixMillieme => 4,
+        }
+    }
+
+    pub fn a_tant_de_decimales(n: Coefficient) -> Option<Unite> {
+        [Unite::Entier, Unite::Centieme, Unite::DixMillieme].into_iter().find(|u| Decimal::from(u.decimales()) == decimal(n))
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Arrondi {
+    unite: Unite,
+    vers: Vers,
+}
+
+impl std::fmt::Display for Arrondi {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        f.write_str(match self.unite {
+            Unite::Entier => "à l'entier",
+            Unite::DizaineDeCentimes => "à la dizaine de centimes",
+            Unite::Centime => "au centime",
+            Unite::Centieme => "à deux décimales",
+            Unite::DixMillieme => "à quatre décimales",
+        })?;
+        f.write_str(match self.vers {
+            Vers::LePlusProche => ", au plus proche, un demi compte pour un",
+            Vers::LePlusProcheUnDemiPourRien => ", au plus proche, un demi ne compte pas",
+            Vers::LeBas => ", en dessous",
+            Vers::LeHaut => ", au-dessus",
+        })
+    }
+}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -12,8 +69,6 @@ enum Forme {
     ALEuro,
     ALaDizaineDeCentimes,
     AuDixMillieme,
-    /// Un montant, ses deux decimales ecrites.
-    AuCentime,
     AuCentieme,
     AuCentiemeInferieur,
     AuCentiemeLaMoitieVersLeBas,
@@ -22,7 +77,6 @@ enum Forme {
 }
 
 impl Forme {
-    /// Celles qu'un exemple distingue.
     const TOUTES: [Forme; 8] = [
         Forme::ALEuro,
         Forme::ALaDizaineDeCentimes,
@@ -34,24 +88,18 @@ impl Forme {
         Forme::ALEntierSuperieur,
     ];
 
-    fn arrondir(self, d: Decimal) -> Decimal {
-        use RoundingStrategy::{AwayFromZero, MidpointAwayFromZero, MidpointTowardZero, ToZero};
-        let (decimales, vers) = match self {
-            Forme::ALEuro => (0, MidpointAwayFromZero),
-            Forme::ALaDizaineDeCentimes => (1, MidpointAwayFromZero),
-            Forme::AuDixMillieme => (4, MidpointAwayFromZero),
-            Forme::AuCentime | Forme::AuCentieme => (2, MidpointAwayFromZero),
-            Forme::AuCentiemeInferieur => (2, ToZero),
-            Forme::AuCentiemeLaMoitieVersLeBas => (2, MidpointTowardZero),
-            Forme::ALEntierInferieur => (0, ToZero),
-            Forme::ALEntierSuperieur => (0, AwayFromZero),
+    fn arrondi(self) -> Arrondi {
+        let (unite, vers) = match self {
+            Forme::ALEuro => (Unite::Entier, Vers::LePlusProche),
+            Forme::ALaDizaineDeCentimes => (Unite::DizaineDeCentimes, Vers::LePlusProche),
+            Forme::AuDixMillieme => (Unite::DixMillieme, Vers::LePlusProche),
+            Forme::AuCentieme => (Unite::Centieme, Vers::LePlusProche),
+            Forme::AuCentiemeInferieur => (Unite::Centieme, Vers::LeBas),
+            Forme::AuCentiemeLaMoitieVersLeBas => (Unite::Centieme, Vers::LePlusProcheUnDemiPourRien),
+            Forme::ALEntierInferieur => (Unite::Entier, Vers::LeBas),
+            Forme::ALEntierSuperieur => (Unite::Entier, Vers::LeHaut),
         };
-        let mut rond = d.round_dp_with_strategy(decimales, vers);
-        match self {
-            Forme::AuCentime => rond.rescale(decimales),
-            _ => rond = rond.normalize(),
-        }
-        rond
+        Arrondi { unite, vers }
     }
 
     fn mots(self) -> &'static [&'static str] {
@@ -59,7 +107,6 @@ impl Forme {
             Forme::ALEuro => &["à l'euro le plus proche"],
             Forme::ALaDizaineDeCentimes => &["à la dizaine de centimes d'euro la plus proche"],
             Forme::AuDixMillieme => &["au dix millième le plus proche"],
-            Forme::AuCentime => &["au centime le plus proche"],
             Forme::AuCentieme => &["à deux décimales"],
             Forme::AuCentiemeInferieur => &["il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième décimale"],
             Forme::AuCentiemeLaMoitieVersLeBas => &[],
@@ -70,8 +117,31 @@ impl Forme {
 }
 
 impl Arrondi {
+    pub fn a(unite: Unite, vers: Vers) -> Arrondi {
+        Arrondi { unite, vers }
+    }
+
+    pub fn decimales(self) -> u32 {
+        self.unite.decimales()
+    }
+
     pub fn de<G: Grandeur>(self, g: G) -> G {
-        crate::grandeurs::arrondie(g, |d| self.0.arrondir(d))
+        crate::grandeurs::arrondie(g, |d| self.arrondir(d))
+    }
+
+    fn arrondir(self, d: Decimal) -> Decimal {
+        let vers = match self.vers {
+            Vers::LePlusProche => RoundingStrategy::MidpointAwayFromZero,
+            Vers::LePlusProcheUnDemiPourRien => RoundingStrategy::MidpointTowardZero,
+            Vers::LeBas => RoundingStrategy::ToZero,
+            Vers::LeHaut => RoundingStrategy::AwayFromZero,
+        };
+        let mut rond = d.round_dp_with_strategy(self.decimales(), vers);
+        match self.unite {
+            Unite::Centime => rond.rescale(self.decimales()),
+            _ => rond = rond.normalize(),
+        }
+        rond
     }
 }
 
@@ -81,12 +151,12 @@ fn sans_coupe(texte: &str) -> String {
 
 impl ValeurDeTexte for Arrondi {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Arrondi, D::Error> {
-        <Forme as serde::Deserialize>::deserialize(d).map(Arrondi)
+        <Forme as serde::Deserialize>::deserialize(d).map(Forme::arrondi)
     }
 
     fn se_lit_dans(&self, texte: &str) -> bool {
         let texte = sans_coupe(texte);
-        self.0.mots().iter().any(|m| texte.contains(&a_plat(m)))
+        Forme::TOUTES.into_iter().filter(|f| f.arrondi() == *self).any(|f| f.mots().iter().any(|m| texte.contains(&a_plat(m))))
     }
 }
 
@@ -130,7 +200,7 @@ pub struct ArrondiMontre {
 
 impl ArrondiMontre {
     pub fn arrondi(&self) -> Arrondi {
-        Arrondi(self.forme)
+        self.forme.arrondi()
     }
 
     pub fn de<G: Grandeur>(&self, g: G) -> G {
@@ -138,7 +208,7 @@ impl ArrondiMontre {
     }
 
     fn les_donne(&self, forme: Forme) -> bool {
-        self.exemples.iter().all(|e| e.exact().is_some_and(|x| forme.arrondir(x) == decimal(e.donne.0)))
+        self.exemples.iter().all(|e| e.exact().is_some_and(|x| forme.arrondi().arrondir(x) == decimal(e.donne.0)))
     }
 }
 

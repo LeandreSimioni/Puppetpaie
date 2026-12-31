@@ -6,7 +6,6 @@ use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois, DelaiEnJoursOuvrables, JoursOuvres};
 use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Semaines, Taux};
 use socle::mois::{Annee, Mois, MoisDeLAnnee};
-use socle::arrondi::Arrondi;
 use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
 regles! {
@@ -43,7 +42,6 @@ regles! {
         pub retours_gardes: RetoursGardes,
         pub nationalites: Nationalites,
         pub codes_du_bordereau: CodesDuBordereau,
-        pub arrondis: Arrondis,
         pub affectation_sur_un_lieu: AffectationSurUnLieu,
         pub indemnites_deja_percues: IndemnitesDejaPercues,
         pub abonnement_de_transport: AbonnementDeTransport,
@@ -561,25 +559,6 @@ regle! {
 }
 
 regles! {
-    pub struct Arrondis {
-        pub cotisations: ArrondiDit,
-        pub declares: ArrondiDit,
-        pub dus_au_fisc: ArrondiDit,
-        pub effectif: ArrondiDit,
-        pub travailleurs_handicapes_dus: ArrondiDit,
-        pub grand_deplacement: ArrondiDit,
-        pub certificat_conges_spectacles: ArrondiDit,
-        pub liste_du_casc: ArrondiDit,
-    }
-}
-
-regle! {
-    pub struct ArrondiDit {
-        pub a: Arrondi,
-    }
-}
-
-regles! {
     pub struct AffectationSurUnLieu {
         pub premiere_baisse: PremiereBaisse,
         pub seconde_baisse: SecondeBaisse,
@@ -776,7 +755,6 @@ regles! {
         pub chapitres_d_avance: ChapitresDAvance,
         pub agenda: Agenda,
         pub article_abroge: ArticleAbroge,
-        pub arrondi_du_tarif_d_un_artiste: ArrondiDuTarifDUnArtiste,
         pub cout_vise: crate::decisions::CoutVise,
         pub artiste_et_technicien: crate::decisions::ArtisteEtTechnicien,
         pub annee_des_heures: crate::decisions::AnneeDesHeures,
@@ -791,30 +769,25 @@ regles! {
     }
 }
 
-regle! {
-    pub struct ArrondiDuTarifDUnArtiste {
-        pub a: Arrondi,
-    }
-}
-
 /// UNE COTISATION : le taux pris de son assiette, arrondi comme la decision le dit. La seule facon d'en faire une.
 pub fn cotisation(assiette: Montant, taux: Taux) -> R<Montant> {
-    Ok(regles()?.arrondis.cotisations.a.de(assiette.fois_taux(taux)))
+    Ok(crate::grammaire::calculs()?.arrondis.cotisations.de(assiette.fois_taux(taux)))
 }
 
 pub fn declare(m: Montant) -> R<Montant> {
-    Ok(regles()?.arrondis.declares.a.de(m))
+    Ok(crate::grammaire::calculs()?.arrondis.declares.de(m))
 }
 
 pub fn due_au_fisc(m: Montant) -> R<Montant> {
-    Ok(regles()?.arrondis.dus_au_fisc.a.de(m))
+    Ok(crate::grammaire::calculs()?.arrondis.dus_au_fisc.de(m))
 }
 
 impl Regles {
     pub fn au_tarif_d_un_artiste(&self, taux: Taux) -> R<(Taux, crate::source::Fondement)> {
-        let (tarif, arrondi) = (&crate::grammaire::calculs()?.tarif_des_artistes, &self.decisions.arrondi_du_tarif_d_un_artiste);
-        let source = crate::source::Fondement::reunis(vec![tarif.source(), &arrondi.source]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
-        Ok((arrondi.a.de(self.part_d_un_artiste(taux)?), source))
+        let lus = crate::grammaire::calculs()?;
+        let (tarif, arrondi) = (&lus.tarif_des_artistes, &lus.arrondis.tarif_d_un_artiste);
+        let source = crate::source::Fondement::reunis(vec![tarif.source(), arrondi.source()]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
+        Ok((arrondi.de(self.part_d_un_artiste(taux)?), source))
     }
 
     pub(crate) fn part_d_un_artiste(&self, taux: Taux) -> R<Taux> {

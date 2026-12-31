@@ -621,7 +621,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
     let siret = ctx.entreprise.siret.ecrite(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret).map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
     let aujourdhui = droit::contexte::jour_reel().jj_mm_aaaa();
     let mut cumul: Vec<((Annee, Nir), Montant)> = Vec::new();
-    let arrondi = droit::regles::regles()?.arrondis.liste_du_casc.a;
+    let arrondi = &droit::grammaire::calculs()?.arrondis.liste_du_casc;
     // Le texte s'ecrit entier, jamais coupe : celui qui depasse le maximum du modele se dit, ligne et colonne.
     let mut depasses: Vec<String> = Vec::new();
     // Les colonnes de l'activite laissees vides : ce qui manque (« cachets ni heures »), et les lignes du classeur.

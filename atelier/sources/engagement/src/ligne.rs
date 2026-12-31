@@ -752,7 +752,7 @@ impl PalierDAffectation {
     pub fn limite(self, limite: MontantUnitaire) -> R<MontantUnitaire> {
         Ok(match self.part()? {
             None => limite,
-            Some(p) => droit::regles::regles()?.arrondis.grand_deplacement.a.de(limite * p.en_coefficient()).au_centime(),
+            Some(p) => droit::grammaire::calculs()?.arrondis.grand_deplacement.de(limite * p.en_coefficient()).au_centime(),
         })
     }
 
@@ -760,7 +760,7 @@ impl PalierDAffectation {
     pub fn limite_du_jour(self, limite: Montant) -> R<Montant> {
         Ok(match self.part()? {
             None => limite,
-            Some(p) => droit::regles::regles()?.arrondis.grand_deplacement.a.de(limite * p.en_coefficient()).au_centime(),
+            Some(p) => droit::grammaire::calculs()?.arrondis.grand_deplacement.de(limite * p.en_coefficient()).au_centime(),
         })
     }
 }

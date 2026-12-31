@@ -932,7 +932,7 @@ lisent au-dessus du type, dans le code.
 | nombre de paies qu'une moyenne prend (« les trois dernières paies ») | `DernieresPaies` | `socle/src/valeur_de_texte.rs` |
 | arrondi qu'un texte dit (« à l'euro le plus proche ») | `Arrondi` | `socle/src/arrondi.rs` |
 | arrondi qu'un texte ne montre que par ses exemples chiffrés | `ArrondiMontre` | `socle/src/arrondi.rs` |
-| arrondi que la loi dit, hors d'un calcul (ce qui se déclare, ce qui se doit au fisc) | `droit::regles::Arrondis` | `droit/src/regles.rs` |
+| les arrondis, lus dans leurs phrases : une cotisation, ce qui se déclare, ce qui se doit au fisc, un effectif, un taux réduit d'artiste… ; à quelle unité, et vers où | `droit::grammaire::arrondis::{Arrondis, ArrondiLu}` ; `socle::arrondi::{Unite, Vers}` | `droit/src/grammaire/arrondis.rs` |
 | compte d'une boucle ou d'une liste, qui ne se confond pas avec une valeur d'un texte | `Compte` | `socle/src/compte.rs` |
 | règle qu'un texte fixe, ses valeurs dites par sa citation | `droit::regles::Regles` et ses règles (`regle!`) | `droit/src/regles.rs`, `droit/src/source.rs` |
 | ce qu'une donnée livrée peut contenir : des règles et ce qu'elles désignent ; un nombre seul n'y compile pas | `Regle` (`regles!`, `donnee_livree!`, `table_relevee!`), exigé par `forme::livree` | `socle/src/valeur_de_texte.rs`, `droit/src/source.rs` |
