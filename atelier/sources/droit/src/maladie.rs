@@ -1,25 +1,11 @@
-//! L'INDEMNITE JOURNALIERE DE MALADIE D'UN INTERMITTENT, estimee depuis ses paies (ticket #843 ; les textes :
-//! `atelier/reference/sources/ij-maternite-intermittents/LISEZ-MOI.md`, « La maladie ») :
-//!
-//! - L'OUVERTURE : celle de la maternite (`maternite::conditions`), que R. 313-3 et R. 313-7 fixent pour les deux.
-//! - LE GAIN JOURNALIER : les paies des douze mois civils avant l'arret (R. 323-4, 3°), le total de chaque mois dans la
-//!   limite de 1,4 SMIC (R. 323-4, al. 5 : « calculé pour un mois sur l'ensemble des revenus »), divisees par les memes
-//!   jours que la maternite (`maternite::jours_du_gain`). Le plafond et la fraction sont ceux d'un salarie au mois
-//!   (`permanents::Principe`).
-//! - L'INDEMNITE : la moitie du gain (R. 323-5), au plus 1/730 du plafond annuel (R. 323-9), nette de la CSG et de la CRDS.
-//! - LES JOURS PAYES : du quatrieme jour de l'arret (R. 323-1, 1°) a son dernier, ouvrables ou non (L. 323-1) ; au plus six
-//!   mois d'arret quand seule la courte periode ouvre le droit (R. 313-3, 2°) ; au plus 360, hors affection de longue duree
-//!   (R. 323-1, 3°).
-//!
-//! `maladie-intermittents.json` n'a que les bornes de la duree. Le minimum de l'arrete du 22 decembre 1955 ne vaut qu'apres
-//! le sixieme mois : il ne se compte pas ici.
+//! L'INDEMNITE JOURNALIERE DE MALADIE D'UN INTERMITTENT, estimee depuis ses paies.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::maternite::{ConditionDOuverture, JoursDuGain, LongueurDOuverture, ManqueDuGain};
-use crate::source::{regle, regles, Fondement};
+use crate::source::{regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Jours, Montant, NonNul, Par, Taux};
@@ -27,31 +13,36 @@ use socle::mois::Mois;
 use socle::valeur_de_texte::{Borne, Fois, IndemnitesJournalieres};
 
 regles! {
-    /// `maladie-intermittents.json`, entier.
-    pub struct Maladie {
-        pub sans_la_longue: ArretSansLaLongue,
-        pub au_plus: IndemnitesAuPlus,
+    /// Les textes de `maladie-intermittents.json`.
+    pub struct TextesDeLaMaladie {
+        pub sans_la_longue: Fondement,
+        pub au_plus: Fondement,
     }
 }
 
-regle! {
-    /// Les mois d'arret payes quand seule la courte periode d'ouverture est remplie (R. 313-3, 1° et 2°).
-    pub struct ArretSansLaLongue {
-        pub pendant: Duree<EnMois>,
-    }
+/// CE QUE SES TEXTES DISENT DES JOURS PAYES D'UN ARRET.
+#[derive(Debug, Clone)]
+pub struct Maladie {
+    /// Les mois d'arret payes quand seule la courte periode d'ouverture est remplie.
+    pub sans_la_longue: Duree<EnMois>,
+    pub au_plus: IndemnitesAuPlus,
 }
 
-regle! {
-    pub struct IndemnitesAuPlus {
-        pub indemnites: Borne<IndemnitesJournalieres>,
-        pub sur: Duree<EnMois>,
-    }
+#[derive(Debug, Clone, Copy)]
+pub struct IndemnitesAuPlus {
+    pub indemnites: Borne<IndemnitesJournalieres>,
+    pub sur: Duree<EnMois>,
 }
 
-/// LA SEULE LECTURE DE `maladie-intermittents.json` : sa forme.
-pub fn maladie() -> R<Arc<Maladie>> {
-    static CACHE: OnceLock<Arc<Maladie>> = OnceLock::new();
+/// LES TEXTES DE L'INDEMNITE DE MALADIE, lus une fois par processus.
+pub(crate) fn textes_livres() -> R<Arc<TextesDeLaMaladie>> {
+    static CACHE: OnceLock<Arc<TextesDeLaMaladie>> = OnceLock::new();
     socle::forme::livree(&CACHE, crate::donnee!("maladie-intermittents.json"), socle::du_logiciel!("La table livrée de l'indemnité de maladie ne se lit pas."), Ok)
+}
+
+/// L'INDEMNITE DE MALADIE QUE LA GRAMMAIRE A LUE.
+pub fn maladie() -> R<Arc<Maladie>> {
+    Ok(crate::grammaire::calculs()?.mesures.maladie.clone())
 }
 
 /// CE QUI BORNE LES JOURS PAYES avant la fin de l'arret : la longue periode d'ouverture qui manque, ou le nombre
@@ -118,10 +109,10 @@ pub fn est_une_maladie(n: NatureDeLaPeriode) -> bool {
 
 /// LES TEXTES DU CALCUL : les sources des donnees qu'il lit, l'ouverture, le montant, les jours.
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
-    let (o, t) = (crate::maternite::maternite()?, maladie()?);
+    let (o, t) = (crate::maternite::textes_livres()?, textes_livres()?);
     let calculs = crate::grammaire::calculs()?;
     let principe = &calculs.mesures.indemnites_journalieres.principe;
-    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &principe.maximum.source, &t.sans_la_longue.source, &t.au_plus.source];
+    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &principe.maximum.source, &t.sans_la_longue, &t.au_plus];
     Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flat_map(Fondement::sources))))
 }
 
@@ -146,10 +137,10 @@ fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture
     let carence = premier_paye.avant_ce_rang();
     let (mut fin, mut borne) = (arret.periode.fin(), None);
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
-    let apres = debut.apres(t.sans_la_longue.pendant)?;
+    let apres = debut.apres(t.sans_la_longue)?;
     if !longue && fin >= apres {
         fin = apres.veille()?;
-        borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue.pendant });
+        borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue });
     }
     let mut payes = Duree::du_au(&debut.apres(carence)?, &fin);
     let au_plus = t.au_plus.indemnites.reportee(IndemnitesJournalieres::en_jours);

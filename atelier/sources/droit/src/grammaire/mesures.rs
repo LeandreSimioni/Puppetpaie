@@ -58,6 +58,7 @@ mod manieres;
 pub use manieres::*;
 mod allocation;
 mod trop_percu;
+mod indemnites_des_intermittents;
 mod operations;
 pub use operations::*;
 
@@ -205,6 +206,8 @@ pub struct Mesures {
     pub service_civique: ServiceCiviqueDeLAgence,
     pub allocation: std::sync::Arc<crate::allocation::Allocation>,
     pub trop_percu: std::sync::Arc<crate::trop_percu::LimitesDuTropPercu>,
+    pub maternite: std::sync::Arc<crate::maternite::Maternite>,
+    pub maladie: std::sync::Arc<crate::maladie::Maladie>,
     pub regles: std::sync::Arc<crate::regles::Regles>,
     formules: Vec<String>,
 }
@@ -563,7 +566,7 @@ impl<'a> Lecteur<'a> {
                                 let limite = avant.filter(|(r, avant, _)| et_aussi && (*r == Rapport::AuPlus || *r == Rapport::AuMoins && matches!(lu, Lu::Taux(_))) && avant.as_ref().is_some_and(|a| matches!(a, Lu::Taux(_)) == matches!(lu, Lu::Taux(_)))).map(|(r, ..)| *r);
                                 let limite = (et_aussi && std::mem::take(&mut entre)).then_some(Rapport::AuPlus).or(limite);
                                 // « sur 90 % au moins ».
-                                let au_moins = rapport.is_none() && limite.is_none() && matches!(lu, Lu::Taux(_)) && lus.peek() == Some(&Lu::Regle(Regle::AuMoins)) && !lus.clone().nth(1).is_some_and(|l| en_mots_du_calcul(&l).is_some());
+                                let au_moins = rapport.is_none() && limite.is_none() && matches!(lu, Lu::Taux(_) | Lu::Mois(_)) && lus.peek() == Some(&Lu::Regle(Regle::AuMoins)) && !lus.clone().nth(1).is_some_and(|l| en_mots_du_calcul(&l).is_some());
                                 let limite = limite.or(au_moins.then_some(Rapport::AuMoins));
                                 if au_moins {
                                     lus.next();
@@ -760,6 +763,8 @@ impl<'a> Lecteur<'a> {
         let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let trop_percu = f.note(self.trop_percu(&*crate::trop_percu::textes_livres()?, &mut formules));
+        let maternite = f.note(self.maternite(&*crate::maternite::textes_livres()?, &mut formules));
+        let maladie = maternite.as_ref().and_then(|m| Some((crate::maladie::textes_livres(), m.mois_d_arret))).map(|(t, ouverts)| t.and_then(|t| self.maladie(&t, ouverts, &mut formules))).and_then(|lue| f.note(lue));
         let regles = f.note(self.regles_generales(&*crate::regles::textes()?, &mut formules));
         let apprentissage = f.note(self.apprentissage(&*crate::contrat_d_apprentissage::regles()?, &mut formules));
         let professionnalisation = f.note(self.professionnalisation(&*crate::alternance::regles()?, &mut formules));
@@ -806,6 +811,8 @@ impl<'a> Lecteur<'a> {
                 service_civique: service_civique?,
                 allocation: allocation?.into(),
                 trop_percu: trop_percu?.into(),
+                maternite: maternite?.into(),
+                maladie: maladie?.into(),
                 regles: regles?.into(),
                 duree_maximale_du_travail,
                 essai,

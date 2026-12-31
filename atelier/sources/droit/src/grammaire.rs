@@ -329,7 +329,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::LePremierJourQuiSuit, &["premier jour qui suit", "premier jour"]),
     (Regle::UneAnnee, &["une année d'ancienneté", "durée d'une année"]),
     (Regle::Pour, &["concerne les"]),
-    (Regle::Si, &["si", "s'il", "s'il s'agit d'un", "s'il s'agit de", "s'il avait"]),
+    (Regle::Si, &["si", "s'il", "s'ils", "s'il s'agit d'un", "s'il s'agit de", "s'il avait"]),
     (Regle::Depasse, &["dépasse", "dépassant", "excédant"]),
     (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "dans la limite des", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale ou inférieure à", "inférieure ou égale à", "≤", "limitée à", "limité à", "sans que le cumul des sommes n'excède"]),
     (Regle::EgaleAu, &["égale au", "identique à"]),
@@ -341,7 +341,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::EtQue, &["et que"]),
     (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
     (Regle::Fois, &["fois", "x", "multiplié par", "multipliée par"]),
-    (Regle::Vaut, &["plafond fixé à", "montant égal à", "égale au montant", "équivalent de", "équivalent à", "équivalentes à", "soit"]),
+    (Regle::Vaut, &["plafond fixé à", "montant égal à", "égale au montant", "égal au montant", "équivalent de", "équivalent à", "équivalentes à", "soit"]),
     (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
     (Regle::Au, &["au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
@@ -398,7 +398,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
     (Regle::AuMoins, &[">=", "d'au moins", "au moins", "supérieur ou égal à", "égale ou supérieure à"]),
     (Regle::Lorsque, &["en cas de", "en cas d'", "lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de", "en cas d'application de", "en cas d'application du"]),
-    (Regle::Ou, &["ou", "et/ou"]),
+    (Regle::Ou, &["ou", "et/ou", "soit que", "soit qu'", "soit avoir"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
     (Regle::Contraint, &["contraint de prendre", "l'obligent à prendre", "le conduisent à prendre", "conduisent le salarié à prendre"]),
     (Regle::YContraint, &["l'y conduisent"]),
@@ -431,9 +431,9 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Divise, &["/", "÷", "divisée par"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
     (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieures au", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
-    (Regle::Maximale, &["maximale", "maximum", "limite"]),
+    (Regle::Maximale, &["maximale", "maximal", "maximum", "limite"]),
     (Regle::Minimale, &["minimale", "minimal", "durée minimale de"]),
-    (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
+    (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de", "pour une période quelconque de"]),
     (Regle::Consequence, &["de telle sorte que", "de sorte que"]),
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
@@ -1472,6 +1472,12 @@ impl<'a> Lecteur<'a> {
             // « 1 er », tel qu'un PDF le rend.
             let dits = if reste.get(1).is_some_and(|m| m == "er") { 2 } else { 1 };
             return Ok((None, &reste[dits..]));
+        }
+        // « aux 2°, 3 et 5° de l'article ».
+        if let [n, et, autre, ..] = reste {
+            if et == "et" && est_un_numero_d_alinea(autre) && est_un_numero_d_alinea(&format!("{n}°")) {
+                return Ok((None, &reste[1..]));
+            }
         }
         un_nombre(reste).map(|(lu, suite)| (Some(lu), suite)).ok_or_else(|| format!("le mot « {} » n'est pas au dictionnaire", reste.iter().take(1).cloned().collect::<String>()))
     }

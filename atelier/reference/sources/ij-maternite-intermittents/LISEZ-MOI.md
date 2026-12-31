@@ -8,9 +8,8 @@ d'une intermittente, sur la page publique des droits, ticket 724) et le ticket 7
 `droit::maternite` (`atelier/sources/droit/src/maternite.rs`), que la route `droits-des-pieces` dit sous
 « Mes indemnités maladie ou maternité ». Ce fichier cite `legi-css-20261204.md` (R. 313-3, 1°, a et b ; R. 313-7, a et b ;
 L. 331-3), l'arrêté du 4 mai 2017 (art. 1, a et f), la circulaire de 2017 (16 heures par cachet ; le diviseur « par
-mesure de commodité »), la page du SNAM-CGT (D = 365 – JIPE – JISS), l'arrêté du 22 décembre 1955 (le minimum), la page
-d'Ameli sur les pensions d'invalidité (338,31 € par mois en 2026) et celle sur le congé de paternité (le maximum de
-104,02 €) ; R. 323-4, 3°, et R. 331-5 dans `../code-de-la-securite-sociale/articles-20261203.md`. Le taux forfaitaire de
+mesure de commodité ») et la circulaire DGR n° 21/94 (les périodes soustraites du diviseur), que la grammaire lit
+(`droit/src/grammaire/mesures/indemnites_des_intermittents.rs`) ; R. 323-4, 3°, et R. 331-5 dans `../code-de-la-securite-sociale/articles-20261203.md`. Le taux forfaitaire de
 21 % (arrêté du 28 mars 2013) se lit dans `permanents-base.json`, qui cite déjà l'arrêté (`../arrete-2013-taux-forfaitaire-r331-5/`).
 Les lectures retenues, et ce que le calcul ne fait pas :
 

@@ -1226,11 +1226,12 @@ lisent au-dessus du type, dans le code.
 | ce que coûte une paie d'un intermittent, lu sur son bulletin | `CoutDUnePaie` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce qu'une estimation de l'allocation garde pour se refaire à un autre salaire | `SalaireEstime` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » | `CoutDuTravailDit`, `PointDuCout` | `routes/src/accueil/droits_des_pieces.rs` |
-| table livrée de l'indemnité de maternité d'une intermittente, entière | `Maternite` | `droit/src/maternite.rs` |
+| ce que les textes disent de l'indemnité de maternité d'une intermittente | `Maternite` | `droit/src/maternite.rs` |
+| le jour dont un seuil d'ouverture prend le SMIC | `JourDuSmic` | `droit/src/maternite.rs` |
 | indemnité de maternité d'une intermittente, estimée pour un congé | `IndemniteDeMaternite` | `droit/src/maternite.rs` |
 | des indemnités journalières qu'un texte compte (« fixé à 360 ») : chacune paie un jour | `IndemnitesJournalieres` | `socle/src/valeur_de_texte.rs` |
 | les jours qui divisent le gain d'une indemnité journalière, maladie ou maternité | `JoursDuGain` | `droit/src/maternite.rs` |
-| bornes livrées de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
+| ce que ses textes disent de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
 | indemnité de maladie d'un intermittent, estimée pour un arrêt : son gain, les jours payés et ce qui les borne | `IndemniteDeMaladie`, `GainDeMaladie`, `JoursDeLArret`, `BorneDesJours` | `droit/src/maladie.rs` |
 | ce qu'on vient chercher sur la page des droits : le chômage, ou l'indemnité d'un arrêt ou d'un congé | `CeQuOnCherche` | `routes/src/accueil/droits_des_pieces.rs` |
 | l'arrêt ou le congé dont on cherche l'indemnité, tel que l'écran de `droits-des-pieces` le demande | `ArretDit` | `routes/src/accueil/droits_des_pieces.rs` |

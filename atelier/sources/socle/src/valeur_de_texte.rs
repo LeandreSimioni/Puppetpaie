@@ -1285,6 +1285,11 @@ pub struct FractionDeTexte {
 }
 
 impl FractionDeTexte {
+    /// « 1/365 » : ce par quoi elle divise.
+    pub fn diviseur(self) -> Option<Coefficient> {
+        (self.numerateur == 1).then(|| crate::grandeurs::du_decimal(Decimal::from(self.denominateur.get())))
+    }
+
     pub(crate) fn exacte(self) -> crate::fraction::Fraction {
         crate::fraction::Fraction::de(i128::from(self.numerateur), u128::from(self.denominateur.get()))
     }
@@ -1662,6 +1667,12 @@ impl JourDUneAnnee {
         an.mois(self.mois).jour_exige(self.jour)
     }
 
+    /// Le dernier de ces jours, au plus tard `au`.
+    pub fn le_dernier_au(self, au: Jour) -> R<Jour> {
+        let de_l_annee = self.de(Annee::du_jour(&au))?;
+        if de_l_annee <= au { Ok(de_l_annee) } else { self.de(Annee::du_jour(&au).precedente()?) }
+    }
+
     /// LE MOIS QU'OUVRE CE JOUR, quand il suit `fin` et qu'une annee entiere les separe.
     pub fn apres_la_fin(self, fin: JourDUneAnnee) -> Option<MoisDeLAnnee> {
         let an = Annee::nouvelle(2001).ok()?;
@@ -1913,6 +1924,11 @@ impl ValeurDeTexte for Revision {
 pub struct IndemnitesJournalieres(u32);
 
 impl IndemnitesJournalieres {
+    /// « 360 », si ce nombre est entier.
+    pub fn dites(n: Coefficient) -> Option<IndemnitesJournalieres> {
+        rust_decimal::prelude::ToPrimitive::to_u32(&crate::grandeurs::decimal(n)).filter(|_| crate::grandeurs::entiere(n).is_some()).map(IndemnitesJournalieres)
+    }
+
     pub fn en_jours(self) -> Duree<EnJours> {
         Duree::jours(self.0)
     }

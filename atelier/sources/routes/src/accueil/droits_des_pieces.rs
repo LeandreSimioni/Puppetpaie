@@ -3932,7 +3932,7 @@ fn case_france_travail(ecartees: &Ecartees) -> R<crate::fiches::CaseDeLaFiche<&'
             let gain = droit::maternite::mois_du_gain(&a.periode.debut())?;
             format!("date de début {}, date de fin {}", socle::mois::Mois::du_jour(&gain.debut()).mm_aaaa(), socle::mois::Mois::du_jour(&gain.fin()).mm_aaaa())
         }
-        None => format!("sur les {} mois avant votre arrêt", droit::maternite::maternite()?.gain.mois_civils),
+        None => format!("sur les {} mois avant votre arrêt", droit::maternite::maternite()?.mois_du_gain),
     };
     let aide = format!(
         "Ces jours ne comptent pas dans votre moyenne : votre indemnité est plus haute.\nOù les trouver : espace France Travail › Mes documents › Demander une attestation › « Attestation des périodes indemnisées », {}. Mettez le total de jours qu'elle donne.",
