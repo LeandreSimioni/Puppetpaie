@@ -460,10 +460,21 @@ avec la norme et le guide Urssaf, disent ce qu'il en advient.
   et autres passent par `bordereau`) ; `ordres_paiement.rs` (le crédit de chaque ordre, lu dans le fichier, à l'écran de
   dépôt). Test : `tests/dsn/regularisation_declaree.rs`, `un_contrat_qui_n_a_pas_eu_lieu_se_corrige_a_zero`.
 
+## Les guides « De la DSN à l'attestation employeur » du cinéma et du spectacle, version 1.4 du 05/08/2026
+
+Multi contrat (donné par
+Léandre le 31/12/2026) et mono contrat : `net-entreprises-guide-dsn-ae-multi-contrat-cinema-spectacle-v1-4-20260805.{pdf,txt}` et
+`net-entreprises-guide-dsn-ae-mono-contrat-cinema-spectacle-v1-4-20260805.{pdf,txt}` (transcription `pdftotext -layout`), servis par
+https://www.net-entreprises.fr/media/documentation/guide-dsn-ae-multi-contrat-cddud-cinema-spectacle.pdf et
+https://www.net-entreprises.fr/media/documentation/guide-dsn-ae-mono-contrat-cinema-spectacle.pdf. France Travail y dit reconstituer,
+pour un contrat au circuit dérogatoire (62.017 = 01), l'historique « des DSN mensuelles précédentes », et délivrer aussi
+l'attestation après un signalement. Le moteur ne s'en sert pas encore.
+
 ## Le guide « De la DSN à l'attestation employeur », version 3.2 du 28/03/2023 (21/10/2026)
 
 - URL : https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf ; relevé le 21/10/2026. Fichiers :
   `net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.{pdf,txt}` (transcription `pdftotext -layout`).
+
 - Ce qu'on en lit (pages 10 et 11) : pour une DSN mensuelle, France Travail (encore « Pôle emploi » dans le texte) répond
   par un avis de réception (nature 40) et, pour le spectacle, par un CRM (45, « ANOBLOQUANTE ») et une archive d'AE (46,
   `AER_MENSUELLE_[idFlux]_[rang].zip`). Le dispositif DSN transmet à France Travail toutes les 30 minutes au plus (valeur
@@ -833,4 +844,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `net-entreprises-fiche863-code-risque-taux-atmp-20250409.pdf` : `c8c62e222fbe12171003573231531cb3283e18f191b6560983a71a0f276e3105`
 - `net-entreprises-fiche863-code-risque-taux-atmp-20250409.txt` : `f7c112583e8997dd25469991df309577d84d44923732178e4de7bbbf13829121`
 - `net-entreprises-fiche898-individu-contrat-declare-a-tort-20250703.txt` : `81bae6192872139869c9ff3c72a55bfe003693d0bec0477e037cc100e88773fa`
+- `net-entreprises-guide-dsn-ae-mono-contrat-cinema-spectacle-v1-4-20260805.pdf` : `4ccce80d4ec1b0ed16d34660515b49b28da76810665c37298c0e8c6bf04debaf`
+- `net-entreprises-guide-dsn-ae-mono-contrat-cinema-spectacle-v1-4-20260805.txt` : `147c3e0ef5e732923e9e0fb8d07a5d8fd9b43c6c76a08a263bebfab3f2aded68`
+- `net-entreprises-guide-dsn-ae-multi-contrat-cinema-spectacle-v1-4-20260805.pdf` : `31e84a4f6ac256c2f80eb9068f27e136caf9efccb984897ac87b544544dc8974`
+- `net-entreprises-guide-dsn-ae-multi-contrat-cinema-spectacle-v1-4-20260805.txt` : `6e866e49746fb462f080b1362dd03adf263a987d972d7e82300d8d0263ae4950`
 - `net-entreprises-mandat-social-nature-du-contrat-extrait-20261119.md` : `997deabcee3414f15d967d9a5ec85a4402ea685ebda5c365412e2ae47c04cc07`

@@ -5,8 +5,8 @@ Le texte sur Légifrance : https://www.legifrance.gouv.fr/eli/decret/2026/12/22/
 
 Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 
-**Où le moteur s'en sert.** `logiciel/donnees/trop-percu-base.json`, `baremes` : la date d'entrée en vigueur du barème de
-2027. Les tranches se lisent dans R3252-2 et R3252-3 (`../code-du-travail/xml-versions/`).
+**Où le moteur s'en sert.** Nulle part directement : les tranches et leur date d'entrée en vigueur se lisent dans R3252-2 et
+R3252-3, tels que ce décret les a changés (`../code-du-travail/xml-versions/`).
 
 ## Empreintes
 

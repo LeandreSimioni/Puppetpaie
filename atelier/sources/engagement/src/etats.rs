@@ -2664,9 +2664,10 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<
             return Ok(Some(droit::pas::non_resident(Some(retenue))));
         }
     }
-    let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(e.date_du_versement()?), Some(e.mois))?;
+    let verse = e.date_du_versement()?;
+    let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(verse), Some(e.mois))?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
-    Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, fin, court, droit::pas::ZoneDuPas::Metropole)?))
+    Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, verse, court, droit::pas::ZoneDuPas::Metropole)?))
 }
 
 /// CE QUE LA PAIE `p` APPORTE A LA RETENUE de son salarie domicilie hors de France (`droit::pas::BaseDeLaRetenue`) : la

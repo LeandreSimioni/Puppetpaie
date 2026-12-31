@@ -3462,7 +3462,7 @@ fn bloc_versement(
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
         Some(v) => v.clone(),
-        None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, fin, court(p, fin)?)?,
+        None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, e.date_du_versement()?, court(p, fin)?)?,
         None => {
             return Err(socle::echec::cle(socle::mots!(
                 "La paie de {} pour {} ne porte pas de prélèvement à la source. Revalider l'engagement.",

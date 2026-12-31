@@ -7,7 +7,7 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 | fichier | ce que c'est | URL | SHA-256 |
 |---|---|---|---|
-| `dila-jorf-arrete-tarification-atmp-2027.txt` et ses `.xml` | Arrêté du 30 décembre 2026 relatif à la tarification des risques AT/MP pour l'année 2027 (NOR SFHS2634648A, JORF n° 0305 du 31/12/2026), relevé dans la base JORF de la DILA le 31/12/2026 ; ses taux sont dans `bareme.json`, `risques_atmp` | https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte | en bas |
+| `dila-jorf-arrete-tarification-atmp-2027.txt` et ses `.xml` | Arrêté du 30 décembre 2026 relatif à la tarification des risques AT/MP pour l'année 2027 (NOR SFHS2634648A, JORF n° 0305 du 31/12/2026), relevé dans la base JORF de la DILA le 31/12/2026 ; quatre de ses taux, colonne nationale, sont dans `bareme.json`, `risques_atmp` ; il n'a plus d'annexe 3 : la colonne « Alsace-Moselle » de l'annexe 1 donne les taux de ces trois départements, pas encore dans les données | https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte | en bas |
 | `legifrance-arrete-tarification-atmp-2026-complet-20261029.pdf` | Arrêté du 30 décembre 2025 relatif à la tarification des risques AT/MP pour l'année 2026 (NOR SFHS2536273A, JORF n°0306 du 31/12/2025), version initiale, ses trois annexes dépliées | https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte | `a22476fa…7c03fe` |
 | `legifrance-arrete-tarification-atmp-2026-complet-20261029.txt` | Sa transcription (`textes lire-pdf`, ses tableaux en rangées) | — | `9ad8ea91…19ee9ba` |
 | `legifrance-arrete-tarification-atmp-2025-complet-20261029.pdf` | Arrêté du 29 avril 2025 relatif à la tarification des risques AT/MP pour l'année 2025 (NOR TSSS2510229A, JORF n°0102 du 30/04/2025), version initiale, ses trois annexes dépliées | https://www.legifrance.gouv.fr/eli/arrete/2025/4/29/TSSS2510229A/jo/texte | `89f20200…c09f8d` |
@@ -62,7 +62,7 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/bareme.json` (2025 et 2026), `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
+- `logiciel/donnees/bareme.json` (2025 à 2027), `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
   999ZZ), leur libellé tel que l'annexe 1 l'écrit, leur taux, leur « TC » et leur groupe de l'annexe 3 ; `_source` cite ce
   dossier.
 - `droit::bareme::risques_atmp`, `droit::bareme::taux_de_l_arrete` : la lecture de cette table ; le taux d'un risque TC
