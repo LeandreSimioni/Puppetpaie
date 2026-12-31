@@ -175,7 +175,7 @@ impl PartDUneCotisation {
                 if !c.dit_des_points(&self.cotisation, moins) {
                     return Err(socle::refus!("Une cotisation ne se réduit que des points qu'un texte dit ({}).", self.cotisation));
                 }
-                let points = c.taux(&self.cotisation, moins, PartDesignee { pour: None, colonne: None, sur: None, qui: None }, jour)?;
+                let points = c.taux(&self.cotisation, moins, PartDesignee { pour: None, colonne: None, sur: None, qui: None, prelevee_au: None }, jour)?;
                 let points = points.ok_or_else(|| socle::fichiers::absent("la réduction d'une cotisation"))?;
                 reunis(lu.taux() - points.taux(), vec![lu.source(), points.source()])
             }
@@ -209,7 +209,7 @@ impl<'de> Deserialize<'de> for TauxEcrit {
 
             fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<TauxEcrit, A::Error> {
                 let t = TauxDesigne::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
-                let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui };
+                let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui, prelevee_au: None };
                 let (cotisation, dite) = match (t.cotisation, t.definition, t.tarif_d_un_artiste) {
                     (Some(c), Some(definition), None) if t.tableaux.is_empty() => (c, Dite::DansUneDefinition { definition, moins: t.moins }),
                     (Some(c), None, None) if !t.tableaux.is_empty() && t.moins.is_none() => (c, Dite::DansDesTableaux(t.tableaux)),

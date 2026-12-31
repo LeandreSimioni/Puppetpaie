@@ -619,8 +619,7 @@ fn suivant(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, a_la
 }
 
 fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
-    let regles = droit::permanents::regles()?;
-    let acquisition = &regles.conges_payes.acquisition.source;
+    let acquisition = &droit::grammaire::calculs()?.mesures.acquisition_des_conges.source;
     Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier, droit::page!(Salaries)), acquisition)
         .en_detail(detail!("Son travail a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
 }

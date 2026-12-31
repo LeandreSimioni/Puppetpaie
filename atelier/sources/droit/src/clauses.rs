@@ -9,7 +9,7 @@ use crate::permanents::{AncienneteRequise, Fondee, ParMotif, TrancheDePreavis};
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use crate::source::{regle, regles};
 use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
-use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots};
+use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots, Rang};
 use socle::forme::AuMoinsUn;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, NombreDeMois, Par, Taux};
@@ -366,10 +366,16 @@ regle! {
     }
 }
 
+regle! {
+    pub struct DebutDIndemnisation {
+        pub rang: Rang<EnJours>,
+    }
+}
+
 regles! {
     pub enum CarenceDUnArret {
         Dure(crate::permanents::CarenceDuMaintien),
-        IndemniseDes(crate::permanents::DebutDesIndemnites),
+        IndemniseDes(DebutDIndemnisation),
     }
 }
 

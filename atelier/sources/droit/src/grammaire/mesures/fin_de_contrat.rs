@@ -66,6 +66,7 @@ pub struct IndemniteDeLicenciement {
     pub annee_incomplete: super::ParMoisComplets,
     pub salaire_de_reference: MoisDeReference,
     pub prime_annuelle: super::PrimeAuProrata,
+    pub inaptitude_professionnelle: super::LeDouble,
     pub sans_indemnite: ParFin<SansIndemnite>,
 }
 
@@ -148,11 +149,11 @@ impl ValeurLue for MoisDeSalaire {
     }
 }
 
-const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);
-const ANNUEL: Lu = Lu::Regle(Regle::Annuel);
+pub(super) const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);
+pub(super) const ANNUEL: Lu = Lu::Regle(Regle::Annuel);
 const VAUT: Lu = Lu::Regle(Regle::Vaut);
 const SAUF: Lu = Lu::Regle(Regle::Sauf);
-const DANS_LA_LIMITE_DE: Lu = Lu::Regle(Regle::DansLaLimiteDe);
+pub(super) const DANS_LA_LIMITE_DE: Lu = Lu::Regle(Regle::DansLaLimiteDe);
 const OUVRE_DROIT: Lu = Lu::Regle(Regle::Effet(Effet::OuvreDroit));
 
 fn sans_l_indemnite_d_un_licenciement() -> Vec<(Vec<Lu>, SansIndemnite)> {
@@ -170,14 +171,14 @@ fn sans_l_indemnite_d_un_licenciement() -> Vec<(Vec<Lu>, SansIndemnite)> {
 
 /// Les phrases d'un paquet, lues l'une apres l'autre : leurs fautes se disent toutes ensemble.
 #[derive(Default)]
-struct Fautes(Vec<String>);
+pub(super) struct Fautes(Vec<String>);
 
 impl Fautes {
-    fn note<T>(&mut self, lu: R<T>) -> Option<T> {
+    pub(super) fn note<T>(&mut self, lu: R<T>) -> Option<T> {
         lu.map_err(|e| self.0.push(e.phrase)).ok()
     }
 
-    fn sinon<T>(self, tout: Option<T>) -> R<T> {
+    pub(super) fn sinon<T>(self, tout: Option<T>) -> R<T> {
         tout.ok_or_else(|| socle::refus!("{}", self.0.join("\n")))
     }
 }
@@ -239,9 +240,11 @@ impl<'a> Lecteur<'a> {
         }));
         let sujets = [Lu::Regle(Regle::DansCeCas), n("prime"), n("gratification"), ANNUEL, n("exceptionnel"), Lu::Regle(Regle::NEst), Lu::Regle(Regle::PrisEnCompte), DANS_LA_LIMITE_DE, Lu::Regle(Regle::AuProrata)];
         let prime_annuelle = f.note(self.operation(&t.prime_annuelle.source, &sujets, formules));
+        let sujets = [n("rupture"), n("contrat_de_travail"), OUVRE_DROIT, n("indemnite_compensatrice"), VAUT, n("preavis"), n("indemnite_speciale_de_licenciement"), n("indemnite"), n("double")];
+        let inaptitude_professionnelle = f.note(self.operation(&t.inaptitude_professionnelle.source, &sujets, formules));
         let sans_indemnite = f.note(self.effets(&t.motifs_sans_indemnite, &sans_l_indemnite_d_un_licenciement(), formules));
         let tranches: Option<Vec<_>> = tranches.into_iter().collect();
-        let tout = (|| Some(IndemniteDeLicenciement { droit: droit?, tranches: tranches?, annee_incomplete: annee_incomplete?, salaire_de_reference: salaire_de_reference?, prime_annuelle: prime_annuelle?, sans_indemnite: sans_indemnite? }))();
+        let tout = (|| Some(IndemniteDeLicenciement { droit: droit?, tranches: tranches?, annee_incomplete: annee_incomplete?, salaire_de_reference: salaire_de_reference?, prime_annuelle: prime_annuelle?, inaptitude_professionnelle: inaptitude_professionnelle?, sans_indemnite: sans_indemnite? }))();
         f.sinon(tout)
     }
 

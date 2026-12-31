@@ -2137,9 +2137,8 @@ fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60
     let motif = magasin(droit::arrets::motif_d_arret(a.motif))?;
     let origine = motif.and_then(|m| m.origine);
     let ouvert = ouvre_le_maintien(ctx, compagnie, a)?;
-    // L'indemnite d'un accident du travail se majore a partir de son rang (R433-3, `permanents-base.json`, lu aussi par
-    // `engagement::maintien`) : l'arret le demande quand son dernier jour l'atteint.
-    let majoree_des = droit::permanents::regles()?.indemnites_journalieres.majoration_d_un_accident.rang.duree();
+    // L'indemnite d'un accident du travail se majore a partir de son rang (lu aussi par `engagement::maintien`) : l'arret le demande quand son dernier jour l'atteint.
+    let majoree_des = droit::grammaire::calculs()?.mesures.indemnites_journalieres.majoration_d_un_accident.rang.duree();
     let majoree = ouvert && origine.is_some_and(|o| o.professionnelle() || o == droit::maintien::Origine::Trajet) && socle::date::Duree::du_au(&premier, &dernier) >= majoree_des;
     let designe = Designe::Arret { salarie: a.salarie.clone(), dernier_jour: a.dernier_jour_travaille };
     let a_dire = if ouvert { Some(geste_des_indemnites(ctx, compagnie, &designe, a, majoree)?) } else { None };
@@ -2184,8 +2183,8 @@ fn resume_de_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s: &
         erreur(Classe::Illisible, socle::mots!("La suspension de {} du {} a un motif que la norme ne connaît pas ({}) : la corriger.", s.salarie, s.debut.iso(), s.motif))
     })?;
     let libelle = match s.heures {
-        Some(h) => format!("{} ({})", motif.libelle.as_str(), socle::texte::heures(h)),
-        None => motif.libelle.as_str().to_string(),
+        Some(h) => format!("{} ({})", motif.libelle, socle::texte::heures(h)),
+        None => motif.libelle.clone(),
     };
     let dit = Dit::de(ADire {
         arret: false,
@@ -2202,7 +2201,7 @@ fn resume_de_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s: &
         contrat: s.contrat_numero.clone(),
         contrat_debut: s.contrat_debut,
         motif: s.motif,
-        motif_libelle: motif.libelle.as_str().to_string(),
+        motif_libelle: motif.libelle.clone(),
         remunere: motif.remunere,
         debut: s.debut,
         fin: s.fin,
@@ -2228,17 +2227,17 @@ struct MotifSuspension {
     remunere: bool,
 }
 
-/// Les motifs d'une suspension qui se DECLARENT (`permanents-base.json`, section `suspensions`, sans le 200).
+/// Les motifs d'une suspension qui se DECLARENT (sans le 200).
 fn motifs_de_suspension() -> R<Vec<MotifSuspension>> {
-    let regles = magasin(droit::permanents::regles())?;
-    Ok(regles
+    let calculs = magasin(droit::grammaire::calculs())?;
+    Ok(calculs
+        .mesures
         .suspensions
-        .motifs
         .iter()
-        .filter(|m| m.ne_se_declare_pas.is_none())
+        .filter(|m| !m.par_une_caisse)
         .map(|m| {
-            let libelle_dit = format!("{}{}", m.libelle.as_str(), if m.remunere { " (payé)" } else { "" });
-            MotifSuspension { code: m.code, libelle: m.libelle.as_str().to_string(), libelle_dit, remunere: m.remunere }
+            let libelle_dit = format!("{}{}", m.libelle, if m.remunere { " (payé)" } else { "" });
+            MotifSuspension { code: m.code, libelle: m.libelle.clone(), libelle_dit, remunere: m.remunere }
         })
         .collect())
 }

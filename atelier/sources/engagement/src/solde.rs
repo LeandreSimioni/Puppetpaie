@@ -620,7 +620,7 @@ pub(crate) fn solde_de_tout_compte(
             Some(temps) => {
                 let non_effectue = terme_du_preavis(&fin, temps)?.map(|terme| Periode::du_au(fin.lendemain()?, terme)).transpose()?;
                 let (m, jours) = match temps {
-                    TempsDePreavis::Mois(m) => (m, permanents::regles()?.conges_payes.acquisition.jours_par_mois * m),
+                    TempsDePreavis::Mois(m) => (m, droit::grammaire::calculs()?.mesures.acquisition_des_conges.jours_par_mois * m),
                     TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
                 };
                 // L'anciennete de l'indemnite de licenciement court jusqu'au terme du preavis.
@@ -826,7 +826,7 @@ fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fi
     let (jours_dus, dus) = conges.poser(&mut stc.lignes)?;
     let (jours, montant) = (jours_dus - jours_d_avant, retenu(&dus) - retenu(&d_avant));
     let regles = permanents::regles()?;
-    let selon = Selon::from(&regles.conges_payes.acquisition.source).avec(&regles.conges_payes.indemnisation.source);
+    let selon = Selon::from(&droit::grammaire::calculs()?.mesures.acquisition_des_conges.source).avec(&regles.conges_payes.indemnisation.source);
     Ok(match (jours.est_nul(), montant.est_nul()) {
         (_, true) => Raison::de(dit!("ce temps n'ajoute rien à l'indemnité de ses congés"), selon.avec(&droit::grammaire::calculs()?.mesures.manieres.conges_a_l_entier.source)),
         (true, false) => Raison::de(dit!("ce temps ajoute {} à l'indemnité de ses congés", euros(montant)), selon),

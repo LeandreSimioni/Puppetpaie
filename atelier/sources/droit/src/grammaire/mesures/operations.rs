@@ -83,6 +83,8 @@ operations! {
     pub struct ImposeeCommeUnSalaire: [notion("indemnite"), notion("rupture"), notion("imposable")];
     /// Une indemnite imposable qui ne cotise pas, dans la limite dite.
     pub struct ExonereeDeCotisations: [notion("pension_de_retraite"), Lu::Regle(Regle::YCompris), notion("imposable"), notion("montants_prevus")];
+    /// Une indemnite, deux fois celle de la loi.
+    pub struct LeDouble: [notion("indemnite"), notion("double")];
     /// Porte a l'entier du dessus.
     pub struct AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
 }
@@ -201,6 +203,12 @@ impl NulSiNegatif {
     /// Ce qui s'ecrit, et le credit.
     pub fn ecrit(&self, du: Montant) -> (Montant, Montant) {
         (du.max(Montant::ZERO), (-du).max(Montant::ZERO))
+    }
+}
+
+impl LeDouble {
+    pub fn de(&self, montant: Montant) -> Montant {
+        montant + montant
     }
 }
 

@@ -24,7 +24,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use droit::arrets::{MotifDArret, MotifDeReprise, SubrogationDeLArret};
-use droit::permanents::{AncienneteDeSuspension, MotifDeSuspension, ProprietesDeSuspension};
+use droit::grammaire::mesures::ProprietesDeSuspension;
+use droit::permanents::{AncienneteDeSuspension, MotifDeSuspension};
 use droit::contexte::{Contexte, IdSalarie};
 use droit::avis::{textes, Selon};
 use droit::fiche::SalarieDuContrat;
@@ -554,7 +555,7 @@ fn numeros_compatibles(a: Option<&NumeroContrat>, b: Option<&NumeroContrat>) -> 
 
 // ------------------------------------------------------------- les motifs de suspension
 
-/// Le motif de suspension (`permanents-base.json`, section `suspensions`), s'il existe.
+/// Ce que les textes disent d'un motif de suspension.
 pub fn motif_de_suspension(code: MotifDeSuspension) -> R<Option<ProprietesDeSuspension>> {
     droit::permanents::motif_de_suspension(code)
 }
@@ -585,11 +586,12 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
 /// (conges payes).
 pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
     let m = proprietes_du_motif(code, qui)?;
-    if let Some(pourquoi) = &m.ne_se_declare_pas {
+    if m.par_une_caisse {
         return Err(socle::refus!(
-            "Motif de suspension {} ({}) : {} Les congés payés pris se saisissent dans le mois (« congés pris »).",
-            code, m.libelle.as_str(), pourquoi.as_str()
-        ));
+            "Motif de suspension {} ({}) : un congé payé d'un salarié du privé est payé dans le mois, et son contrat n'est pas suspendu. Les congés payés pris se saisissent dans le mois (« congés pris »).",
+            code, m.libelle
+        )
+        .selon(&m.source));
     }
     Ok(m)
 }
@@ -632,7 +634,7 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
     for (code, imp) in siennes {
         let motif = verifier_motif_de_suspension(code, &qui)?;
         let Some(absence) = absence(&imp).map_err(|e| {
-            socle::refus!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle.as_str(), e.phrase)
+            socle::refus!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle, e.phrase)
         })?
         else {
             continue;
@@ -645,7 +647,7 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
 
 /// LA PERIODE ENTIERE SUSPENDUE SANS REMUNERATION : les suspensions du magasin (bloc 65, pas les arrets) qui suspendent
 /// ce contrat -- la fiche `cle`, le contrat commence le `contrat_debut`, de numero `numero` -- dont le motif n'est pas
-/// remunere (`permanents-base.json`, `suspensions.motifs`, `remunere`), quand elles couvrent a elles toutes chaque jour de
+/// remunere (`ProprietesDeSuspension::remunere`), quand elles couvrent a elles toutes chaque jour de
 /// [debut, fin] ; vide sinon. Un mois traverse en partie n'est pas entierement suspendu.
 pub fn suspendu_sans_remuneration(
     imprevus: &ImprevusLus,
@@ -690,7 +692,7 @@ pub fn jours_de_conges_non_acquis(
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
             continue;
         }
-        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert()?;
+        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert_conges;
         if acquiert {
             continue;
         }
@@ -724,8 +726,8 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         let (d, f) = (suspendus.debut(), suspendus.fin());
         let jours = suspendus.duree();
         let libelle = motif.libelle.as_str();
-        let (compte, selon) = motif.compte_dans_l_anciennete()?;
-        match compte {
+        let selon = motif.selon_l_anciennete.clone();
+        match motif.anciennete {
             AncienneteDeSuspension::Entiere => {}
             AncienneteDeSuspension::Moitie => {
                 retranches = retranches.plus(jours.moitie());

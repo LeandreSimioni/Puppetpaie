@@ -17,10 +17,10 @@ use socle::echec::R;
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
 use socle::paris::HeureDuJour;
-use socle::grandeurs::{Coefficient, Effectif, Montant, NombreDeMois, NonNul, Taux};
+use socle::grandeurs::{Coefficient, Effectif, JoursOuvrables, Montant, NombreDeMois, NonNul, Taux};
 use faits::Faits;
 use socle::texte::COUPURE;
-use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, RangDit, TempsDit};
+use socle::valeur_de_texte::{Borne, DernieresPaies, FractionDeTexte, JourDUneAnnee, RangDit, TempsDit};
 use std::cell::RefCell;
 use std::cell::OnceCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -277,6 +277,7 @@ enum Regle {
     /// Il n'en reste que la part qui suit.
     ReduitA,
     APartirDe,
+    LePremierJourQuiSuit,
     /// Une fraction, par son nom.
     LaFraction(FractionDeTexte),
     /// Une part d'un mois, par son nom.
@@ -302,19 +303,21 @@ const fn sur(numerateur: u32, denominateur: u32) -> FractionDeTexte {
 }
 
 const REGLES: &[(Regle, &[&str])] = &[
+    (Regle::LaFraction(sur(1, 2)), &["moitié"]),
     (Regle::LaFraction(sur(1, 3)), &["le tiers"]),
     (Regle::LaFraction(sur(1, 12)), &["le douzième"]),
     (Regle::LaPartDUnMois(sur(1, 4)), &["un quart de mois"]),
     (Regle::LaPartDUnMois(sur(1, 3)), &["un tiers de mois"]),
     (Regle::LaPartDUnMois(sur(1, 2)), &["un demi-mois"]),
     (Regle::LaPartDUnMois(sur(3, 2)), &["un mois et demi"]),
-    (Regle::APartirDe, &["à partir de"]),
+    (Regle::APartirDe, &["à partir de", "à partir du"]),
+    (Regle::LePremierJourQuiSuit, &["premier jour qui suit"]),
     (Regle::UneAnneeDAnciennete, &["une année d'ancienneté"]),
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si", "s'il", "s'il s'agit d'un", "s'il avait"]),
     (Regle::Depasse, &["dépasse", "dépassant"]),
     (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "dans la limite des", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale au", "égale ou inférieure à"]),
-    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
+    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieure au", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
     (Regle::Non, &["non", "autres que les", "autres que ceux"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::EntreDeux, &["entre"]),
@@ -395,7 +398,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
-    (Regle::Renvoi, &["article", "articles", "cet article"]),
+    (Regle::Renvoi, &["article", "articles", "cet article", "art"]),
     (Regle::PrevuPar, &["prévu à l'article", "prévue à l'article", "prévu par l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
     (
         Regle::ToutLePersonnel,
@@ -428,7 +431,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Atteint, &["atteint", "dépassé"]),
     (Regle::Pendant, &["depuis", "pendant", "pendant au moins", "durant"]),
     (Regle::EluPour, &["élus pour"]),
-    (Regle::PrisEnCompte, &["pris en compte", "prise en compte"]),
+    (Regle::PrisEnCompte, &["pris en compte", "prise en compte", "entre pas en compte"]),
     (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "réalisées", "effectuer", "effectuez"]),
     (Regle::MoisSuivant, &["mois suivant"]),
     (Regle::AuCoursDuMemeMois, &["au cours du même mois que"]),
@@ -453,6 +456,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Excede, &["excède"]),
     (Regle::ReduitA, &["réduits à"]),
     (Regle::MoisDe, &["mois de", "mois d'"]),
+    (Regle::Seulement, &["seules"]),
     (Regle::Jusqu, &["jusqu'à"]),
     (Regle::EnMultipliant, &["en multipliant"]),
     (Regle::EnDivisant, &["en divisant"]),
@@ -504,6 +508,11 @@ enum Lu {
     Temps(TempsDit),
     Rang(RangDit),
     Fraction(FractionDeTexte),
+    /// Ce par quoi un texte divise (« 1/91,25 »).
+    Diviseur(Coefficient),
+    /// Des jours de conge, avec leur demi-jour.
+    JoursOuvrables(JoursOuvrables),
+    DernieresPaies(DernieresPaies),
     /// Une part d'un mois (« un quart de mois »).
     PartDeMois(FractionDeTexte),
     /// Un code que le texte cite, et son libelle (« 043 - rupture conventionnelle »).
@@ -806,6 +815,8 @@ pub struct PartDesignee {
     pub colonne: Option<ColonneDeTaux>,
     pub sur: Option<Sur>,
     pub qui: Option<Qui>,
+    /// Sur un revenu de remplacement preleve a ce taux.
+    pub prelevee_au: Option<Taux>,
 }
 
 /// UN TAUX QU'UN TEXTE DIT, et ce texte.
@@ -920,7 +931,11 @@ impl Calculs {
             Some(Sur::Tranches1Et2) => Assiette::Une(self.tranches.les_deux),
             Some(Sur::AssietteDuChomage) => Assiette::Une(self.tranches.du_chomage),
         };
-        let mut siennes = v.parts.iter().filter(|p| p.preleves_au.is_empty() && p.pour == part.pour && p.colonne == part.colonne && p.sur == sur && p.qui == part.qui);
+        let prelevee = |p: &&Part| match part.prelevee_au {
+            Some(taux) => p.preleves_au.contains(&taux),
+            None => p.preleves_au.is_empty(),
+        };
+        let mut siennes = v.parts.iter().filter(prelevee).filter(|p| p.pour == part.pour && p.colonne == part.colonne && p.sur == sur && p.qui == part.qui);
         match (siennes.next(), siennes.next()) {
             (Some(p), None) => Ok(Some(TauxLu { taux: p.taux, source: p.source.clone() })),
             _ => Err(socle::refus!("Les textes d'une cotisation ne disent pas cette part ({}, {:?}).", nom, part)),
@@ -1483,6 +1498,17 @@ impl<'a> Lecteur<'a> {
         Ok(())
     }
 
+    /// Une valeur suit-elle, les mots sans effet passes ?
+    fn pose_une_valeur(&self, mut reste: &[String]) -> bool {
+        loop {
+            match self.un_pas(reste) {
+                Ok((None, suite)) if !suite.is_empty() => reste = suite,
+                Ok((Some(Lu::Mot(_) | Lu::Notion(_) | Lu::Qui(_)) | None, _)) | Err(_) => return false,
+                Ok(_) => return true,
+            }
+        }
+    }
+
     /// Ce que dit la facon `lu`, avec l'article, le jour ou le taux qui la suit.
     fn apres_la_facon<'b>(&self, lu: &Lu, reste: &'b [String]) -> Result<(Option<Lu>, &'b [String]), &'static str> {
         const JOUR: &str = "un jour ne se lit pas";
@@ -1535,12 +1561,17 @@ impl<'a> Lecteur<'a> {
             Regle::UneAnneeDAnciennete => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UNE_ANNEE))), reste)),
             Regle::LaFraction(f) => Ok((Some(Lu::Fraction(*f)), reste)),
             Regle::LaPartDUnMois(f) => Ok((Some(Lu::PartDeMois(*f)), reste)),
-            Regle::APartirDe => Ok((Some(Lu::Regle(Regle::AuMoins)), reste)),
+            Regle::APartirDe => Ok((self.pose_une_valeur(reste).then_some(Lu::Regle(Regle::AuMoins)), reste)),
+            Regle::LePremierJourQuiSuit => RangDit::en_tete(&en_mots("premier jour")).map(|(rang, _)| (Some(Lu::Rang(rang)), reste)).ok_or(JOUR),
             Regle::UnMois => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UN_MOIS))), reste)),
             Regle::Excede => salaries_en_tete(reste).map(|(n, suite)| (Some(Lu::PlusDeSalaries(n)), suite)).ok_or("un effectif se compte en salariés"),
             Regle::MoisDe => {
                 let (nom, suite) = reste.split_first().ok_or(JOUR)?;
-                Ok((Some(Lu::MoisDeLAnnee(mois_nomme(nom).ok_or(MOIS)?)), suite))
+                // « par mois de travail » : le mois qu'on compte.
+                Ok(match mois_nomme(nom) {
+                    Some(mois) => (Some(Lu::MoisDeLAnnee(mois)), suite),
+                    None => (Some(mesures::notion("mois")), reste),
+                })
             }
             // « exigible le 5 ou 15 mai ».
             Regle::ExigibleLe => {
@@ -2276,10 +2307,11 @@ fn rubrique_en_tete(mots: &[String]) -> Option<(String, &[String])> {
     (suit(structure, 's') && suit(bloc, 'g') && numero.starts_with(|c: char| c.is_ascii_digit())).then(|| (format!("{}.{}.{}", structure.to_uppercase(), bloc.to_uppercase(), numero.replace(',', ".")), suite))
 }
 
-/// Le code cite entre guillemets en `debut`, son libelle, et ou finit la citation.
+/// Le code cite entre guillemets en `debut`, ou qui ouvre une ligne de la norme, son libelle, et ou il finit.
 fn code_cite(texte: &str, debut: usize) -> Option<(&str, &str, usize)> {
     let (avant, dit) = texte.split_at_checked(debut)?;
-    let fin = dit.find(['"', '»', '”']).filter(|_| avant.trim_end().ends_with(['"', '«', '“']))?;
+    let ligne = || avant.trim().is_empty().then(|| dit.lines().next().map(str::len)).flatten();
+    let fin = dit.find(['"', '»', '”']).filter(|_| avant.trim_end().ends_with(['"', '«', '“'])).or_else(ligne)?;
     let (code, libelle) = dit[..fin].split_once(" - ")?;
     (code.len() == 3 && code.chars().all(|c| c.is_ascii_digit())).then(|| (code, libelle.trim(), debut + fin))
 }
@@ -2302,7 +2334,9 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
     let mut debut = 0;
     let mut lettres = texte.char_indices().peekable();
     while let Some((i, c)) = lettres.next() {
-        let decimale = [',', '.'].contains(&c) && mot.chars().all(|c| c.is_ascii_digit()) && !mot.is_empty() && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit());
+        // « 1/91,25 » : la decimale d'un diviseur.
+        let diviseur = mot.strip_prefix("1/").is_some_and(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()));
+        let decimale = [',', '.'].contains(&c) && (diviseur || mot.chars().all(|c| c.is_ascii_digit())) && !mot.is_empty() && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit());
         // « par 4, 5 » : une decimale que la virgule ecarte.
         let ecartee = c == ',' && !mot.is_empty() && mot.chars().all(|c| c.is_ascii_digit()) && mots.last().is_some_and(|(m, _)| m == "par") && texte[i + 1..].strip_prefix(' ').is_some_and(|apres| apres.starts_with(|c: char| c.is_ascii_digit()));
         if ecartee {
@@ -2366,6 +2400,12 @@ fn mois_nomme(nom: &str) -> Option<MoisDeLAnnee> {
 /// Le nombre par lequel commencent ces mots, avec son unite, et ce qui le suit.
 fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     let (premier, apres) = mots.split_first()?;
+    if let Some(diviseur) = premier.strip_prefix("1/").filter(|d| d.contains(',')) {
+        return Some((Lu::Diviseur(socle::valeur_de_texte::nombre_en_tete::<Coefficient>(diviseur)?.0), apres));
+    }
+    if let Some((fraction, suite)) = FractionDeTexte::en_lettres(mots) {
+        return Some((Lu::Fraction(fraction), suite));
+    }
     if let Some(lu) = FractionDeTexte::ecrite(premier).map(Lu::Fraction).or_else(|| HeureDuJour::d_un_texte(premier).map(Lu::Heure)) {
         return Some((lu, apres));
     }
@@ -2387,6 +2427,12 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     let texte = mots.join(" ");
     if let Some((jour, suite)) = JourDUnMois::en_tete(&texte) {
         return Some((Lu::JourDuMois(jour), mots_de_la_suite(mots, suite)?));
+    }
+    if let Some((jours, suite)) = JoursOuvrables::et_demi_en_tete(&texte) {
+        return Some((Lu::JoursOuvrables(jours), mots_de_la_suite(mots, suite)?));
+    }
+    if let Some((paies, suite)) = DernieresPaies::en_tete(&texte) {
+        return Some((Lu::DernieresPaies(paies), mots_de_la_suite(mots, suite)?));
     }
     let (n, suite) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(&texte)?;
     // « 1er » n'est pas un nombre : rien n'y suit le chiffre dans un mot a part.

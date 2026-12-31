@@ -1284,6 +1284,13 @@ impl FractionDeTexte {
         FractionDeTexte::ecrite(&format!("{}/4", crate::texte::virgule(crate::grandeurs::courte(combien))))
     }
 
+    /// « sept cent trentième du » : une part sur sept cent trente.
+    pub fn en_lettres(mots: &[String]) -> Option<(FractionDeTexte, &[String])> {
+        let (n, suite) = rang_en_tete(mots).filter(|(_, suite)| suite.len() + 1 < mots.len())?;
+        let part = suite.first().is_some_and(|m| ["du", "de"].contains(&m.as_str()));
+        Some((FractionDeTexte { numerateur: 1, denominateur: std::num::NonZeroU32::new(n).filter(|_| part)? }, suite))
+    }
+
     pub fn ecrite(texte: &str) -> Option<FractionDeTexte> {
         let entier = |s: &str| (!s.is_empty() && s.bytes().all(|b| b.is_ascii_digit())).then(|| s.parse::<u32>().ok()).flatten();
         let (n, d) = texte.split_once('/')?;
@@ -1933,15 +1940,26 @@ impl DernieresPaies {
     pub fn combien(self) -> usize {
         self.0.combien()
     }
+
+    /// « trois dernières paies », et ce qui le suit.
+    pub fn en_tete(texte: &str) -> Option<(DernieresPaies, &str)> {
+        let (n, suite) = entier_en_tete(texte)?;
+        Some((DernieresPaies(crate::compte::Compte::d_unites(n)), suite.trim_start().strip_prefix("dernières paies")?))
+    }
 }
 
-impl ValeurDeTexte for DernieresPaies {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DernieresPaies, D::Error> {
-        <crate::compte::Compte as serde::Deserialize>::deserialize(d).map(DernieresPaies)
+impl crate::grandeurs::JoursOuvrables {
+    /// « deux jours et demi ouvrables », et ce qui le suit.
+    pub fn et_demi_en_tete(texte: &str) -> Option<(crate::grandeurs::JoursOuvrables, &str)> {
+        let (n, suite) = entier_en_tete(texte)?;
+        let demi = Decimal::ONE / Decimal::TWO;
+        Some((crate::grandeurs::de_decimal(Decimal::from(n) + demi), suite.trim_start().strip_prefix("jours et demi ouvrables")?))
     }
+}
 
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, self.0.en_decimal(), &|_, _| true, &["dernières paies"])
+impl From<DelaiEnJoursOuvrables> for crate::grandeurs::JoursOuvrables {
+    fn from(jours: DelaiEnJoursOuvrables) -> crate::grandeurs::JoursOuvrables {
+        crate::grandeurs::de_decimal(Decimal::from(jours.a_ecrire()))
     }
 }
 
@@ -2089,6 +2107,13 @@ pub fn nombre_en_tete<G: Grandeur>(texte: &str) -> Option<(G, &str)> {
     en_chiffres(texte).or_else(|| en_lettres(texte)).map(|(n, suite)| (crate::grandeurs::de_decimal(n), suite))
 }
 
+/// Le rang par lequel ces mots commencent, en un mot ou en plusieurs (« vingt neuvième »), et ce qui le suit.
+fn rang_en_tete(mots: &[String]) -> Option<(u32, &[String])> {
+    let i = mots.iter().take(3).position(|m| rang_du_mot(m).is_some())?;
+    let n = if i == 0 { rang_du_mot(&mots[0]) } else { rang_du_mot(&format!("{}-{}", mots[..i].join(" "), mots[i])) }?;
+    Some((n, &mots[i + 1..]))
+}
+
 /// UN RANG QU'UN TEXTE DIT : « deuxième mois », « 1re semaine ».
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum RangDit {
@@ -2099,9 +2124,10 @@ pub enum RangDit {
 impl RangDit {
     /// Le rang par lequel ces mots commencent, et ce qui le suit.
     pub fn en_tete(mots: &[String]) -> Option<(RangDit, &[String])> {
-        let [rang, unite, suite @ ..] = mots else { return None };
-        let n = rang_du_mot(rang)?;
+        let (n, suite) = rang_en_tete(mots)?;
+        let (unite, suite) = suite.split_first()?;
         let dit = match unite.as_str() {
+            "jour" => RangDit::Jours(Rang(Duree::jours(n))),
             "semaine" => RangDit::Jours(Rang(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
             "mois" => RangDit::Mois(Rang(Duree::mois(n))),
             _ => return None,

@@ -110,6 +110,7 @@ mesures! {
     }
     pub struct ContratCourt {
         pub duree: Borne<Duree<EnMois>>,
+        pub abattement: FractionDeTexte,
     }
     pub struct VersementsDeLaTaxe {
         pub annuel: Borne<Montant>,
@@ -440,15 +441,17 @@ impl<'a> Lecteur<'a> {
         let n = notion;
         let sujets = [
             REMUNERATION, n("contrat_de_travail"), n("duree_determinee"), n("mission"), n("terme"), n("imprecis"), n("duree_minimale"), n("grille"), n("mensuel"), n("defaut"), Lu::Regle(Regle::Effet(Effet::Assujetti)),
-            n("absence"), n("transmission"), n("prelevement"), n("embauche"), Lu::Regle(Regle::Effectue), n("apres"), n("abattement"), n("moitie"), Lu::Regle(Regle::LeSmic), Lu::Regle(Regle::QuelQueSoit), n("quotite"), LORSQUE, Lu::Regle(Regle::Si),
+            n("absence"), n("transmission"), n("prelevement"), n("embauche"), Lu::Regle(Regle::Effectue), n("apres"), n("abattement"), Lu::Regle(Regle::LeSmic), Lu::Regle(Regle::QuelQueSoit), n("quotite"), LORSQUE, Lu::Regle(Regle::Si),
         ];
         self.selon(textes, &sujets, formules, |x| {
             let duree: Borne<Duree<EnMois>> = x.borne()?;
-            let autres: [Duree<EnMois>; 3] = [x.posee(Rapport::AuPlus)?, x.posee(Rapport::AuPlus)?, x.posee(Rapport::InferieurA)?];
+            let au_plus: [Duree<EnMois>; 2] = [x.posee(Rapport::AuPlus)?, x.posee(Rapport::AuPlus)?];
+            let abattement = x.posee(Rapport::Vaut)?;
+            let autres = [au_plus[0], au_plus[1], x.posee(Rapport::InferieurA)?];
             if autres.iter().any(|d| *d != duree.nombre()) {
                 return Err(x.faute("ses durées ne sont pas les mêmes"));
             }
-            Ok(ContratCourt { duree, source: textes.clone() })
+            Ok(ContratCourt { duree, abattement, source: textes.clone() })
         })
     }
 

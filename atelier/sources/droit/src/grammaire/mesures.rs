@@ -26,6 +26,10 @@ mod preavis;
 pub use preavis::*;
 mod fin_de_contrat;
 pub use fin_de_contrat::*;
+mod indemnites_journalieres;
+pub use indemnites_journalieres::*;
+mod suspensions;
+pub use suspensions::*;
 mod loi;
 pub use loi::*;
 mod bordereau;
@@ -140,6 +144,9 @@ pub struct Mesures {
     pub ferie_chome: FerieChome,
     pub preavis: Preavis,
     pub fin_de_contrat: std::sync::Arc<FinDeContrat>,
+    pub acquisition_des_conges: AcquisitionDesConges,
+    pub indemnites_journalieres: std::sync::Arc<IndemnitesDeLaCaisse>,
+    pub suspensions: std::sync::Arc<Vec<ProprietesDeSuspension>>,
     pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
     pub demande_du_remboursement_de_l_activite_partielle: DemandeDuRemboursement,
     pub conservation_des_bulletins: Conservation,
@@ -349,6 +356,10 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Rang(RangDit::Mois(r)) => format!("{} mois", r),
         Lu::Rang(RangDit::Jours(r)) => format!("{} jour", r),
         Lu::Fraction(f) => f.to_string(),
+        Lu::Diviseur(d) => format!("1/{}", virgule(*d)),
+        Lu::JoursOuvrables(j) => format!("{} jours ouvrables", virgule(*j)),
+        Lu::DernieresPaies(p) => format!("{} dernières paies", p.combien()),
+        Lu::Jour(j) => j.jj_mm_aaaa(),
         Lu::PartDeMois(f) => format!("{} de mois", f),
         Lu::Heure(h) => h.to_string(),
         Lu::MoisDeLAnnee(m) => m.nom(Graphie::Accentuee).to_string(),
@@ -406,7 +417,7 @@ impl Dite<'_, '_> {
     }
 }
 
-fn notion(nom: &'static str) -> Lu {
+pub(super) fn notion(nom: &'static str) -> Lu {
     Lu::Notion(NomDeNotion::du_moteur(nom))
 }
 
@@ -420,7 +431,7 @@ const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
     *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
         || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata)].contains(lu)
-        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus"].iter().any(|nom| *lu == notion(nom))
+        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net"].iter().any(|nom| *lu == notion(nom))
 }
 
 impl<'a> Lecteur<'a> {
@@ -685,6 +696,9 @@ impl<'a> Lecteur<'a> {
             cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
             preavis: self.preavis(&t.preavis, &permanents.preavis, &mut formules)?,
             fin_de_contrat: self.fin_de_contrat(&permanents, &mut formules)?.into(),
+            acquisition_des_conges: self.acquisition_des_conges(&permanents.conges_payes.acquisition.source, &mut formules)?,
+            indemnites_journalieres: self.indemnites_journalieres(&permanents.indemnites_journalieres, &mut formules)?.into(),
+            suspensions: self.suspensions(&permanents.suspensions, &mut formules)?.into(),
             decisions: self.decisions(&t.decisions, &mut formules)?,
             manieres: self.manieres(&t.manieres, &mut formules)?,
             duree_maximale_du_travail,

@@ -9,7 +9,7 @@ use droit::maintien::{self as dm, Base, Droit, DureeDUneTranche, JoursDejaIndemn
 use socle::date::{Duree, EnJours};
 use droit::natures::Nature;
 
-use droit::permanents::{IndemnitesJournalieres, Principe};
+use droit::grammaire::mesures::{IndemnitesDeLaCaisse, Principe};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
@@ -353,10 +353,10 @@ fn ij_du_jour(imp: &ArretSaisi, majoree: bool) -> Option<(Montant, Montant)> {
 }
 
 fn jours_de_la_caisse(origine: Origine) -> R<(Duree<EnJours>, Option<Duree<EnJours>>)> {
-    let rg = droit::permanents::regles()?;
-    let ij = &rg.indemnites_journalieres;
+    let ij = &droit::grammaire::calculs()?.mesures.indemnites_journalieres;
+    let d_un_accident = ij.debut_accident.rang.duree();
     Ok(match origine {
-        Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => (Duree::UN_JOUR, Some(ij.majoration_d_un_accident.rang.duree())),
+        Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => (d_un_accident, Some(ij.majoration_d_un_accident.rang.duree())),
         Origine::Maladie => (ij.debut_maladie.rang.duree(), None),
         Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant => (Duree::UN_JOUR, None),
     })
@@ -434,9 +434,10 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     };
     let Some(toute) = toute else { return Ok(()) };
     let subroge = imp.subrogation == Some(droit::arrets::SubrogationDeLArret::Oui);
-    let regles = droit::permanents::regles()?;
-    let rij = &regles.indemnites_journalieres;
-    let (csg_ded, pas_jours, pas_accident) = (rij.csg_deductible.taux, rij.pas.maladie.jours, rij.pas.accident.part);
+    let calculs = droit::grammaire::calculs()?;
+    let rij = &calculs.mesures.indemnites_journalieres;
+    let csg_ded = calculs.retenues_d_une_indemnite_journaliere(toute.debut())?.csg_deductible();
+    let (pas_jours, pas_accident) = (rij.pas_maladie.jours, rij.pas_accident.part);
 
     let mut garanties = Vec::new();
     for t in [Texte::Loi, Texte::Convention] {
@@ -660,7 +661,6 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
 
 /// LE MONTANT DE PRINCIPE DES INDEMNITES D'UN ARRET, propose avant le releve de la caisse : par jour, brut et net de CSG et
 /// CRDS (et, pour un accident du travail, de trajet ou une maladie professionnelle, le taux majore des le 29e jour), et la phrase qui le dit.
-/// Textes : `logiciel/donnees/permanents-base.json`, `indemnites_journalieres.principe` et `.principe_accident`, leurs `note`.
 pub struct IjCalculee {
     pub brute: Par<Montant, Jours>,
     pub nette: Par<Montant, Jours>,
@@ -679,9 +679,10 @@ const IJ_A_VERIFIER: &str = "quand le relevé CPAM arrive, vérifiez le montant 
 
 pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi) -> R<IjDePrincipe> {
     use IjDePrincipe::AuReleve;
-    let rg = droit::permanents::regles()?;
-    let regles = &rg.indemnites_journalieres;
+    let calculs = droit::grammaire::calculs()?;
+    let regles = &calculs.mesures.indemnites_journalieres;
     let premier = crate::imprevus::premier_jour_d_arret(imp)?;
+    let retenues = calculs.retenues_d_une_indemnite_journaliere(premier)?;
     let veille = premier.mois_civil().premier_jour().veille()?;
     let salarie = imp.salarie.clone();
     // Le brut que l'employeur a verse au salarie un mois, ses paies validees et importees (`conges::brut_verse`) ; sans
@@ -727,7 +728,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let brute = montant_de_principe(&bruts, smic, p)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: regles.nette(brute),
+                nette: retenues.nette(brute),
                 majorees: None,
                 phrase: format!("Montant de principe ({} du salaire journalier des {} derniers mois) : {}", p.indemnite.part, p.salaire_journalier.paies.combien(), IJ_A_VERIFIER),
             }))
@@ -738,7 +739,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Some(x) => x,
                 None => return Ok(AuReleve(IJ_AU_RELEVE.to_string())),
             };
-            if accident < p.plafond.depuis.jour() {
+            if accident < p.plafond.depuis {
                 return Ok(AuReleve(IJ_AU_RELEVE.to_string()));
             }
             let annuel = match ctx.plafond_securite_sociale(premier.annee()) {
@@ -753,8 +754,8 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let (brute, majoree) = montants_d_accident(brut, annuel, regles)?;
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: regles.nette(brute),
-                majorees: Some((majoree, regles.nette(majoree))),
+                nette: retenues.nette(brute),
+                majorees: Some((majoree, retenues.nette(majoree))),
                 phrase: format!(
                     "Montant de principe ({} % du salaire journalier du mois précédent, {} % dès le {} jour) : {}",
                     socle::texte::virgule(p.indemnite.part), socle::texte::virgule(regles.majoration_d_un_accident.part), regles.majoration_d_un_accident.rang, IJ_A_VERIFIER
@@ -775,7 +776,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
             let brute = (journalier - journalier.fois_taux(regles.principe_accident.taux_forfaitaire.taux)).au_centime();
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
-                nette: regles.nette(brute),
+                nette: retenues.nette(brute),
                 majorees: None,
                 phrase: format!("Montant de principe (le salaire journalier des {} derniers mois, moins {} %) : {}", p.salaire_journalier.paies.combien(), socle::texte::virgule(regles.principe_accident.taux_forfaitaire.taux), IJ_A_VERIFIER),
             }))
@@ -784,10 +785,10 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     }
 }
 
-/// L'indemnite brute d'un jour de maladie, des paies des trois mois (`bruts`) au SMIC horaire du plafond (`smic`), selon
-/// les regles `principe` de `permanents-base.json` (voir `ij_de_principe`).
+/// L'indemnite brute d'un jour de maladie, des paies `bruts`, au SMIC horaire du plafond.
 fn montant_de_principe(bruts: &[Montant], smic: Par<Montant, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
-    Ok(p.indemnite.part.de(au_plafond(bruts, p.plafond_du_mois(smic)?, p)).au_centime())
+    let plafond = p.plafond_du_mois(smic)?;
+    Ok(p.indemnite_d_un_jour(au_plafond(bruts, plafond, p), plafond))
 }
 
 fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant, Jours> {
@@ -795,7 +796,7 @@ fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant,
     total.par(p.salaire_journalier.diviseur.nombre())
 }
 
-fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesJournalieres) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
+fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesDeLaCaisse) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
     let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
     let base = journalier.dans(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
@@ -1050,14 +1051,14 @@ mod tests {
     /// plafond annuel, soit 65,17 et 86,90 € au plus en 2026 (`accident-du-travail/ameli-reglementation-atmp-1er-novembre-2026-20261030.md`).
     #[test]
     fn l_indemnite_de_principe_est_la_fraction_du_salaire_journalier_plafonne() {
-        let regles = droit::permanents::regles().unwrap();
-        let ij = &regles.indemnites_journalieres;
+        let calculs = droit::grammaire::calculs().unwrap();
+        let ij = &calculs.mesures.indemnites_journalieres;
         let p = &ij.principe;
         let m = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Par<Montant, Jours>>(t).unwrap();
         let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
-        assert_eq!((sous, ij.nette(sous)), (j("40.89"), j("38.15")));
+        assert_eq!((sous, calculs.retenues_d_une_indemnite_journaliere(ij.principe_accident.plafond.depuis).unwrap().nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
         assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
         let pass = m("48060");

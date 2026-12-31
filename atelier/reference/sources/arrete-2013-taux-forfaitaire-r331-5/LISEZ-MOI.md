@@ -19,7 +19,7 @@ l'article R. 331-5 ».
 ## Où le moteur s'en sert
 
 L'indemnité journalière de principe d'un accident du travail ou de trajet (`engagement::maintien::ij_de_principe`,
-`montants_d_accident`) : `logiciel/donnees/permanents-base.json`, `indemnites_journalieres.principe_accident.taux_forfaitaire`.
+`montants_d_accident`) : `logiciel/donnees/permanents-base.json`, `indemnites_journalieres.principe_accident.taux_forfaitaire` (la phrase, que la grammaire lit).
 
 ## Empreintes
 

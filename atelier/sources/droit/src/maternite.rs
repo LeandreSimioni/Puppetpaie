@@ -220,7 +220,7 @@ pub(crate) fn textes_de_l_ouverture(t: &Maternite) -> impl Iterator<Item = &crat
 /// LES TEXTES DU CALCUL D'UNE INDEMNITE DE MATERNITE, dans son ordre.
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let t = maternite()?;
-    let net = &crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire;
+    let net = &crate::grammaire::calculs()?.mesures.indemnites_journalieres.principe_accident.taux_forfaitaire;
     let du_montant = [Some(&t.affiliation.source), Some(&t.examen.source), Some(&t.gain.source), Some(&net.source), Some(&t.diviseur.source), Some(&t.maximum.source), Some(&t.duree.source)];
     Ok(crate::source::passages_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flatten().flat_map(Fondement::sources))))
 }
@@ -322,7 +322,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     }
     retenues.sort_by_key(|p| p.fin);
     let total: Montant = retenues.iter().map(|p| p.retenu).sum();
-    let abattement = crate::permanents::regles()?.indemnites_journalieres.principe_accident.taux_forfaitaire.taux;
+    let abattement = crate::grammaire::calculs()?.mesures.indemnites_journalieres.principe_accident.taux_forfaitaire.taux;
     let diminue = total - total.fois_taux(abattement);
     let jours = jours_du_gain(t, periodes, &reference, jft);
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| diminue.par(n));

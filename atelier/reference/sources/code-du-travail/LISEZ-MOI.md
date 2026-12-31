@@ -168,8 +168,8 @@ quatorze ; un mois : jusqu'au même quantième du mois suivant) ; la part du dé
 mensuel, chaque jour au prorata de son mois. Les « avantages » et les congés payés de ces jours ne sont pas ajoutés (le moteur
 le dit). À confirmer par l'orchestrateur ou Léandre : une circulaire ou une jurisprudence sur le décompte n'est pas déposée.
 
-**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.delai_de_prevenance` (`tranches`,
-`cdd_essai_minimum_jours`, `motif_rupture`, `rubrique`, `dsn_bloc52`) ; `rubriques-base.json`, `indemnite_delai_prevenance` ;
+**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.delai_de_prevenance` (`motif_rupture`,
+`rubrique`) ; `rubriques-base.json`, `indemnite_delai_prevenance` ;
 `droit/src/permanents.rs` (`indemnite_du_delai_de_prevenance`, `delai_de_prevenance`) ; `engagement/src/solde.rs`
 (`delai_de_prevenance`). Test : `droit/tests/droit/permanents.rs` (`chaque_indemnite_a_le_code_et_le_regime_de_sa_rubrique`, la
 rubrique du délai et son code du bloc 52).

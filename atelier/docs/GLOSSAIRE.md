@@ -277,7 +277,7 @@ lisent au-dessus du type, dans le code.
 | numéro d'un article de code | `ArticleDeCode` | `officiel/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `officiel/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `textes/src/releve/entrepot_dila.rs` |
-| taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
+| taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
 | ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `textes/src/releve/codes/sonnerie.rs` |
 | articles de loi suivis : ceux que garde le relevé et ceux que cite une donnée | `ArticlesSuivis`, `ArticleDeLoi` | `textes/src/releve/codes.rs` |
 | ce qu'une personne sait d'un texte cité : quand le relire, ou pourquoi il ne changera plus | `Relecture` | `textes/src/veille.rs` |
@@ -1045,6 +1045,11 @@ lisent au-dessus du type, dans le code.
 | le délai de prévenance d'une fin d'essai, selon la présence | `droit::grammaire::mesures::DelaisDePrevenance`, `droit::grammaire::mesures::DelaiDUnePresence`, `droit::grammaire::mesures::Presence` | `droit/src/grammaire/mesures/preavis.rs` |
 | ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
 | ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce que la caisse paie d'un arrêt, dès quand et combien, lu dans la loi | `droit::grammaire::mesures::IndemnitesDeLaCaisse` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| ce qui se retient d'une indemnité journalière un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RetenuesDUneIndemnite` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| l'indemnité qui vaut deux fois celle de la loi | `droit::grammaire::mesures::LeDouble` | `droit/src/grammaire/mesures/operations.rs` |
+| le jour dès lequel une convention indemnise un arrêt | `DebutDIndemnisation` | `droit/src/clauses.rs` |
 | l'ancienneté qui ouvre l'indemnité de licenciement, et la fin qui ne l'ouvre pas | `droit::grammaire::mesures::IndemniteDeLicenciement`, `droit::grammaire::mesures::DroitALIndemnite`, `droit::grammaire::mesures::SansIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | les derniers mois dont se fait un salaire de référence | `droit::grammaire::mesures::MoisDeReference` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | un code d'indemnité du bloc 52, et les motifs de rupture qu'il admet | `droit::grammaire::mesures::CodeDIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
@@ -1389,7 +1394,7 @@ en cours (62.008), `TransactionEnCours`, le mois de rattachement d'un FCTU (50.0
 `permanents-base.json`. L'arrêt (bloc 60) : son motif (60.001), `MotifDArret`, le motif de la reprise (60.011),
 `MotifDeReprise`, la subrogation (60.004), `SubrogationDeLArret` (`droit/src/arrets.rs`, `arrets-base.json` en dit
 les propriétés ; la case « subrogation » d'un permanent, `fiche::Subrogation`, et la subrogation qu'une convention donne, `clauses::Subrogation` (une pièce du maintien de salaire), sont deux autres notions). Le motif d'une
-suspension (65.001), `MotifDeSuspension` (`droit/src/permanents.rs`, ses propriétés : `ProprietesDeSuspension`). Le
+suspension (65.001), `MotifDeSuspension` (`droit/src/permanents.rs`, ses propriétés : `ProprietesDeSuspension`, `droit/src/grammaire/mesures/suspensions.rs`). Le
 contrat et son activité (`droit/src/natures.rs`, `contrats-base.json` dit celles de chaque nature) : l'unité de la
 quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
 `ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),

@@ -22,7 +22,7 @@ use crate::maternite::{ConditionDOuverture, JoursDuGain, LongueurDOuverture, Man
 use crate::source::{regle, regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Jours, Montant, NonNul, Par, Taux};
 use socle::mois::Mois;
 use socle::valeur_de_texte::{Borne, Fois, IndemnitesJournalieres};
 
@@ -119,9 +119,9 @@ pub fn est_une_maladie(n: NatureDeLaPeriode) -> bool {
 /// LES TEXTES DU CALCUL : les sources des donnees qu'il lit, l'ouverture, le montant, les jours.
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let (o, t) = (crate::maternite::maternite()?, maladie()?);
-    let regles = crate::permanents::regles()?;
-    let principe = &regles.indemnites_journalieres.principe;
-    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &t.sans_la_longue.source, &t.au_plus.source];
+    let calculs = crate::grammaire::calculs()?;
+    let principe = &calculs.mesures.indemnites_journalieres.principe;
+    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &principe.maximum.source, &t.sans_la_longue.source, &t.au_plus.source];
     Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flat_map(Fondement::sources))))
 }
 
@@ -142,7 +142,7 @@ pub fn indemnite(arret: &PeriodeIndemnisee, paies: &[Declare], periodes: &[Perio
 fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture]) -> R<JoursDeLArret> {
     let t = maladie()?;
     let debut = arret.periode.debut();
-    let premier_paye = crate::permanents::regles()?.indemnites_journalieres.debut_maladie.rang.duree();
+    let premier_paye = crate::grammaire::calculs()?.mesures.indemnites_journalieres.debut_maladie.rang.duree();
     let carence = premier_paye.avant_ce_rang();
     let (mut fin, mut borne) = (arret.periode.fin(), None);
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
@@ -163,9 +163,9 @@ fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture
 /// LE GAIN JOURNALIER (voir `GainDeMaladie`) ; `Err` : le SMIC du plafond n'est pas livre.
 fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jours) -> R<Result<GainDeMaladie, ManqueDuGain>> {
     let t = crate::maternite::maternite()?;
-    let regles = crate::permanents::regles()?;
-    let ij = &regles.indemnites_journalieres;
-    let p = &ij.principe;
+    let calculs = crate::grammaire::calculs()?;
+    let p = &calculs.mesures.indemnites_journalieres.principe;
+    let retenues = calculs.retenues_d_une_indemnite_journaliere(*debut)?;
     let reference = crate::maternite::mois_du_gain(debut)?;
     // Le SMIC en vigueur le dernier jour du mois civil qui precede l'arret (R. 323-4, al. 5).
     let veille = reference.fin();
@@ -186,12 +186,11 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
     let total: Montant = par_mois.values().map(|m| (*m).min(plafond)).sum();
     let jours = crate::maternite::jours_du_gain(&t, periodes, &reference, jft);
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| total.par(n));
-    let annuel = plafond.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
-    let maximum = p.indemnite.part.de(annuel.par(t.diviseur.jours.nombre())).au_centime();
-    let retenue = ij.retenue();
+    let maximum = p.maximum_d_un_jour(plafond);
+    let retenue = retenues.total();
     let indemnite = par_jour.map(|g| {
-        let brute = p.indemnite.part.de(g).min(maximum).au_centime();
-        (brute, ij.nette(brute))
+        let brute = p.indemnite_d_un_jour(g, plafond);
+        (brute, retenues.nette(brute))
     });
     Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond.smic, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
 }
