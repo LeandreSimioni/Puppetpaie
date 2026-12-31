@@ -875,6 +875,30 @@
       }
     ]
   },
+  "loi_de_finances": {
+    "entree_en_vigueur": {
+      "source": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil",
+        "emetteur": "loi",
+        "article": "1",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006419280",
+        "phrases": [
+          "Les lois et"
+        ]
+      }
+    },
+    "publication": {
+      "source": {
+        "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231-texte.xml",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1330 du 30 décembre 2026, publication",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+        "phrases": [
+          "JORF n°0305"
+        ]
+      }
+    }
+  },
   "regime_des_indemnites_de_rupture": {
     "quoi": "Ce qu'une indemnité de rupture SUPPORTE : l'impôt sur le revenu, les cotisations. Le code du travail dit ce qu'elle vaut et n'en dit pas un mot — ces deux-là sont ailleurs, et le moteur ne les a lus que le 19/09/2026.",
     "sans_csg": {
@@ -947,6 +971,63 @@
         "article": "L242-1, II, 7°",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
         "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
+      }
+    },
+    "au_plafond": {
+      "ruptures": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, II",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+          "phrases": [
+            "II. - Le I s'applique aux indemnités attribuées"
+          ]
+        }
+      },
+      "exoneration": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+          "phrases": [
+            "« 5° Dans la limite de la valeur annuelle"
+          ]
+        }
+      },
+      "au_premier_euro": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+          "phrases": [
+            "Toutefois, sont intégralement"
+          ]
+        }
+      },
+      "cotisations": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+          "emetteur": "loi",
+          "article": "L242-1, I",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+          "phrases": [
+            "I.-Les cotisations de"
+          ]
+        }
+      },
+      "impot": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+          "phrases": [
+            "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+          ]
+        }
       }
     },
     "cotisations_au_premier_euro": {
@@ -1324,6 +1405,18 @@
         "article": "BOI-IR-PAS-20-10-10, § 80 et 90",
         "lien": "https://bofip.impots.gouv.fr/bofip/11249-PGP.html",
         "phrases": ["En cas de subrogation,", "Pour l'application de"]
+      }
+    },
+    "impot": {
+      "source": {
+        "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, C",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+        "phrases": [
+          "- Les indemnités journalières",
+          "Toutefois, les indemnités versées"
+        ]
       }
     },
     "pas_accident": {

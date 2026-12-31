@@ -760,12 +760,13 @@ impl<'a> Lecteur<'a> {
         let codes_du_bordereau = f.note(self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules));
         let cessation_d_activite = f.note(self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules));
         let preavis = f.note(self.preavis(&t.preavis, &permanents.preavis, &mut formules));
-        let fin_de_contrat = f.note(self.fin_de_contrat(&permanents, &mut formules));
+        let loi_de_finances = f.note(self.entree_en_vigueur(&permanents.loi_de_finances, &mut formules));
+        let fin_de_contrat = f.note(self.fin_de_contrat(&permanents, loi_de_finances.as_ref(), &mut formules));
         let conges = f.note(self.conges(&permanents.conges_payes, &mut formules));
         let heures_en_plus = f.note(self.heures_en_plus(&permanents.heures_en_plus, &mut formules));
         let maintien_de_salaire = f.note(self.maintien_de_salaire(&permanents.maintien_de_salaire, &mut formules));
         let precarite = f.note(self.precarite(&permanents.indemnite_precarite, &mut formules));
-        let indemnites_journalieres = f.note(self.indemnites_journalieres(&permanents.indemnites_journalieres, &mut formules));
+        let indemnites_journalieres = f.note(self.indemnites_journalieres(&permanents.indemnites_journalieres, loi_de_finances.as_ref(), &mut formules));
         let suspensions = f.note(self.suspensions(&permanents.suspensions, &mut formules));
         let decisions = f.note(self.decisions(&t.decisions, &mut formules));
         let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));

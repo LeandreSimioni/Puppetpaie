@@ -849,7 +849,7 @@ impl Engagement {
 
     /// La CSG et la CRDS de l'activite partielle que cette paie verse.
     pub fn retenues_du_remplacement(&self) -> R<droit::grammaire::RetenuesDUnRevenuDeRemplacement> {
-        droit::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(droit::grammaire::RevenuDeRemplacement::Chomage, self.date_du_versement()?)
+        droit::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(droit::grammaire::RevenuDeRemplacement::ActivitePartielle, self.date_du_versement()?)
     }
 
     /// Les mois AAAA-MM que couvre le contrat, du premier au dernier : un contrat sans fin court jusqu'au mois de paie.

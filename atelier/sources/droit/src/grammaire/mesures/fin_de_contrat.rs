@@ -6,11 +6,11 @@ use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::mois_de_salaire::{PartDUnMois, Palier, ParAnnee};
 use crate::natures::MotifDeRupture;
-use crate::permanents::{DepartALaRetraite, Licenciement, MiseALaRetraite, Regles, RuptureConventionnelle, TextesDuRegime};
+use crate::permanents::{DepartALaRetraite, Licenciement, MiseALaRetraite, Regles, RuptureConventionnelle, TextesDUneLoi, TextesDuRegime, TextesDuRegimeAuPlafond};
 use crate::source::{Fondement, Source};
 use crate::type_de_prime::TypeDePrime;
 use socle::anciennetes::Anciennetes;
-use socle::date::{Anciennete, Duree, EnMois};
+use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
 use socle::grandeurs::{Heures, MoisDeSalaire, Montant, Taux};
 use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte};
@@ -43,6 +43,10 @@ mesures! {
     }
     pub struct SeuilEnPlafonds {
         pub plafonds: Borne<Fois>,
+    }
+    /// Des ce jour, compris.
+    pub struct ACompterDu {
+        pub jour: Jour,
     }
     /// CE QUE LA CSG LAISSE SANS L'ANCIENNETE ; `heures` : la limite d'un salarie paye a l'heure.
     pub struct PartQueLaCsgLaisse {
@@ -82,6 +86,18 @@ pub struct Regime {
     pub csg_sans_l_anciennete: PartQueLaCsgLaisse,
     pub cotisations: LimiteEnPlafonds,
     pub cotisations_au_premier_euro: SeuilEnPlafonds,
+    pub au_plafond: RegimeAuPlafond,
+}
+
+/// LE REGIME DES INDEMNITES EXONEREES JUSQU'AU PLAFOND : les cotisations et la CSG selon le jour de la rupture, l'impot selon celui du versement.
+#[derive(Debug, Clone)]
+pub struct RegimeAuPlafond {
+    pub ruptures: ACompterDu,
+    pub exoneration: super::JusquAuPlafond,
+    pub au_premier_euro: SeuilEnPlafonds,
+    pub cotisations: super::FaconDeFaire,
+    pub versements: ACompterDu,
+    pub impot: super::ImposeeAuDelaDuPlafond,
 }
 
 /// L'INDEMNITE D'UNE RUPTURE CONVENTIONNELLE.
@@ -184,12 +200,12 @@ impl Fautes {
 }
 
 impl<'a> Lecteur<'a> {
-    pub(super) fn fin_de_contrat(&self, r: &Regles, formules: &mut Vec<String>) -> R<FinDeContrat> {
+    pub(super) fn fin_de_contrat(&self, r: &Regles, loi_de_finances: Option<&ACompterDu>, formules: &mut Vec<String>) -> R<FinDeContrat> {
         let mut f = Fautes::default();
         let licenciement = self.indemnite_de_licenciement(&r.indemnite_licenciement, formules);
         let licenciement = f.note(licenciement);
         let codes: Vec<_> = r.indemnites_de_rupture.codes.iter().map(|t| f.note(self.codes_d_indemnite(&t.source, formules))).collect();
-        let regime = f.note(self.regime(&r.regime_des_indemnites_de_rupture, formules));
+        let regime = f.note(self.regime(&r.regime_des_indemnites_de_rupture, loi_de_finances, formules));
         let rupture = f.note(self.plancher_conventionnel(&r.rupture_conventionnelle, formules));
         let mise = f.note(self.plancher_de_la_mise(&r.mise_a_la_retraite, formules));
         let depart = f.note(self.indemnite_de_depart(&r.depart_a_la_retraite, formules));
@@ -291,7 +307,44 @@ impl<'a> Lecteur<'a> {
         self.selon(textes, &sujets, formules, |x| Ok(LimitesDeLImpot { annees_de_brut: x.posee(Rapport::AuPlus)?, part_de_l_indemnite: x.posee(Rapport::Vaut)?, plafonds: x.posee(Rapport::AuPlus)?, source: textes.clone() }))
     }
 
-    fn regime(&self, t: &TextesDuRegime, formules: &mut Vec<String>) -> R<Regime> {
+    /// Le premier jour ou vaut cette loi, qui ne le dit pas.
+    pub(super) fn entree_en_vigueur(&self, t: &TextesDUneLoi, formules: &mut Vec<String>) -> R<ACompterDu> {
+        let n = notion;
+        let regle = &t.entree_en_vigueur.source;
+        let sujets = [n("loi"), LORSQUE, n("publication"), n("journal_officiel"), n("acte_administratif"), n("entree_en_vigueur"), n("defaut"), n("lendemain")];
+        self.operation::<super::LendemainDeLaPublication>(regle, &sujets, formules)?;
+        let publiee: Jour = self.selon(&t.publication.source, &[], formules, |x| x.posee(Rapport::Vaut))?;
+        let source = Fondement::reunis(vec![regle, &t.publication.source]).ok_or_else(|| socle::fichiers::absent("le texte d'une mesure"))?;
+        Ok(ACompterDu { jour: publiee.lendemain()?, source })
+    }
+
+    fn regime_au_plafond(&self, t: &TextesDuRegimeAuPlafond, loi_de_finances: Option<&ACompterDu>, formules: &mut Vec<String>) -> R<RegimeAuPlafond> {
+        let n = notion;
+        let mut f = Fautes::default();
+        let (rupture, contrat) = (n("rupture"), n("contrat_de_travail"));
+        let textes = &t.ruptures.source;
+        let ruptures = f.note(self.selon(textes, &[rupture.clone()], formules, |x| Ok(ACompterDu { jour: x.posee(Rapport::Vaut)?, source: textes.clone() })));
+        let du_mandat = [n("cessation_forcee"), n("fonctions"), n("mandataires_sociaux")];
+        let sujets = [&du_mandat[..], &[DANS_LA_LIMITE_DE, ANNUEL, PLAFOND, Lu::Regle(Regle::YCompris), n("juge"), n("transaction"), n("reparation"), n("prejudice"), Lu::Regle(Regle::Non), n("perte"), REMUNERATION, rupture, contrat, n("cessation"), n("agents_publics")]].concat();
+        let exoneration = f.note(self.operation(&t.exoneration.source, &sujets, formules));
+        let textes = &t.au_premier_euro.source;
+        let autres = Lu::Regle(Regle::DansLesAutresCas);
+        let sujets = [&du_mandat[..], &[Lu::Regle(Regle::Effet(Effet::Assujetti)), ANNUEL, PLAFOND, autres.clone()]].concat();
+        let au_premier_euro = f.note(self.selon(textes, &sujets, formules, |x| {
+            // La limite d'un mandat d'abord, puis celle des autres.
+            match x.valeurs.as_slice() {
+                [(_, _, apres), _] if apres.contains(&autres) => x.borne::<Fois>()?,
+                _ => return Err(x.faute("elle ne sépare plus la fin d'un mandat de la rupture d'un contrat")),
+            };
+            Ok(SeuilEnPlafonds { plafonds: x.borne()?, source: textes.clone() })
+        }));
+        let cotisations = f.note(self.facon(&t.cotisations.source, &[n("affiliation"), n("regime_general"), REMUNERATION, Lu::Regle(Regle::PrisEnCompte)], formules));
+        let impot = f.note(self.operation(&t.impot.source, &[Lu::Regle(Regle::AuDelaDe), PLAFOND, REMUNERATION, n("imposable")], formules));
+        let tout = (|| Some(RegimeAuPlafond { ruptures: ruptures?, exoneration: exoneration?, au_premier_euro: au_premier_euro?, cotisations: cotisations?, versements: loi_de_finances?.clone(), impot: impot? }))();
+        f.sinon(tout)
+    }
+
+    fn regime(&self, t: &TextesDuRegime, loi_de_finances: Option<&ACompterDu>, formules: &mut Vec<String>) -> R<Regime> {
         let n = notion;
         let mut f = Fautes::default();
         let (rupture, contrat, imposable, exclu, convention, loi, defaut) = (n("rupture"), n("contrat_de_travail"), n("imposable"), n("exclu_du_calcul"), n("accord_collectif"), n("loi"), n("defaut"));
@@ -321,6 +374,7 @@ impl<'a> Lecteur<'a> {
             };
             Ok(SeuilEnPlafonds { plafonds: x.borne()?, source: textes.clone() })
         }));
+        let au_plafond = f.note(self.regime_au_plafond(&t.au_plafond, loi_de_finances, formules));
         let tout = (|| {
             Some(Regime {
                 sans_csg: sans_csg?,
@@ -332,6 +386,7 @@ impl<'a> Lecteur<'a> {
                 csg_sans_l_anciennete: csg_sans_l_anciennete?,
                 cotisations: cotisations?,
                 cotisations_au_premier_euro: cotisations_au_premier_euro?,
+                au_plafond: au_plafond?,
             })
         })();
         f.sinon(tout)

@@ -162,6 +162,8 @@ enum Regle {
     PatronaleSeule,
     /// Le numero d'un groupe ou d'une version, qui ne compte rien.
     Numero,
+    /// Le texte lui-meme, et la partie qu'il numerote.
+    DuPresent,
     /// Les taux qui suivent sont un minimum.
     VerseAuMoins,
     Colonne(ColonneDeTaux),
@@ -363,7 +365,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "rubriques", "libellé"]),
     (Regle::Colonne(ColonneDeTaux::Legal), &["taux légal"]),
     (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
-    (Regle::Numero, &["cch", "numerogrp", "changement", "tableau n°", "échelon"]),
+    (Regle::Numero, &["cch", "numerogrp", "changement", "tableau n°", "échelon", "jorf n°"]),
+    (Regle::DuPresent, &["premier alinéa du présent"]),
     (Regle::VerseAuMoins, &["verse au moins les contributions suivantes"]),
     (Regle::ReduitDe, &["est réduit de", "sont réduits de", "réduite de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
@@ -459,7 +462,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::MoisSuivant, &["mois suivant"]),
     (Regle::AuCoursDuMemeMois, &["au cours du même mois que"]),
     (Regle::AuPlusTard, &["au plus tard"]),
-    (Regle::DansLesAutresCas, &["dans les autres cas", "dans tous les autres cas"]),
+    (Regle::DansLesAutresCas, &["dans les autres cas", "dans tous les autres cas", "aux autres personnes"]),
     (Regle::Dispose, &["disposent"]),
     (Regle::YCompris, &["y compris"]),
     (Regle::SousReserveQue, &["sous réserve des dispositions suivantes", "sous réserve que", "à condition que", "à condition"]),
@@ -1678,6 +1681,10 @@ impl<'a> Lecteur<'a> {
                 Some((Lu::Nombre(_), suite)) => Ok((None, suite)),
                 _ => Err("un numéro ne se lit pas"),
             },
+            Regle::DuPresent => match un_nombre(reste) {
+                Some((Lu::Nombre(_), suite)) => Ok((None, suite)),
+                _ => Ok((None, reste)),
+            },
             Regle::ApplicableAu => Ok(suivi(jour_en_tete(reste).map(|(j, suite)| (Lu::SmicDu(j), suite)), None, reste)),
             Regle::En => Ok(suivi(annee_en_tete(reste).map(|(a, suite)| (Lu::Annee(a), suite)), None, reste)),
             Regle::LesPlafondsDe => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::PlafondsDe(a)), suite)).ok_or(JOUR),
@@ -2547,7 +2554,7 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
             return Some((Lu::JourDeLAnnee(j), suite));
         }
     }
-    if let Some((jour, suite)) = jour_en_tete(mots).filter(|_| premier.ends_with("er")) {
+    if let Some((jour, suite)) = jour_en_tete(mots).filter(|_| mois_civil_en_tete(apres).is_some() || premier.ends_with("er")) {
         return Some((Lu::Jour(jour), suite));
     }
     if let Some((mois, suite)) = mois_civil_en_tete(mots) {

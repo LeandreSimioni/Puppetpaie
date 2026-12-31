@@ -86,7 +86,7 @@ impl Lecteur<'_> {
             baremes.push(self.saisissable(b, &mut fautes, formules));
         }
         let mut p = paquet!(&t.par_mois);
-        let sujets = [n("saisissable"), n("tranche"), n("ressources_mensuelles"), n("augmente"), n("personne_a_charge")];
+        let sujets = [n("saisissable"), n("tranche"), n("ressources_mensuelles"), n("majore"), n("personne_a_charge")];
         let d_un_mois = p.dit(&sujets, |x| x.posee::<Montant>(Rapport::Vaut));
         let d_une_annee = |b: &BaremeSaisissable, m: Montant| b.par_personne_a_charge * NonNul::<Effectif>::une().grandeur() == m.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
         p.accord(d_un_mois.is_none_or(|m| baremes.iter().flatten().any(|b| d_une_annee(b, m))), "aucun barème n'est celui de douze de ses mois");
@@ -122,7 +122,7 @@ impl Lecteur<'_> {
         let source = p.source();
 
         let mut p = Paquet::de(self, &t.par_personne_a_charge, fautes, formules);
-        let par_personne = p.dit(&[SEUIL, n("augmente"), n("personne_a_charge"), n("saisi"), n("sur_justification")], |x| x.posee::<Montant>(Rapport::Vaut));
+        let par_personne = p.dit(&[SEUIL, n("majore"), n("personne_a_charge"), n("saisi"), n("sur_justification")], |x| x.posee::<Montant>(Rapport::Vaut));
         p.source();
 
         Some(BaremeSaisissable {

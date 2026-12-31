@@ -525,12 +525,12 @@ impl<'a> Lecteur<'a> {
         let de_la_loi = self.revenus_de_remplacement(&self.mots.revenus_de_remplacement)?.taux;
         let contributions = (|| {
             exonere?;
-            let ((csg, abattement), (crds, de_meme)) = (csg?, crds?);
+            let ((csg, abattement), (_, de_meme)) = (csg?, crds?);
             let ((assiette, base_reprise, part), (montant, assiette_reprise, taux)) = (assiette?, montant?);
             let exemple = base? == base_reprise && assiette == assiette_reprise && part == Coefficient::UN.en_taux() - abattement && taux == csg;
             let exemple = exemple && base_reprise.fois_taux(part).au_centime() == assiette && assiette.fois_taux(taux).au_centime() == montant;
             p.accord(abattement == de_meme && exemple && csg == de_la_loi, "ses phrases ne disent plus le même calcul")?;
-            Some(ContributionsSurLAllocation { abattement, csg_reduite: csg_reduite?, crds, plancher: plancher?, source: p.source()? })
+            Some(ContributionsSurLAllocation { abattement, csg_reduite: csg_reduite?, plancher: plancher?, source: p.source()? })
         })();
 
         let mut p = paquet!(t.paiement);

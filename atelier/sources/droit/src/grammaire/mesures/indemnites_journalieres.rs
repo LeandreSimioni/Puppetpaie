@@ -1,5 +1,6 @@
 //! LES INDEMNITES JOURNALIERES DE LA CAISSE : des quand elle les verse, combien, et ce qui s'en retient.
 
+use super::ACompterDu;
 use super::fin_de_contrat::{Fautes, ANNUEL, DANS_LA_LIMITE_DE, PLAFOND};
 use super::{notion, Rapport, ValeurLue, LORSQUE, NIE, REMUNERATION, SI};
 use crate::grammaire::arrondis::MotDesArrondis;
@@ -25,8 +26,10 @@ mesures! {
     pub struct PremiersJoursAuPas {
         pub jours: Duree<EnJours>,
     }
+    /// LA PART QUI S'IMPOSE, avant ce jour ; ensuite, tout.
     pub struct PartAuPas {
         pub part: FractionDeTexte,
+        pub avant: Jour,
     }
     pub struct SalaireJournalierDUneMaladie {
         pub paies: DernieresPaies,
@@ -86,6 +89,13 @@ pub struct IndemnitesDeLaCaisse {
     pub principe_accident: PrincipeAccident,
 }
 
+impl PartAuPas {
+    /// Ce qui s'impose d'une somme versee ce jour-la.
+    pub fn de(&self, somme: Montant, verse_le: Jour) -> Montant {
+        if verse_le < self.avant { self.part.de(somme) } else { somme }
+    }
+}
+
 impl Principe {
     pub fn plafond_du_mois(&self, smic: Par<Montant, Heures>) -> R<Montant> {
         Ok(self.plafond.smic.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?).au_centime())
@@ -121,7 +131,7 @@ impl ValeurLue for Diviseur<Jours> {
 }
 
 impl Lecteur<'_> {
-    pub(super) fn indemnites_journalieres(&self, t: &TextesDesIndemnitesJournalieres, formules: &mut Vec<String>) -> R<IndemnitesDeLaCaisse> {
+    pub(super) fn indemnites_journalieres(&self, t: &TextesDesIndemnitesJournalieres, loi_de_finances: Option<&ACompterDu>, formules: &mut Vec<String>) -> R<IndemnitesDeLaCaisse> {
         let n = notion;
         let mut f = Fautes::default();
         let (ij, arret, accident, jour) = (n("indemnite_journaliere"), n("arret_de_travail"), n("accident"), n("jour"));
@@ -156,8 +166,16 @@ impl Lecteur<'_> {
             Ok(PremiersJoursAuPas { jours, source: textes.clone() })
         }));
         let textes = &t.pas_accident.source;
-        let sujets = [NIE, n("victime"), accident.clone(), n("maladie_professionnelle"), n("connaitre"), assujetti, n("retenue_a_la_source"), Lu::Regle(Regle::AHauteurDe)];
-        let pas_accident = f.note(self.selon(textes, &sujets, formules, |x| Ok(PartAuPas { part: x.posee(Rapport::Vaut)?, source: textes.clone() })));
+        let sujets = [NIE, n("victime"), accident.clone(), n("maladie_professionnelle"), n("connaitre"), assujetti.clone(), n("retenue_a_la_source"), Lu::Regle(Regle::AHauteurDe)];
+        let part = f.note(self.selon(textes, &sujets, formules, |x| x.posee(Rapport::Vaut)));
+        // Ce que la loi exonere encore : une affection de longue duree.
+        let tout = &t.impot.source;
+        let sujets = [ij.clone(), n("mutualite_sociale_agricole"), assujetti.clone(), n("impot_sur_le_revenu"), REMUNERATION, Lu::Regle(Regle::Effet(Effet::Exonere)), Lu::Regle(Regle::AHauteurDe)];
+        let entieres = f.note(self.selon(tout, &sujets, formules, |x| x.posee::<Taux>(Rapport::Vaut)));
+        let pas_accident = (|| {
+            let (part, _, loi) = (part?, entieres?, loi_de_finances?);
+            Some(PartAuPas { part, avant: loi.jour, source: Fondement::reunis(vec![textes, tout, &loi.source])? })
+        })();
 
         let p = &t.principe;
         let textes = &p.salaire_journalier.source;

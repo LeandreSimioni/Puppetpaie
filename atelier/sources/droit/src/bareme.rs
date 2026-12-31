@@ -2292,6 +2292,8 @@ pub struct RisqueAtmp {
     pub precisions: Option<String>,
     /// Le taux net collectif de l'annexe 1, en pourcentage ; rien pour 999ZZ.
     pub taux: Option<Taux>,
+    /// Celui de l'Alsace-Moselle, quand l'annexe 1 le donne.
+    pub alsace_moselle: Option<Taux>,
     /// « TC » : le taux reste collectif quel que soit l'effectif (D. 242-6-14, I ; art. 5 de l'arrete).
     pub tc: bool,
 }
@@ -2389,6 +2391,30 @@ impl ValeurDeTexte for CodeDeLArrete {
     }
 }
 
+/// Le taux d'une colonne de l'annexe 1 : la premiere vaut partout, la seconde en Alsace-Moselle.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TauxDeColonne<const RANG: usize>(Taux);
+
+pub type TauxNational = TauxDeColonne<0>;
+pub type TauxDAlsaceMoselle = TauxDeColonne<1>;
+
+impl<const RANG: usize> TauxDeColonne<RANG> {
+    pub fn taux(self) -> Taux {
+        self.0
+    }
+}
+
+impl<const RANG: usize> ValeurDeTexte for TauxDeColonne<RANG> {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TauxDeColonne<RANG>, D::Error> {
+        <Taux as ValeurDeTexte>::lue(d).map(TauxDeColonne)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        let Some(rangee) = texte.lines().find(|l| l.contains('%')) else { return false };
+        rangee.split('|').filter(|case| case.contains('%')).nth(RANG).is_some_and(|case| self.0.se_lit_dans(case))
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct LettresTc(pub bool);
 
@@ -2409,26 +2435,22 @@ pub const SANS_NOTIFICATION: CodeRisqueAt = CodeRisqueAt::du_moteur("999ZZ");
 /// LE TAUX QUE L'ARRETE FIXE pour ce risque : le taux net collectif de l'annexe 1 quand il s'applique, c'est-a-dire pour
 /// un risque « TC » quel que soit l'effectif (D. 242-6-14, I), et pour un autre quand le taux collectif lui vaut
 /// (`collectif` : un etablissement nouvellement cree, `etablissement_neuf`). Rien quand le taux est celui que la CARSAT
-/// notifie, ou qu'il n'y en a pas (999ZZ). Rien en Alsace-Moselle (`alsace_moselle`) : l'annexe 3 y fixe d'autres taux
-/// collectifs, sans lettres TC, en application de D. 242-35, qui n'est pas releve : le taux se saisit.
+/// notifie, ou qu'il n'y en a pas (999ZZ). En Alsace-Moselle (`alsace_moselle`), le taux de sa colonne ; rien quand
+/// l'arrete ne la porte pas : le taux se saisit.
 pub fn taux_de_l_arrete(r: &RisqueAtmp, collectif: bool, alsace_moselle: bool) -> Option<Taux> {
-    if alsace_moselle {
-        None
-    } else if r.tc || collectif {
-        r.taux
-    } else {
-        None
-    }
+    let taux = if alsace_moselle { r.alsace_moselle } else { r.taux };
+    taux.filter(|_| r.tc || collectif)
 }
 
 /// Les risques que la pile `bar` connait (`risques_atmp` de son socle).
 pub fn risques_de(bar: &Pile) -> Vec<RisqueAtmp> {
-    let sans_notification = RisqueAtmp { code: SANS_NOTIFICATION, libelle: bar.risques_atmp.sans_notification.to_string(), precisions: None, taux: None, tc: false };
+    let sans_notification = RisqueAtmp { code: SANS_NOTIFICATION, libelle: bar.risques_atmp.sans_notification.to_string(), precisions: None, taux: None, alsace_moselle: None, tc: false };
     let de_l_arrete = bar.risques_atmp.codes.iter().map(|r| RisqueAtmp {
         code: r.code.0.clone(),
         libelle: r.libelle.to_string(),
         precisions: r.precisions.as_ref().map(Libelle::to_string),
         taux: Some(r.taux.taux().a_deux_decimales()),
+        alsace_moselle: r.alsace_moselle.map(|t| t.taux().a_deux_decimales()),
         tc: r.collectif.0,
     });
     de_l_arrete.chain(std::iter::once(sans_notification)).collect()

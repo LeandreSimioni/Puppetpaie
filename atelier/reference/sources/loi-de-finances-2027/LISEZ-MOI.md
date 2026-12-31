@@ -9,10 +9,15 @@ Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 personnalisé, au premier jour du troisième mois suivant la loi (art. 2). `logiciel/donnees/vocabulaire.json`,
 `taxe_sur_les_salaires` : le relèvement de la première tranche de l'impôt (art. 2, I, H), dont se relèvent les limites de la
 taxe sur les salaires et l'abattement des associations (`droit/src/grammaire/mesures/relevements.rs`). `revenus_de_remplacement` : la
-CSG des indemnités journalières de maladie (art. 2, II et IV, B), lue par `mesures/revenus_de_remplacement.rs`.
+CSG des indemnités journalières de maladie, d'accident du travail et de maladie professionnelle (art. 2, II et IV, B), lue par `mesures/revenus_de_remplacement.rs`.
 
-**Lu, pas encore dans les données** : l'impôt des indemnités de rupture et des indemnités journalières (art. 2, I, B à D), les
-frais de carburant (art. 2, III), le versement mobilité (art. 86 et 87) ; leurs articles codifiés de 2027 sont attendus.
+`permanents-base.json` : l'impôt des indemnités de rupture (art. 2, I, B) et des indemnités journalières d'accident (art. 2,
+I, C). L'article 2, I ne dit pas sa date d'effet : c'est le lendemain de la publication (Code civil, art. 1), soit le 1er janvier
+2027 ; `fin_de_contrat.rs` et `indemnites_journalieres.rs` la lisent.
+
+**Lu, sans calcul qui le prenne** : la prime de carburant (art. 2, III), que le logiciel n'a pas de rubrique pour verser ; le
+forfait mobilités durables garde sa limite de 600 €. Le versement mobilité (art. 86 et 87) : ses dates d'effet et le taux des
+syndicats, que la table de l'Urssaf porte.
 
 ## Empreintes
 

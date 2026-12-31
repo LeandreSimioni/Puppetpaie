@@ -1706,7 +1706,8 @@ regle! {
 regle! {
     pub struct RisqueAtmp {
         pub code: crate::bareme::CodeDeLArrete,
-        pub taux: TauxDUneCase,
+        pub taux: crate::bareme::TauxNational,
+        pub alsace_moselle: Option<crate::bareme::TauxDAlsaceMoselle>,
         pub collectif: crate::bareme::LettresTc,
     }
     designe {

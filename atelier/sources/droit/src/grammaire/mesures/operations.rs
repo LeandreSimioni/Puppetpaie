@@ -80,6 +80,12 @@ operations! {
     pub struct AuMoinsCelleDuLicenciement: [NIE, notion("pouvoir"), Lu::Regle(Regle::InferieurA), notion("indemnite")];
     /// Sans CSG, jusqu'a ce que la loi ou la convention doit.
     pub struct JusquAuDu: [notion("exclu_du_calcul"), Lu::Regle(Regle::DansLaLimiteDe), notion("accord_collectif"), notion("loi")];
+    /// Exoneree jusqu'au plafond d'une annee.
+    pub struct JusquAuPlafond: [Lu::Regle(Regle::DansLaLimiteDe), Lu::Regle(Regle::Annuel), Lu::Mot(MotDeLaPaie::Plafond), notion("rupture"), notion("contrat_de_travail")];
+    /// Imposee au-dela du plafond seulement.
+    pub struct ImposeeAuDelaDuPlafond: [Lu::Regle(Regle::AuDelaDe), Lu::Mot(MotDeLaPaie::Plafond), notion("imposable")];
+    /// Une loi qui ne dit pas quand elle vaut : le lendemain de sa publication.
+    pub struct LendemainDeLaPublication: [notion("loi"), notion("entree_en_vigueur"), notion("defaut"), notion("lendemain"), notion("publication")];
     /// Une indemnite qui s'impose comme un salaire, hors de ce que la suite en exonere.
     pub struct ImposeeCommeUnSalaire: [notion("indemnite"), notion("rupture"), notion("imposable")];
     /// Une indemnite imposable qui ne cotise pas, dans la limite dite.

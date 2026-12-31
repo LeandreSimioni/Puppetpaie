@@ -23,7 +23,7 @@ use droit::avis::{textes, Detail, Raison, Selon};
 use droit::grammaire::mesures::{LimitesDeLImpot, Regime};
 use droit::permanents::{self, jours_acquis, IndemniteDePreavis};
 use droit::{detail, dit};
-use socle::date::{Anciennete, Periode};
+use socle::date::{Anciennete, Jour, Periode};
 
 /// Les lignes et les avertissements du solde.
 #[derive(Default)]
@@ -676,7 +676,7 @@ pub(crate) fn solde_de_tout_compte(
 
     // --- l'indemnite de rupture, et laquelle depend du motif
     let absence = || absence_qui_deplace_la_reference(ctx, compagnie, au, e, &fin);
-    indemnite_de_rupture(ctx, compagnie, au, e, emploi, mois, &absence, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
+    indemnite_de_rupture(ctx, compagnie, au, e, emploi, mois, &fin, &absence, anciennete_de_l_indemnite, motif, &nat, &mut stc)?;
 
     // --- le type de preavis que le signalement declarera (S21.G00.63.001) et ce que ce solde verse : le
     // signalement refuse un desaccord (`fctu::generer`) ; le solde le dit des la saisie.
@@ -905,6 +905,7 @@ fn indemnite_de_rupture(
     e: &Carte,
     emploi: &EmploiEngagement,
     mois: Mois,
+    fin: &Jour,
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
     motif: Option<MotifDeRupture>,
@@ -913,7 +914,7 @@ fn indemnite_de_rupture(
 ) -> R<()> {
     let qui = qui(ctx, e);
     let Some((fin_cdi, rubrique_sec)) = permanents::rupture(motif)? else {
-        return indemnite_de_licenciement(ctx, compagnie, au, e, emploi, mois, absence, anciennete, motif, nat, stc);
+        return indemnite_de_licenciement(ctx, compagnie, au, e, emploi, mois, fin, absence, anciennete, motif, nat, stc);
     };
     if !nat.duree_indeterminee {
         return Err(socle::refus!(
@@ -936,6 +937,8 @@ fn indemnite_de_rupture(
     let mut lue = None;
     let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu) };
     let mut rubrique = rubrique_sec.clone();
+    let mut soumise = None;
+    let mut imposee = None;
     // Le montant verse, que la case dit : celui de la convention signee, pour une rupture conventionnelle.
     let saisi = e.indemnite_licenciement;
     let mut impot = Exoneration::LeDu;
@@ -953,6 +956,7 @@ fn indemnite_de_rupture(
 
     if fin_cdi == permanents::FinDeCdi::DepartALaRetraite {
         let depart = permanents::indemnite_depart_retraite(anciennete, &mut retenu)?;
+        impot = Exoneration::Rien;
         palier = depart.palier.filter(|p| *p != Anciennete::ZERO).map(|p| (p, depart.mois));
         legale = permanents::IndemniteLegale { montant: depart.montant, du: depart.du, pourquoi: depart.pourquoi, annees: None };
         quoi = "départ à la retraite";
@@ -1074,19 +1078,19 @@ fn indemnite_de_rupture(
         stc.avertissements.push(Avis::info(dit!("Pas d'indemnité de {} : {}.", quoi, pourquoi_legal()?.dit()), pourquoi_legal()?).et_selon(&c.selon).en_detail(convention));
         return Ok(());
     }
-    let rubriques = RubriquesDuDu { legale: rubrique, supplement: droit::catalogue::CodeDeRubrique::lire(&supplement_rub)? };
-    let due = plus_petit(montant, haut);
-    let supplement = if fin_cdi == permanents::FinDeCdi::DepartALaRetraite {
-        // Une indemnite de depart cotise et s'impose entiere, comme ce que la compagnie verse au-dela.
-        let au_dela = montant - due;
-        if au_dela > Montant::ZERO {
-            stc.lignes.push(LignePaie::du_mois(au, droit::catalogue::RubriqueDuMois::IndemniteAuDelaDuDuSoumise, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, courte(au_dela))));
-        }
-        rubriques.verser(ctx, due, m_legal, stc)?
-    } else {
-        let avis = if c.releve { Vec::new() } else { vec![convention_inconnue()?] };
-        partager(ctx, compagnie, au, e, mois, Versee { quoi, total: montant, m_legal, du: due, csg_laisse: plus_grand(due, plus_petit(montant, csg_laisse)), impot, imposable, avis }, &rubriques, stc)?
+    let deux = |suite: &str| -> R<RubriquesDuDu> {
+        Ok(RubriquesDuDu { legale: droit::catalogue::CodeDeRubrique::lire(&format!("{}{}", rubrique, suite))?, supplement: droit::catalogue::CodeDeRubrique::lire(&format!("{}{}", supplement_rub, suite))? })
     };
+    if fin_cdi == permanents::FinDeCdi::DepartALaRetraite {
+        (imposee, soumise) = (Some(deux("_imposable")?), Some(deux("")?));
+    } else if imposable {
+        imposee = Some(deux("")?);
+    }
+    let rubriques = RubriquesDUneFin { libre: deux("")?, imposee, soumise };
+    let due = plus_petit(montant, haut);
+    let avis = if c.releve || fin_cdi == permanents::FinDeCdi::DepartALaRetraite { Vec::new() } else { vec![convention_inconnue()?] };
+    let v = Versee { quoi, total: montant, m_legal, du: due, csg_laisse: plus_grand(due, plus_petit(montant, csg_laisse)), impot, imposable, rupture: *fin, verse_le: verse_le(ctx, e, mois, fin, nat)?, avis };
+    let supplement = partager(ctx, compagnie, au, e, mois, v, &rubriques, stc)?;
     if !du {
         // Ni la loi ni la convention n'en doivent : pas de salaire de reference a dire.
         return Ok(());
@@ -1168,9 +1172,19 @@ fn convention_inconnue() -> R<Avis> {
         .en_detail(detail!("Si elle donne plus que la loi, la CSG ne porte pas sur ce qu'elle ajoute, et le logiciel la compte. « Un problème, une idée ? » nous l'envoie.")))
 }
 
+/// Le jour ou se verse le solde du mois : celui de la carte, sinon celui que la compagnie a choisi (`Engagement::versement_dit`).
+fn verse_le(ctx: &Contexte, e: &Carte, mois: Mois, fin: &Jour, nat: &Nature) -> R<Jour> {
+    match e.date_paiement {
+        Some(jour) => Ok(jour),
+        None => droit::versement::Versement::de_la_fiche(&ctx.entreprise_au(&mois.dernier_jour()), nat)?.jour(mois, *fin),
+    }
+}
+
 /// CE QUE L'IMPOT EXONERE D'UNE INDEMNITE DE FIN DE CONTRAT.
 #[derive(Clone, Copy)]
 enum Exoneration {
+    /// Un depart a la retraite : rien.
+    Rien,
     /// Une fin de contrat que la loi ne nomme pas : le du seul.
     LeDu,
     /// Une indemnite que la loi nomme : `au_moins` (ce que la loi ou la convention donne), ou les limites de l'impot.
@@ -1202,10 +1216,10 @@ struct RubriquesDuDu {
 }
 
 impl RubriquesDuDu {
-    /// Les lignes de `montant`, la loi jusqu'a `m_legal` puis la convention ; rend ce que celle-ci ajoute.
-    fn verser(&self, ctx: &Contexte, montant: Montant, m_legal: Montant, stc: &mut Solde) -> R<Montant> {
-        let legale = plus_petit(montant, m_legal);
-        let supplement = montant - legale;
+    /// Les lignes de ce qui est du de `de` a `a`, la loi jusqu'a `m_legal` puis la convention ; rend ce que celle-ci ajoute.
+    fn verser(&self, ctx: &Contexte, (de, a): (Montant, Montant), m_legal: Montant, stc: &mut Solde) -> R<Montant> {
+        let legale = plus_petit(a, m_legal) - plus_petit(de, m_legal);
+        let supplement = a - de - legale;
         for (rubrique, part) in [(&self.legale, legale), (&self.supplement, supplement)] {
             if part > Montant::ZERO {
                 stc.lignes.push(ligne_unique(ctx, rubrique, part)?);
@@ -1213,6 +1227,13 @@ impl RubriquesDuDu {
         }
         Ok(supplement)
     }
+}
+
+/// Ou se verse ce qui est du : ce que rien ne prend, ce qui s'impose seulement, et ce qui cotise et s'impose.
+struct RubriquesDUneFin {
+    libre: RubriquesDuDu,
+    imposee: Option<RubriquesDuDu>,
+    soumise: Option<RubriquesDuDu>,
 }
 
 /// Une indemnite de fin de contrat a partager (`partager`).
@@ -1229,6 +1250,9 @@ struct Versee<'a> {
     impot: Exoneration,
     /// Imposable entiere : la rupture conventionnelle de qui a droit a une pension de retraite.
     imposable: bool,
+    /// Le jour ou le contrat finit, et celui ou l'indemnite se verse.
+    rupture: Jour,
+    verse_le: Jour,
     /// Ce qui se dit en plus, quand elle passe le du.
     avis: Vec<Avis>,
 }
@@ -1239,76 +1263,117 @@ struct Versee<'a> {
 /// sur ce qui est connu, et l'avis nomme ce qui manque quand elle fait cotiser quelque chose.
 #[allow(clippy::too_many_arguments)]
 fn partager(
-    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, mois: Mois, v: Versee, rubriques: &RubriquesDuDu, stc: &mut Solde,
+    ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, au: &AuMois, e: &Carte, mois: Mois, v: Versee, rubriques: &RubriquesDUneFin, stc: &mut Solde,
 ) -> R<Montant> {
     use droit::catalogue::RubriqueDuMois;
     let fin = permanents::fin_de_contrat()?;
     let limites = &fin.regime;
     let annuel = ctx.plafond_securite_sociale(mois.annee())?.annuel();
-    let des_cotisations = limites.cotisations.plafonds.le_montant(annuel);
-    let entiere = limites.cotisations_au_premier_euro.plafonds.reportee(|f| f.le_montant(annuel)).retient(v.total);
+    let neuf = &limites.au_plafond;
+    let (cotise_au_plafond, s_impose_au_plafond) = (v.rupture >= neuf.ruptures.jour, v.verse_le >= neuf.versements.jour);
+    let au_premier_euro = if cotise_au_plafond { &neuf.au_premier_euro } else { &limites.cotisations_au_premier_euro };
+    let des_cotisations = if cotise_au_plafond { annuel } else { limites.cotisations.plafonds.le_montant(annuel) };
+    let entiere = au_premier_euro.plafonds.reportee(|f| f.le_montant(annuel)).retient(v.total);
     let avant = socle::mois::Annee::du_mois(mois).precedente()?;
+    let plafond_du_versement = || -> R<Montant> { Ok(ctx.plafond_securite_sociale(v.verse_le.annee())?.annuel()) };
     let mut lu = None;
-    let hors_impot = match v.impot {
+    let nommee = match v.impot {
+        Exoneration::Rien => Montant::ZERO,
+        Exoneration::LeDu if s_impose_au_plafond => plus_petit(v.du, plafond_du_versement()?),
         Exoneration::LeDu => v.du,
+        Exoneration::DansLaLimite { .. } if s_impose_au_plafond => plus_petit(v.total, plafond_du_versement()?),
         Exoneration::DansLaLimite { au_moins, .. } if v.total <= au_moins => v.total,
         Exoneration::DansLaLimite { au_moins, alinea } => {
             let annee = lu.insert(brut_de_l_annee(ctx, compagnie, e, avant)?);
             plus_petit(v.total, plus_grand(au_moins, alinea.limites(limites).limite(v.total, annee.brut, annuel)))
         }
     };
-    let hors_cotisations = if entiere { Montant::ZERO } else { plus_petit(hors_impot, des_cotisations) };
-    let hors_csg = plus_petit(v.csg_laisse, hors_cotisations);
+    let hors_impot = if v.imposable { Montant::ZERO } else { nommee };
+    let hors_cotisations = match (entiere, cotise_au_plafond) {
+        (true, _) => Montant::ZERO,
+        (false, true) => plus_petit(v.total, des_cotisations),
+        (false, false) => plus_petit(nommee, des_cotisations),
+    };
+    let hors_csg = if cotise_au_plafond { hors_cotisations } else { plus_petit(v.csg_laisse, hors_cotisations) };
+    // Du premier euro au dernier : ce que rien ne prend, ce qui s'impose seulement, ce qui paie la CSG, ce qui cotise sans s'imposer, le reste.
+    let libre = plus_petit(hors_csg, hors_impot);
+    let imposee = hors_csg - libre;
     let csg_seule = hors_cotisations - hors_csg;
-    // Ou commence ce qui cotise et s'impose.
-    let debut = if v.imposable { hors_cotisations } else { hors_impot };
+    let debut = plus_grand(hors_cotisations, hors_impot);
     let cotise_sans_s_imposer = debut - hors_cotisations;
     let soumise = v.total - debut;
-    // Avant huit mois d'anciennete, une rupture conventionnelle doit une indemnite que rien n'exonere en entier.
-    let due_et_soumise = match v.impot {
-        Exoneration::DansLaLimite { alinea: Alinea::RuptureConventionnelle, .. } => plus_grand(Montant::ZERO, v.du - debut),
-        _ => Montant::ZERO,
+    let du_de = |de: Montant, a: Montant| (plus_petit(de, v.du), plus_petit(a, v.du));
+    let (du_libre, du_impose, du_soumis) = (du_de(Montant::ZERO, libre), du_de(libre, hors_csg), du_de(debut, v.total));
+    let mut supplement = rubriques.libre.verser(ctx, du_libre, v.m_legal, stc)?;
+    let mut verse_du = |r: &Option<RubriquesDuDu>, (de, a): (Montant, Montant), stc: &mut Solde| -> R<Montant> {
+        match r {
+            Some(r) => {
+                supplement += r.verser(ctx, (de, a), v.m_legal, stc)?;
+                Ok(a - de)
+            }
+            None => Ok(Montant::ZERO),
+        }
     };
-    // Ce qui ne paie rien : le du sous ses rubriques, et ce que personne ne doit sous la sienne (imposable, elle n'a que celle
-    // du supplement conventionnel).
-    let du_sans_csg = if v.imposable { hors_csg } else { plus_petit(hors_csg, v.du) };
-    let sans_csg = hors_csg - du_sans_csg;
-    let supplement = rubriques.verser(ctx, du_sans_csg, v.m_legal, stc)?;
+    let impose_nomme = verse_du(&rubriques.imposee, du_impose, stc)?;
+    let soumis_nomme = verse_du(&rubriques.soumise, du_soumis, stc)?;
+    let sans_csg = libre - du_libre.1;
+    let mise = matches!(v.impot, Exoneration::DansLaLimite { alinea: Alinea::MiseALaRetraite, .. });
+    let due_et_soumise = if mise { Montant::ZERO } else { du_soumis.1 - du_soumis.0 - soumis_nomme };
     // Ce que la loi ou la convention doit se declare sous le code de l'indemnite due, meme quand il cotise (fiche net-entreprises
     // 2698, exemple 2 : 97 333 € dus, entiers en 007, 008 et 021).
-    let due_et_cotise = match v.impot {
-        Exoneration::DansLaLimite { alinea: Alinea::MiseALaRetraite, .. } => Montant::ZERO,
-        _ => plus_petit(cotise_sans_s_imposer, plus_grand(Montant::ZERO, v.du - hors_cotisations)),
-    };
+    let due_et_cotise = if mise { Montant::ZERO } else { plus_petit(cotise_sans_s_imposer, plus_grand(Montant::ZERO, v.du - hors_cotisations)) };
     let au_dela = if v.imposable { RubriqueDuMois::IndemniteAuDelaImposable } else { RubriqueDuMois::IndemniteAuDelaDuDu };
+    let due = match v.impot {
+        Exoneration::DansLaLimite { alinea: Alinea::RuptureConventionnelle, .. } => RubriqueDuMois::RuptureConventionnelleSoumise,
+        _ => RubriqueDuMois::IndemniteDueSoumise,
+    };
     for (rubrique, montant) in [
         (RubriqueDuMois::IndemniteSansCsg, sans_csg),
+        (RubriqueDuMois::IndemniteSansCsgImposable, imposee - impose_nomme),
         (au_dela, csg_seule),
         (RubriqueDuMois::IndemniteDueAuDelaDesPlafonds, due_et_cotise),
         (RubriqueDuMois::IndemniteAuDelaDesPlafonds, cotise_sans_s_imposer - due_et_cotise),
-        (RubriqueDuMois::RuptureConventionnelleSoumise, due_et_soumise),
-        (RubriqueDuMois::IndemniteAuDelaDuDuSoumise, soumise - due_et_soumise),
+        (due, due_et_soumise),
+        (RubriqueDuMois::IndemniteAuDelaDuDuSoumise, soumise - soumis_nomme - due_et_soumise),
     ] {
         if montant > Montant::ZERO {
             stc.lignes.push(LignePaie::du_mois(au, rubrique, PaiementDeLigne::une_fois(droit::catalogue::Unite::Forfait, courte(montant))));
         }
     }
-    if hors_csg == v.total && v.du == v.total {
+    // Un depart a la retraite dont rien n'est exonere se paie comme un salaire.
+    if matches!(v.impot, Exoneration::Rien) && !cotise_au_plafond {
+        return Ok(supplement);
+    }
+    if libre == v.total && v.du == v.total {
         return Ok(supplement);
     }
     let alinea = match v.impot {
-        Exoneration::LeDu => None,
+        Exoneration::Rien | Exoneration::LeDu => None,
         Exoneration::DansLaLimite { alinea, .. } => Some(alinea),
     };
-    let mut selon = Selon::from(&limites.sans_csg.source).avec(&limites.cotisations.source).avec(&limites.cotisations_au_premier_euro.source).avec(match alinea {
+    let mut selon = if cotise_au_plafond {
+        Selon::from(&neuf.exoneration.source).avec(&neuf.ruptures.source).avec(&neuf.cotisations.source)
+    } else {
+        Selon::from(&limites.sans_csg.source).avec(&limites.cotisations.source)
+    }
+    .avec(&au_premier_euro.source)
+    .avec(match alinea {
+        Some(_) if s_impose_au_plafond => &neuf.impot.source,
         Some(a) => &a.limites(limites).source,
         None => &limites.soumise.source,
     });
+    if s_impose_au_plafond {
+        selon = selon.avec(&neuf.versements.source);
+    }
     let mut phrases = vec![match v.total - v.du {
         plus if plus > Montant::ZERO => format!("Elle est de {}, soit {} de plus que ce qui est dû ({}).", euros(v.total), euros(plus), euros(v.du)),
         _ => format!("Elle est de {}.", euros(v.total)),
     }];
-    if sans_csg > Montant::ZERO && v.du > Montant::ZERO {
+    if cotise_au_plafond {
+        if libre > Montant::ZERO {
+            phrases.push(format!("{} ne paient rien, pas même la CSG.", euros(libre)));
+        }
+    } else if sans_csg > Montant::ZERO && v.du > Montant::ZERO {
         selon = selon.avec(&textes()?.csg_d_une_rupture_conventionnelle);
         phrases.push(format!(
             "{} ne paient rien, pas même la CSG : votre convention ne fixe pas d'indemnité de rupture conventionnelle, c'est ce qu'un licenciement aurait donné.",
@@ -1323,6 +1388,15 @@ fn partager(
             fin.licenciement.droit.anciennete.nombre()
         ));
     }
+    if imposee > Montant::ZERO {
+        let pourquoi = match v.impot {
+            Exoneration::Rien => "l'impôt n'exonère pas un départ à la retraite",
+            Exoneration::LeDu => "cette fin de contrat n'est pas un licenciement",
+            Exoneration::DansLaLimite { .. } if v.imposable => "la personne a droit à une pension de retraite",
+            Exoneration::DansLaLimite { .. } => "ils dépassent ce que l'impôt exonère",
+        };
+        phrases.push(format!("{} s'imposent, sans cotiser ni payer la CSG : {}.", euros(imposee), pourquoi));
+    }
     if csg_seule > Montant::ZERO && v.imposable {
         selon = selon.avec(&limites.en_droit_a_la_retraite.source);
         phrases.push(format!(
@@ -1335,10 +1409,12 @@ fn partager(
     if entiere {
         phrases.push(format!(
             "Elle dépasse {} plafonds annuels de la Sécurité sociale ({}) : elle cotise entière.",
-            limites.cotisations_au_premier_euro.plafonds.nombre(),
-            euros(limites.cotisations_au_premier_euro.plafonds.nombre().le_montant(annuel))
+            au_premier_euro.plafonds.nombre(),
+            euros(au_premier_euro.plafonds.nombre().le_montant(annuel))
         ));
-    } else if hors_impot > des_cotisations {
+    } else if cotise_au_plafond && v.total > des_cotisations {
+        phrases.push(format!("Au-delà du plafond annuel de la Sécurité sociale ({}), elle cotise et paie la CSG et la CRDS.", euros(des_cotisations)));
+    } else if !cotise_au_plafond && nommee > des_cotisations {
         phrases.push(format!(
             "Les cotisations n'exonèrent pas plus de {} plafonds annuels de la Sécurité sociale ({}).",
             limites.cotisations.plafonds,
@@ -1351,7 +1427,7 @@ fn partager(
     let mut avis = v.avis;
     match (alinea, lu) {
         _ if soumise <= Montant::ZERO => {}
-        (None, _) => phrases.push(format!("{} cotisent et s'imposent comme un salaire : cette fin de contrat n'est pas un licenciement.", euros(soumise))),
+        (None, _) if matches!(v.impot, Exoneration::LeDu) && !cotise_au_plafond => phrases.push(format!("{} cotisent et s'imposent comme un salaire : cette fin de contrat n'est pas un licenciement.", euros(soumise))),
         (Some(a), Some(annee)) => {
             phrases.push(format!(
                 "{} cotisent et s'imposent comme un salaire : la loi exonère au plus {} % de l'indemnité, ou {} fois le brut de {} ({}), ou {}.",
@@ -1368,18 +1444,20 @@ fn partager(
             }
             phrases.extend(annee.illisibles);
         }
-        (Some(_), None) => phrases.push(format!("{} cotisent et s'imposent comme un salaire.", euros(soumise))),
+        (_, None) | (None, _) => phrases.push(format!("{} cotisent et s'imposent comme un salaire.", euros(soumise))),
     }
     let phrase = if soumise > Montant::ZERO {
         dit!("Indemnité de {} : {} cotisent et s'imposent.", v.quoi, euros(soumise))
     } else if cotise_sans_s_imposer > Montant::ZERO {
         dit!("Indemnité de {} : {} cotisent sans s'imposer.", v.quoi, euros(cotise_sans_s_imposer))
+    } else if imposee > Montant::ZERO && csg_seule == Montant::ZERO {
+        dit!("Indemnité de {} : {} s'imposent, sans cotiser ni payer la CSG.", v.quoi, euros(imposee))
     } else if csg_seule > Montant::ZERO && v.imposable {
         dit!("Indemnité de {} : {} s'imposent et paient la CSG, sans cotiser.", v.quoi, euros(csg_seule))
     } else if csg_seule > Montant::ZERO {
         dit!("Indemnité de {} : {} paient la CSG, sans cotiser ni s'imposer.", v.quoi, euros(csg_seule))
     } else {
-        dit!("Indemnité de {} : {} ne paient rien, pas même la CSG.", v.quoi, euros(sans_csg))
+        dit!("Indemnité de {} : {} ne paient rien, pas même la CSG.", v.quoi, euros(libre))
     };
     stc.avertissements.push(Avis::avertir(phrase, selon).en_detail(detail!("{}", phrases.join(" "))));
     stc.avertissements.extend(avis);
@@ -1428,6 +1506,7 @@ fn indemnite_de_licenciement(
     e: &Carte,
     emploi: &EmploiEngagement,
     mois: Mois,
+    fin: &Jour,
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
     anciennete: Anciennete,
     motif: Option<MotifDeRupture>,
@@ -1497,7 +1576,7 @@ fn indemnite_de_licenciement(
     } else {
         permanents::regles()?.indemnite_licenciement.droit.rubrique.clone()
     };
-    let rubriques = RubriquesDuDu { legale: rubrique_legale, supplement: const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") } };
+    let rubriques = RubriquesDUneFin { libre: RubriquesDuDu { legale: rubrique_legale, supplement: const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_licenciement_conventionnelle") } }, imposee: None, soumise: None };
     // Un contrat qui va a son terme ne dit pas son motif : sa nature le donne.
     let motif_de_la_fin = motif.or(nat.motif_rupture_par_defaut());
     let licenciement = est_un_licenciement(motif_de_la_fin)?;
@@ -1517,7 +1596,7 @@ fn indemnite_de_licenciement(
         avis.push(Avis::avertir(dit!("Dites le motif de la fin : l'indemnité est comptée comme celle d'un licenciement."), &permanents::fin_de_contrat()?.regime.impot_du_licenciement.source));
     }
     let impot = if licenciement { Exoneration::DansLaLimite { au_moins: du, alinea: Alinea::Licenciement } } else { Exoneration::LeDu };
-    let v = Versee { quoi: "licenciement", total: montant, m_legal, du, csg_laisse, impot, imposable: false, avis };
+    let v = Versee { quoi: "licenciement", total: montant, m_legal, du, csg_laisse, impot, imposable: false, rupture: *fin, verse_le: verse_le(ctx, e, mois, fin, nat)?, avis };
     let supplement = partager(ctx, compagnie, au, e, mois, v, &rubriques, stc)?;
     // Rien n'est du : pas de salaire de reference a dire, ni a lire.
     if du <= Montant::ZERO {

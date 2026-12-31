@@ -33,6 +33,8 @@ regles! {
         pub preavis: ReglesDuPreavis,
         pub indemnite_licenciement: Licenciement,
         pub indemnites_de_rupture: IndemnitesDeRupture,
+        /// Quand vaut la loi de finances qui change l'impot des indemnites.
+        pub loi_de_finances: TextesDUneLoi,
         pub regime_des_indemnites_de_rupture: TextesDuRegime,
         pub rupture_conventionnelle: RuptureConventionnelle,
         pub mise_a_la_retraite: MiseALaRetraite,
@@ -177,6 +179,25 @@ regles! {
         pub csg_sans_l_anciennete: Fondee,
         pub cotisations: Fondee,
         pub cotisations_au_premier_euro: Fondee,
+        pub au_plafond: TextesDuRegimeAuPlafond,
+    }
+}
+
+regles! {
+    pub struct TextesDUneLoi {
+        pub entree_en_vigueur: Fondee,
+        pub publication: Fondee,
+    }
+}
+
+regles! {
+    /// Le regime de la LFSS et de la loi de finances pour 2027.
+    pub struct TextesDuRegimeAuPlafond {
+        pub ruptures: Fondee,
+        pub exoneration: Fondee,
+        pub au_premier_euro: Fondee,
+        pub cotisations: Fondee,
+        pub impot: Fondee,
     }
 }
 
@@ -256,6 +277,7 @@ regles! {
         pub majoration_d_un_accident: Fondee,
         pub pas_maladie: Fondee,
         pub pas_accident: Fondee,
+        pub impot: Fondee,
         pub principe: TextesDuPrincipe,
         pub principe_accident: TextesDUnAccident,
     }

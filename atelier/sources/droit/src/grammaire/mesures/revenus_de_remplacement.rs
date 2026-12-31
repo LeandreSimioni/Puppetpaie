@@ -18,15 +18,16 @@ const PART_DEDUCTIBLE: NomDeDefinition = NomDeDefinition::du_moteur("part_deduct
 /// CE QUI REMPLACE UN SALAIRE.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum RevenuDeRemplacement {
-    /// L'activite partielle comprise.
     Chomage,
+    ActivitePartielle,
     Maladie,
     Maternite,
     Accident,
 }
 
 impl RevenuDeRemplacement {
-    const TOUS: [RevenuDeRemplacement; 4] = [RevenuDeRemplacement::Chomage, RevenuDeRemplacement::Maladie, RevenuDeRemplacement::Maternite, RevenuDeRemplacement::Accident];
+    /// Ceux qu'un alinea nomme.
+    const NOMMES: [RevenuDeRemplacement; 4] = [RevenuDeRemplacement::Chomage, RevenuDeRemplacement::Maladie, RevenuDeRemplacement::Maternite, RevenuDeRemplacement::Accident];
 
     pub fn d_un_arret(origine: Origine) -> RevenuDeRemplacement {
         match origine {
@@ -40,6 +41,7 @@ impl RevenuDeRemplacement {
     fn mot(self) -> Lu {
         notion(match self {
             RevenuDeRemplacement::Chomage => "chomage",
+            RevenuDeRemplacement::ActivitePartielle => "activite_partielle",
             RevenuDeRemplacement::Maladie => "maladie",
             RevenuDeRemplacement::Maternite => "maternite",
             RevenuDeRemplacement::Accident => "accident",
@@ -110,7 +112,7 @@ impl Calculs {
         let a_part = tous.a_part(revenu, verse_le);
         let deductible = lu(&la_csg, &part_deductible, part(None, a_part))?;
         let mut fondent = vec![&tous.source, plein.source(), deductible.source(), crds.source()];
-        if revenu == RevenuDeRemplacement::Chomage {
+        if revenu == RevenuDeRemplacement::ActivitePartielle {
             fondent.push(&tous.activite_partielle);
         }
         Ok(RetenuesDUnRevenuDeRemplacement {
@@ -137,7 +139,7 @@ impl Lecteur<'_> {
             _ => return Err(socle::refus!("Les revenus de remplacement n'ont pas un seul taux à part.")),
         };
         let mut a_part = Vec::new();
-        for revenu in RevenuDeRemplacement::TOUS {
+        for revenu in RevenuDeRemplacement::NOMMES {
             let Some((s, (alinea, ..))) = alineas.iter().find(|(_, (.., mots))| mots.contains(&revenu.mot())) else {
                 return Err(socle::fichiers::absent("la CSG d'un revenu de remplacement"));
             };
@@ -158,6 +160,14 @@ impl Lecteur<'_> {
         let n = notion;
         let sujets = [n("indemnite"), n("activite_partielle"), n("revenu_de_remplacement"), Lu::Regle(Regle::Effet(Effet::Assujetti)), n("loi"), n("codes")];
         self.selon(&t.activite_partielle, &sujets, &mut Vec::new(), |_| Ok(()))?;
+        // L'indemnite d'activite partielle renvoie au taux a part, et a aucun de ses alineas.
+        for s in t.activite_partielle.sources() {
+            let renvoie = |l: &Lu| matches!(l, Lu::Article(a) if alineas.iter().any(|(d, _)| est_de_l_article(d, a)));
+            if !self.lire(s)?.iter().any(renvoie) {
+                return Err(self.faute(s, "elle ne renvoie pas au taux des revenus de remplacement"));
+            }
+        }
+        a_part.push((RevenuDeRemplacement::ActivitePartielle, None));
         Ok(RevenusDeRemplacement { taux, a_part, source: t.contribution.clone(), activite_partielle: t.activite_partielle.clone() })
     }
 

@@ -174,7 +174,6 @@ crate::grammaire::mesures::mesures! {
     pub struct ContributionsSurLAllocation {
         pub abattement: Taux,
         pub csg_reduite: Taux,
-        pub crds: Taux,
         pub plancher: Montant,
     }
     /// Quand un mois se paie : une fois fini.

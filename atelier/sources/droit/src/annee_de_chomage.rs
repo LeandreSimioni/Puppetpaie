@@ -28,10 +28,10 @@ impl TauxDeCsg {
         }
     }
 
-    /// Le taux de CRDS que la personne paie, lu dans `c`.
-    fn crds(&self, c: &crate::allocation::ContributionsSurLAllocation) -> Option<Taux> {
+    /// Le taux de CRDS que la personne paie ; le plein vaut `plein`.
+    fn crds(&self, plein: Taux) -> Option<Taux> {
         match self {
-            TauxDeCsg::Plein | TauxDeCsg::Reduit | TauxDeCsg::ExonereDeCsg => Some(c.crds),
+            TauxDeCsg::Plein | TauxDeCsg::Reduit | TauxDeCsg::ExonereDeCsg => Some(plein),
             TauxDeCsg::ExonereDeCsgEtDeCrds => None,
         }
     }
@@ -237,7 +237,7 @@ pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<Allocatio
 /// LA CSG ET LA CRDS QUE PREND UN JOUR verse ce jour-la.
 fn contributions_d_un_jour(t: &Allocation, o: &OuvertureDesDroits, verse_le: Jour) -> R<Montant> {
     let c = &t.contributions;
-    let plein = crate::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(crate::grammaire::RevenuDeRemplacement::Chomage, verse_le)?.csg;
+    let retenues = crate::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(crate::grammaire::RevenuDeRemplacement::Chomage, verse_le)?;
     let assiette = (o.allocation - o.allocation.fois_taux(c.abattement)).au_centime();
     // Ce qu'une contribution prend.
     let prise = |taux: Option<Taux>, base: Montant| -> Montant {
@@ -249,8 +249,8 @@ fn contributions_d_un_jour(t: &Allocation, o: &OuvertureDesDroits, verse_le: Jou
     Ok(match (o.csg, c.jouent(o.allocation)) {
         (_, false) => Montant::ZERO,
         (Some(taux), true) => {
-            let csg = prise(taux.csg(c, plein), o.allocation);
-            csg + prise(taux.crds(c), o.allocation - csg)
+            let csg = prise(taux.csg(c, retenues.csg), o.allocation);
+            csg + prise(taux.crds(retenues.crds), o.allocation - csg)
         }
         (None, true) => return Err(socle::fichiers::absent("le taux de CSG de la personne")),
     })

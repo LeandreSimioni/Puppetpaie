@@ -375,6 +375,7 @@ impl<'a> Lecteur<'a> {
         let annee = |s: &Source, dits: &[Lu]| {
             let de_la_loi = dits.iter().position(|l| *l == notion("loi")).and_then(|i| dits[i..].last());
             match de_la_loi {
+                Some(Lu::Jour(j)) => Ok(j.annee().to_string()),
                 Some(Lu::MoisCivil(m)) => Ok(m.annee().to_string()),
                 Some(Lu::Nombre(n)) => Ok(socle::texte::virgule(*n)),
                 _ => Err(self.faute(s, "elle ne nomme plus sa loi")),

@@ -41,8 +41,10 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
     naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs ».
 - **Annexe 3** (Alsace-Moselle), par groupes (2026, l. 1495-1600 ; 2025, l. 1379-1484) : 91.3EA et 92.1CC au **groupe 1**
   (1,23 % en 2026, 1,00 % en 2025) ; 92.3AD et 92.7CC au **groupe 3** (3,34 % en 2026, 3,42 % en 2025). L'annexe 3 ne porte
-  pas de lettres TC. L'article D. 242-35, auquel l'article 4 renvoie, **n'est pas relevé** : ce qu'il dit de l'effectif en
-  Alsace-Moselle n'est pas établi ; le moteur ne pose donc pas ces taux de lui-même (il les dit, et le taux se saisit).
+  pas de lettres TC : le moteur ne pose pas ces taux de lui-même (le taux se saisit).
+- **2027 : l'annexe 1 porte une colonne « Alsace-Moselle »** (3,30 % en 92.3AD et 92.7CC, 1,31 % en 92.1CC et 91.3EA) sur la
+  même rangée que le taux national et les lettres TC ; l'article 1 dit que ce sont les taux nets collectifs de D. 242-35. Le
+  moteur la lit, et inscrit le taux d'un risque TC comme ailleurs.
 - **D. 242-6-14, I** (`../code-de-la-securite-sociale/xml/D242-6-14.xml`) : « Les établissements exerçant une activité dont
   la liste est fixée par arrêté du ministre chargé de la sécurité sociale conservent un taux de cotisation collectif quel
   que soit leur effectif de salariés ». Avec l'article 5 : **le taux d'un risque « TC » est le taux collectif de l'annexe 1,
@@ -66,7 +68,7 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
   999ZZ), leur libellé tel que l'annexe 1 l'écrit, leur taux, leur « TC » et leur groupe de l'annexe 3 ; `_source` cite ce
   dossier.
 - `droit::bareme::risques_atmp`, `droit::bareme::taux_de_l_arrete` : la lecture de cette table ; le taux d'un risque TC
-  (et celui d'un autre établissement nouvellement créé, D. 242-6-17) ; rien en Alsace-Moselle.
+  (et celui d'un autre établissement nouvellement créé, D. 242-6-17) ; en Alsace-Moselle, le taux de sa colonne à partir de 2027, rien avant.
 - Le code risque et le taux du siège et de chaque autre établissement sont une case de la configuration, datée
   (`taux_atmp` : code, taux, `depuis`, `provenance` ; `routes::atmp`) : chaque ligne vaut à partir de sa date,
   écrite par l'import, la notification reçue, la saisie, et le taux collectif de l'annexe 1 de l'arrêté pour un risque

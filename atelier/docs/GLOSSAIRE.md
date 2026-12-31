@@ -56,8 +56,12 @@ lisent au-dessus du type, dans le code.
 | heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
 | délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
 | délai d'une obligation | `droit::obligations::Delai`, `droit::obligations::AvecLaMensuelle` | `droit/src/obligations.rs` |
-| délai d'un signalement en DSN | `droit::obligations::DelaiDUnSignalement` | `droit/src/obligations.rs` |
-| report d'un délai au premier jour ouvrable | `droit::obligations::ReportDuDelai`, `droit::obligations::JourDuReport` | `droit/src/obligations.rs` |
+| report d'un délai au premier jour ouvrable | `droit::obligations::JourDuReport` | `droit/src/obligations.rs` |
+| les textes des obligations d'un arrêt et d'une fin de contrat, et les mots d'un délai | `droit::obligations::TextesDesObligations`, `droit::obligations::DuDelai` | `droit/src/obligations.rs` |
+| les textes des jours fériés | `droit::feries::TextesDesFetes` | `droit/src/feries.rs` |
+| les échéances de l'année et leur dernier jour | `droit::echeancier::Echeancier`, `droit::echeancier::TextesDeLEcheancier`, `droit::echeancier::Annuelle`, `droit::echeancier::Limite` | `droit/src/echeancier.rs` |
+| la somme que la loi laisse toujours à la personne | `droit::trop_percu::SommeLaissee` | `droit/src/trop_percu.rs` |
+| ce qui ouvre les indemnités de maternité : un salaire, des heures ou des cachets | `droit::maternite::SeuilsDOuverture` | `droit/src/maternite.rs` |
 | ancienneté, âge | `Anciennete` | `socle/src/date.rs` |
 | durée mesurée | `std::time::Duration` | la bibliothèque standard |
 | ce qu'un geste compte | `socle::compteurs::Compteur`, `socle::compteurs::Etape`, `socle::compteurs::Compteurs`, `socle::compteurs::CalculDUnePaie`, `socle::compteurs::GesteEntier` | `socle/src/compteurs.rs` |
@@ -1057,7 +1061,8 @@ lisent au-dessus du type, dans le code.
 | ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
 | ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | ce que la caisse paie d'un arrêt, dès quand et combien, lu dans la loi | `droit::grammaire::mesures::IndemnitesDeLaCaisse` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
-| ce qui remplace un salaire (chômage, maladie, maternité, accident), ceux que la loi prélève à un taux à part, et ce qui s'en retient un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RevenuDeRemplacement`, `RevenusDeRemplacement`, `RetenuesDUnRevenuDeRemplacement` | `droit/src/grammaire/mesures/revenus_de_remplacement.rs` |
+| ce qui remplace un salaire (chômage, activité partielle, maladie, maternité, accident), ceux que la loi prélève à un taux à part, et ce qui s'en retient un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RevenuDeRemplacement`, `RevenusDeRemplacement`, `RetenuesDUnRevenuDeRemplacement` | `droit/src/grammaire/mesures/revenus_de_remplacement.rs` |
+| ce qui se retient des indemnités d'un arrêt, chaque jour à son taux | `RetenuesDUnArret` | `engagement/src/maintien.rs` |
 | quand un mois d'allocation de chômage se paie : une fois fini | `droit::allocation::PaiementDeLAllocation`, `TermeEchu` | `droit/src/allocation.rs` |
 | les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/conges.rs` |
 | ce que la loi dit des congés payés : l'acquisition, la période, ce qu'ils paient | `droit::grammaire::mesures::CongesDeLaLoi`, `droit::grammaire::mesures::PeriodeDeReference`, `droit::grammaire::mesures::IndemniteDeConges` | `droit/src/grammaire/mesures/conges.rs` |
@@ -1074,6 +1079,13 @@ lisent au-dessus du type, dans le code.
 | les derniers mois dont se fait un salaire de référence | `droit::grammaire::mesures::MoisDeReference` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | un code d'indemnité du bloc 52, et les motifs de rupture qu'il admet | `droit::grammaire::mesures::CodeDIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | ce que l'impôt exonère d'une indemnité de fin de contrat | `droit::grammaire::mesures::LimitesDeLImpot` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce qu'une rupture exonère dans la limite du plafond annuel, à compter de 2027 | `droit::grammaire::mesures::RegimeAuPlafond` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| le jour dès lequel un texte s'applique | `droit::grammaire::mesures::ACompterDu` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| la limite d'un plafond, ce qui s'impose au-delà, le lendemain d'une publication | `droit::grammaire::mesures::JusquAuPlafond`, `droit::grammaire::mesures::ImposeeAuDelaDuPlafond`, `droit::grammaire::mesures::LendemainDeLaPublication` | `droit/src/grammaire/mesures/operations.rs` |
+| la part d'une indemnité d'accident qui s'impose, et jusqu'à quand | `droit::grammaire::mesures::PartAuPas` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| une loi : sa publication et le texte qui la fait entrer en vigueur | `droit::permanents::TextesDUneLoi` | `droit/src/permanents.rs` |
+| les textes des ruptures dans la limite du plafond | `droit::permanents::TextesDuRegimeAuPlafond` | `droit/src/permanents.rs` |
+| le taux d'une colonne de l'annexe 1 de l'arrêté AT/MP | `droit::bareme::TauxDeColonne` | `droit/src/bareme.rs` |
 | une limite, un seuil, en plafonds annuels | `droit::grammaire::mesures::LimiteEnPlafonds`, `droit::grammaire::mesures::SeuilEnPlafonds` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | ce que la CSG laisse d'une indemnité sans l'ancienneté | `droit::grammaire::mesures::PartQueLaCsgLaisse` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | le plancher d'une rupture conventionnelle, au prorata avant une année | `droit::grammaire::mesures::PlancherConventionnel`, `droit::grammaire::mesures::PlancherAuProrata` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |

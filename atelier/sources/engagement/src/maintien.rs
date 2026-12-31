@@ -10,7 +10,7 @@ use socle::date::{Duree, EnJours};
 use droit::natures::Nature;
 
 use droit::grammaire::mesures::{IndemnitesDeLaCaisse, Principe};
-use droit::grammaire::RevenuDeRemplacement;
+use droit::grammaire::{RetenuesDUnRevenuDeRemplacement, RevenuDeRemplacement};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
@@ -345,11 +345,35 @@ pub struct AuNet {
 
 /// Les indemnites d'un jour d'un arret, lues sur l'arret (`ij_brute`, `ij_nette`, et pour un accident du travail au-dela
 /// du vingt-huitieme jour, `ij_brute_majoree`, `ij_nette_majoree`) : un jour a son montant par jour, brut et net.
-fn ij_du_jour(imp: &ArretSaisi, majoree: bool) -> Option<(Montant, Montant)> {
+fn ij_du_jour(imp: &ArretSaisi, majoree: bool) -> Option<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let (b, n) = if majoree { (&imp.ij_brute_majoree, &imp.ij_nette_majoree) } else { (&imp.ij_brute, &imp.ij_nette) };
     match (b.filter(|x| !x.est_nul()), n.filter(|y| !y.est_nul())) {
-        (Some(x), Some(y)) => Some((Jours::UN * x, Jours::UN * y)),
+        (Some(x), Some(y)) => Some((x, y)),
         _ => None,
+    }
+}
+
+/// CE QUI SE RETIENT DES INDEMNITES D'UN ARRET, du premier de ses jours au dernier.
+struct RetenuesDUnArret {
+    revenu: RevenuDeRemplacement,
+    au_debut: RetenuesDUnRevenuDeRemplacement,
+    a_la_fin: RetenuesDUnRevenuDeRemplacement,
+}
+
+impl RetenuesDUnArret {
+    fn de(origine: Origine, arret: &Periode) -> R<RetenuesDUnArret> {
+        let revenu = RevenuDeRemplacement::d_un_arret(origine);
+        let au = |j: Jour| droit::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(revenu, j);
+        Ok(RetenuesDUnArret { revenu, au_debut: au(arret.debut())?, a_la_fin: au(arret.fin())? })
+    }
+
+    /// Le net d'un jour : celui de la case, au taux de ce jour-la quand la loi le change pendant l'arret.
+    fn nette(&self, brute: Par<Montant, Jours>, dite: Par<Montant, Jours>, jour: Jour) -> R<Par<Montant, Jours>> {
+        let un_seul_taux = self.au_debut.total() == self.a_la_fin.total();
+        if un_seul_taux || ![&self.au_debut, &self.a_la_fin].iter().any(|r| r.nette(brute) == dite) {
+            return Ok(dite);
+        }
+        Ok(droit::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(self.revenu, jour)?.nette(brute))
     }
 }
 
@@ -437,8 +461,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let subroge = imp.subrogation == Some(droit::arrets::SubrogationDeLArret::Oui);
     let calculs = droit::grammaire::calculs()?;
     let rij = &calculs.mesures.indemnites_journalieres;
-    let csg_ded = calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::d_un_arret(dr.origine), toute.debut())?.csg_deductible;
-    let (pas_jours, pas_accident) = (rij.pas_maladie.jours, rij.pas_accident.part);
+    let (pas_jours, pas_accident) = (rij.pas_maladie.jours, &rij.pas_accident);
 
     let mut garanties = Vec::new();
     for t in [Texte::Loi, Texte::Convention] {
@@ -496,12 +519,13 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                     sb += x;
                     sn += y;
                     out.ij_subrogees_jours += Jours::UN;
-                    let imposable = x * (Coefficient::UN - csg_ded.en_coefficient());
+                    let deductible = calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::d_un_arret(dr.origine), j)?.csg_deductible;
+                    let imposable = x * (Coefficient::UN - deductible.en_coefficient());
                     out.assiette_pas += match dr.origine {
                         Origine::Maladie if rang(&arret, &j) <= pas_jours => imposable,
                         Origine::Maladie => nulle(),
                         Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant => imposable,
-                        Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => pas_accident.de(imposable),
+                        Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => pas_accident.de(imposable, j),
                     };
                 }
             }
@@ -639,6 +663,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 /// vingt-huitieme jour).
 fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, absence: &Periode) -> R<Result<Vec<Option<(Montant, Montant)>>, bool>> {
     let (rang_caisse, rang_majore) = jours_de_la_caisse(origine)?;
+    let retenues = RetenuesDUnArret::de(origine, arret)?;
     let (mut ij, mut manque, mut manque_majoree) = (Vec::new(), false, false);
     for j in arret.jours() {
         let i = rang(arret, &j);
@@ -647,7 +672,10 @@ fn indemnites_des_jours(imp: &ArretSaisi, origine: Origine, arret: &Periode, abs
             continue;
         }
         let majoree = rang_majore.is_some_and(|r| i >= r);
-        let x = ij_du_jour(imp, majoree);
+        let x = match ij_du_jour(imp, majoree) {
+            Some((brute, dite)) => Some((Jours::UN * brute, Jours::UN * retenues.nette(brute, dite, j)?)),
+            None => None,
+        };
         if x.is_none() {
             if majoree {
                 manque_majoree = true;

@@ -6,10 +6,18 @@ Le texte sur Légifrance : https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPP
 Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 
 **Où le moteur s'en sert.** `logiciel/donnees/vocabulaire.json`, `revenus_de_remplacement` : la CSG des allocations de
-chômage et de l'activité partielle, au taux des salaires (art. 20, I et II), lue par
-`droit/src/grammaire/mesures/revenus_de_remplacement.rs`.
+chômage, au taux des salaires (art. 20, I et II), lue par `droit/src/grammaire/mesures/revenus_de_remplacement.rs`.
+L'indemnité d'activité partielle garde 6,2 % : L5122-4 du code du travail renvoie au 1° de L136-8, II, que la loi laisse en
+place, et la loi n'en abroge que le a ; la table des codes types de l'Urssaf du 21/12/2026 garde le CTP 060 à 6,7 %.
 
-**Lu, pas encore dans les données** : les indemnités de rupture (art. 8).
+`permanents-base.json`, `au_plafond` : les indemnités d'une rupture qui prend effet à compter du 1er janvier 2027 (art. 8, I
+et II), exonérées de cotisations, de CSG et de CRDS dans la limite du plafond annuel, lues par
+`droit/src/grammaire/mesures/fin_de_contrat.rs`. La contribution patronale de L137-12 se prend désormais sur ce que l'article
+L136-1-1 exclut (art. 8, I, 2°) : c'est la même somme que ce qui ne cotise pas.
+
+**Lu, sans calcul qui le prenne** : le plan de sauvegarde de l'emploi (art. 8, III) ; la prime de partage de la valeur,
+l'épargne salariale et le rachat de jours de repos (art. 9), que le logiciel n'a pas de rubrique pour verser. Sans eux, la
+réduction générale et la déduction des heures supplémentaires se calculent comme avant.
 
 ## Empreintes
 
