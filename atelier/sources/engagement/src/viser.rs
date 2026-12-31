@@ -99,7 +99,8 @@ fn refus(m: impl Into<String>) -> RefusVisee {
     RefusVisee::Refus(socle::echec::refus(m))
 }
 
-const TOURS: usize = 12;
+/// La finesse du facteur : bien en dessous de ce qui change un taux d'un dix-millieme d'euro.
+const DECIMALES_DU_FACTEUR: u32 = 14;
 
 /// La rubrique de la ligne, lue au jour ou la carte du mois `mois` la lit (`LignePaie::jour_de_sa_rubrique`) ; une
 /// rubrique que le catalogue ne connait pas se refuse.
@@ -406,9 +407,10 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
 }
 
 /// Les salaires de l'engagement de rang `i` de la saisie `data` (ou le seul taux de sa ligne `ligne`) qui font atteindre
-/// `vise` a sa `cible` (a ce que la ligne y ajoute). Une ligne de salaire sans taux de la carte en recoit un provisoire ;
-/// le facteur se cherche par approches successives (au plus `TOURS` essais) et le MEILLEUR essai gagne, jamais le
-/// dernier : a egale distance, celui qui ne depasse pas, puis celui dont les taux se disent au centime (`Finesse`).
+/// `vise` a sa `cible` (a ce que la ligne y ajoute). Une ligne de salaire sans taux de la carte en recoit un provisoire.
+/// LA RECHERCHE : un salaire trop bas, un salaire trop haut, et l'on essaie le milieu, jusqu'a ce qu'aucun taux ne tienne
+/// plus entre les deux. Le meilleur essai gagne : a egale distance, celui qui ne depasse pas, puis celui dont les taux se
+/// disent au centime (`Finesse`).
 pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMois, i: RangDansLeMois, ligne: Option<RangDeLigne>, cible: Cible, vise: Montant) -> R<Visee> {
     if !admise(ligne, cible) {
         let mut offertes = Vec::new();
@@ -433,9 +435,9 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
         Some(k) => Some(sans_la_ligne(ctx, compagnie, &data, i, k)?),
         None => None,
     };
-    let essai = |facteur: Coefficient, fin: Finesse, cout: Option<Montant>| -> R<(VueDuMois, Paie, Montant)> {
+    // La saisie aux salaires multiplies, puis ce qu'elle paie.
+    let saisie_a = |facteur: Coefficient, fin: Finesse| -> R<VueDuMois> {
         let mut d = data.clone();
-        engagement_de(&mut d, i)?.cout_vise = cout;
         if !a_l_echelle(ctx.lu.catalogues().map_err(RefusVisee::Refus)?, engagement_de(&mut d, i)?, mois, ligne, facteur, fin)? {
             return Err(refus(
                 socle::mots!("Rien à ajuster : cet engagement ne porte aucune ligne de salaire avec une quantité. Un défraiement, une prime ou un \
@@ -443,53 +445,97 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
                  (cachet, service, heure, journée...) avec sa quantité ; le taux, lui, peut rester vide."),
             ));
         }
-        let paie = paie_de(ctx, compagnie, &d, i)?;
+        Ok(d)
+    };
+    let atteint_par = |d: &VueDuMois| -> R<(Paie, Montant)> {
+        let paie = paie_de(ctx, compagnie, d, i)?;
         let atteint = part(&paie, sans.as_ref(), cible);
-        Ok((d, paie, atteint))
+        Ok((paie, atteint))
+    };
+    let quoi = match (&nom, cible) {
+        (Some(n), _) => format!("La ligne {} ajoute", n),
+        (None, Cible::Cout) => "Cet engagement coûte".to_string(),
+        (None, Cible::Net | Cible::Brut) => "Cet engagement paie".to_string(),
+    };
+    let rang_essai = |atteint: Montant| ((atteint - vise).abs(), atteint > vise);
+    let mut meilleur: Option<Visee> = None;
+    let mut tours = 0;
+    let mut essai = |facteur: Coefficient, d: &VueDuMois| -> R<Montant> {
+        let (paie, atteint) = atteint_par(d)?;
+        tours += 1;
+        if meilleur.as_ref().is_none_or(|m| rang_essai(atteint) < rang_essai(m.atteint)) {
+            meilleur = Some(Visee { depart: data.clone(), saisie: d.clone(), paie, atteint, facteur, tours });
+        }
+        Ok(atteint)
     };
 
-    let (_, _, depart) = essai(Coefficient::UN, Finesse::AuDixMillieme, None)?;
-    if depart <= Montant::ZERO {
-        let quoi = match &nom {
-            Some(n) => format!("La ligne {} ajoute", n),
-            None => "Cet engagement paie".to_string(),
-        };
+    // Trop bas : sans salaire. Trop haut : le salaire de la carte, double tant qu'il ne suffit pas.
+    let (mut bas, mut saisie_basse) = (Coefficient::ZERO, saisie_a(Coefficient::ZERO, Finesse::AuDixMillieme)?);
+    let sans_salaire = essai(bas, &saisie_basse)?;
+    if sans_salaire >= vise {
         return Err(refus(socle::mots!(
-            "{} {} : il n'y a pas de taux à faire varier. Poser d'abord une quantité et un taux, puis viser le total.",
+            "{} déjà {} sans aucun salaire, par ses autres lignes : viser davantage, ou baisser ces lignes.",
             quoi,
-            socle::texte::euros(depart)
+            socle::texte::euros(sans_salaire)
         )));
     }
-    let rang_essai = |atteint: Montant| ((atteint - vise).abs(), atteint > vise);
-    let mut facteur = vise.rapportee_a(depart).ok_or_else(|| refus(socle::mots!("Ajustement impossible : le départ est nul.")))?.en_coefficient().a_decimales(20);
-    let mut vus = vec![facteur];
-    let mut meilleur: Option<Visee> = None;
-    for tour in 1..=TOURS {
-        let (d, paie, atteint) = essai(facteur, Finesse::AuDixMillieme, None)?;
-        if meilleur.as_ref().is_none_or(|m| rang_essai(atteint) < rang_essai(m.atteint)) {
-            meilleur = Some(Visee { depart: data.clone(), saisie: d, paie, atteint, facteur, tours: tour });
+    let (mut haut, mut saisie_haute) = (Coefficient::UN, saisie_a(Coefficient::UN, Finesse::AuDixMillieme)?);
+    let mut atteint = essai(haut, &saisie_haute)?;
+    while atteint < vise {
+        (bas, saisie_basse) = (haut, saisie_haute);
+        haut += bas;
+        saisie_haute = saisie_a(haut, Finesse::AuDixMillieme)?;
+        let double = essai(haut, &saisie_haute)?;
+        if double <= atteint {
+            return Err(refus(socle::mots!(
+                "{} {}, et un salaire plus haut n'y change rien : il n'y a pas de taux à faire varier. Poser d'abord une quantité et un taux, puis viser le total.",
+                quoi,
+                socle::texte::euros(double)
+            )));
         }
-        if atteint == vise || atteint <= Montant::ZERO {
+        atteint = double;
+    }
+    // Le milieu remplace le cote ou il tombe.
+    while atteint != vise {
+        let milieu = bas.milieu(haut).a_decimales(DECIMALES_DU_FACTEUR);
+        if milieu == bas || milieu == haut {
             break;
         }
-        let suivant = (vise * facteur).rapportee_a(atteint).ok_or_else(|| refus(socle::mots!("Ajustement impossible : montants trop grands.")))?.en_coefficient().a_decimales(20);
-        if vus.contains(&suivant) {
-            break;
+        let d = saisie_a(milieu, Finesse::AuDixMillieme)?;
+        // Les memes taux que l'un des deux cotes : il est deja calcule.
+        if d == saisie_basse {
+            bas = milieu;
+            continue;
         }
-        vus.push(suivant);
-        facteur = suivant;
+        if d == saisie_haute {
+            haut = milieu;
+            continue;
+        }
+        atteint = essai(milieu, &d)?;
+        if atteint < vise {
+            (bas, saisie_basse) = (milieu, d);
+        } else {
+            (haut, saisie_haute) = (milieu, d);
+        }
     }
     let fin = meilleur.ok_or_else(|| refus(socle::mots!("aucun essai")))?;
     // Les memes taux au centime, s'ils atteignent le montant aussi bien : 170 € plutot que 169,9992 €.
-    let (saisie, paie, atteint) = essai(fin.facteur, Finesse::AuCentime, None)?;
-    let (finesse, fin) = match rang_essai(atteint) <= rang_essai(fin.atteint) {
-        true => (Finesse::AuCentime, Visee { saisie, paie, atteint, ..fin }),
-        false => (Finesse::AuDixMillieme, fin),
+    let saisie = saisie_a(fin.facteur, Finesse::AuCentime)?;
+    let (paie, atteint) = atteint_par(&saisie)?;
+    let fin = match rang_essai(atteint) <= rang_essai(fin.atteint) {
+        true => Visee { saisie, paie, atteint, ..fin },
+        false => fin,
     };
     if cible != Cible::Cout {
         return Ok(fin);
     }
     let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur).into_iter().sum::<Montant>();
-    let (saisie, paie, atteint) = essai(fin.facteur, finesse, Some(de_la_carte))?;
-    Ok(Visee { saisie, paie, atteint, ..fin })
+    let mut saisie = fin.saisie.clone();
+    engagement_de(&mut saisie, i)?.cout_vise = Some(de_la_carte);
+    let (paie, atteint) = atteint_par(&saisie)?;
+    // Un cout qu'aucun salaire ne donne ne se garde pas sur la carte : le plus proche reste, et l'ecart se dit.
+    Ok(match atteint == vise {
+        true => Visee { saisie, paie, atteint, ..fin },
+        false => fin,
+    })
 }

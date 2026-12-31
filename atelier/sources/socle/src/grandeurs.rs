@@ -520,6 +520,11 @@ impl Coefficient {
         self.0.checked_powd(p.0).map(Coefficient)
     }
 
+    /// A mi-chemin entre celui-ci et `autre`.
+    pub fn milieu(self, autre: Coefficient) -> Coefficient {
+        Coefficient(num::div(num::add(self.0, autre.0), Decimal::TWO))
+    }
+
     pub fn a_decimales(self, n: u32) -> Coefficient {
         Coefficient(self.0.round_dp(n))
     }

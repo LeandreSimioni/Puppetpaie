@@ -2345,9 +2345,8 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
     let pres = if ecart.est_nul() {
         " au centime près".to_string()
     } else {
-        // Aucun taux au dix-millieme n'atteint le montant au centime (un centime de brut fait bouger les cotisations de
-        // plusieurs centimes) : la visee rend le plus proche.
-        format!(" ({}{} : au plus près)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
+        // Aucun taux au dix-millieme n'atteint le montant : la visee rend le plus proche.
+        format!(" ({}{} : aucun salaire ne donne ce montant exact, voici le plus proche)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
     };
     // La ligne se nomme par sa rubrique (« ligne Cachet ») ; son rang n'est que celui de la charge.
     let de_la_ligne = match c.ligne {
@@ -2371,7 +2370,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
                 .iter()
                 .map(|l| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::Taux { ligne: l.rang, taux: l.taux }))
                 .chain(change.salaire_mensuel.map(engagement::carte::Changement::SalaireMensuel))
-                .chain(apres.cout_vise.map(|c| engagement::carte::Changement::CoutVise(Some(c))))
+                .chain((apres.cout_vise.is_some() || avant.cout_vise.is_some()).then_some(engagement::carte::Changement::CoutVise(apres.cout_vise)))
                 .collect(),
             engagements: [change],
         }),
