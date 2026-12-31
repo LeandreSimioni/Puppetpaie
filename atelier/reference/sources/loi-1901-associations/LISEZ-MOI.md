@@ -1,7 +1,7 @@
 # Loi du 1er juillet 1901 relative au contrat d'association
 
 Imprimée de Légifrance par Léandre le 31/12/2026 (« EN VIGUEUR AU 31/12/2026 ») : `legifrance-loi-1901-20261231.pdf`, telle que
-reçue, et sa transcription `.txt` (`pdftotext -layout`). L'article 10 : https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000043982144
+reçue, et sa transcription `.txt` (`pdftotext -layout`). L'article 10 : https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000497458
 
 - **Article 10** : la reconnaissance d'utilité publique se donne « par décret en Conseil d'Etat ».
 

@@ -8,7 +8,7 @@ use socle::fichiers::CheminRelatif;
 use socle::forme::{Objet, TexteDit, ValeurIllisible};
 use socle::refus;
 
-use crate::dila::Kaliarti;
+use crate::dila::{Kaliarti, Legiarti};
 use crate::idcc::Idcc;
 use crate::phrase::Texte;
 use crate::texte_de_convention::{servi_sous, TexteDeLaConvention, DOSSIER_DU_DEPOT};
@@ -111,7 +111,7 @@ impl<'l> Depot<'l> {
     fn texte(&mut self, e: &Endroit) -> R<&Texte> {
         let article = match (&e.fichier, &e.idcc) {
             (Some(f), _) if f.contains('#') || *f == DECISIONS.to_string() => e.article.clone(),
-            (Some(_), _) => None,
+            (Some(_), _) => e.lien.as_ref().and_then(Legiarti::de_l_adresse).map(|a| a.texte().to_string()),
             (None, _) => e.lien.as_ref().and_then(Kaliarti::de_l_adresse).map(|a| a.to_string()),
         };
         let cle = match (&e.fichier, &e.idcc) {
@@ -135,6 +135,11 @@ impl<'l> Depot<'l> {
         let (None, Some(idcc)) = (&e.fichier, &e.idcc) else {
             let octets = (self.lire)(chemin)?;
             return match article {
+                Some(id) if *chemin != DECISIONS.to_string() => {
+                    let texte = socle::texte::lettres(&octets);
+                    let article = l_article(&texte, id).ok_or_else(|| refus!("{} ne porte pas l'article que son lien ouvre, {}", chemin, id))?;
+                    Ok(Texte::du_fichier(chemin, article.as_bytes()))
+                }
                 Some(point) => {
                     let page = socle::texte::lettres(&octets);
                     let [on_fait, ..] = point_de_la_page(&page, point).ok_or_else(|| refus!("la page des décisions n'a pas de point {}", point))?;
@@ -169,6 +174,17 @@ impl<'l> Depot<'l> {
         }
         Ok(lus)
     }
+}
+
+/// L'ARTICLE `id` D'UN FICHIER : sa partie, quand le fichier en porte plusieurs, chacun sous son titre.
+fn l_article<'a>(texte: &'a str, id: &str) -> Option<&'a str> {
+    let titres: Vec<(usize, &str)> = texte.match_indices("\n#").filter_map(|(i, _)| Some((i, texte[i + 1..].lines().next()?))).filter(|(_, l)| l.contains("LEGIARTI")).collect();
+    if titres.is_empty() {
+        return texte.contains(id).then_some(texte);
+    }
+    let ici = titres.iter().position(|(_, l)| l.contains(id))?;
+    let fin = titres.get(ici + 1).map_or(texte.len(), |(i, _)| *i);
+    texte.get(titres[ici].0..fin)
 }
 
 /// LE POINT `point` DE LA PAGE DES DECISIONS : ce qu'on fait, les mots de Leandre, le jour de sa confirmation.

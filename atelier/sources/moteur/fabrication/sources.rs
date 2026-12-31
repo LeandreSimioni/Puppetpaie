@@ -1,7 +1,6 @@
 use droit::dila::Legiarti;
 use droit::source::{Emetteur, Fondement, Source, TexteCite, DECISIONS};
 use officiel::depot::{Depot, Donnee};
-use officiel::phrase::Texte;
 use serde_json::Value;
 use socle::valeur_de_texte::{PriseDEffet, ValeurDeTexte as _};
 use std::collections::{HashMap, HashSet};
@@ -129,18 +128,6 @@ fn fondements(v: &Value, chemin: &str, out: &mut Vec<(String, Fondement)>) {
     }
 }
 
-fn l_article_dit(texte: &str, id: &Legiarti, citation: &str) -> bool {
-    let titres: Vec<usize> = texte.match_indices("\n#").map(|(i, _)| i).filter(|i| texte[i + 1..].lines().next().is_some_and(|l| l.contains("LEGIARTI"))).collect();
-    let Some(ici) = titres.iter().position(|i| texte[i + 1..].lines().next().is_some_and(|l| l.contains(id.texte()))) else {
-        return titres.is_empty() && texte.contains(id.texte());
-    };
-    let article = match titres.get(ici + 1) {
-        Some(suivant) => &texte[titres[ici]..*suivant],
-        None => &texte[titres[ici]..],
-    };
-    Texte::ecrit(article).dit(citation)
-}
-
 fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<String>)> {
     let mut parties = ou.strip_prefix("bareme.json/")?.split('/');
     let (case, rang) = (parties.next()?, parties.next()?.parse::<usize>().ok()?);
@@ -183,9 +170,6 @@ fn verifier(tous: &[(String, Fondement)]) -> Vec<String> {
                 }
             }
         }
-        if let Some(id) = id.as_ref().filter(|id| !l_article_dit(&texte, id, &s.citation)) {
-            fautes.push(format!("{} : {} ne porte pas l'article que son lien ouvre, {}", ou, fichier.fichier(), id.texte()));
-        }
         if let (Some(l), Some(id)) = (&s.legifrance, &id) {
             let article = l.article.texte();
             let titre = format!("{} (`{}`", article, id.texte());
@@ -219,18 +203,15 @@ fn decision_a_redire(page: &str, s: &Source) -> Option<String> {
     let Some(numero) = s.texte.article() else {
         return Some("une décision se cite par le numéro de son point".to_string());
     };
-    let Some([on_fait, mots, confirmee]) = officiel::depot::point_de_la_page(page, &numero.to_string()) else {
+    let Some([_, mots, confirmee]) = officiel::depot::point_de_la_page(page, &numero.to_string()) else {
         return Some(format!("la page des décisions n'a pas de point {}", numero));
     };
     let une_date = |t: &str| t.len() == 10 && t.split('/').map(str::len).eq([2, 2, 4]) && t.bytes().all(|b| b == b'/' || b.is_ascii_digit());
     let datee = mots.strip_prefix("Léandre, ").and_then(|r| r.split_once(" : « ")).is_some_and(|(jour, dits)| une_date(jour) && dits.contains('»'));
-    let dit = Texte::ecrit(on_fait).dit(&s.citation);
     let redire = match () {
         _ if s.emetteur == Emetteur::EnAttente && confirmee != EN_ATTENTE => "n'est pas en attente",
-        _ if s.emetteur == Emetteur::EnAttente && !dit => "ne dit pas cette phrase dans « Ce que le logiciel fait aujourd'hui »",
         _ if s.emetteur == Emetteur::EnAttente => return None,
         _ if s.emetteur != Emetteur::Decision => "ne se cite que comme une décision",
-        _ if !dit => "ne dit pas cette phrase dans « On fait »",
         _ if !datee => "ne porte pas les mots de Léandre avec leur date",
         _ if !une_date(confirmee) => "attend la confirmation de Léandre",
         _ => return None,
