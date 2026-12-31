@@ -287,7 +287,7 @@ pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -
     };
     let mois = periode.fin().mois_civil();
     let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
-    let plafond = regles.plafond_d_un_mois_commence.reduit.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
+    let plafond = crate::grammaire::calculs()?.mesures.proratas.plafond_d_un_mois_commence.prorata.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela, de_ses_heures_en_plus: regles.heures_en_plus.reduites })
 }
 

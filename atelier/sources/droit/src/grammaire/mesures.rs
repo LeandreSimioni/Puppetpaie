@@ -6,10 +6,10 @@ use crate::source::Fondement;
 use crate::mots::SortDUnBloc;
 use socle::date::{DelaiEnJoursOuvrables, Duree, EnJours, EnMois, JoursOuvres};
 use socle::echec::R;
-use socle::grandeurs::{Effectif, Heures, Taux};
+use socle::grandeurs::{Effectif, Heures, Montant, Taux};
 use socle::mois::{Annee, Graphie, MoisDeLAnnee};
 use socle::paris::HeureDuJour;
-use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, Rang, RangDit, TempsDit};
+use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, JourDUneAnnee, Rang, RangDit, TempsDit};
 
 macro_rules! mesures {
     ($($(#[$m:meta])* pub struct $nom:ident { $(pub $champ:ident: $sorte:ty,)* })*) => {
@@ -24,6 +24,10 @@ macro_rules! mesures {
 
 mod loi;
 pub use loi::*;
+mod bordereau;
+pub use bordereau::*;
+mod proratas;
+pub use proratas::*;
 
 mesures! {
     pub struct HeuresAuPlus {
@@ -145,6 +149,12 @@ pub struct Mesures {
     pub cddu_audiovisuel_2642: CdduAudiovisuel,
     pub declarations_de_l_annee: DeclarationsDeLAnnee,
     pub majoration_du_chomage: MajorationDuChomage,
+    pub contrat_court: ContratCourt,
+    pub proratas: Proratas,
+    pub versements_de_la_taxe_sur_les_salaires: VersementsDeLaTaxe,
+    pub etablissement_neuf: EtablissementNeuf,
+    pub codes_du_bordereau: CodesDuBordereau,
+    pub cessation_d_activite: CessationDActivite,
     formules: Vec<String>,
 }
 
@@ -276,6 +286,24 @@ impl ValeurLue for Effectif {
     }
 }
 
+impl ValeurLue for Montant {
+    fn de(lu: &Lu) -> Option<Montant> {
+        if let Lu::Montant(m) = lu { Some(*m) } else { None }
+    }
+}
+
+impl ValeurLue for Annee {
+    fn de(lu: &Lu) -> Option<Annee> {
+        if let Lu::Annee(a) = lu { Some(*a) } else { None }
+    }
+}
+
+impl ValeurLue for JourDUneAnnee {
+    fn de(lu: &Lu) -> Option<JourDUneAnnee> {
+        if let Lu::JourDeLAnnee(j) = lu { Some(*j) } else { None }
+    }
+}
+
 impl ValeurLue for Fois {
     fn de(lu: &Lu) -> Option<Fois> {
         if let Lu::Nombre(n) = lu { Some(Fois::dit(*n)) } else { None }
@@ -292,6 +320,9 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Temps(TempsDit::Mois(d)) | Lu::Pendant(d) => d.to_string(),
         Lu::Mois(n) => n.en_mois_entiers().ok()?.to_string(),
         Lu::Taux(t) => format!("{} %", virgule(*t)),
+        Lu::Montant(m) => format!("{} €", virgule(*m)),
+        Lu::Annee(a) => a.to_string(),
+        Lu::JourDeLAnnee(j) => j.to_string(),
         Lu::Nombre(n) => format!("{} fois", virgule(*n)),
         Lu::Rang(RangDit::Mois(r)) => format!("{} mois", r),
         Lu::Rang(RangDit::Jours(r)) => format!("{} jour", r),
@@ -551,6 +582,7 @@ impl<'a> Lecteur<'a> {
 
         let du_depot = &t.depot_de_la_dsn;
         let du_cdd = &t.suite_d_un_cdd;
+        let (du_versement, d_un_neuf, cesse) = (&t.versements_de_la_taxe_sur_les_salaires, &t.etablissement_neuf, &t.cessation_d_activite);
         Ok(Mesures {
             travailleurs_handicapes: self.contribution_des_handicapes(handicapes, &mut formules)?,
             contribution_supplementaire_a_l_apprentissage: self.contribution_supplementaire(&t.contribution_supplementaire_a_l_apprentissage, &mut formules)?,
@@ -566,6 +598,12 @@ impl<'a> Lecteur<'a> {
             cddu_audiovisuel_2642: self.cddu_audiovisuel(&t.cddu_audiovisuel_2642, &mut formules)?,
             declarations_de_l_annee: self.declarations_de_l_annee(&t.declarations_de_l_annee, &mut formules)?,
             majoration_du_chomage: self.majoration_du_chomage(&mut formules)?,
+            contrat_court: self.contrat_court(&t.contrat_court, &mut formules)?,
+            proratas: self.proratas(&t.proratas, &mut formules)?,
+            versements_de_la_taxe_sur_les_salaires: self.versements_de_la_taxe(du_versement, ensemble(&[&du_versement.annuel, &du_versement.mensuel])?, &mut formules)?,
+            etablissement_neuf: self.etablissement_neuf(d_un_neuf, ensemble(&[&d_un_neuf.annees, &d_un_neuf.fin])?, &mut formules)?,
+            codes_du_bordereau: self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules)?,
+            cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
             duree_maximale_du_travail,
             essai,
             plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },

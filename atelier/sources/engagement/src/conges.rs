@@ -1651,10 +1651,8 @@ pub(crate) fn lignes_du_mois(
         None => Ok(None),
     };
     let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
-    // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
-    // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
-    // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
-    let compte = droit::regles::regles()?.salaire_d_un_temps_partiel.compte;
+    // Le salaire conventionnel est celui d'un temps plein.
+    let compte = droit::grammaire::calculs()?.mesures.proratas.salaire_d_un_temps_partiel.prorata;
     let d_un_temps_complet = NonNul::de(legale * NombreDeMois::UN).ok_or_else(|| socle::echec::livree(&droit::natures::BASE, "quotite_reference_defaut"))?;
     let prime_du_mois = |t: &crate::periodes::TermesDUnePeriode| match &pa {
         Some(clauses::Prime { base: Some(base), pourcentage, .. }) => compte.de(*base, t.quotite * NombreDeMois::UN, d_un_temps_complet).au_centime().fois_taux(*pourcentage).au_centime(),

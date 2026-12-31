@@ -94,7 +94,7 @@ fn par_personne<K: Ord + Clone>(periode: &Periode, contrats: &[ContratDansLEffec
 pub fn effectif_du_mois<K: Ord + Clone>(mois: Mois, contrats: &[ContratDansLEffectif<K>]) -> R<Option<Effectif>> {
     let le_mois = Periode::du_mois(mois);
     let n = Jours::d_un_mois(mois);
-    let prorata = crate::regles::regles()?.effectif_d_un_mois_commence.compte;
+    let prorata = crate::grammaire::calculs()?.mesures.proratas.effectif_d_un_mois_commence.prorata;
     let (par_jour, employe) = par_personne(&le_mois, contrats);
     Ok(employe.then(|| par_jour.values().map(|jours| prorata.de(Effectif::UNE_PERSONNE, jours.values().map(|part| Jours::UN * *part).sum(), n)).sum()))
 }

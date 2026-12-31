@@ -12,6 +12,7 @@ usage : textes sources [--verifier] [--relever]   (d'ou viennent les donnees liv
         textes lire-pdf FICHIER   (le texte d'un PDF, ses tableaux en rangees de cases)
         textes empreintes   (l'empreinte de chaque texte depose, dans le LISEZ-MOI de son dossier)
         textes phrases   (ce que la grammaire et le bareme refusent des donnees livrees)
+        textes comment-se-lit <phrase> [<phrase> …]   (ce que le lecteur en comprend deja, et ce qu'il ne lit pas)
         textes verifier-avant-commit [--indexes]   (le garde avant commit : rien de reel dans ce que git emporterait)";
 
 /// Lance la commande que nomme le premier des arguments : son code de sortie.
@@ -27,6 +28,7 @@ pub fn lancer(args: &[socle::ligne::Argument]) -> ExitCode {
         "releve-missions" => crate::releve::missions::commande(args),
         "reduire-tables" => crate::releve::tables_livrees::commande(args),
         "phrases" => phrases(),
+        "comment-se-lit" => comment_se_lit(args),
         "lire-pdf" => lire_pdf(args),
         "empreintes" => crate::empreintes::commande(args),
         "verifier-avant-commit" => crate::verifier_avant_commit::commande(args),
@@ -52,6 +54,30 @@ fn lire_pdf(args: &[socle::ligne::Argument]) -> ExitCode {
 }
 
 /// Les formules que la grammaire lit, et ce qu'elle et le bareme refusent des donnees livrees.
+/// COMMENT LE LECTEUR LIT DEJA CES PHRASES, avant qu'on y touche : « {mots = sens} », et « ⟦mots⟧ » pour ce qu'il ne lit pas.
+fn comment_se_lit(args: &[socle::ligne::Argument]) -> ExitCode {
+    let mut tout_lu = !args.is_empty();
+    for phrase in args {
+        let morceaux = match droit::grammaire::comment_se_lit(phrase.texte()) {
+            Ok(m) => m,
+            Err(e) => {
+                println!("{}", e.en_lignes());
+                tout_lu = false;
+                continue;
+            }
+        };
+        let inconnus = morceaux.iter().filter(|m| !m.connu).count();
+        tout_lu &= inconnus == 0;
+        let ecrits = morceaux.iter().map(|m| match &m.sens {
+            _ if !m.connu => format!("⟦{}⟧", m.mots),
+            Some(sens) => format!("{{{} = {}}}", m.mots, sens),
+            None => m.mots.clone(),
+        });
+        println!("{}\n{} non lus\n", ecrits.collect::<Vec<_>>().join(" "), inconnus);
+    }
+    ExitCode::from(u8::from(!tout_lu))
+}
+
 fn phrases() -> ExitCode {
     let refus = match droit::grammaire::calculs() {
         Ok(c) => {

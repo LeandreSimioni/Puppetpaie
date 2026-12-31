@@ -48,7 +48,7 @@ pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures
     let percue = rien.max(habituelle + montants(&|l| l.retabli && l.soumis));
     let smic_du_salaire = (heures(&|l| l.salaire_de_base) * smic_horaire).au_centime();
     let autres = heures(&|l| !l.salaire_de_base && !l.retabli);
-    let corrige = droit::regles::regles()?.smic_d_un_mois_d_absence.corrige;
+    let corrige = droit::grammaire::calculs()?.mesures.proratas.smic_d_un_mois_d_absence.prorata;
     let heures = smic_horaire.combien_font(corrige.de(smic_du_salaire, percue, entiere)).map(|h| Heures::ZERO.max(h + autres));
     Ok(Some(SmicDUneAbsence { percue, habituelle, heures }))
 }

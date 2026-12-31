@@ -73,6 +73,10 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   ne répond, la question va à Léandre, et sa décision passe par les deux mêmes lecteurs. **Une rubrique à la fois** : son vocabulaire et sa
   grammaire, puis on la branche, et l'ancien nombre disparaît dans le même commit. « La porte est fermée » se dit quand le compilateur n'en
   trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
+- **On regarde d'abord comment une phrase se lit déjà** (Léandre, 31/12/2026 : « Comment tu fais pour écrire quelque chose si tu sais pas déjà
+  comment c'est lu ? »), et cela dans cet ordre : 1. faire lire les phrases du paquet au lecteur tel qu'il est (`textes comment-se-lit "<phrase>"`) ;
+  2. comparer avec ce que chaque phrase veut dire : le mot lu **de travers** d'abord, le mot inconnu ensuite ; 3. corriger, puis n'ajouter que ce qui
+  manque ; 4. faire relire, ces phrases et toutes les autres. Aucun mot ni aucune règle ne s'écrit avant la première étape.
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
   existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
   façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque

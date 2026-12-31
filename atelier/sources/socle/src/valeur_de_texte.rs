@@ -1418,6 +1418,10 @@ fn phrase_au_prorata<Q: Proportionnee>(texte: &str) -> bool {
 }
 
 impl<Q: Proportionnee> AuProrata<Q> {
+    pub const fn dit() -> AuProrata<Q> {
+        AuProrata(std::marker::PhantomData)
+    }
+
     pub fn de<G: crate::grandeurs::Fractionnable>(self, g: G, part: Q, tout: crate::grandeurs::NonNul<Q>) -> G {
         self.pour_chacun(g, tout) * part
     }
@@ -1653,6 +1657,10 @@ pub struct JourDUneAnnee {
 }
 
 impl JourDUneAnnee {
+    pub fn dit(jour: u32, mois: MoisDeLAnnee) -> Option<JourDUneAnnee> {
+        (1..=31).contains(&jour).then_some(JourDUneAnnee { jour, mois })
+    }
+
     pub fn de(self, an: Annee) -> R<Jour> {
         an.mois(self.mois).jour_exige(self.jour)
     }
@@ -2108,6 +2116,7 @@ impl TempsDit {
             ("jours", TempsDit::Jours(Duree::jours(n))),
             ("mois", TempsDit::Mois(Duree::mois(n))),
             ("ans", TempsDit::Mois(Duree::annees(n))),
+            ("années civiles", TempsDit::Mois(Duree::annees(n))),
         ];
         let entier = |reste: &str| !reste.starts_with(char::is_alphanumeric);
         unites.into_iter().find_map(|(unite, temps)| Some((temps, suite.strip_prefix(unite).filter(|r| entier(r))?)))

@@ -6,14 +6,14 @@ use crate::grammaire::frais::{Fait, MotDesFrais};
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
 use crate::grammaire::{Cas, Lecteur, Lu, MotCalcule, MotDeLaPaie, Regle};
-use crate::mots::{TextesDeLaContributionSupplementaire, TextesDeLAffectation, TextesDeLaSuiteDUnCdd, TextesDesDeclarationsDeLAnnee, TextesDuCdduAudiovisuel, TextesDesTravailleursHandicapes, TextesDuDepotDeLaDsn};
+use crate::mots::{TextesDeLaContributionSupplementaire, TextesDeLAffectation, TextesDeLaSuiteDUnCdd, TextesDesDeclarationsDeLAnnee, TextesDuCdduAudiovisuel, TextesDeLEtablissementNeuf, TextesDeLaCessation, TextesDesTravailleursHandicapes, TextesDesVersementsDeLaTaxe, TextesDuDepotDeLaDsn};
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois};
 use socle::echec::R;
-use socle::grandeurs::{Effectif, Jours, NombreDeMois, Semaines, Taux};
+use socle::grandeurs::{Effectif, Jours, Montant, NombreDeMois, Semaines, Taux};
 use socle::mois::{Annee, MoisDeLAnnee};
 use socle::paris::HeureDuJour;
-use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte, FractionPar, Rang};
+use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte, FractionPar, JourDUneAnnee, Rang};
 
 mesures! {
     pub struct EssaiDUnCdd {
@@ -108,6 +108,21 @@ mesures! {
     pub struct MajorationDuChomage {
         pub duree: Borne<Duree<EnMois>>,
     }
+    pub struct ContratCourt {
+        pub duree: Borne<Duree<EnMois>>,
+    }
+    pub struct VersementsDeLaTaxe {
+        pub annuel: Borne<Montant>,
+        pub echeance: JourDUneAnnee,
+        pub mensuel: Borne<Montant>,
+    }
+    pub struct EtablissementNeuf {
+        pub annees: Duree<EnMois>,
+        pub avant: Annee,
+    }
+    pub struct CessationDActivite {
+        pub delai: Duree<EnJours>,
+    }
 }
 
 /// LA LIMITE D'UN GRAND DEPLACEMENT QUI DURE au meme endroit.
@@ -195,18 +210,18 @@ impl AbonnementExonere {
     }
 }
 
-const LORSQUE: Lu = Lu::Regle(Regle::Lorsque);
-const REMUNERATION: Lu = Lu::Mot(MotDeLaPaie::Remuneration);
-const OBLIGATION_D_EMPLOI: Lu = Lu::DesSeuils(MotDesSeuils::EmploiDesTravailleursHandicapes);
+pub(super) const LORSQUE: Lu = Lu::Regle(Regle::Lorsque);
+pub(super) const REMUNERATION: Lu = Lu::Mot(MotDeLaPaie::Remuneration);
+pub(super) const OBLIGATION_D_EMPLOI: Lu = Lu::DesSeuils(MotDesSeuils::EmploiDesTravailleursHandicapes);
 const PRODUIT: Lu = Lu::Regle(Regle::DesArrondis(MotDesArrondis::ProduitDe));
 
-fn taxe_d_apprentissage() -> Lu {
+pub(super) fn taxe_d_apprentissage() -> Lu {
     Lu::Calcule(MotCalcule::Cotisation(crate::mots::NomDeCotisation::du_moteur("taxe_d_apprentissage")))
 }
 
 impl<'a> Lecteur<'a> {
     /// Ce que ces textes disent de `sujets`, pris par `prendre` jusqu'a la derniere valeur.
-    fn selon<T>(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>, prendre: impl FnOnce(&mut Dite<'_, 'a>) -> R<T>) -> R<T> {
+    pub(super) fn selon<T>(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>, prendre: impl FnOnce(&mut Dite<'_, 'a>) -> R<T>) -> R<T> {
         let mut dite = self.mesure(textes, sujets, formules)?;
         let prise = prendre(&mut dite)?;
         dite.finie()?;
@@ -229,7 +244,7 @@ impl<'a> Lecteur<'a> {
     pub(super) fn contribution_supplementaire(&self, t: &TextesDeLaContributionSupplementaire, formules: &mut Vec<String>) -> R<ContributionSupplementaire> {
         let n = notion;
         let (quotient, contribution) = (n("quotient"), n("contribution_supplementaire"));
-        let redevables = self.selon(&t.redevables, &[contribution.clone(), taxe_d_apprentissage(), quotient.clone(), Lu::Effectif, Lu::DesSeuils(MotDesSeuils::Seuil)], formules, |x| {
+        let redevables = self.selon(&t.redevables, &[contribution.clone(), taxe_d_apprentissage(), quotient.clone(), Lu::Effectif, Lu::Regle(Regle::Effet(Effet::Assujetti)), Lu::DesSeuils(MotDesSeuils::Seuil)], formules, |x| {
             Ok(Redevables { effectif: x.borne()?, part: x.borne()?, source: t.redevables.clone() })
         })?;
         let taux = self.selon(&t.taux, &[LORSQUE, quotient, Lu::Effectif], formules, |x| {
@@ -414,8 +429,73 @@ impl<'a> Lecteur<'a> {
         };
         Ok(DeclarationsDeLAnnee {
             solde_de_la_taxe_d_apprentissage: declaree(&t.solde_de_la_taxe_d_apprentissage, &[taxe_d_apprentissage(), n("dsn"), n("annee_suivante"), REMUNERATION, n("annee_dite")])?,
-            assujettissement_fiscal: declaree(&t.assujettissement_fiscal, &[n("renseignement"), Lu::Regle(Regle::ColonneQuiNomme), Lu::Regle(Regle::AuPlusTard), n("dsn"), n("mensuel")])?,
+            assujettissement_fiscal: declaree(&t.assujettissement_fiscal, &[n("hors_cessation_d_activite"), n("renseignement"), Lu::Regle(Regle::ColonneQuiNomme), Lu::Regle(Regle::AuPlusTard), n("dsn"), n("mensuel")])?,
         })
+    }
+
+    pub(super) fn contrat_court(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<ContratCourt> {
+        let n = notion;
+        let sujets = [
+            REMUNERATION, n("contrat_de_travail"), n("duree_determinee"), n("mission"), n("terme"), n("imprecis"), n("duree_minimale"), n("grille"), n("mensuel"), n("defaut"), Lu::Regle(Regle::Effet(Effet::Assujetti)),
+            n("absence"), n("transmission"), n("prelevement"), n("embauche"), Lu::Regle(Regle::Effectue), n("apres"), n("abattement"), n("moitie"), Lu::Regle(Regle::LeSmic), Lu::Regle(Regle::QuelQueSoit), n("quotite"), LORSQUE, Lu::Regle(Regle::Si),
+        ];
+        self.selon(textes, &sujets, formules, |x| {
+            let duree: Borne<Duree<EnMois>> = x.borne()?;
+            let autres: [Duree<EnMois>; 3] = [x.posee(Rapport::AuPlus)?, x.posee(Rapport::AuPlus)?, x.posee(Rapport::InferieurA)?];
+            if autres.iter().any(|d| *d != duree.nombre()) {
+                return Err(x.faute("ses durées ne sont pas les mêmes"));
+            }
+            Ok(ContratCourt { duree, source: textes.clone() })
+        })
+    }
+
+    pub(super) fn versements_de_la_taxe(&self, t: &TextesDesVersementsDeLaTaxe, source: Fondement, formules: &mut Vec<String>) -> R<VersementsDeLaTaxe> {
+        let n = notion;
+        let (si, annuelle, taxe) = (Lu::Regle(Regle::Si), Lu::Regle(Regle::Annuel), Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::Taxe)));
+        let sujets = [si.clone(), annuelle.clone(), taxe.clone(), n("exempte"), Lu::Regle(Regle::Effectue), n("infra_annuel"), Lu::Regle(Regle::Seulement), n("depot"), n("declaration"), Lu::Regle(Regle::AuPlusTard), REMUNERATION, n("annee_precedente")];
+        let (annuel, echeance) = self.selon(&t.annuel, &sujets, formules, |x| Ok((x.borne()?, x.posee(Rapport::Vaut)?)))?;
+        let sujets = [si, annuelle, taxe, n("depot"), n("releve"), n("provisionnel"), Lu::Regle(Regle::MoisSuivant)];
+        let mensuel = self.selon(&t.mensuel, &sujets, formules, |x| {
+            let mensuel = x.borne()?;
+            x.posee::<Duree<EnJours>>(Rapport::Vaut)?;
+            Ok(mensuel)
+        })?;
+        Ok(VersementsDeLaTaxe { annuel, echeance, mensuel, source })
+    }
+
+    pub(super) fn etablissement_neuf(&self, t: &TextesDeLEtablissementNeuf, source: Fondement, formules: &mut Vec<String>) -> R<EtablissementNeuf> {
+        let n = notion;
+        let annees = self.selon(&t.annees, &[n("taux_net_collectif"), n("nouvellement_cree"), n("creation"), Lu::Regle(Regle::QuelQueSoit), Lu::Effectif], formules, |x| x.posee(Rapport::Vaut))?;
+        let accidents = Lu::Calcule(MotCalcule::Cotisation(crate::mots::NomDeCotisation::du_moteur("accidents_du_travail")));
+        let avant = self.selon(&t.fin, &[Lu::Regle(Regle::Effet(Effet::Assujetti)), accidents], formules, |x| x.posee(Rapport::Vaut))?;
+        Ok(EtablissementNeuf { annees, avant, source })
+    }
+
+    pub(super) fn cessation_d_activite(&self, t: &TextesDeLaCessation, source: Fondement, formules: &mut Vec<String>) -> R<CessationDActivite> {
+        let n = notion;
+        let (cesse, au_plus_tard, suivante) = (n("cessation_d_activite"), Lu::Regle(Regle::AuPlusTard), n("annee_suivante"));
+        let en_cours = [n("en_cours_d_exercice"), LORSQUE, cesse.clone()];
+        self.selon(&t.assujettissement, &[n("assujettissement"), n("dsn"), n("une_fois_par_an"), n("fin_d_exercice"), n("en_cours_d_exercice"), LORSQUE, cesse.clone()], formules, |_| Ok(()))?;
+        for s in t.assujettissement.sources() {
+            if !self.lire(s)?.windows(en_cours.len()).any(|w| *w == en_cours) {
+                return Err(self.faute(s, "elle ne dit pas qu'une cessation d'activité se déclare en cours d'exercice"));
+            }
+        }
+        let contribution = [cesse.clone(), NIE, Lu::Regle(Regle::Effet(Effet::Assujetti)), n("contribution_supplementaire")];
+        self.selon(&t.contribution_supplementaire, &contribution, formules, |_| Ok(()))?;
+        let delai = self.selon(&t.taxe_d_apprentissage, &[n("assujettissement"), taxe_d_apprentissage(), au_plus_tard.clone(), suivante.clone(), n("annee_dite"), cesse.clone()], formules, |x| {
+            x.posee::<JourDUneAnnee>(Rapport::Vaut)?;
+            x.posee::<Duree<EnJours>>(Rapport::Vaut)
+        })?;
+        let contributions: Duree<EnJours> = self.selon(&t.contributions, &[n("declaration"), n("paiement"), cesse.clone(), Lu::Regle(Regle::Effet(Effet::Assujetti)), Lu::Regle(Regle::Effectue), n("apres")], formules, |x| x.posee(Rapport::Vaut))?;
+        let sujets = [cesse, au_plus_tard, suivante, n("declaration"), Lu::Regle(Regle::Annuel), n("regularisation"), Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::Taxe)), REMUNERATION, n("paiement")];
+        self.selon(&t.taxe_sur_les_salaires, &sujets, formules, |x| {
+            if x.posee::<Duree<EnJours>>(Rapport::Vaut)? != delai || contributions != delai {
+                return Err(x.faute("les textes de la cessation ne donnent pas tous le même délai"));
+            }
+            x.posee::<JourDUneAnnee>(Rapport::Vaut).map(drop)
+        })?;
+        Ok(CessationDActivite { delai, source })
     }
 
     /// La duree du contrat que la majoration du chomage frappe, dans la phrase qui dit son taux.

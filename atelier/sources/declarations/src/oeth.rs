@@ -109,7 +109,7 @@ impl Declaration {
     }
 
     pub fn bordereau(&self) -> R<Option<(CodeCtp, Montant)>> {
-        let codes = &droit::regles::regles()?.codes_du_bordereau;
+        let codes = &droit::grammaire::calculs()?.mesures.codes_du_bordereau;
         Ok(if self.accord.is_some() {
             self.non_realisees().map(|m| (codes.depenses_non_engagees_d_un_accord.code.clone(), m))
         } else {

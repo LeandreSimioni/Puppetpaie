@@ -42,7 +42,7 @@ impl Csa {
     }
 
     pub fn bordereau(&self) -> R<Option<(droit::organismes::CodeCtp, Montant)>> {
-        let code = &droit::regles::regles()?.codes_du_bordereau.contribution_supplementaire_a_l_apprentissage.code;
+        let code = &droit::grammaire::calculs()?.mesures.codes_du_bordereau.contribution_supplementaire_a_l_apprentissage.code;
         Ok((self.code == CODE_CONTRIBUTION && !self.montant.est_nul()).then(|| (code.clone(), self.montant)))
     }
 
@@ -112,7 +112,7 @@ pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesD
     let declaree = mois.annee();
     let n = declaree.precedente()?;
     // Redevable de la taxe d'apprentissage (L. 6242-1, I) : le motif de non-assujettissement de la fiche.
-    if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, n)? {
+    if droit::apprentissage::activite_cessee_en(&ctx.entreprise, n) || droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, n)? {
         return Ok(None);
     }
     let assujettie = ctx
@@ -187,7 +187,7 @@ de {}. Rien n'est écrit.",
     // L'assiette : celle de la taxe d'apprentissage que les DSN de N declarent, etablissement par etablissement (le
     // montant « pour l'ensemble de ses établissements »).
     let (mut assiette, mut alsace) = (Montant::ZERO, Montant::ZERO);
-    let codes = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    let codes = droit::grammaire::calculs()?.mesures.codes_du_bordereau.de_la_taxe_d_apprentissage();
     for nic in ctx.entreprise.nics()? {
         let a = crate::dsn::assiettes_de_l_annee(ctx, compagnie, n, &nic, &codes, departs)?;
         assiette += a[0];

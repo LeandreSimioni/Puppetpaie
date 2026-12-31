@@ -1019,12 +1019,16 @@ lisent au-dessus du type, dans le code.
 | marqueur par lequel le contrat d'une nature porte une mention | `MentionDuContrat` | `droit/src/natures.rs` |
 | mention que le contrat d'une nature doit porter | `MentionExigee` | `droit/src/natures.rs` |
 | phrase que le contrat imprime pour renvoyer à la loi, et les articles qu'elle résume | `PhraseDeRenvoi` | `droit/src/natures.rs` |
-| codes types de personnel que le moteur nomme au bordereau de l'Urssaf | `CodesDuBordereau` | `droit/src/regles.rs` |
-| code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/regles.rs` |
+| codes types de personnel que le moteur nomme au bordereau de l'Urssaf | `CodesDuBordereau` | `droit/src/grammaire/mesures/bordereau.rs` |
+| code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/grammaire/mesures/bordereau.rs` |
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
 | combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
+| ce qu'un texte compte au prorata, de jours, d'heures ou de salaire | `droit::grammaire::mesures::Proratisation` | `droit/src/grammaire/mesures/proratas.rs` |
+| tous les calculs au prorata : mois commencé, absence, temps partiel | `droit::grammaire::mesures::Proratas` | `droit/src/grammaire/mesures/proratas.rs` |
+| le délai qu'une compagnie qui cesse son activité a pour déclarer et payer | `droit::grammaire::mesures::CessationDActivite` | `droit/src/grammaire/mesures/loi.rs` |
+| un morceau de phrase, et ce que le lecteur en comprend | `droit::grammaire::MorceauLu` | `droit/src/grammaire.rs` |
 | la limite d'un grand déplacement qui dure au même endroit, et quand elle baisse | `droit::grammaire::mesures::AffectationSurUnLieu` | `droit/src/grammaire/mesures/loi.rs` |
 | le salaire minimum d'un CDDU court ou long de l'audiovisuel (2642) | `droit::grammaire::mesures::CdduAudiovisuel` | `droit/src/grammaire/mesures/loi.rs` |
 | le mois d'une déclaration qui se fait une fois l'an | `droit::grammaire::mesures::DeclarationsDeLAnnee` | `droit/src/grammaire/mesures/loi.rs` |

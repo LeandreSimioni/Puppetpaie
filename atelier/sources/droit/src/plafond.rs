@@ -82,17 +82,17 @@ pub fn plafond_de_la_periode(
             let Some(entiere) = NonNul::de(reference).filter(|_| reference > Heures::ZERO) else {
                 return Err(socle::refus!("durée de référence du temps partiel nulle ou négative : {}", dit(reference)));
             };
-            Ok(crate::regles::regles()?.plafond_d_un_temps_partiel.corrige.de(prorata, contrat, entiere).au_centime())
+            Ok(crate::grammaire::calculs()?.mesures.proratas.plafond_d_un_temps_partiel.prorata.de(prorata, contrat, entiere).au_centime())
         }
         _ => Ok(prorata.au_centime()),
     }
 }
 
 fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemuneration, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
-    let regles = crate::regles::regles()?;
+    let proratas = &crate::grammaire::calculs()?.mesures.proratas;
     let reduit = match sans_remuneration.jours.is_empty() {
-        true => regles.plafond_d_un_mois_commence.reduit,
-        false => regles.plafond_d_une_absence.reduit,
+        true => proratas.plafond_d_un_mois_commence.prorata,
+        false => proratas.plafond_d_une_absence.prorata,
     };
     let mut prorata: Montant = nulle();
     for mois in periode.mois() {
@@ -101,7 +101,7 @@ fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemunerati
         let (mensuel, du_mois) = (pss(mois.annee())?.mensuel(), Jours::d_un_mois(mois));
         prorata += reduit.de(mensuel, Jours::du_compte(socle::compte::Compte::de(entiers)), du_mois);
         for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
-            prorata += regles.plafond_d_une_activite_partielle.reduit.de(mensuel, Jours::UN, du_mois) * *part;
+            prorata += proratas.plafond_d_une_activite_partielle.prorata.de(mensuel, Jours::UN, du_mois) * *part;
         }
     }
     Ok(prorata)
@@ -384,7 +384,7 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
             let couverts = Jours::du_compte(socle::compte::Compte::de(couverte.jours()));
             let entier = prorata_calendaire(&couverte, &JoursSansRemuneration::aucun(), pss)?;
             let tous = NonNul::de(couverts).ok_or_else(|| socle::fichiers::absent("les jours du contrat"))?;
-            return Ok(crate::regles::regles()?.plafond_des_jours_payes.reduit.de(entier, e.jours.min(couverts), tous).au_centime());
+            return Ok(crate::grammaire::calculs()?.mesures.proratas.plafond_des_jours_payes.prorata.de(entier, e.jours.min(couverts), tous).au_centime());
         }
         return plafond_de_la_periode(&couverte, &JoursSansRemuneration::aucun(), None, pss);
     }

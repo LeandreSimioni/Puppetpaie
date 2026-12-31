@@ -298,6 +298,13 @@ regles! {
         pub affectation_sur_un_lieu: TextesDeLAffectation,
         pub cddu_audiovisuel_2642: TextesDuCdduAudiovisuel,
         pub declarations_de_l_annee: TextesDesDeclarationsDeLAnnee,
+        pub contrat_court: Fondement,
+        pub proratas: TextesDesProratas,
+        pub versements_de_la_taxe_sur_les_salaires: TextesDesVersementsDeLaTaxe,
+        pub etablissement_neuf: TextesDeLEtablissementNeuf,
+        pub codes_du_bordereau: TextesDesCodesDuBordereau,
+        pub mobilite_des_artistes: Fondement,
+        pub cessation_d_activite: TextesDeLaCessation,
     }
 }
 
@@ -320,6 +327,64 @@ regles! {
     pub struct TextesDesDeclarationsDeLAnnee {
         pub solde_de_la_taxe_d_apprentissage: Fondement,
         pub assujettissement_fiscal: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesProratas {
+        pub plafond_d_un_mois_commence: Fondement,
+        pub effectif_d_un_mois_commence: Fondement,
+        pub plafond_d_une_absence: Fondement,
+        pub plafond_d_une_activite_partielle: Fondement,
+        pub plafond_des_jours_payes: Fondement,
+        pub plafond_d_un_temps_partiel: Fondement,
+        pub salaire_d_un_temps_partiel: Fondement,
+        pub heures_d_un_jour: Fondement,
+        pub smic_d_un_mois_d_absence: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesVersementsDeLaTaxe {
+        pub annuel: Fondement,
+        pub mensuel: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLEtablissementNeuf {
+        pub annees: Fondement,
+        pub fin: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesCodesDuBordereau {
+        pub taxe_d_apprentissage: Fondement,
+        pub taxe_d_apprentissage_en_alsace_moselle: Fondement,
+        pub solde_de_la_taxe_d_apprentissage: Fondement,
+        pub contribution_supplementaire_a_l_apprentissage: Fondement,
+        pub formation_des_intermittents: Fondement,
+        pub formation_d_une_petite_entreprise: Fondement,
+        pub formation_d_une_grande_entreprise: Fondement,
+        pub contribution_pour_l_emploi_des_handicapes: Fondement,
+        pub depenses_non_engagees_d_un_accord: Fondement,
+        pub versement_mobilite: Fondement,
+        pub versement_mobilite_des_artistes: Fondement,
+        pub versement_mobilite_additionnel: Fondement,
+        pub versement_mobilite_additionnel_des_artistes: Fondement,
+        pub versement_mobilite_regional_et_rural: Fondement,
+        pub versement_mobilite_regional_et_rural_des_artistes: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaCessation {
+        pub assujettissement: Fondement,
+        pub taxe_d_apprentissage: Fondement,
+        pub contribution_supplementaire: Fondement,
+        pub contributions: Fondement,
+        pub taxe_sur_les_salaires: Fondement,
     }
 }
 

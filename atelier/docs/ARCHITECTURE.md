@@ -87,6 +87,7 @@ que par la structure :
   montant ou une condition, la phrase se refuse. Un mot qui change le calcul (« dans la limite de », « moins de ») est une règle, ou porte son texte.
   **Ce qu'un texte ne dit pas ne se suppose pas** : un taux sans assiette s'écrit « (assiette non dite) », et le barème doit le dire (`"sur": "non_dite"`).
   `textes phrases` écrit ce que Rust a compris de chaque phrase : la condition, le taux, l'assiette, le payeur, les dates, les buts laissés de côté.
+  `textes comment-se-lit "<phrase>"` montre comment le lecteur lit déjà une phrase quelconque, ses mots inconnus compris : c'est la première étape d'un paquet.
 - **Une phrase ne se recopie pas** (Léandre, 30/12/2026 : « c'est structurel, ça doit plus pouvoir arriver ») : une donnée ne porte pas de citation, elle
   désigne chaque phrase par ses premiers mots (`phrases`), et `officiel::phrase` la prend entière dans le texte déposé : l'élément d'une liste avec
   la phrase qui l'introduit, une case avec sa rangée, une décision par sa case « On fait ». Écrite à plusieurs endroits, c'est celle qui suit la phrase

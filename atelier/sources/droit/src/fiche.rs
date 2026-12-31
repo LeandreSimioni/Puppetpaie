@@ -3252,6 +3252,7 @@ impl CaseEntreprise {
             | C::CotiserSurLesFrais
             | C::PlafondArtisteJoursPayes
             | C::PremiereEmbauche
+            | C::FinDActivite
             | C::TaxeSurLesSalaires
             | C::TaxeApprentissageMotifNonAssujettissement
             | C::TauxAtmp
@@ -4598,6 +4599,7 @@ fiche! {
         CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
         PlafondArtisteJoursPayes(bool) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
+        FinDActivite(Jour) = "fin_d_activite" => fin_d_activite,
         TaxeSurLesSalaires(AssujettissementALaTaxe) = "taxe_sur_les_salaires" => taxe_sur_les_salaires,
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,

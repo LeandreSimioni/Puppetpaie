@@ -1605,7 +1605,7 @@ impl SorteDeMobilite {
     }
 
     pub fn ctp(self, artistes: bool) -> R<crate::organismes::CodeCtp> {
-        let codes = &crate::regles::regles()?.codes_du_bordereau;
+        let codes = &crate::grammaire::calculs()?.mesures.codes_du_bordereau;
         Ok(match (self, artistes) {
             (SorteDeMobilite::Mobilite, false) => &codes.versement_mobilite,
             (SorteDeMobilite::Mobilite, true) => &codes.versement_mobilite_des_artistes,
@@ -2408,15 +2408,9 @@ pub fn risques_de(bar: &Pile) -> Vec<RisqueAtmp> {
     de_l_arrete.chain(std::iter::once(sans_notification)).collect()
 }
 
-/// UN ETABLISSEMENT NOUVELLEMENT CREE EN `an` : « les taux nets collectifs sont applicables aux etablissements nouvellement
-/// crees durant l'annee de leur creation et les deux annees civiles suivantes, quel que soit leur effectif ou celui de
-/// l'entreprise dont ils relevent » (D. 242-6-17, version applicable aux cotisations jusqu'a 2026,
-/// `code-de-la-securite-sociale/xml-anterieur/D242-6-17.xml`) : l'annee de son ouverture et les deux suivantes, le taux de
-/// l'arrete pour son risque, TC ou non (`routes::atmp`, qui l'inscrit). Ce que cet article excepte (un
-/// etablissement issu d'un precedent, le taux unique d'une entreprise qui l'a choisi) se dit par le taux notifie. A compter
-/// de 2027, la version du decret n° 2026-951 ne se lit pas ici.
+/// Un etablissement que l'annee `an` compte encore comme neuf.
 pub fn etablissement_neuf(e: &Etablissement, an: Annee) -> R<bool> {
-    let regle = &crate::regles::regles()?.etablissement_neuf;
+    let regle = &crate::grammaire::calculs()?.mesures.etablissement_neuf;
     Ok(e.ouverture.dite().is_some_and(|o| an < regle.avant && (o.annee() == an || an.les_precedentes(regle.annees).contains(&o.annee()))))
 }
 

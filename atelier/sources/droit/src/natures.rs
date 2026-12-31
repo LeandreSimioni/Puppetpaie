@@ -2031,7 +2031,7 @@ pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool
     if nat.duree_indeterminee {
         return Ok(false);
     }
-    let duree = crate::regles::regles()?.contrat_court.duree;
+    let duree = crate::grammaire::calculs()?.mesures.contrat_court.duree;
     let debut = contrat.debut();
     let du_contrat = match contrat.fin() {
         Some(fin) => duree.retient_du_au(&debut, &fin)?,

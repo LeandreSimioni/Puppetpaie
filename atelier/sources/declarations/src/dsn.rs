@@ -4961,7 +4961,7 @@ fn taxe_apprentissage_non_due_du_mois(ent: &ChampsEntreprise, m: Mois) -> R<bool
 /// le 992 de la taxe d'apprentissage) ne concerne pas un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son
 /// bordereau ne l'ecrit pas, pas meme a zero.
 fn lignes_bordereau(
-    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, nic: &Nic, bar: &BaremeDuMois, solde_ta: Option<&SoldeTa>,
+    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, nic: &Nic, bar: &BaremeDuMois, soldes_ta: &[SoldeTa],
     doeth: Option<&crate::oeth::Declaration>, csa: Option<&crate::csa::Csa>, mois: Mois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
     let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
@@ -5005,9 +5005,10 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         mobilites.dus(p, bar)?;
     }
     lignes.extend(mobilites.lignes()?);
-    if let Some(s) = solde_ta {
-        let code = droit::regles::regles()?.codes_du_bordereau.solde_de_la_taxe_d_apprentissage.code.clone();
-        lignes.push(ligne(code, QualifiantDAssiette::AutreAssiette, None, Some(s.assiette), None, None));
+    if !soldes_ta.is_empty() {
+        let assiette = soldes_ta.iter().fold(Montant::ZERO, |n, s| n + s.assiette);
+        let code = droit::grammaire::calculs()?.mesures.codes_du_bordereau.solde_de_la_taxe_d_apprentissage.code.clone();
+        lignes.push(ligne(code, QualifiantDAssiette::AutreAssiette, None, Some(assiette), None, None));
     }
     if let Some(d) = doeth {
         if let Some((ctp, montant)) = d.bordereau()? {
@@ -5512,7 +5513,7 @@ pas pu être relue (le fichier du dernier dépôt accepté) : on ne devine pas. 
     Ok(f.lignes)
 }
 
-/// Le solde de la taxe d'apprentissage d'avril.
+/// Le solde de la taxe d'apprentissage d'une annee.
 pub struct SoldeTa {
     pub annee: Annee,
     pub assiette: Montant,
@@ -5557,7 +5558,7 @@ fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, code
     let orgs = mur::organismes(ctx)?;
     let bar = bar_du(ctx, &orgs, nic, mois, exoneres)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
-    let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, &[], None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
 }
 
@@ -5648,7 +5649,7 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;
-            let [hors_zone, zone] = &droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+            let [hors_zone, zone] = &droit::grammaire::calculs()?.mesures.codes_du_bordereau.de_la_taxe_d_apprentissage();
             let ctp = if bareme::etablissement_en_alsace_moselle(&ent, Some(nic)) { zone } else { hors_zone };
             for a in assiettes {
                 for (t, _) in total.iter_mut().zip(codes).filter(|(_, c)| *c == ctp) {
@@ -5708,15 +5709,23 @@ contrat : {}. Rien n'est écrit.",
     Ok((assiette * majoration).au_centime())
 }
 
-fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
-    if mois.de_l_annee() != droit::grammaire::calculs()?.mesures.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
-        return Ok(None);
+/// Les soldes que la DSN de `mois` declare : celui de l'annee d'avant, et celui de l'annee ou la compagnie cesse.
+fn soldes_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Vec<SoldeTa>> {
+    let en_avril = droit::grammaire::calculs()?.mesures.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois;
+    let mut soldes = Vec::new();
+    for annee in [mois.annee().precedente()?, mois.annee()] {
+        if crate::echeance_dsn::mois_de_l_annee_declaree(ctx, annee.suivante()?.mois(en_avril))? == mois {
+            soldes.extend(solde_taxe_apprentissage(ctx, compagnie, annee, orgs, bar, nic, departs)?);
+        }
     }
-    let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.taxe_d_apprentissage.code.clone();
+    Ok(soldes)
+}
+
+fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
+    let de_la_taxe = droit::grammaire::calculs()?.mesures.codes_du_bordereau.taxe_d_apprentissage.code.clone();
     if !orgs.ctp_urssaf().iter().any(|c| c.code == de_la_taxe) {
         return Ok(None);
     }
-    let annee = mois.annee().precedente()?;
     // Pas de solde d'une taxe que la fiche dit non due pour l'annee (R12, `assujettissement::taxe_apprentissage_non_due`).
     if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, annee)? {
         return Ok(None);
@@ -6517,8 +6526,8 @@ certificat de conformité du dépôt précédent.",
         f.add(droit::rubrique!("S21.G00.15.005"), &a.reference);
     }
 
-    let solde_ta = solde_taxe_apprentissage(ctx, compagnie, mois, &orgs, &bar, &nic, departs)?;
-    if let Some(s) = &solde_ta {
+    let soldes_ta = soldes_taxe_apprentissage(ctx, compagnie, mois, &orgs, &bar, &nic, departs)?;
+    for s in &soldes_ta {
         f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(s.montant));
         f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::SoldeTaxeDApprentissage)?;
         f.add(droit::rubrique!("S21.G00.82.003"), format!("0101{}", s.annee));
@@ -6606,7 +6615,7 @@ certificat de conformité du dépôt précédent.",
     let echeances: HashMap<OrganismeDeLaDsn, Jour> = std::iter::once((versements_dits.france_travail.organisme.clone(), echeance_mois_suivant(mois, echeance_dsn)))
         .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.organisme.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
         .collect();
-    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, &soldes_ta, doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
     let mut montants_o = Vec::new();
     for &m in &origines {
@@ -6722,7 +6731,7 @@ certificat de conformité du dépôt précédent.",
         ecrire_lignes_23(&mut f, lignes)?;
         bordereaux.push(BordereauEcrit { periode: Periode::du_mois(*mois_o), total: *montant, lignes: lignes.clone() });
     }
-    // L'assujettissement fiscal : une fois l'an, dans la DSN de decembre, apres les bordereaux et avant les
+    // L'assujettissement fiscal : une fois l'an, apres les bordereaux et avant les
     // individus (arborescence de la norme, p. 118, `chapitre-8-arborescences.txt` : 20, 55, 22, 23, 44, 30) ;
     // `assujettissement.rs` dit d'ou vient chaque code.
     for b in crate::assujettissement::blocs(ctx, compagnie, ent0, &ent_e, &orgs, &bar, &nic, mois, paies, departs)? {

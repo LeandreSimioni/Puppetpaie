@@ -1,3 +1,4 @@
+use droit::fiche::Lue;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
@@ -44,6 +45,25 @@ pub fn du_mois(mois: Mois, jour_du_mois: u32) -> R<Echeance> {
 /// L'echeance de la DSN du mois `mois` pour cette compagnie (son effectif choisit le 5 ou le 15).
 pub fn de_la_compagnie(ctx: &droit::contexte::Contexte, mois: Mois) -> R<Echeance> {
     du_mois(mois, ctx.echeance_dsn()?)
+}
+
+/// LE MOIS DONT LA DSN DECLARE CE QUI SE DECLARE UNE FOIS L'AN : `ordinaire`, ou plus tot si la compagnie a cesse son
+/// activite ; alors la derniere DSN dont l'echeance tient dans le delai, des le premier jour de ce mois-la.
+pub fn mois_de_l_annee_declaree(ctx: &droit::contexte::Contexte, ordinaire: Mois) -> R<Mois> {
+    let Some(fin) = ctx.entreprise.fin_d_activite.dite() else { return Ok(ordinaire) };
+    let cesse = fin.mois_civil();
+    let limite = cesse.premier_jour().apres(droit::grammaire::calculs()?.mesures.cessation_d_activite.delai)?;
+    if cesse >= ordinaire {
+        return Ok(ordinaire);
+    }
+    let mut mois = cesse;
+    if de_la_compagnie(ctx, mois)?.jour > limite {
+        return Err(socle::refus!("Aucune DSN ne se dépose dans le délai qui suit la fin d'activité du {}.", fin.jj_mm_aaaa()).selon(&droit::grammaire::calculs()?.mesures.cessation_d_activite.source));
+    }
+    while mois < ordinaire && de_la_compagnie(ctx, mois.suivant())?.jour <= limite {
+        mois = mois.suivant();
+    }
+    Ok(mois)
 }
 
 fn lisible(j: &Jour) -> String {

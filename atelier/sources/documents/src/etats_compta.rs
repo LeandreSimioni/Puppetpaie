@@ -1793,14 +1793,18 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         } else if net.est_nul() {
             avert.push("Rien à payer : pas de relevé 2501-SD ni de déclaration 2502-SD à déposer (franchise ou abattement).".to_string());
         } else {
-            let periodicite = if regle.versements.annuel.retient(net) {
-                format!("un seul versement, déclaration 2502-SD au {}", regle.versements.echeance)
-            } else if regle.versements.mensuel.retient(net) {
+            let versements = &droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires;
+            let periodicite = if versements.annuel.retient(net) {
+                format!("un seul versement, déclaration 2502-SD au {}", versements.echeance)
+            } else if versements.mensuel.retient(net) {
                 "mensuelle (2501-SD)".to_string()
             } else {
                 "trimestrielle (2501-SD)".to_string()
             };
-            avert.push(format!("Périodicité l'année suivante : {}.", periodicite));
+            avert.push(match droit::apprentissage::activite_cessee_en(&ctx.entreprise, annee) {
+                true => format!("La compagnie a cessé son activité : à déclarer et à payer dans les {} qui suivent.", droit::grammaire::calculs()?.mesures.cessation_d_activite.delai),
+                false => format!("Périodicité l'année suivante : {}.", periodicite),
+            });
         }
     }
     let titre = |m: droit::grammaire::taxe_sur_les_salaires::TauxMajore| format!("+{} % au-delà de {}", socle::texte::virgule(m.taux), euros(m.au_dela));
@@ -1822,7 +1826,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
         .selon(&regle.hors_de_la_taxe.source)
         .selon(&regle.rapport_reduit.source)
-        .selon(&regle.versements.source)
+        .selon(&droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires.source)
         .selon(&textes.abattement_des_associations);
     for source in taxe_lue.sources().chain([&majores.source, &ts.abattement_des_associations.source]) {
         t.sources = t.sources.selon(source);

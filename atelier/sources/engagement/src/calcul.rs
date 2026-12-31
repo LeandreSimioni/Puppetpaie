@@ -1559,7 +1559,7 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
     Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
-        Some(tous) => droit::regles::regles()?.plafond_d_un_mois_commence.reduit.de(reste, jours(&payee)?, tous).au_centime(),
+        Some(tous) => droit::grammaire::calculs()?.mesures.proratas.plafond_d_un_mois_commence.prorata.de(reste, jours(&payee)?, tous).au_centime(),
         None => Montant::ZERO,
     })
 }

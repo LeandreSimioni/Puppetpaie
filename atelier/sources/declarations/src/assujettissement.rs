@@ -14,7 +14,7 @@ use socle::mois::{Annee, Mois};
 use socle::grandeurs::{Effectif, Montant, Taux};
 
 /// Un bloc S21.G00.44 : le code taxe (44.001) et, s'il y en a un, le montant (44.002). Le millesime (44.003) est
-/// l'annee de la DSN de décembre.
+/// l'annee que la DSN declare.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Bloc44 {
     pub code: CodeTaxe,
@@ -40,7 +40,7 @@ pub struct Bloc44 {
 fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle::echec::Echec> {
     let d = annee.iter().flat_map(|m| &m.de_cote).find(|d| !d.comptee_ici())?;
     Some(socle::refus!(
-        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : il compte l'année entière, et {} Rien n'est écrit.",
+        "Taxes de l'année {}, bloc S21.G00.44 (assujettissement fiscal), {} : il compte l'année entière, et {} Rien n'est écrit.",
         an,
         quoi,
         d.phrase()
@@ -52,7 +52,7 @@ fn refus_de_cote(annee: &[MoisDeLAnnee], an: Annee, quoi: &str) -> Option<socle:
 /// (`engagement::importe::OU_DONNER_LE_BRUT`).
 fn sans_brut(an: Annee, quoi: &str, mois: Mois, qui: &str, attendu: &str) -> socle::echec::Echec {
     socle::refus!(
-        "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie {} du contrat {}, reprise de l'ancien \
+        "Taxes de l'année {}, bloc S21.G00.44 (assujettissement fiscal), {} : la paie {} du contrat {}, reprise de l'ancien \
 logiciel, ne dit pas {} ; l'assiette de l'année ne se compte pas sans. Donner {} : {}. Rien n'est écrit.",
         an,
         quoi,
@@ -112,7 +112,7 @@ fn cpf_cdd(annee: &[MoisDeLAnnee], an: Annee) -> R<bool> {
     }
     if let Some(r) = nature_a_dire {
         return Err(socle::refus!(
-            "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
+            "Taxes de l'année {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
 l'ouvre, et le contrat {} attend sa nature. Dire la nature de son contrat : {}. Rien n'est écrit.",
             an,
             r.qui,
@@ -122,7 +122,7 @@ l'ouvre, et le contrat {} attend sa nature. Dire la nature de son contrat : {}. 
     let a_dire = annee.iter().flat_map(|m| &m.de_cote).find(|d| !d.comptee_ici());
     if let Some(d) = a_dire {
         return Err(socle::refus!(
-            "DSN de décembre {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
+            "Taxes de l'année {}, bloc S21.G00.44 (assujettissement fiscal), contribution CPF-CDD : aucun autre contrat de l'année ne \
 l'ouvre, et {} Rien n'est écrit.",
             an,
             d.phrase()
@@ -211,7 +211,7 @@ pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool
     if !non_due {
         return Ok(ctps);
     }
-    let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    let de_la_taxe = droit::grammaire::calculs()?.mesures.codes_du_bordereau.de_la_taxe_d_apprentissage();
     Ok(ctps.into_iter().filter(|c| !de_la_taxe.contains(&c.code)).collect())
 }
 
@@ -220,16 +220,16 @@ pub fn ctp_sans_la_taxe_non_due(ctps: Vec<droit::organismes::Ctp>, non_due: bool
 /// (`ctp_sans_la_taxe_non_due`). Un motif hors de la table, le motif 007 a partir du millesime 2026, une fiche qui dit
 /// un motif quand le bordereau paie la taxe (garde-fou : `blocs` lui donne un bordereau qui ne la paie plus) : refus.
 fn taxe_d_apprentissage(ent: &droit::fiche::ChampsEntreprise, ctp: &[CodeCtp], an: Annee) -> R<Bloc44> {
-    let [hors_zone, zone] = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    let [hors_zone, zone] = droit::grammaire::calculs()?.mesures.codes_du_bordereau.de_la_taxe_d_apprentissage();
     let paye = ctp.iter().any(|c| *c == hors_zone || *c == zone);
     let champ = champ_du_motif();
-    let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("DSN de décembre {} : {}", an, e)))?;
+    let motif = motif_de_la_fiche(ent).map_err(|e| e.reformuler(|e| format!("Taxes de l'année {} : {}", an, e)))?;
     let Some((code, libelle)) = motif else {
         if paye {
             return Ok(Bloc44 { code: CodeTaxe::TaxeApprentissage, montant: None, motif: None });
         }
         return Err(socle::echec::cle(socle::mots!(
-            "DSN de décembre {} : la table des cotisations livrée avec le logiciel \
+            "Taxes de l'année {} : la table des cotisations livrée avec le logiciel \
 ne paie pas la taxe d'apprentissage (ni CTP {} ni CTP {}), et le bloc S21.G00.44 déclare donc « 002 - Non \
 assujettissement », qui exige son motif (S21.G00.44.004, table MNATA de la norme). La fiche ne le dit pas : {}. Si la \
 compagnie doit la taxe, c'est la table livrée qui est en défaut : aucune saisie de la \
@@ -241,7 +241,7 @@ compagnie ne la corrige. Rien n'est écrit.",
     let depuis = regles.taxe_d_apprentissage_des_associations.depuis;
     if code == regles.taxe_d_apprentissage_des_associations.motif && an >= depuis.annee() {
         return Err(socle::refus!(
-            "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
+            "Taxes de l'année {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage au motif {} « {} ». \
 Depuis {}, une association la doit aussi : elle la doit pour {}. Effacez le motif ({}) : le bordereau la paie alors de lui-même. \
 Rien n'est écrit.",
             an, code, libelle, depuis.libelle(socle::mois::Graphie::Accentuee), an, champ
@@ -249,7 +249,7 @@ Rien n'est écrit.",
     }
     if paye {
         return Err(socle::echec::cle(socle::mots!(
-            "DSN de décembre {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage (motif MNATA {}), et le \
+            "Taxes de l'année {} : la fiche dit la compagnie non assujettie à la taxe d'apprentissage (motif MNATA {}), et le \
 bordereau la paie (CTP {} ou {} de la table livrée). L'un des deux est faux : {}, \
 ou la table livrée. Rien n'est écrit.",
             an, code, hors_zone, zone, champ
@@ -262,10 +262,11 @@ ou la table livrée. Rien n'est écrit.",
 pub fn blocs(
     ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, ent: &droit::fiche::ChampsEntreprise, ent_e: &droit::fiche::ChampsEntreprise, orgs: &droit::organismes::Organismes, bar: &droit::forme_bareme::Pile, nic: &Nic, mois: Mois, paies: &[Paie], departs: &engagement::departs::Departs,
 ) -> R<Vec<Bloc44>> {
-    if mois.de_l_annee() != droit::grammaire::calculs()?.mesures.declarations_de_l_annee.assujettissement_fiscal.mois {
+    let an = mois.annee();
+    let ordinaire = an.mois(droit::grammaire::calculs()?.mesures.declarations_de_l_annee.assujettissement_fiscal.mois);
+    if mois != crate::echeance_dsn::mois_de_l_annee_declaree(ctx, ordinaire)? {
         return Ok(Vec::new());
     }
-    let an = mois.annee();
     // Le bordereau que la DSN ecrit : sans la taxe d'apprentissage quand la fiche dit un motif qui vaut (R12).
     let ctp: Vec<CodeCtp> =
         ctp_sans_la_taxe_non_due(orgs.ctp_urssaf().to_vec(), taxe_apprentissage_non_due(ent, an)?)?.into_iter().map(|c| c.code).collect();
@@ -274,15 +275,15 @@ pub fn blocs(
     // La taxe d'apprentissage : ce que le bordereau paie ; sinon 002 et le motif que la fiche dit.
     out.push(taxe_d_apprentissage(ent, &ctp, an)?);
 
-    let csa = if effectif_atteint(ctx, droit::grammaire::calculs()?.mesures.contribution_supplementaire_a_l_apprentissage.redevables.effectif, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
+    let csa = if !droit::apprentissage::activite_cessee_en(ent, an) && effectif_atteint(ctx, droit::grammaire::calculs()?.mesures.contribution_supplementaire_a_l_apprentissage.redevables.effectif, an.suivante()?)? { CodeTaxe::ContributionSupplementaireApprentissage } else { CodeTaxe::NonContributionSupplementaireApprentissage };
     out.push(Bloc44 { code: csa, montant: None, motif: None });
 
     // Ce qui demande les montants de l'annee : la taxe sur les salaires et la PEEC.
-    let ts = taxe_sur_les_salaires_de_la_fiche(ent).map_err(|m| m.reformuler(|m| format!("DSN de décembre {}, bloc S21.G00.44 : {} Rien n'est écrit.", an, m)))?;
+    let ts = taxe_sur_les_salaires_de_la_fiche(ent).map_err(|m| m.reformuler(|m| format!("Taxes de l'année {}, bloc S21.G00.44 : {} Rien n'est écrit.", an, m)))?;
     if ts.is_some() {
         if let Some(cp) = ent_e.code_postal.portee().filter(|cp| cp.starts_with("97") || cp.starts_with("98")) {
             return Err(socle::refus!(
-                "DSN de décembre {} : l'établissement {} est outre-mer (code postal {}), où la taxe sur les salaires a un taux \
+                "Taxes de l'année {} : l'établissement {} est outre-mer (code postal {}), où la taxe sur les salaires a un taux \
 unique et pas de taux majorés. Le logiciel ne connaît que le barème de métropole et n'écrit pas son assiette. Rien n'est écrit.",
                 an, nic, cp
             ).selon(&droit::avis::textes()?.taxe_sur_les_salaires_outre_mer));
@@ -304,7 +305,7 @@ unique et pas de taux majorés. Le logiciel ne connaît que le barème de métro
     });
 
     // La formation professionnelle : ce que le bordereau paie.
-    let codes = &droit::regles::regles()?.codes_du_bordereau;
+    let codes = &droit::grammaire::calculs()?.mesures.codes_du_bordereau;
     let formation = if ctp.iter().any(|c| codes.de_la_formation(c)) { CodeTaxe::FormationProfessionnelle } else { CodeTaxe::NonFormationProfessionnelle };
     out.push(Bloc44 { code: formation, montant: None, motif: None });
 

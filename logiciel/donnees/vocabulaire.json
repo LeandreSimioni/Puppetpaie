@@ -1,41 +1,41 @@
 {
   "choix_de_sens": {
-    "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels"],
+    "article": ["la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul"],
     "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "entre"],
-    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle"],
-    "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles"],
+    "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous"],
+    "qui": ["qui", "que", "qu'", "dont", "laquelle", "lesquelles", "où", "duquel"],
     "soi": ["y", "s'", "se"],
-    "avoir": ["ait", "avoir", "ont", "ayant", "avait"],
-    "etre": ["est", "sont", "été", "resté", "être", "serait"],
-    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté"],
-    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base"],
-    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "redevables"],
+    "avoir": ["ait", "avoir", "ont", "ayant", "avait", "avez", "auraient"],
+    "etre": ["est", "sont", "été", "resté", "être", "serait", "êtes"],
+    "fixer": ["désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite"],
+    "calculer": ["calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées"],
+    "devoir": ["devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire"],
     "percevoir": ["perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits"],
-    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend"],
-    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter"],
+    "comprendre": ["comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent"],
+    "renvoyer": ["nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "calculé", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives"],
     "ce_qui_suit": ["suivant", "suivants", "suivante", "suivantes", "spécifiques"],
-    "parler_de": ["agissant", "considérés"],
+    "parler_de": ["agissant", "considérés", "concernées"],
     "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues"],
     "changer": ["conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient"],
-    "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants"],
+    "somme": ["calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb"],
     "contribution": ["cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation"],
-    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "débiteur", "établissements"],
-    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire"],
-    "ecrit": ["PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles"],
+    "personne": ["intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "débiteur", "établissements", "personnes"],
+    "travail": ["emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe"],
+    "ecrit": ["PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe"],
     "jour_d_un_ecrit": ["date", "signature", "an", "annuellement", "année", "référence", "émis"],
     "raison": ["cause"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
-    "opposer": ["toutefois"],
+    "opposer": ["toutefois", "alors"],
     "mesurer": ["durée", "période", "périodes", "totale", "délai", "proportion", "prix", "initialement"],
     "nier": ["pas", "aucune", "aucun"],
     "ou_cela_vaut": ["établissement", "branche"],
     "sous_quelle_forme": ["sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement"],
-    "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter"],
+    "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V"],
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
   },
-  "locutions": ["en fonction de", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale"],
-  "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI"],
+  "locutions": ["en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prises en compte", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte"],
+  "noms_des_textes": ["code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "impôt sur le revenu", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026"],
   "blocs": {
     "laisse_a_la_personne": [
       "sauf : 1° En cas de dérogation accordée par l'inspecteur du travail dans des conditions déterminées par décret ; 2° En cas d'urgence, dans des conditions déterminées par décret ;",
@@ -45,8 +45,7 @@
     "reste_a_lire": [
       "Sauf dispositions spécifiques arrêtées dans les annexes par secteur",
       "Sauf si des usages ou des stipulations conventionnelles prévoient des durées moindres",
-      "sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25",
-      "Hors cas de cessation d'activité de l'entreprise"
+      "sauf dans les cas prévus aux articles L. 3121-23 à L. 3121-25"
     ],
     "sans_effet_sur_le_calcul": [
       "quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée"
@@ -190,6 +189,7 @@
   "remuneration": {
     "facons": [
       "rémunération",
+      "salaires",
       "rémunérations",
       "revenus d'activité",
       "éléments de l'assiette",
@@ -1130,7 +1130,7 @@
   },
   "emploi_des_travailleurs_handicapes": {
     "facons": [
-      "articles L. 5212-2 à L. 5212-17",
+      "articles L. 5212-2 à L. 5212-17", "DOETH",
       "obligation d'emploi"
     ],
     "source": {
@@ -1267,10 +1267,10 @@
     "quotidienne": {"facons": ["quotidienne", "journalier"]},
     "hebdomadaire": {"facons": ["hebdomadaire", "semaine"]},
     "travail_effectif": {"facons": ["travail effectif"]},
-    "accord_collectif": {"facons": ["convention"]},
+    "accord_collectif": {"facons": ["convention", "ACCORDS"]},
     "defaut": {"facons": ["défaut"]},
     "depassement": {"facons": ["dépassement"]},
-    "pouvoir": {"facons": ["peut", "puisse"]},
+    "pouvoir": {"facons": ["peut", "puisse", "pouvoir", "en droit de"]},
     "autorite_administrative": {"facons": ["autorité administrative", "administration fiscale"]},
     "autorise": {"facons": ["autorisé", "autorisation"]},
     "contrat_de_travail": {"facons": ["contrat de travail", "contrat", "contrats"]},
@@ -1291,7 +1291,7 @@
     "apres": {"facons": ["après", "suivent"]},
     "caisse_de_conges_payes": {"facons": ["caisse de congés payés"]},
     "personnel_artistique_et_technique": {"facons": ["personnel artistique et technique"]},
-    "employe": {"facons": ["employé"]},
+    "employe": {"facons": ["employé", "employées"]},
     "conge": {"facons": ["congé"]},
     "demande": {"facons": ["demande"]},
     "etranger": {"facons": ["étranger"]},
@@ -1319,7 +1319,7 @@
     "recu_pour_solde_de_tout_compte": {"facons": ["reçu pour solde de tout compte"]},
     "denonciation": {"facons": ["dénoncé"]},
     "au_dela_duquel": {"facons": ["au-delà duquel"]},
-    "liberatoire": {"facons": ["libératoire"]},
+    "liberatoire": {"facons": ["libératoire", "liberatoire"]},
     "prescription": {"facons": ["prescrites"]},
     "creancier": {"facons": ["au profit de l'Etat"]},
     "organisme_de_l_assurance_chomage": {"facons": ["organisme gestionnaire de l'assurance chômage"]},
@@ -1337,14 +1337,14 @@
     "reception": {"facons": ["réception"]},
     "deduction": {"facons": ["déduire", "déduction", "déductions", "soustraire"]},
     "contribution_annuelle": {"facons": ["contribution annuelle"]},
-    "depenses": {"facons": ["dépenses"]},
+    "depenses": {"facons": ["dépenses", "DEPENSES"]},
     "hors_taxes": {"facons": ["hors taxes"]},
     "employes": {"facons": ["les employés"]},
-    "contribution_supplementaire": {"facons": ["contribution supplémentaire à l'apprentissage"]},
+    "contribution_supplementaire": {"facons": ["contribution supplémentaire à l'apprentissage", "CSA"]},
     "quotient": {"facons": ["quotient"]},
     "progression": {"facons": ["progressé", "progression"]},
     "annee_precedente": {"facons": ["année précédente"]},
-    "annee_suivante": {"facons": ["année suivant", "année N+1"]},
+    "annee_suivante": {"facons": ["année suivant", "année N+1", "année suivante"]},
     "travailleurs_handicapes": {"facons": ["travailleur handicapé", "travailleurs handicapés"]},
     "sous_traitance": {"facons": ["contrats de fournitures", "sous-traitance", "services"]},
     "aptitude_particuliere": {"facons": ["conditions d'aptitude particulières"]},
@@ -1354,11 +1354,11 @@
     "prelevement": {"facons": ["prélèvement"]},
     "mise_a_disposition": {"facons": ["mise à disposition"]},
     "heure_limite": {"facons": ["heure limite"]},
-    "depot": {"facons": ["dépôt"]},
+    "depot": {"facons": ["dépôt", "déposez"]},
     "avance": {"facons": ["à l'avance"]},
     "retard": {"facons": ["en retard"]},
     "duree_legale": {"facons": ["durée légale"]},
-    "mensuel": {"facons": ["mensuelle"]},
+    "mensuel": {"facons": ["mensuelle", "mensuelles"]},
     "obligation": {"facons": ["obligation"]},
     "au_dela_de_l_obligation": {"facons": ["excédant"]},
     "premier": {"facons": ["premier"]},
@@ -1375,8 +1375,62 @@
     "obliger": {"facons": ["conduisent"]},
     "lieu": {"facons": ["lieu"]},
     "discontinu": {"facons": ["discontinue"]},
-    "temps_plein": {"facons": ["plein temps"]},
+    "temps_plein": {"facons": ["plein temps", "temps complet"]},
     "minimum": {"facons": ["minimum"]},
+    "jour": {"facons": ["jours"]},
+    "jour_calendaire": {"facons": ["jours calendaires"]},
+    "jour_oeuvre": {"facons": ["jours œuvrés", "jours théoriquement œuvrés"]},
+    "mois": {"facons": ["mois"]},
+    "heure": {"facons": ["heures"]},
+    "heures_complementaires": {"facons": ["heures complémentaires"]},
+    "duree_du_travail": {"facons": ["durée de travail", "durée de son travail"]},
+    "plus_courte_duree": {"facons": ["plus courte des durées"]},
+    "duree_minimale": {"facons": ["durée minimale"]},
+    "travaille": {"facons": ["travaillées"]},
+    "remunere": {"facons": ["rémunérés"]},
+    "couvrir": {"facons": ["couvre"]},
+    "integralite": {"facons": ["intégralité"]},
+    "donner_lieu": {"facons": ["donné lieu", "donne pas lieu"]},
+    "maintien": {"facons": ["maintien"]},
+    "absence": {"facons": ["absence"]},
+    "tolerance": {"facons": ["admis"]},
+    "correction": {"facons": ["corriger", "corrigée"]},
+    "augmentation": {"facons": ["augmenter"]},
+    "majore": {"facons": ["majorée"]},
+    "temps_partiel": {"facons": ["temps partiel"]},
+    "qualification_egale": {"facons": ["qualification égale"]},
+    "emploi_equivalent": {"facons": ["emploi équivalent"]},
+    "champ_d_application": {"facons": ["entrant dans le champ d'application", "entrant pas dans le champ d'application"]},
+    "suspension": {"facons": ["suspendu"]},
+    "paiement": {"facons": ["paiement"]},
+    "partiel": {"facons": ["partiel"]},
+    "du": {"facons": ["dus"]},
+    "affecte": {"facons": ["affectés"]},
+    "imprecis": {"facons": ["imprécis", "imprécise"]},
+    "grille": {"facons": ["grilles"]},
+    "transmission": {"facons": ["transmission"]},
+    "abattement": {"facons": ["abattement"]},
+    "moitie": {"facons": ["moitié"]},
+    "quotite": {"facons": ["quotité"]},
+    "exempte": {"facons": ["dispensé"]},
+    "infra_annuel": {"facons": ["infra-annuels"]},
+    "releve": {"facons": ["relevé"]},
+    "provisionnel": {"facons": ["provisionnel"]},
+    "taux_net_collectif": {"facons": ["taux nets collectifs"]},
+    "nouvellement_cree": {"facons": ["nouvellement créés"]},
+    "creation": {"facons": ["création"]},
+    "alsace_moselle": {"facons": ["ALSACE MOSELLE"]},
+    "taux_minore": {"facons": ["TX MINORE", "TX MINO", "taux réduit"]},
+    "additionnel": {"facons": ["ADDITIONNEL", "ADD"]},
+    "regional_et_rural": {"facons": ["REGIONAL RURAL", "REGIONAL ET RURAL"]},
+    "non_engage": {"facons": ["NON ENG"]},
+    "assujettissement": {"facons": ["assujettissement", "statut vis-à-vis"]},
+    "une_fois_par_an": {"facons": ["une fois par an"]},
+    "fin_d_exercice": {"facons": ["soit en fin d'exercice"]},
+    "en_cours_d_exercice": {"facons": ["soit en cours d'exercice"]},
+    "cessation_d_activite": {"facons": ["cessation d'activité", "en cas de cessation", "en cas de cession ou de cessation d'activité", "cessent leur activité en cours d'année", "année de cessation d'activité"]},
+    "hors_cessation_d_activite": {"facons": ["hors cas de cessation d'activité"]},
+    "regularisation": {"facons": ["régularisation"]},
     "precarite": {"facons": ["précarité"]},
     "accroissement": {"facons": ["accroissement"]},
     "renseignement": {"facons": ["renseignement"]},
@@ -1821,6 +1875,291 @@
         "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
         "phrases": ["Hors cas de cessation"]
       }
+    },
+    "contrat_court": {
+      "fichier": "atelier/reference/sources/arrondi-euro/bofip-boi-ir-pas-20-20-30-10-20230626.html",
+      "emetteur": "dgfip",
+      "article": "BOI-IR-PAS-20-20-30-10",
+      "lien": "https://bofip.impots.gouv.fr/bofip/11252-PGP.html/identifiant=BOI-IR-PAS-20-20-30-10-20230626",
+      "phrases": ["Le deuxième alinéa du d du 1 du III de l' article"]
+    },
+    "proratas": {
+      "plafond_d_un_mois_commence": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-2.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "R242-2"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
+        "phrases": ["Lorsque le contrat"]
+      },
+      "effectif_d_un_mois_commence": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "R130-1"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
+        "phrases": ["Les personnes mentionnées aux trois"]
+      },
+      "plafond_d_une_absence": {
+        "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+        "emetteur": "boss",
+        "article": "BOSS, assiette générale, § 870",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
+        "phrases": [
+          "Lorsqu’une absence ne",
+          "valeur mensuelle du plafond x (nombre de jours rémunérés de"
+        ]
+      },
+      "plafond_d_une_activite_partielle": {
+        "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+        "emetteur": "boss",
+        "article": "BOSS, assiette générale, § 1080",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
+        "phrases": ["Valeur mensuelle du plafond x (15 jours / 30 jours) x (75,835/151,67)"]
+      },
+      "plafond_des_jours_payes": {
+        "fichier": "atelier/reference/sources/boss/boss-assiette-generale-20260801.txt",
+        "emetteur": "boss",
+        "article": "BOSS, assiette générale, § 1090",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/regles-dassujettissement/assiette-generale.html",
+        "phrases": ["pour les salariés intermittents, le plafond soit proratisé"]
+      },
+      "plafond_d_un_temps_partiel": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R242-2.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "R242-2"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000039222466",
+        "phrases": ["Pour les salariés"]
+      },
+      "salaire_d_un_temps_partiel": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-5.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L3123-5"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020084",
+        "phrases": ["Compte tenu de"]
+      },
+      "heures_d_un_jour": {
+        "fichier": "atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche2640-volumes-activite-s21g00-53-20260929.txt",
+        "emetteur": "net_entreprises",
+        "article": "fiche 2640",
+        "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2640",
+        "phrases": ["Nombre d’heures d’absence = Nb"]
+      },
+      "smic_d_un_mois_d_absence": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-7.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "D241-7"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174",
+        "phrases": ["Pour les salariés entrant"]
+      }
+    },
+    "versements_de_la_taxe_sur_les_salaires": {
+      "annuel": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+        "emetteur": "dgfip",
+        "article": "notice du formulaire 2501-SD, « Périodicité des versements »",
+        "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+        "phrases": [
+          "- Si vous avez un montant annuel de taxe inférieur",
+          "Vous n'effectuez qu'un"
+        ]
+      },
+      "mensuel": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+        "emetteur": "dgfip",
+        "article": "notice du formulaire 2501-SD, « Périodicité des versements »",
+        "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+        "phrases": ["- Si vous avez un montant annuel de taxe supérieur"]
+      }
+    },
+    "etablissement_neuf": {
+      "annees": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-anterieur/D242-6-17.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "D242-6-17"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000022446511",
+        "phrases": ["Les taux nets collectifs"]
+      },
+      "fin": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-6-17.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "D242-6-17"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054980993",
+        "phrases": ["Conformément au premier"]
+      }
+    },
+    "codes_du_bordereau": {
+      "taxe_d_apprentissage": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'992';TA PRINCIPALE HORS"]
+      },
+      "taxe_d_apprentissage_en_alsace_moselle": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'993';TA ALSACE MOSELLE;TA"]
+      },
+      "solde_de_la_taxe_d_apprentissage": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'995';TA - SOLDE VERSEMENT LIBERATOIRE;TA - SOLDE VERS LIB;E;;0.09;;2023-01-01;;"]
+      },
+      "contribution_supplementaire_a_l_apprentissage": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'998';CSA CONTRIBUTION ANNUELLE;CSA"]
+      },
+      "formation_des_intermittents": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'983';CFP INTERMITTENTS DU"]
+      },
+      "formation_d_une_petite_entreprise": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'959';CFP ENTREPRISE <"]
+      },
+      "formation_d_une_grande_entreprise": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'971';CFP ENTREPRISE >="]
+      },
+      "contribution_pour_l_emploi_des_handicapes": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'730';DOETH - CONTRIBUTION"]
+      },
+      "depenses_non_engagees_d_un_accord": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'740';DOETH - ACCORDS"]
+      },
+      "versement_mobilite": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'900';VERSEMENT MOBILITE;VERST MOBILITE;Z;;;;2001-01-01;;"]
+      },
+      "versement_mobilite_des_artistes": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'921';MOBILITE ARTISTES TX"]
+      },
+      "versement_mobilite_additionnel": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'901';VERSEMENT MOBILITE ADDITIONNEL;VERST"]
+      },
+      "versement_mobilite_additionnel_des_artistes": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'927';MOBILITE ADD ARTISTES"]
+      },
+      "versement_mobilite_regional_et_rural": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'820';VERSEMENT MOBILITE REGIONAL"]
+      },
+      "versement_mobilite_regional_et_rural_des_artistes": {
+        "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
+        "emetteur": "urssaf",
+        "article": "table des codes types de personnel",
+        "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
+        "phrases": ["'822';VM REGIONAL ET"]
+      }
+    },
+    "mobilite_des_artistes": {
+      "fichier": "atelier/reference/sources/urssaf-taux-reduits-artistes/urssaf-taux-reduits-cas-particuliers-20261123.txt",
+      "emetteur": "urssaf",
+      "article": "Les taux réduits cas particuliers, artistes du spectacle",
+      "lien": "https://www.urssaf.fr/accueil/employeur/cotisations/liste-cotisations/taux-reduits-cas-particuliers.html",
+      "phrases": [
+        "Sont concernées par",
+        "de versement mobilité."
+      ]
+    },
+    "cessation_d_activite": {
+      "assujettissement": {
+        "fichier": "atelier/reference/norme-dsn/texte/chapitre-2-principes-de-constitution.txt",
+        "emetteur": "gip_mds",
+        "article": "§ 2.3.1",
+        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+        "phrases": ["L’assujettissement des entreprises est déclaré"]
+      },
+      "taxe_d_apprentissage": {
+        "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+        "emetteur": "urssaf",
+        "article": "Le statut vis-à-vis de la taxe d'apprentissage",
+        "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
+        "phrases": ["Conformément à l'article 39 de l'Annexe III"]
+      },
+      "contribution_supplementaire": {
+        "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+        "emetteur": "urssaf",
+        "article": "La contribution supplémentaire à l'apprentissage, cessation d'activité",
+        "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
+        "phrases": ["À noter : les employeurs qui cessent"]
+      },
+      "contributions": {
+        "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+        "emetteur": "urssaf",
+        "article": "Les contributions, cessation d'activité",
+        "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
+        "phrases": ["Pour rappel, la déclaration et le paiement"]
+      },
+      "taxe_sur_les_salaires": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+        "emetteur": "dgfip",
+        "article": "notice du formulaire 2501-SD, cession ou cessation",
+        "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+        "phrases": ["En cas de cession ou de cessation d'activité"]
+      }
     }
   },
   "arrondis": {
@@ -2121,7 +2460,7 @@
     },
     "accidents_du_travail": {
       "facons": [
-        "accidents du travail et de maladies professionnelles"
+        "accidents du travail et de maladies professionnelles", "accidents du travail et aux maladies professionnelles"
       ],
       "source": {
         "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261110.md",
@@ -2133,6 +2472,7 @@
     },
     "versement_mobilite": {
       "facons": [
+        "versement mobilité", "MOBILITE", "VM",
         "versement destiné au financement des transports en commun"
       ],
       "source": {
@@ -2439,7 +2779,7 @@
       "facons": [
         "contribution à la formation professionnelle mentionnée au 2° de l'article L. 6131-2 du présent code",
         "contribution dédiée au financement du compte personnel de formation",
-        "contribution légale"
+        "contribution légale", "CFP"
       ],
       "taux": {
         "des_intermittents": {
@@ -2485,7 +2825,7 @@
     "taxe_d_apprentissage": {
       "facons": [
         "taxe d'apprentissage mentionnée à l'article L. 6241-1",
-        "taxe d'apprentissage"
+        "taxe d'apprentissage", "TA"
       ],
       "taux": {
         "part_principale": {

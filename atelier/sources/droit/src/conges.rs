@@ -124,9 +124,8 @@ pub fn feries_non_payes(
 pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<Par<Heures, Jours>> {
     let d_une_semaine = crate::natures::heures_par_semaine(quotite)? * socle::grandeurs::Semaines::UNE;
     let oeuvres = Jours::du_compte(socle::compte::Compte::de(jours.jours.iter()));
-    crate::regles::regles()?.heures_d_un_jour.reparties.fait(|c| match c {
-        crate::regles::HeuresReparties::SurLesJoursOeuvres => NonNul::de(oeuvres).map(|n| d_une_semaine.par(n)).ok_or_else(|| socle::fichiers::absent("jours_travailles")),
-    })
+    let oeuvres = NonNul::de(oeuvres).ok_or_else(|| socle::fichiers::absent("jours_travailles"))?;
+    Ok(crate::grammaire::calculs()?.mesures.proratas.heures_d_un_jour.prorata.pour_chacun(d_une_semaine, oeuvres))
 }
 
 /// L'indemnite de conges : le dixieme, le maintien, et celui qui gagne.

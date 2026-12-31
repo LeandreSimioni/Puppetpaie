@@ -1,31 +1,18 @@
 use std::sync::{Arc, OnceLock};
 
 use crate::source::{regle, regles};
-use crate::organismes::CodeCtp;
 use socle::echec::R;
 use socle::date::{Duree, EnJours, EnMois};
-use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NonNul, Taux};
-use socle::mois::{Annee, Mois, MoisDeLAnnee};
-use socle::valeur_de_texte::{AuProrata, Borne, Choisi, CompteDe, JourDUneAnnee};
+use socle::grandeurs::{Cachets, Effectif, Heures, HeuresSupplementaires, JoursOuvrables, Montant, NonNul, Taux};
+use socle::mois::{Mois, MoisDeLAnnee};
+use socle::valeur_de_texte::{Borne, CompteDe};
 
 regles! {
     pub struct Regles {
         pub effectifs: SeuilsDEffectif,
         pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
-        pub contrat_court: ContratCourt,
-        pub plafond_d_un_mois_commence: PlafondDUnMoisCommence,
-        pub effectif_d_un_mois_commence: EffectifDUnMoisCommence,
-        pub plafond_d_une_absence: PlafondDUneAbsence,
-        pub plafond_d_une_activite_partielle: PlafondDUneActivitePartielle,
-        pub plafond_des_jours_payes: PlafondDesJoursPayes,
-        pub plafond_d_un_temps_partiel: PlafondDUnTempsPartiel,
-        pub salaire_d_un_temps_partiel: SalaireDUnTempsPartiel,
-        pub smic_d_un_mois_d_absence: SmicDUnMoisDAbsence,
-        pub heures_d_un_jour: HeuresDUnJour,
         pub taxe_sur_les_salaires: TaxeSurLesSalaires,
-        pub etablissement_neuf: EtablissementNeuf,
         pub nationalites: Nationalites,
-        pub codes_du_bordereau: CodesDuBordereau,
         pub cddu_audiovisuel_2642: CdduAudiovisuel,
         pub artiste_a_la_semaine_3097: ArtisteALaSemaine,
         pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
@@ -68,66 +55,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct EffectifDUnMoisCommence {
-        pub compte: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    pub struct PlafondDUnMoisCommence {
-        pub reduit: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    pub struct PlafondDUneAbsence {
-        pub reduit: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    pub struct PlafondDUneActivitePartielle {
-        pub reduit: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    pub struct PlafondDesJoursPayes {
-        pub reduit: AuProrata<Jours>,
-    }
-}
-
-regle! {
-    pub struct PlafondDUnTempsPartiel {
-        pub corrige: AuProrata<Heures>,
-    }
-}
-
-regle! {
-    pub struct SalaireDUnTempsPartiel {
-        pub compte: AuProrata<Heures>,
-    }
-}
-
-regle! {
-    pub struct HeuresDUnJour {
-        pub reparties: Choisi<HeuresReparties>,
-    }
-}
-
-socle::choix_dits! {
-    pub enum HeuresReparties {
-        SurLesJoursOeuvres = "Nb d'heures travaillées/jours œuvrés",
-    }
-}
-
-regle! {
-    pub struct SmicDUnMoisDAbsence {
-        pub corrige: AuProrata<Montant>,
-    }
-}
-
 regles! {
     pub struct SeuilsDEffectif {
         pub contrats_exclus: ContratsExclus,
@@ -147,17 +74,10 @@ regles! {
     }
 }
 
-regle! {
-    pub struct ContratCourt {
-        pub duree: Borne<Duree<EnMois>>,
-    }
-}
-
 regles! {
     pub struct TaxeSurLesSalaires {
         pub hors_de_la_taxe: PartSoumiseALaTva,
         pub rapport_reduit: RapportReduit,
-        pub versements: VersementsDeLaTaxe,
     }
 }
 
@@ -204,57 +124,6 @@ impl socle::valeur_de_texte::ValeurDeTexte for TableauDuRapport {
             socle::valeur_de_texte::mots_dits_dans(texte, &nombres.join(" "))
         };
         !self.0.is_empty() && rangee(|l| l.hors_tva) && rangee(|l| l.retenue)
-    }
-}
-
-regle! {
-    pub struct VersementsDeLaTaxe {
-        pub annuel: Borne<Montant>,
-        pub echeance: JourDUneAnnee,
-        pub mensuel: Borne<Montant>,
-    }
-}
-
-regle! {
-    pub struct EtablissementNeuf {
-        pub annees: Duree<EnMois>,
-        pub avant: Annee,
-    }
-}
-
-regles! {
-    pub struct CodesDuBordereau {
-        pub taxe_d_apprentissage: CodeDuBordereau,
-        pub taxe_d_apprentissage_en_alsace_moselle: CodeDuBordereau,
-        pub solde_de_la_taxe_d_apprentissage: CodeDuBordereau,
-        pub contribution_supplementaire_a_l_apprentissage: CodeDuBordereau,
-        pub formation_des_intermittents: CodeDuBordereau,
-        pub formation_d_une_petite_entreprise: CodeDuBordereau,
-        pub formation_d_une_grande_entreprise: CodeDuBordereau,
-        pub contribution_pour_l_emploi_des_handicapes: CodeDuBordereau,
-        pub depenses_non_engagees_d_un_accord: CodeDuBordereau,
-        pub versement_mobilite: CodeDuBordereau,
-        pub versement_mobilite_des_artistes: CodeDuBordereau,
-        pub versement_mobilite_additionnel: CodeDuBordereau,
-        pub versement_mobilite_additionnel_des_artistes: CodeDuBordereau,
-        pub versement_mobilite_regional_et_rural: CodeDuBordereau,
-        pub versement_mobilite_regional_et_rural_des_artistes: CodeDuBordereau,
-    }
-}
-
-impl CodesDuBordereau {
-    pub fn de_la_taxe_d_apprentissage(&self) -> [CodeCtp; 2] {
-        [self.taxe_d_apprentissage.code.clone(), self.taxe_d_apprentissage_en_alsace_moselle.code.clone()]
-    }
-
-    pub fn de_la_formation(&self, code: &CodeCtp) -> bool {
-        [&self.formation_des_intermittents, &self.formation_d_une_petite_entreprise, &self.formation_d_une_grande_entreprise].iter().any(|c| c.code == *code)
-    }
-}
-
-regle! {
-    pub struct CodeDuBordereau {
-        pub code: CodeCtp,
     }
 }
 
