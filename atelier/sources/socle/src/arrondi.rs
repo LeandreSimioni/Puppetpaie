@@ -34,6 +34,11 @@ impl Unite {
         }
     }
 
+    /// Tant de cette unite font-ils une de l'autre ?
+    pub fn font(self, tant: Coefficient, une: Unite) -> bool {
+        decimal(tant) * Decimal::new(1, self.decimales()) == Decimal::new(1, une.decimales())
+    }
+
     pub fn a_tant_de_decimales(n: Coefficient) -> Option<Unite> {
         [Unite::Entier, Unite::Centieme, Unite::DixMillieme].into_iter().find(|u| Decimal::from(u.decimales()) == decimal(n))
     }

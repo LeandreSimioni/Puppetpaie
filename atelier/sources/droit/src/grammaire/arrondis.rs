@@ -1,7 +1,7 @@
 //! LES ARRONDIS : a quelle unite, vers ou, et ce que devient un demi.
 
 use super::seuils::MotDesSeuils;
-use super::{Calculs, Lecteur, Lu, Qui, Regle};
+use super::{Calculs, Lecteur, Lu, MotDeLaPaie, Qui, Regle};
 use crate::source::{Fondement, Source};
 use socle::arrondi::{Arrondi, Unite, Vers};
 use socle::echec::R;
@@ -22,6 +22,10 @@ pub(super) enum MotDesArrondis {
     ComptePour,
     JusteAuMilieu,
     OnMonte,
+    FinitPar,
+    Exactement,
+    PasseA,
+    DuDessus,
     TenuCompte,
     ProduitDe,
 }
@@ -32,7 +36,7 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Arrondi, &["arrondi", "arrondie", "arrondis", "arrondit", "arrondissent"]),
     (M::A(Unite::Entier), &["entier", "euro"]),
     (M::A(Unite::DizaineDeCentimes), &["dizaine de centimes d'euro"]),
-    (M::A(Unite::Centime), &["centime"]),
+    (M::A(Unite::Centime), &["centime", "centimes"]),
     (M::A(Unite::Centieme), &["centième"]),
     (M::A(Unite::DixMillieme), &["dix millième"]),
     (M::Decimales, &["décimales"]),
@@ -45,6 +49,10 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::ComptePour, &["est comptée pour", "compte pour"]),
     (M::JusteAuMilieu, &["juste au milieu"]),
     (M::OnMonte, &["on monte"]),
+    (M::FinitPar, &["finit par"]),
+    (M::Exactement, &["exactement"]),
+    (M::PasseA, &["passe à"]),
+    (M::DuDessus, &["du dessus"]),
     (M::TenuCompte, &["tenu compte"]),
     (M::ProduitDe, &["produit de l'"]),
 ];
@@ -125,7 +133,7 @@ impl Lecteur<'_> {
             effectif: self.arrondi(&t.effectif, &[Lu::Effectif, Lu::Qui(Qui::Employeur)], &[])?,
             grand_deplacement: self.arrondi(&t.grand_deplacement, &[], &[])?,
             certificat_conges_spectacles: self.arrondi(&t.certificat_conges_spectacles, &[], &[])?,
-            liste_du_casc: self.arrondi(&t.liste_du_casc, &[Lu::Regle(Regle::Et), Lu::Regle(Regle::Et), Lu::Regle(Regle::Ou)], &[])?,
+            liste_du_casc: self.arrondi(&t.liste_du_casc, &[Lu::Mot(MotDeLaPaie::Remuneration)], &[])?,
             tarif_d_un_artiste: self.arrondi(&t.tarif_d_un_artiste, &[], &[])?,
             reduction_generale: self.arrondi(&t.reduction_generale, &[], &[])?,
             travailleurs_handicapes: self.arrondi(&t.travailleurs_handicapes, &produit, &[])?,
@@ -137,7 +145,9 @@ impl Lecteur<'_> {
         let sources = textes.sources();
         let s = *sources.first().ok_or_else(|| socle::fichiers::absent("le texte d'un arrondi"))?;
         let lus: Vec<Lu> = sources.iter().map(|s| self.lire(s)).collect::<R<Vec<_>>>()?.concat();
-        let suite = lus.strip_prefix(de_quoi).and_then(|l| l.strip_prefix(&[arrondi(M::Arrondi)][..]));
+        // « ceci s'arrondit », ou « le logiciel arrondit ceci ».
+        let arrondit = [arrondi(M::Arrondi)];
+        let suite = lus.strip_prefix(de_quoi).and_then(|l| l.strip_prefix(&arrondit[..])).or_else(|| lus.strip_prefix(&arrondit[..])?.strip_prefix(de_quoi));
         let (unite, vers, suite) = suite.and_then(unite_et_vers).ok_or_else(|| self.pas_a_sa_place(s))?;
         let suite = suite.strip_prefix(ou).ok_or_else(|| self.pas_a_sa_place(s))?;
         let vers = le_demi(unite, vers, suite).ok_or_else(|| self.pas_a_sa_place(s))?;
@@ -193,6 +203,10 @@ fn le_demi(unite: Unite, vers: Option<Vers>, lus: &[Lu]) -> Option<Vers> {
         [fraction, u, Lu::Nombre(demi), compte, Lu::Nombre(un)] => est(fraction, M::FractionDe) && matches!(u, Lu::Regle(Regle::DesArrondis(M::A(_)))) && *demi + *demi == Coefficient::UN && est(compte, M::ComptePour) && *un == Coefficient::UN,
         [demi, u, compte, un] => est(demi, M::Demi) && est(u, M::A(unite)) && est(compte, M::ComptePour) && est(un, M::A(unite)),
         [milieu, monte] => est(milieu, M::JusteAuMilieu) && est(monte, M::OnMonte),
+        [Lu::Mot(MotDeLaPaie::Remuneration), finit, Lu::Nombre(n), c, exactement, passe, u, dessus] => {
+            let demi = est(c, M::A(Unite::Centime)) && Unite::Centime.font(*n + *n, unite);
+            demi && est(finit, M::FinitPar) && est(exactement, M::Exactement) && est(passe, M::PasseA) && est(u, M::A(unite)) && est(dessus, M::DuDessus)
+        }
         [Lu::Regle(Regle::Nie), compte, fraction, Lu::Effectif, Lu::Regle(Regle::AuDelaDe), decimale] => {
             let coupe = vers.is_none() && est(compte, M::TenuCompte) && est(fraction, M::FractionDe) && unite == Unite::Centieme && est(decimale, M::DeuxiemeDecimale);
             return coupe.then_some(Vers::LeBas);

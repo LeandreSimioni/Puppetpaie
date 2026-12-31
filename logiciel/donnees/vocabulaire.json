@@ -24,7 +24,8 @@
     "ecrit": ["avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles"],
     "jour_d_un_ecrit": ["date", "signature", "an", "annuellement"],
     "raison": ["cause"],
-    "ou_cela_s_ecrit": ["bulletin"],
+    "ou_cela_s_ecrit": ["bulletin", "liste"],
+    "qui_calcule": ["logiciel"],
     "opposer": ["toutefois"],
     "numero_d_une_partie": ["II", "III", "IV", "Ier", "I", "bis"],
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "periodicite", "mensuel", "pers"]
@@ -1319,14 +1320,11 @@
       ]
     },
     "liste_du_casc": {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L133-10.xml",
-      "emetteur": "loi",
-      "legifrance": {
-        "code": "securite-sociale",
-        "article": "L133-10"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029956107",
-      "phrases": ["Le montant des", "La fraction d'euro"]
+      "fichier": "atelier/reference/decisions-de-l-editeur.md",
+      "emetteur": "decision",
+      "article": "D21",
+      "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+      "phrases": ["Le logiciel arrondit chaque", "Un salaire qui finit"]
     }
   },
   "seuils_d_effectif": {
