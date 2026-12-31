@@ -89,9 +89,9 @@ pub enum ALaLimite {
 
 impl ALaLimite {
     /// CE QU'ELLE COMPTE pour une paie dont les garanties collectives sont `garanties` (`calcul::garanties_collectives`).
-    pub(crate) fn dans_le_cumul(&self, garanties: &[droit::forme_bareme::IdDeCotisation]) -> droit::plafond::CumulDeLaPrevoyance {
+    pub(crate) fn dans_le_cumul(&self, garanties: &[droit::forme_bareme::IdDeCotisation]) -> R<droit::plafond::CumulDeLaPrevoyance> {
         match self {
-            ALaLimite::Apport(c) => *c,
+            ALaLimite::Apport(c) => Ok(*c),
             ALaLimite::Page(e) => e.dans_le_cumul(garanties),
         }
     }
@@ -182,12 +182,12 @@ impl EcritALaLimite {
 
     /// CE QU'IL COMPTE POUR LA LIMITE d'une paie dont les garanties collectives sont `garanties`
     /// (`calcul::garanties_collectives`) : les contributions de chaque part, au centime, comme chacune les a comptees.
-    pub(crate) fn dans_le_cumul(&self, garanties: &[droit::forme_bareme::IdDeCotisation]) -> droit::plafond::CumulDeLaPrevoyance {
-        droit::plafond::CumulDeLaPrevoyance {
-            contributions: self.parts.iter().fold(Montant::ZERO, |a, p| a + crate::calcul::contributions_aux_garanties(p, garanties).au_centime()),
+    pub(crate) fn dans_le_cumul(&self, garanties: &[droit::forme_bareme::IdDeCotisation]) -> R<droit::plafond::CumulDeLaPrevoyance> {
+        Ok(droit::plafond::CumulDeLaPrevoyance {
+            contributions: self.parts.iter().try_fold(Montant::ZERO, |a, p| crate::calcul::contributions_aux_garanties(p, garanties).map(|c| a + c.au_centime()))?,
             remunerations: self.remuneration,
             reintegree: self.reintegree,
-        }
+        })
     }
 }
 
@@ -264,7 +264,7 @@ impl ApportALAnnee {
             apprenti_non_imposable: base(ApprentiNonImposable)?,
             plafond,
             retraite,
-            prevoyance: garanties.map(|g| EcritALaLimite::de_la_paie(p).map(|e| e.dans_le_cumul(g))).transpose()?,
+            prevoyance: garanties.map(|g| EcritALaLimite::de_la_paie(p).and_then(|e| e.dans_le_cumul(g))).transpose()?,
         })
     }
 }

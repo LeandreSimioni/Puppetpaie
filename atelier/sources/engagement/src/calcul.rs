@@ -1430,7 +1430,7 @@ fn prevoyance_de_l_annee(
     let mois = eng.periode_payee()?.fin().mois_civil();
     let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties, &bar.limite_prevoyance, bar.plafond_securite_sociale.annuel())?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
-        cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties));
+        cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties)?);
     }
     Ok(cumul)
 }

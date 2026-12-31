@@ -291,8 +291,8 @@ impl TauxDeCotisation {
         Fondement::reunis(textes?)
     }
 
-    pub fn montant(&self, assiette: Montant) -> Montant {
-        self.parts().map(|t| assiette.fois_taux(t).au_centime()).sum()
+    pub fn montant(&self, assiette: Montant) -> socle::echec::R<Montant> {
+        self.parts().map(|t| crate::regles::cotisation(assiette, t)).sum()
     }
 
     pub fn plus(&self, autre: &TauxDeCotisation) -> TauxDeCotisation {

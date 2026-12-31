@@ -51,7 +51,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut))?),
         None => (remuneration, de_base),
     };
-    let reduction = cotisee.fois_taux(taux).au_centime().min(de_base).max(Montant::ZERO);
+    let reduction = droit::regles::cotisation(cotisee, taux)?.min(de_base).max(Montant::ZERO);
     let genre = if supplementaires.est_nul() { "complémentaires" } else { "supplémentaires" };
     let mut out = Vec::new();
     let de_la_reduction = LigneCotisation {
@@ -105,7 +105,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
             None => remuneration,
         },
     };
-    let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
+    let csg_deductible = droit::regles::cotisation(assiette_csg, taux_csg)?;
     let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
     let leurs_cotisations = (autres.par(entier) * remuneration).au_centime();
     let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);

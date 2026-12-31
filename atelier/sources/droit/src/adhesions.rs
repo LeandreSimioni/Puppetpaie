@@ -15,7 +15,7 @@ use std::sync::{Arc, OnceLock};
 use crate::fiche::Lue;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::Taux;
 
 use crate::organismes::Adhesion;
 use crate::source::{regle, regles};
@@ -51,11 +51,6 @@ impl TauxCasc {
         taux.iter().filter(|t| t.depuis <= an).max_by_key(|t| t.depuis).map(|t| t.taux)
     }
 
-    /// LA COTISATION D'UN MOIS sur sa masse `masse`, au taux `taux` de son annee (`de`) : au centime
-    /// (`Montant::au_centime`). La seule : la regularisation et l'alerte apres l'import la prennent ici.
-    pub fn cotisation(taux: Taux, masse: Montant) -> Montant {
-        masse.fois_taux(taux).au_centime()
-    }
 }
 
 regle! {

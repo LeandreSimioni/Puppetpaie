@@ -562,6 +562,7 @@ regle! {
 
 regles! {
     pub struct Arrondis {
+        pub cotisations: ArrondiDit,
         pub declares: ArrondiDit,
         pub dus_au_fisc: ArrondiDit,
         pub effectif: ArrondiDit,
@@ -794,6 +795,11 @@ regle! {
     pub struct ArrondiDuTarifDUnArtiste {
         pub a: Arrondi,
     }
+}
+
+/// UNE COTISATION : le taux pris de son assiette, arrondi comme la decision le dit. La seule facon d'en faire une.
+pub fn cotisation(assiette: Montant, taux: Taux) -> R<Montant> {
+    Ok(regles()?.arrondis.cotisations.a.de(assiette.fois_taux(taux)))
 }
 
 pub fn declare(m: Montant) -> R<Montant> {

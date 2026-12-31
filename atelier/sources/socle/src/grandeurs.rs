@@ -57,7 +57,7 @@ pub(crate) fn de_decimal<G: Grandeur>(d: Decimal) -> G {
 }
 
 pub(crate) fn arrondie<G: Grandeur>(g: G, arrondir: impl Fn(Decimal) -> Decimal) -> G {
-    de_decimal::<G>(arrondir(decimal(g)).normalize())
+    de_decimal::<G>(arrondir(decimal(g)))
 }
 
 /// UNE GRANDEUR QUI SE FRACTIONNE : toute grandeur sauf les cachets, qui ne se comptent qu'en entiers (« 1,5 cachet,

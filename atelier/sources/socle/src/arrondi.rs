@@ -12,6 +12,8 @@ enum Forme {
     ALEuro,
     ALaDizaineDeCentimes,
     AuDixMillieme,
+    /// Un montant, ses deux decimales ecrites.
+    AuCentime,
     AuCentieme,
     AuCentiemeInferieur,
     AuCentiemeLaMoitieVersLeBas,
@@ -20,6 +22,7 @@ enum Forme {
 }
 
 impl Forme {
+    /// Celles qu'un exemple distingue.
     const TOUTES: [Forme; 8] = [
         Forme::ALEuro,
         Forme::ALaDizaineDeCentimes,
@@ -37,13 +40,18 @@ impl Forme {
             Forme::ALEuro => (0, MidpointAwayFromZero),
             Forme::ALaDizaineDeCentimes => (1, MidpointAwayFromZero),
             Forme::AuDixMillieme => (4, MidpointAwayFromZero),
-            Forme::AuCentieme => (2, MidpointAwayFromZero),
+            Forme::AuCentime | Forme::AuCentieme => (2, MidpointAwayFromZero),
             Forme::AuCentiemeInferieur => (2, ToZero),
             Forme::AuCentiemeLaMoitieVersLeBas => (2, MidpointTowardZero),
             Forme::ALEntierInferieur => (0, ToZero),
             Forme::ALEntierSuperieur => (0, AwayFromZero),
         };
-        d.round_dp_with_strategy(decimales, vers)
+        let mut rond = d.round_dp_with_strategy(decimales, vers);
+        match self {
+            Forme::AuCentime => rond.rescale(decimales),
+            _ => rond = rond.normalize(),
+        }
+        rond
     }
 
     fn mots(self) -> &'static [&'static str] {
@@ -51,6 +59,7 @@ impl Forme {
             Forme::ALEuro => &["à l'euro le plus proche"],
             Forme::ALaDizaineDeCentimes => &["à la dizaine de centimes d'euro la plus proche"],
             Forme::AuDixMillieme => &["au dix millième le plus proche"],
+            Forme::AuCentime => &["au centime le plus proche"],
             Forme::AuCentieme => &["à deux décimales"],
             Forme::AuCentiemeInferieur => &["il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième décimale"],
             Forme::AuCentiemeLaMoitieVersLeBas => &[],

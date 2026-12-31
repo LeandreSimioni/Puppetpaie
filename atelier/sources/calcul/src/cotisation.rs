@@ -238,7 +238,7 @@ pub fn base_en_nombre<B: Copy + Into<BaseDeCotisation>, S: serde::Serializer>(b:
 /// Au taux de la ligne de la CSG deductible ; un salarie qui ne la paie pas n'a rien a reintegrer.
 pub fn csg_non_admise_en_deduction(lignes: &[LigneCotisation], somme: Montant) -> R<Montant> {
     match lignes.iter().find(|l| l.est(&droit::forme_bareme::CSG_DED)) {
-        Some(l) if !somme.est_nul() => Ok(somme.fois_taux(l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial"))?).au_centime()),
+        Some(l) if !somme.est_nul() => droit::regles::cotisation(somme, l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial"))?),
         Some(_) | None => Ok(Montant::ZERO),
     }
 }

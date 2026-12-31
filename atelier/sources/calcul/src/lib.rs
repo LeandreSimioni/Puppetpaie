@@ -159,7 +159,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
-    if let Some((ligne, assiette)) = rupture::contribution(e) {
+    if let Some((ligne, assiette)) = rupture::contribution(e)? {
         c.patronales += ligne.montant_pat;
         bases.insert(Assiette::ContributionDeRupture, assiette);
         c.lignes.push(ligne);

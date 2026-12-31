@@ -1104,7 +1104,7 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
             .selon(&textes.limite_de_la_prevoyance)
         };
         for e in v.a_la_limite(m).map_err(|e| refus(&e))? {
-            cumul.joindre(&e.map_err(|e| refus(&e))?.dans_le_cumul(garanties));
+            cumul.joindre(&e.and_then(|e| e.dans_le_cumul(garanties)).map_err(|e| refus(&e))?);
         }
     }
     Ok(cumul)

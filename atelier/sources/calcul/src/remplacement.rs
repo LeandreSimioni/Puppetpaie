@@ -28,8 +28,8 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     let csg = &e.bareme.activite_partielle.csg;
     let assiette = (indemnite - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(indemnite)).au_centime();
     let non_deductible = csg.non_deductible() + csg.crds;
-    let due_deductible = assiette.fois_taux(csg.deductible).au_centime();
-    let due_non_deductible = assiette.fois_taux(non_deductible).au_centime();
+    let due_deductible = droit::regles::cotisation(assiette, csg.deductible)?;
+    let due_non_deductible = droit::regles::cotisation(assiette, non_deductible)?;
     let due = due_deductible + due_non_deductible;
     let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?).max(Montant::ZERO);
     let retenue = due.min(au_plus);

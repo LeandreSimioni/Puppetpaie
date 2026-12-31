@@ -1137,7 +1137,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 l.composants79 = vec![(composant.genre, b)];
             }
             l.taux = Some(taux.taux());
-            l.montant = Some(taux.montant(b));
+            l.montant = Some(taux.montant(b)?);
         }
         // Une cotisation qui porte un montant se declare sous son code (81.001) : le bareme le dit.
         if l.montant.is_some() && l.code81.is_none() {
@@ -1165,7 +1165,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
             .iter()
             .rposition(|c| c.bloc78 == regle.bloc78 && c.code81 == Some(CodeCotisation81::AssuranceMaladie))
             .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
-        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(assiette.fois_taux(regle.taux_pat).au_centime()), ..out[rang].clone() };
+        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(droit::regles::cotisation(assiette, regle.taux_pat)?), ..out[rang].clone() };
         out.insert(rang + 1, l);
     }
     // La part patronale de la CET, sous l'assiette deplafonnee du 131 de la tranche 2 : « En 2027, le montant de CET est
@@ -1367,7 +1367,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
         for (code, taux) in [(CodeCotisation81::Csg, csg.taux), (CodeCotisation81::Crds, csg.crds)] {
             let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
-            out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(du_remplacement.fois_taux(taux).au_centime()), ..du_salaire });
+            out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(droit::regles::cotisation(du_remplacement, taux)?), ..du_salaire });
         }
     }
     // La base 31 d'une affiliation que le salarie n'a pas ce mois-la (`rattachements`) ne se declare pas : elle citerait
@@ -1451,8 +1451,8 @@ fn sans_la_cet(p: &Paie, l: &engagement::calcul::LigneCotisation, r: &Rubrique) 
         return Err(refus!("La ligne « {} » du bulletin a une base en heures : sa part de la CET ne se sépare pas. Rien n'est écrit.", l.id));
     };
     let taux = r.taux_pat.as_ref().ok_or_else(|| socle::fichiers::absent("taux_pat"))?;
-    let sans = taux.montant(base);
-    if taux.plus(&cet.pat).montant(base) != l.montant_pat {
+    let sans = taux.montant(base)?;
+    if taux.plus(&cet.pat).montant(base)? != l.montant_pat {
         return Err(refus!(
             "La ligne « {} » du bulletin ({} de part patronale sur {}) ne se refait pas, CET comprise, à partir de \
 ses taux : la part de la CET (146 en 2026, 148 en 2027) ne s'en sépare pas sans deviner. Rien n'est écrit.",
@@ -3058,7 +3058,7 @@ pub fn autre_revenu(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, periode: &Per
             // Le taux couvre la prevoyance du statut ; une garantie qu'une couche range avec elle (la tranche B d'un
             // cadre technicien de la CCNEAC, XII.2.2.2) est aussi « incluse dans la base CSG » : sa part patronale s'ajoute.
             CotisationSupplementaire::SurUneBase(t) => {
-                let sur_la_base = t.taux_sur_la_base.montant(base(&bases(p)?, t.base)?);
+                let sur_la_base = t.taux_sur_la_base.montant(base(&bases(p)?, t.base)?)?;
                 if type_54 == AutreElementDeRevenuBrut::CotisationPrevoyanceRetraiteSupplementaire {
                     let ajoutees: Vec<IdDeCotisation> = bp.garanties_de_prevoyance().into_iter().filter(|g| *g != PREVOYANCE).collect();
                     sur_la_base + somme_lignes(p, &ajoutees, true)
@@ -5145,7 +5145,7 @@ fn lignes_regularisees(
                         "forfait_social",
                     )
                 })?;
-                let montant = (-v).fois_taux(fs.taux_pat).au_centime();
+                let montant = droit::regles::cotisation(-v, fs.taux_pat)?;
                 lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
                 continue;
             }
@@ -5725,7 +5725,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if assiette.est_nul() {
         return Ok(None);
     }
-    let montant = bar.solde_taxe_apprentissage.montant(assiette);
+    let montant = bar.solde_taxe_apprentissage.montant(assiette)?;
     Ok(Some(SoldeTa { annee, assiette, montant }))
 }
 

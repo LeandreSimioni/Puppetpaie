@@ -1102,6 +1102,11 @@
   }
  },
  "arrondis": {
+  "cotisations": {
+   "quoi": "Une cotisation, sur sa ligne.",
+   "a": "au_centime",
+   "source": {"fichier":"atelier/reference/decisions-de-l-editeur.md","emetteur":"decision","article":"D1","lien":"https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md","phrases": ["chaque cotisation s'arrondit"]}
+  },
   "declares": {
    "quoi": "Les cotisations et leurs assiettes, dans une déclaration.",
    "a": "a_l_euro",

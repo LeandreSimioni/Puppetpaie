@@ -349,7 +349,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             )
             .reclasser(Classe::Refuse)
         })?;
-        let cot = droit::adhesions::TauxCasc::cotisation(taux, masse);
+        let cot = droit::regles::cotisation(masse, taux)?;
         par_mois.push(MoisReg { mois: *m, libelle: m.libelle(socle::mois::Graphie::Accentuee), masse, taux, cotisation: cot, source });
     }
 
