@@ -127,10 +127,8 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
 /// (`Carte::mensuelle`), dont le lieu est celui ou il travaille d'habitude et pas celui d'un deplacement
 /// (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
 fn lieu_du_contrat(carte: &Carte) -> R<Option<String>> {
-    Ok(match carte.mensuelle()? {
-        true => droit::grammaire::calculs()?.mesures.manieres.lieu_d_un_permanent.donne(None),
-        false => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
-    })
+    let ecrit = carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some());
+    Ok(droit::grammaire::calculs()?.mesures.manieres.lieu_d_un_permanent.d_un_deplacement(carte.mensuelle()?, ecrit))
 }
 
 /// LE LIEU ECRIT AU CONTRAT POUR `jour`, comme `Engagement::lieu_de` le lit : celui des lignes de travail ce jour-la

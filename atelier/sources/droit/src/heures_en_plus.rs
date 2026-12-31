@@ -66,6 +66,7 @@ impl PrimesDuTravail {
 
     pub fn ajouter(&mut self, r: &crate::catalogue::Rubrique, montant: impl FnOnce() -> Montant) -> R<()> {
         use crate::catalogue::NatureDeRubrique as N;
+        use crate::mots::SorteDeLigne;
         let mots = crate::mots::mots()?;
         if !r.soumis || mots.remuneration_horaire.hors.nomme(&r.regle()) {
             return Ok(());
@@ -78,8 +79,8 @@ impl PrimesDuTravail {
         let decision = &mots.primes_hors_du_temps_de_travail;
         let entre = match r.nature {
             N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
-            N::Salaire if !r.heures_deja_comptees => false,
-            N::Indemnite => false,
+            N::Salaire if !r.heures_deja_comptees => !decision.sortes.nomme(SorteDeLigne::SalaireAPart),
+            N::Indemnite => !decision.sortes.nomme(SorteDeLigne::Indemnite),
             N::Prime | N::AvantageNature | N::Salaire => !decision.rubriques.nomme(&r.regle()),
             N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),
         };

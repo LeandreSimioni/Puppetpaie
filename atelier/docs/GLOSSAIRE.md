@@ -543,8 +543,10 @@ lisent au-dessus du type, dans le code.
 | seuils d'effectif et leurs conséquences, lus dans leurs phrases | `droit::grammaire::seuils::Effectifs`, `droit::grammaire::seuils::Franchissement`, `droit::grammaire::seuils::ComiteSocialEtEconomique`, `droit::grammaire::seuils::EcheanceDeLaDsn` | `droit/src/grammaire/seuils.rs` |
 | une condition que dit la phrase d'une cotisation (moins de tant de salariés, contrat à durée déterminée, métier, cadre, adhésion) ; les conditions d'une phrase, vraies ou non | `droit::grammaire::Cas`, `droit::grammaire::faits::Faits` | `droit/src/grammaire.rs`, `droit/src/grammaire/faits.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
-| phrase sans nombre, lue entière, dont le geste reste écrit là où elle sert | `droit::grammaire::mesures::FaconDeFaire` | `droit/src/grammaire/mesures/manieres.rs` |
+| phrase sans nombre, lue entière | `droit::grammaire::mesures::FaconDeFaire` | `droit/src/grammaire/mesures/manieres.rs` |
 | mot qui nomme des rubriques | `droit::mots::MotDeRubriques` | `droit/src/mots.rs` |
+| ce qu'une ligne est (une indemnité, un salaire à part), quand sa rubrique ne le dit pas | `droit::mots::SorteDeLigne` | `droit/src/mots.rs` |
+| les primes qui ne paient pas le temps de travail, par sorte et par rubrique | `droit::mots::PrimesHorsDuTemps` | `droit/src/mots.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |
 | absence pendant laquelle le contrat change : ses heures avant ce jour, et depuis | `engagement::imprevus::AbsenceCoupee` | `engagement/src/imprevus.rs` |
 | ce que la déduction forfaitaire spécifique ôte d'une paie, et ce qui l'a bornée | `calcul::deduction::Retenue` | `calcul/src/deduction.rs` |
@@ -1029,6 +1031,9 @@ lisent au-dessus du type, dans le code.
 | ce qu'un texte compte au prorata, de jours, d'heures ou de salaire | `droit::grammaire::mesures::Proratisation` | `droit/src/grammaire/mesures/proratas.rs` |
 | une somme rapportée à des heures | `droit::grammaire::mesures::Rapportee` | `droit/src/grammaire/mesures/operations.rs` |
 | le produit d'une rémunération et d'un coefficient | `droit::grammaire::mesures::Produit` | `droit/src/grammaire/mesures/operations.rs` |
+| le lieu habituel de travail, jamais celui d'un déplacement | `droit::grammaire::mesures::LieuHabituel` | `droit/src/grammaire/mesures/operations.rs` |
+| une fin de contrat qui se signale, sauf quand une seule DSN le porte en entier | `droit::grammaire::mesures::FinSignalee` | `droit/src/grammaire/mesures/operations.rs` |
+| une somme comprise dans le montant global | `droit::grammaire::mesures::Comprise` | `droit/src/grammaire/mesures/operations.rs` |
 | une majoration sur les heures faites au-delà | `droit::grammaire::mesures::SurLesHeuresFaites` | `droit/src/grammaire/mesures/operations.rs` |
 | une assiette multipliée par son coefficient majoré | `droit::grammaire::mesures::AssietteMajoree` | `droit/src/grammaire/mesures/operations.rs` |
 | ce que la limite du mois laisse encore | `droit::grammaire::mesures::DansLaLimite` | `droit/src/grammaire/mesures/operations.rs` |

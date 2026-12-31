@@ -14,19 +14,12 @@ use socle::arrondi::Unite;
 use socle::date::{DelaiEnJoursOuvrables, Duree, EnJours};
 use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, HeuresSupplementaires, JoursOuvrables, NonNul, Taux};
-use socle::valeur_de_texte::{Borne, CompteDe, Fois, FractionDeTexte};
+use socle::valeur_de_texte::{Borne, CompteDe, Fois};
 
-/// UNE PHRASE SANS NOMBRE, lue entiere : ce qu'elle fait faire reste ecrit la ou elle sert.
+/// UNE PHRASE SANS NOMBRE, lue entiere.
 #[derive(Debug, Clone)]
 pub struct FaconDeFaire {
     pub source: Fondement,
-}
-
-impl FaconDeFaire {
-    /// `calcul`, fait une fois la phrase lue.
-    pub fn donne<T>(&self, calcul: T) -> T {
-        calcul
-    }
 }
 
 mesures! {
@@ -50,13 +43,13 @@ pub struct Manieres {
     pub prix_d_une_heure: Rapportee,
     pub au_dela_du_dernier_palier: PourLesSuivantes,
     pub plafond_du_mois_d_un_intermittent: DansLaLimite,
-    pub deduction_de_la_prevoyance_reintegree: FaconDeFaire,
+    pub deduction_de_la_prevoyance_reintegree: Comprise,
     pub majoration_de_la_prevoyance_reintegree: AssietteMajoree,
     pub conges_a_l_entier: AuSuperieur,
     pub commune_sans_taux: ParDeliberation,
     pub nationalite_d_un_territoire: AuPaysDeRattachement,
-    pub lieu_d_un_permanent: FaconDeFaire,
-    pub fin_d_un_contrat_a_cheval: FaconDeFaire,
+    pub lieu_d_un_permanent: LieuHabituel,
+    pub fin_d_un_contrat_a_cheval: FinSignalee,
     pub credit_d_un_organisme: NulSiNegatif,
     pub jours_de_conge: LigneDeConges,
     pub heures_supplementaires: LigneDHeuresSupplementaires,
@@ -92,7 +85,7 @@ impl<'a> Lecteur<'a> {
         })
     }
 
-    pub(in crate::grammaire) fn manieres(&self, t: &TextesDesManieres, formules: &mut Vec<String>) -> R<Manieres> {
+    pub(in crate::grammaire) fn manieres(&self, t: &TextesDesManieres, heures: Option<&super::HeuresEnPlusDeLaLoi>, formules: &mut Vec<String>) -> R<Manieres> {
         let n = notion;
         let (pouvoir, conge, continue_a_travailler, prime, frais) = (n("pouvoir"), n("conge"), n("continuer_a_travailler"), n("prime"), Lu::DesFrais(MotDesFrais::FraisProfessionnels));
         let (contrat, legale, equivalente, heure, defaut) = (n("contrat_de_travail"), n("duree_legale"), n("duree_equivalente"), n("heure"), n("defaut"));
@@ -132,8 +125,12 @@ impl<'a> Lecteur<'a> {
             au_dela_du_dernier_palier: {
                 let (textes, sujets) = (&t.au_dela_du_dernier_palier, [pouvoir.clone(), Lu::Regle(Regle::DansLaLimiteDe), n("accord_collectif"), defaut.clone(), n("heures_complementaires"), n("duree_du_travail"), contrat.clone(), n("les_suivantes")]);
                 self.selon(textes, &sujets, formules, |x| {
-                    let (_premiere, _jusqu_a, _au_dela): (Taux, FractionDeTexte, Taux) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::AuPlus)?, x.posee(Rapport::Vaut)?);
-                    Ok(())
+                    let (premiere, jusqu_a, au_dela) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::AuPlus)?, x.posee(Rapport::Vaut)?);
+                    let de_la_loi = heures.map(|h| (h.paliers_complementaires.premier(), h.paliers_complementaires.dernier()));
+                    match de_la_loi.is_none_or(|(un, autre)| un.majoration == premiere && un.jusqu_au == jusqu_a && autre.majoration == au_dela) {
+                        true => Ok(()),
+                        false => Err(x.faute("elle ne dit pas les paliers de la loi")),
+                    }
                 })?;
                 self.dite(textes, &sujets, textes.clone())?
             },
@@ -142,7 +139,7 @@ impl<'a> Lecteur<'a> {
                 &[Lu::Regle(Regle::Colonne(ColonneDeTaux::Prevoyance)), Lu::Pour(Pour::Intermittent), Lu::Pour(Pour::Cadre), Lu::Regle(Regle::Non), PLAFOND, n("quotidienne"), Lu::Regle(Regle::DansLaLimiteDe), n("mensuel")],
                 formules,
             )?,
-            deduction_de_la_prevoyance_reintegree: self.facon(
+            deduction_de_la_prevoyance_reintegree: self.operation(
                 &t.deduction_de_la_prevoyance_reintegree,
                 &[
                     n("montant_global"), REMUNERATION, prime, n("gratification"), n("acquis"), Lu::Regle(Regle::YCompris), n("remboursement"), frais, SAUF, n("professions"), n("deduction_forfaitaire_specifique"), Lu::Regle(Regle::InferieurA), n("realite"), n("avantage"),
@@ -161,8 +158,8 @@ impl<'a> Lecteur<'a> {
             },
             commune_sans_taux: self.operation(&t.commune_sans_taux, &[n("versement_mobilite"), n("deliberation"), n("conseil_municipal"), n("organe_competent"), n("etablissement_public"), n("un_des_services_de_mobilite")], formules)?,
             nationalite_d_un_territoire: self.operation(&t.nationalite_d_un_territoire, &[n("code_geographique"), n("pays_de_rattachement")], formules)?,
-            lieu_d_un_permanent: self.facon(&t.lieu_d_un_permanent, &[n("lieu_habituel"), Lu::Regle(Regle::Effet(Effet::Assujetti)), contrat.clone(), defaut, n("siege_social")], formules)?,
-            fin_d_un_contrat_a_cheval: self.facon(&t.fin_d_un_contrat_a_cheval, &[contrat, n("une_seule_dsn"), n("mensuel"), Lu::Regle(Regle::DansLesAutresCas), n("procedure_de_droit_commun"), n("signalement")], formules)?,
+            lieu_d_un_permanent: self.operation(&t.lieu_d_un_permanent, &[n("lieu_habituel"), Lu::Regle(Regle::Effet(Effet::Assujetti)), contrat.clone(), defaut, n("siege_social")], formules)?,
+            fin_d_un_contrat_a_cheval: self.operation(&t.fin_d_un_contrat_a_cheval, &[contrat, n("une_seule_dsn"), n("mensuel"), Lu::Regle(Regle::DansLesAutresCas), n("procedure_de_droit_commun"), n("signalement")], formules)?,
             credit_d_un_organisme: self.operation(&t.credit_d_un_organisme, &[Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::CeMontant)), Lu::Regle(Regle::ColonneQuiNomme), n("correspondre"), Lu::Regle(Regle::Colonne(ColonneDeTaux::Total)), n("declaration"), n("bloc_de_la_dsn"), n("bloc_de_versement"), n("rattacher"), n("auquel_cas"), n("montant_nul"), n("renseignement"), SAUF, SI, n("negatif")], formules)?,
             jours_de_conge: {
                 let _limite: DelaiEnJoursOuvrables = self.selon(&t.jours_de_conge, &[conge, n("exigible"), pouvoir], formules, |x| x.posee(Rapport::AuPlus))?;

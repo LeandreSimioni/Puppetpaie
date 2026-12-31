@@ -71,7 +71,7 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, a: &Assiettes, abattue: &mut
     };
     let cotise = brut + montant;
     if let Some(x) = abattue {
-        x.brut += droit::grammaire::calculs()?.mesures.manieres.deduction_de_la_prevoyance_reintegree.donne(montant);
+        x.brut = droit::grammaire::calculs()?.mesures.manieres.deduction_de_la_prevoyance_reintegree.dans(x.brut, montant);
     }
     let plafonnees = if montant.est_nul() { deja } else { plafonnees(e, cotise, a.brut_csg)? };
     Ok(Reintegree { contribue, montant, cotise, plafonnees })

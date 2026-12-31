@@ -745,7 +745,7 @@ impl<'a> Lecteur<'a> {
         let indemnites_journalieres = f.note(self.indemnites_journalieres(&permanents.indemnites_journalieres, &mut formules));
         let suspensions = f.note(self.suspensions(&permanents.suspensions, &mut formules));
         let decisions = f.note(self.decisions(&t.decisions, &mut formules));
-        let manieres = f.note(self.manieres(&t.manieres, &mut formules));
+        let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let regles = f.note(self.regles_generales(&*crate::regles::textes()?, &mut formules));
         let source_de_l_embauche = ensemble(&[&embauche.principe, &embauche.au_plus_tot])?;

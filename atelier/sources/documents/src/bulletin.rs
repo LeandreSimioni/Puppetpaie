@@ -393,13 +393,7 @@ fn rectificatif_lignes(r: &engagement::etats::EcartDeNet, colonnes: usize) -> R<
     Ok(out)
 }
 
-/// L'impot a la source, et le net paye. La ligne du prelevement suit le modele de l'arrete du
-/// 25/02/2016 (art. 1, I : « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE », colonnes Base, Taux, Salarié) : son assiette
-/// (le montant soumis, apres l'abattement d'un contrat court ; C. trav. R. 3243-1, 9°), son taux, son montant. Le
-/// « Cumul annuel » du modele (art. 1, V) n'est pas imprime : le moteur ne le calcule pas.
-///
-/// Le salarie domicilie hors de France n'a ni taux ni prelevement (CGI 204 D) : sa ligne est la retenue a la source
-/// de CGI 182 A ou 182 A bis (`droit::pas::retenue_du_mois`), que la paie retient comme le prelevement.
+/// L'impot a la source, et le net paye.
 fn lignes_pas_tableau(dit: &LibellesDuBulletin, p: &Paie, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
     let impot = match pas.retenue_non_resident {
         Some(r) => ligne(vec![s(IMPOT_NON_RESIDENT), s(""), s(""), s(chiffres_en_euros(r))], vec![]),

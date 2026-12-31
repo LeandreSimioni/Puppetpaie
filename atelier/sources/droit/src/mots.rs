@@ -20,7 +20,7 @@ regles! {
         pub decompte_par_semaine: Definition,
         pub semaine: UneSemaine,
         pub heure_complementaire: Definition,
-        pub primes_hors_du_temps_de_travail: MotDeRubriques,
+        pub primes_hors_du_temps_de_travail: PrimesHorsDuTemps,
         pub majorations_a_deduire: MotDeRubriques,
         pub remuneration_horaire: RemunerationHoraire,
         pub majoration_de_salaire: Definition,
@@ -115,6 +115,53 @@ regle! {
     /// UN MOT QUI NOMME DES RUBRIQUES.
     pub struct MotDeRubriques {
         pub mot: MotsDuTexte,
+        pub rubriques: crate::catalogue::RubriquesDites,
+    }
+}
+
+/// CE QU'UNE LIGNE EST, quand ce n'est pas sa rubrique qui le dit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SorteDeLigne {
+    Indemnite,
+    /// Une ligne de salaire dont les heures ne sont pas deja comptees.
+    SalaireAPart,
+}
+
+#[derive(Debug, Clone, serde::Deserialize)]
+#[serde(deny_unknown_fields)]
+struct SorteDite {
+    sorte: SorteDeLigne,
+    mots: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct SortesDites(Vec<SorteDite>);
+
+impl SortesDites {
+    pub fn nomme(&self, sorte: SorteDeLigne) -> bool {
+        self.0.iter().any(|x| x.sorte == sorte)
+    }
+}
+
+impl socle::valeur_de_texte::ValeurDeTexte for SortesDites {
+    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<SortesDites, D::Error> {
+        <Vec<SorteDite> as serde::Deserialize>::deserialize(d).map(SortesDites)
+    }
+
+    fn se_lit_dans(&self, texte: &str) -> bool {
+        self.0.iter().all(|x| socle::valeur_de_texte::mots_dits_dans(texte, &x.mots))
+    }
+
+    fn est_dite_par(&self, textes: &[&str]) -> bool {
+        self.0.iter().all(|x| textes.iter().any(|t| socle::valeur_de_texte::mots_dits_dans(t, &x.mots)))
+    }
+}
+
+regle! {
+    pub struct PrimesHorsDuTemps {
+        pub mot: MotsDuTexte,
+        pub sortes: SortesDites,
         pub rubriques: crate::catalogue::RubriquesDites,
     }
 }

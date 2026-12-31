@@ -3,6 +3,7 @@
 use super::{notion, FaconDeFaire, NIE};
 use crate::avis::{Avis, PhraseCourte, Selon};
 use crate::grammaire::arrondis::MotDesArrondis;
+use crate::grammaire::seuils::Effet;
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::source::Fondement;
 use socle::arrondi::{Arrondi, Unite, Vers};
@@ -87,6 +88,12 @@ operations! {
     pub struct AuMoinsLeMaintien: [NIE, notion("pouvoir"), Lu::Regle(Regle::InferieurA), Lu::Mot(MotDeLaPaie::Remuneration), notion("continuer_a_travailler")];
     /// Une indemnite, deux fois celle de la loi.
     pub struct LeDouble: [notion("indemnite"), notion("double")];
+    /// Un lieu habituel : jamais celui d'un deplacement.
+    pub struct LieuHabituel: [notion("lieu_habituel"), Lu::Regle(Regle::Effet(Effet::Assujetti)), notion("siege_social")];
+    /// Une fin de contrat se signale, sauf quand une seule DSN le porte en entier.
+    pub struct FinSignalee: [notion("une_seule_dsn"), notion("mensuel"), Lu::Regle(Regle::DansLesAutresCas), notion("signalement")];
+    /// Une somme comprise dans le montant global.
+    pub struct Comprise: [notion("montant_global"), Lu::Regle(Regle::YCompris)];
     /// Porte a l'entier du dessus.
     pub struct AuSuperieur: [Lu::Regle(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), notion("immediatement_superieur")];
 }
@@ -211,6 +218,26 @@ impl NulSiNegatif {
 impl LeDouble {
     pub fn de(&self, montant: Montant) -> Montant {
         montant + montant
+    }
+}
+
+impl LieuHabituel {
+    /// Le lieu ecrit au contrat, quand il peut etre celui d'un deplacement.
+    pub fn d_un_deplacement(&self, habituel: bool, ecrit: Option<String>) -> Option<String> {
+        ecrit.filter(|_| !habituel)
+    }
+}
+
+impl FinSignalee {
+    /// La DSN du mois dit la fin d'un contrat.
+    pub fn dans_celle_du_mois(&self, signalee: bool) -> bool {
+        !signalee
+    }
+}
+
+impl Comprise {
+    pub fn dans(&self, global: Montant, somme: Montant) -> Montant {
+        global + somme
     }
 }
 

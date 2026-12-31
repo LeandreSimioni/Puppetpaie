@@ -105,10 +105,9 @@ pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
     if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.periode_payee()?.fin())? {
         return Ok(false);
     }
-    if nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu) {
-        return Ok(droit::grammaire::calculs()?.mesures.manieres.fin_d_un_contrat_a_cheval.donne(false));
-    }
-    Ok(e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f)))
+    let signalee = nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu);
+    let du_mois = e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f));
+    Ok(du_mois && droit::grammaire::calculs()?.mesures.manieres.fin_d_un_contrat_a_cheval.dans_celle_du_mois(signalee))
 }
 
 /// LA FIN DE CONTRAT QUI SE SIGNALE (CDD et CDI de droit commun, CDDU rompu avant son terme ou deja declare par une DSN

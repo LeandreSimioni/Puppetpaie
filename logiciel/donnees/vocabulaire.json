@@ -91,6 +91,10 @@
   },
   "primes_hors_du_temps_de_travail": {
     "mot": "les primes qui ne paient pas le temps de travail",
+    "sortes": [
+      {"sorte": "indemnite", "mots": "les primes qui ne paient pas le temps de travail"},
+      {"sorte": "salaire_a_part", "mots": "les primes qui ne paient pas le temps de travail"}
+    ],
     "rubriques": [
       {
         "rubrique": "gratification_annuelle",
@@ -1839,13 +1843,14 @@
     "organisation_de_l_entreprise": {"facons": ["organisation de l'entreprise"]},
     "circonstances_exceptionnelles": {"facons": ["circonstances exceptionnelles"]},
     "dreets": {"facons": ["DREETS"]},
-    "utilite_publique": {"facons": ["reconnues d'utilité publique"]},
+    "utilite_publique": {"facons": ["utilité publique"]},
     "caractere_social": {"facons": ["de caractère social"]},
     "associations_intermediaires": {"facons": ["associations intermédiaires"]},
     "statut_du_personnel": {"facons": ["Statut du personnel administratif"]},
     "chambres_de_commerce": {"facons": ["chambres de commerce et d'industrie"]},
     "chambres_de_metiers": {"facons": ["chambres de métiers et de l'artisanat"]},
-    "commun_accord": {"facons": ["cessation d'un commun accord"]},
+    "commun_accord": {"facons": ["commun accord"]},
+    "cessation": {"facons": ["cessation"]},
     "annexes_par_secteur": {"facons": ["annexes par secteur"]},
     "durees_moindres": {"facons": ["durées moindres"]},
     "dispense": {"facons": ["dispense"]},
@@ -1853,7 +1858,7 @@
     "negatif": {"facons": ["négatif"]},
     "collectivites_locales": {"facons": ["collectivités locales"]},
     "regies_personnalisees": {"facons": ["régies personnalisées"]},
-    "groupements_de_collectivites": {"facons": ["leurs groupements"]},
+    "groupements_de_collectivites": {"facons": ["groupements"]},
     "etablissements_de_cooperation": {"facons": ["établissements publics de coopération culturelle", "établissements publics de coopération environnementale"]},
     "intercommunalite": {"facons": ["établissement public de coopération intercommunale"]},
     "services_d_incendie": {"facons": ["services départementaux de lutte contre l'incendie"]},
@@ -1887,7 +1892,7 @@
     "independants_handicapes": {"facons": ["travailleurs indépendants handicapés"]},
     "portage_salarial": {"facons": ["portage salarial"]},
     "salarie_porte": {"facons": ["salarié porté"]},
-    "reconnu": {"facons": ["reconnu"]},
+    "reconnu": {"facons": ["reconnu", "reconnues"]},
     "depenses_deductibles": {"facons": ["dépenses déductibles"]},
     "accord_agree": {"facons": ["accord agréé"]},
     "seuil_indique": {"facons": ["seuil indiqué"]},

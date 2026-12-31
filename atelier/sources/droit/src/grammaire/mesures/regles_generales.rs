@@ -189,7 +189,7 @@ impl<'a> Lecteur<'a> {
 
     fn assujettis_au_versement(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<SeuilDEffectif> {
         let n = notion;
-        let sujets = [n("ile_de_france"), n("personne_physique"), n("personne_morale"), n("public"), n("prive"), ASSUJETTI, n("versement_mobilite"), LORSQUE, r(Regle::CelleCi), r(Regle::Sauf), n("fondation"), n("association"), n("utilite_publique"), n("non_lucratif"), n("caractere_social"), n("associations_intermediaires")];
+        let sujets = [n("ile_de_france"), n("personne_physique"), n("personne_morale"), n("public"), n("prive"), ASSUJETTI, n("versement_mobilite"), LORSQUE, r(Regle::CelleCi), r(Regle::Sauf), n("fondation"), n("association"), n("reconnu"), n("utilite_publique"), n("non_lucratif"), n("caractere_social"), n("associations_intermediaires")];
         let [ailleurs, en_ile_de_france] = self.sources_de(textes)?;
         let seul = |s: &Source| Fondement::de(vec![s.clone()].into());
         let des_communes = [n("pouvoir"), n("commune"), n("communaute_urbaine"), n("population"), n("habitants"), r(Regle::EtQue), n("communes_touristiques"), n("ressort"), n("intercommunalite"), n("organisation_de_la_mobilite"), n("communes_membres"), r(Regle::Atteint), n("seuil_indique"), n("une_metropole"), n("metropole_de_lyon"), r(Regle::SousReserve)];
