@@ -299,8 +299,9 @@ crate::cle_opaque! {
 }
 
 regles! {
-    pub struct TextesDuPlafondHoraire {
-        pub valeur: Fondement,
+    pub struct TextesDesAutresPlafonds {
+        pub annuel: Fondement,
+        pub horaire: Fondement,
         pub heures_de_l_annee: Fondement,
         pub arrondi: Fondement,
     }
@@ -311,6 +312,7 @@ regles! {
         pub parts: Fondement,
         pub au_plus: Fondement,
         pub plafond_de_l_exemple: Fondement,
+        pub exemple_des_remunerations: Fondement,
         pub exemple_des_parts: Fondement,
         pub exemple_du_maximum: Fondement,
     }
@@ -322,7 +324,7 @@ regles! {
         pub duree_du_travail: TextesDeLaDureeDuTravail,
         pub essai: TextesDeLEssai,
         pub declaration_avant_l_embauche: TextesDeLaDeclaration,
-        pub plafond_horaire: TextesDuPlafondHoraire,
+        pub autres_plafonds: TextesDesAutresPlafonds,
         pub limite_de_la_prevoyance: TextesDeLaPrevoyance,
         pub plafond_d_un_artiste: Fondement,
         pub remise_du_contrat: Fondement,

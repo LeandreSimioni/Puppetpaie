@@ -1429,7 +1429,7 @@ fn prevoyance_de_l_annee(
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     let garanties = &garanties_collectives(bar);
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties, bar.plafond_securite_sociale.annuel())?;
+    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties, bar.plafond_securite_sociale.annuel()?)?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties)?);
     }
@@ -1456,7 +1456,7 @@ fn annee_de_la_retraite(
     ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, bar: &Pile, v: &VariablesDUnePaie,
 ) -> R<droit::plafond::AnneeAnterieure> {
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel())?;
+    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel()?)?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         ajouter_a_la_retraite_de_l_annee(&mut annee, p)?;
     }

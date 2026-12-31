@@ -872,13 +872,13 @@ impl PlafondSecuriteSociale {
         self.mois.montant.montant() * NombreDeMois::UN
     }
 
-    pub fn annuel(&self) -> Montant {
-        self.mois.montant.montant() * NombreDeMois::D_UNE_ANNEE
+    pub fn annuel(&self) -> socle::echec::R<Montant> {
+        self.pss().map(crate::plafond::Pss::annuel)
     }
 
     pub fn pss(&self) -> socle::echec::R<crate::plafond::Pss> {
-        let horaire = crate::grammaire::calculs()?.mesures.plafond_horaire.du_mois(self.mensuel());
-        Ok(crate::plafond::Pss::de(self.mois.montant.montant(), horaire))
+        let autres = &crate::grammaire::calculs()?.mesures.autres_plafonds;
+        Ok(crate::plafond::Pss::de(self.mensuel(), autres))
     }
 }
 

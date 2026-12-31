@@ -173,14 +173,14 @@ fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
 /// § 110 et 170-180), du bareme livre de 2026 (plafond annuel 48 060 €). L'exemple du § 180 : 24 000 € de remuneration,
 /// « La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à
 /// 3 244 € », et celui de 200 000 €, ramene a « 5 767 € ». Puis un permanent a 2 500 € par mois et 300 € par mois de
-/// contributions : rien jusqu'en octobre (3 000 € contre 2 884 + 375), 3,50 € reintegres en novembre (3 300 € contre
-/// 3 296,50 €), 262,50 € de plus en decembre (3 600 € contre 3 334 €, 266 € sur l'annee).
+/// contributions : rien jusqu'en octobre (3 000 € contre 2 884 + 375), 4 € reintegres en novembre (3 300 € contre
+/// 3 296 €), 262 € de plus en decembre (3 600 € contre 3 334 €, 266 € sur l'annee).
 #[test]
 fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
     use droit::plafond::{prevoyance_a_reintegrer, CumulDeLaPrevoyance};
     let pile = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap();
     let limite = &droit::grammaire::calculs().unwrap().mesures.limite_de_la_prevoyance;
-    let pass = pile.plafond_securite_sociale.annuel();
+    let pass = pile.plafond_securite_sociale.annuel().unwrap();
     assert_eq!(pass, montant("48060"));
     assert_eq!(limite.de(pass, montant("24000")), montant("3244"));
     assert_eq!(limite.de(pass, montant("200000")), montant("5767"));
@@ -194,6 +194,6 @@ fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
         reintegrees.push(r);
     }
     assert!(reintegrees[..10].iter().all(|r| *r == Montant::ZERO), "{:?}", reintegrees);
-    assert_eq!((reintegrees[10], reintegrees[11]), (montant("3.50"), montant("262.50")));
+    assert_eq!((reintegrees[10], reintegrees[11]), (montant("4"), montant("262")));
     assert_eq!(annee.reintegree, montant("266"));
 }

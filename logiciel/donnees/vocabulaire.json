@@ -37,7 +37,7 @@
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
-  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "dispositions législatives et réglementaires faisant référence à", "différente de celles mentionnées", "Dans tous les cas", "valeur obtenue", "applicable à ce salarié"],
+  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "dispositions législatives et réglementaires faisant référence à", "différente de celles mentionnées", "Dans tous les cas", "valeur obtenue"],
   "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "décret n° 2026-909 du 30 septembre 2026", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "décret n° 2026-951 du 13 octobre 2026", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII", "cf. section 1"],
   "duree_legale": {
     "par_semaine": 35,
@@ -1324,7 +1324,7 @@
     "quotidienne": {"facons": ["quotidienne", "journalier", "quotidien", "journalière"]},
     "hebdomadaire": {"facons": ["hebdomadaire", "semaine", "hebdomadaires"]},
     "travail_effectif": {"facons": ["travail effectif", "travail effectivement accompli", "temps de travail effectif", "durée de travail effectif", "périodes de travail effectif", "jours de travail effectifs"]},
-    "accord_collectif": {"facons": ["convention", "ACCORDS", "accord collectif de travail", "accord professionnel ou interprofessionnel", "conventionnel", "conventionnelle", "accord collectif", "accord collectif de branche étendu", "conventionnelles", "fixée conventionnellement"]},
+    "accord_collectif": {"facons": ["convention", "ACCORDS", "accord collectif de travail", "accord professionnel ou interprofessionnel", "conventionnel", "conventionnelle", "accord collectif", "accord collectif de branche étendu", "conventionnelles"]},
     "defaut": {"facons": ["défaut"]},
     "depassement": {"facons": ["dépassement"]},
     "pouvoir": {"facons": ["peut", "puisse", "pouvoir", "en droit de", "puissent", "pu", "pouvant", "peuvent", "pourra"]},
@@ -1913,7 +1913,6 @@
     "heures_supplementaires": {"facons": ["HS"]},
     "rtt": {"facons": ["RTT"]},
     "retraite_supplementaire": {"facons": ["retraite supplémentaire"]},
-    "si_elle_est_plus_courte": {"facons": ["si elle est inférieure"]},
     "somme_des_deux_limites": {"facons": ["somme des deux limites suivantes"]},
     "soumis_a_cotisations": {"facons": ["soumise à cotisations"]},
     "limite_d_exclusion": {"facons": ["limite d'exclusion d'assiette"]}
@@ -2025,44 +2024,11 @@
         "phrases": ["La déclaration préalable"]
       }
     },
-    "plafond_horaire": {
-      "valeur": {
-        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-19.xml",
-        "emetteur": "loi",
-        "legifrance": {
-          "code": "securite-sociale",
-          "article": "D242-19"
-        },
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-        "phrases": [
-          "Pour les dispositions",
-          "-la valeur horaire"
-        ]
-      },
-      "heures_de_l_annee": {
-        "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-1.xml",
-        "emetteur": "loi",
-        "legifrance": {
-          "code": "travail",
-          "article": "L3123-1"
-        },
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020098",
-        "phrases": [
-          "3° A la durée de travail"
-        ]
-      },
-      "arrondi": {
-        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-19.xml",
-        "emetteur": "loi",
-        "legifrance": {
-          "code": "securite-sociale",
-          "article": "D242-19"
-        },
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-        "phrases": [
-          "Dans tous les cas, la"
-        ]
-      }
+    "autres_plafonds": {
+      "annuel": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-19.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "D242-19"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173", "phrases": ["Pour les dispositions", "-la valeur annuelle"]},
+      "horaire": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-19.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "D242-19"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173", "phrases": ["Pour les dispositions", "-la valeur horaire"]},
+      "heures_de_l_annee": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L3121-41", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020315", "phrases": ["Si la période de référence est annuelle"]},
+      "arrondi": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-19.xml", "emetteur": "loi", "legifrance": {"code": "securite-sociale", "article": "D242-19"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173", "phrases": ["Dans tous les cas, la"]}
     },
     "limite_de_la_prevoyance": {
       "parts": {
@@ -2092,24 +2058,9 @@
           "La rémunération étant inférieure à 5 fois le PASS"
         ]
       },
-      "exemple_des_parts": {
-        "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-        "emetteur": "boss",
-        "article": "Protection sociale complémentaire, § 180, exemple",
-        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-        "phrases": [
-          "La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à 3 244 €."
-        ]
-      },
-      "exemple_du_maximum": {
-        "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-        "emetteur": "boss",
-        "article": "Protection sociale complémentaire, § 180, exemple",
-        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-        "phrases": [
-          "Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 € en 2026), la limite d’exclusion d’assiette applicable à ce salarié en 2026 est donc de 3 244 €."
-        ]
-      }
+      "exemple_des_remunerations": {"fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt", "emetteur": "boss", "article": "Protection sociale complémentaire, limite d'exclusion, exemple", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html", "phrases": ["La montant total pour le calcul de la limite de l’année est de 23 925 €."]},
+      "exemple_des_parts": {"fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt", "emetteur": "boss", "article": "Protection sociale complémentaire, limite d'exclusion, exemple", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html", "phrases": ["La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (359 €) est égale à 3 242 €."]},
+      "exemple_du_maximum": {"fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt", "emetteur": "boss", "article": "Protection sociale complémentaire, limite d'exclusion, exemple", "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html", "phrases": ["Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 €), la limite d’exclusion d’assiette applicable au salarié est de 3 242 €."]}
     },
     "plafond_d_un_artiste": {
       "fichier": "atelier/reference/sources/arrete-1975-artistes-du-spectacle/articles-20261010.md",

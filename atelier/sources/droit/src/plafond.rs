@@ -1,26 +1,27 @@
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte::dit;
-use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, NonNul, Par};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pss {
-    mois: Par<Montant, NombreDeMois>,
+    mensuel: Montant,
+    annuel: Montant,
     horaire: Par<Montant, Heures>,
 }
 
 impl Pss {
-    pub fn de(mois: Par<Montant, NombreDeMois>, horaire: Par<Montant, Heures>) -> Pss {
-        Pss { mois, horaire }
+    pub fn de(mensuel: Montant, autres: &crate::grammaire::mesures::AutresPlafonds) -> Pss {
+        Pss { mensuel, annuel: autres.d_une_annee(mensuel), horaire: autres.d_une_heure(mensuel) }
     }
 
     pub fn mensuel(self) -> Montant {
-        self.mois * NombreDeMois::UN
+        self.mensuel
     }
 
     pub fn annuel(self) -> Montant {
-        self.mois * NombreDeMois::D_UNE_ANNEE
+        self.annuel
     }
 
     pub fn horaire(self) -> Par<Montant, Heures> {

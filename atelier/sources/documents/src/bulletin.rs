@@ -748,6 +748,28 @@ fn titre_groupe(titre: &str, colonnes: usize) -> Ligne {
     ligne(vec![cel(titre, colonnes)], vec![gras()])
 }
 
+/// La base et le taux salarial de plusieurs lignes d'une rangee : un meme taux sur plusieurs bases, plusieurs taux sur une
+/// meme base ; rien quand ils ne se distinguent plus.
+fn base_et_taux_communs(premiere: &engagement::calcul::LigneCotisation, suite: &[&engagement::calcul::LigneCotisation]) -> (Cellule, Cellule) {
+    use engagement::calcul::BaseDeCotisation::Montant as Euros;
+    let mut lignes = std::iter::once(premiere).chain(suite.iter().copied());
+    if lignes.clone().any(|l| l.masquer_base_et_taux) {
+        return (vide(), vide());
+    }
+    if suite.iter().all(|l| l.base == premiere.base) {
+        let taux = lignes.filter_map(|l| l.taux_sal).reduce(|a, b| a + b);
+        return (base_dite(premiere), taux_dit(taux));
+    }
+    let bases = lignes.try_fold(Montant::ZERO, |a, l| match l.base {
+        Euros(m) if l.taux_sal == premiere.taux_sal => Some(a + m),
+        _ => None,
+    });
+    match bases {
+        Some(base) => (s(chiffres_en_euros(base)), taux_dit(premiere.taux_sal)),
+        None => (vide(), vide()),
+    }
+}
+
 /// Les lignes d'un rang, dans l'ordre du moteur.
 fn lignes_du_rang(r: &Rang, lignes: &[&engagement::calcul::LigneCotisation]) -> R<Vec<Ligne>> {
     let (libelle, totalisee) = match r {
@@ -759,10 +781,10 @@ fn lignes_du_rang(r: &Rang, lignes: &[&engagement::calcul::LigneCotisation]) -> 
             let (salarie, employeur) = somme(lignes);
             Ok(vec![ligne(vec![s(nom), vide(), vide(), montant_ou_rien(salarie), s(chiffres_en_euros(employeur))], vec![])])
         }
-        // Plusieurs taux ou plusieurs bases : la loi n'y veut que le montant global.
-        (Some(nom), [_, _, ..]) if r.partie() == PartieDuBulletin::Obligatoires => {
+        (Some(nom), [premiere, suite @ ..]) if !suite.is_empty() && r.partie() == PartieDuBulletin::Obligatoires => {
             let (salarie, employeur) = somme(lignes);
-            Ok(vec![ligne(vec![s(nom), vide(), vide(), montant_ou_rien(salarie), montant_ou_rien(employeur)], vec![])])
+            let (base, taux) = base_et_taux_communs(premiere, suite);
+            Ok(vec![ligne(vec![s(nom), base, taux, montant_ou_rien(salarie), montant_ou_rien(employeur)], vec![])])
         }
         (Some(nom), [seule]) => Ok(vec![ligne_cotisation(nom.to_string(), seule)?]),
         (nom, _) => {

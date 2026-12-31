@@ -1414,7 +1414,7 @@ Les taux de vieillesse et de famille sont les taux de droit commun réduits de
 5,985 ≈ 5,990 ; 6,90 × 0,70 = 4,83 ; 5,25 × 0,70 = 3,675 ≈ 3,680).
 
 **Le plafond de Sécurité sociale est dans le barème** (`plafond_securite_sociale`
-: sa valeur de chaque mois, et les 1 607 heures de l'année, d'où se tirent l'annuel et l'horaire, CSS D. 242-19). Le module
+: sa valeur de chaque mois ; l'annuel et l'horaire s'en tirent par les phrases de CSS D. 242-19). Le module
 (`droit/src/plafond.rs`) ne porte que la règle, et
 `calcul::plafond_de_l_engagement` en est la seule source : le bas du bulletin,
 les bases du calcul, la DSN et le bordereau la suivent. La règle, telle que

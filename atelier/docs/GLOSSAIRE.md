@@ -1178,7 +1178,7 @@ lisent au-dessus du type, dans le code.
 | ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
 | contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
-| la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::grammaire::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
+| la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::grammaire::mesures::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
 | tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
 | grille du prélèvement par défaut selon le domicile du salarié, ses tranches, l'abattement d'un contrat court | `GrillesDuPas`, `GrillePas`, `TranchePas`, `ZoneDuPas`, `AbattementDUnContratCourt` | `droit/src/forme_bareme.rs`, `droit/src/pas.rs` |
 | plafonds de la franchise en base de TVA, dits par l'article 293 B, puis L233-9 en 2027 | `droit::forme_bareme::PlafondsFranchise` | `droit/src/forme_bareme.rs` |
@@ -1381,7 +1381,7 @@ lisent au-dessus du type, dans le code.
 | taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
 | plafond d'un jour travaillé d'un intermittent cadre | `droit::forme_bareme::PlafondJournalier` | `droit/src/forme_bareme.rs` |
-| plafond de la sécurité sociale : celui d'un mois, et les heures de l'année qui le divisent | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `droit::grammaire::PlafondHoraire` | `droit/src/forme_bareme.rs`, `droit/src/grammaire/mesures/plafond.rs` |
+| plafond de la sécurité sociale : celui d'un mois, puis d'une année et d'une heure | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `droit::grammaire::mesures::AutresPlafonds` | `droit/src/forme_bareme.rs`, `droit/src/grammaire/mesures/plafond.rs` |
 | limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |
 | jours sans rémunération d'une paie, ou réduits par l'activité partielle | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
 | assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |

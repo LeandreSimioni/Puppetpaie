@@ -415,7 +415,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/", "÷", "divisée par"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
-    (Regle::InferieurA, &["durée du travail est inférieure", "à un montant inférieur", "en deçà de", "inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
+    (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
     (Regle::Maximale, &["maximale", "maximum", "limite"]),
     (Regle::Minimale, &["minimale", "durée minimale de"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
@@ -1598,7 +1598,7 @@ impl<'a> Lecteur<'a> {
                 Some((Lu::Nombre(_), suite)) => Ok((None, suite)),
                 _ => Err("un numéro ne se lit pas"),
             },
-            Regle::ApplicableAu => jour_en_tete(reste).map(|(j, suite)| (Some(Lu::SmicDu(j)), suite)).ok_or(JOUR),
+            Regle::ApplicableAu => Ok(suivi(jour_en_tete(reste).map(|(j, suite)| (Lu::SmicDu(j), suite)), None, reste)),
             Regle::En => Ok(suivi(annee_en_tete(reste).map(|(a, suite)| (Lu::Annee(a), suite)), None, reste)),
             Regle::LesPlafondsDe => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::PlafondsDe(a)), suite)).ok_or(JOUR),
             Regle::DUneDureeAuPlus => match un_nombre(reste) {
