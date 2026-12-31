@@ -1739,11 +1739,11 @@ impl PaieDuMois {
     }
 
     pub fn net_imposable(&self) -> Option<Montant> {
-        self.montant(|p| p.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&p.rappels), |p| p.net_imposable)
+        self.montant(Paie::net_imposable_verse, |p| p.net_imposable)
     }
 
     pub fn cout_employeur(&self) -> Option<Montant> {
-        self.montant(|p| p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>(), |p| p.cout_employeur)
+        self.montant(Paie::cout_employeur_verse, |p| p.cout_employeur)
     }
 
     pub fn plafond(&self) -> Option<Montant> {

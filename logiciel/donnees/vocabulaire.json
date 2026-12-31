@@ -51,6 +51,7 @@
   },
   "heure_supplementaire": {
     "mot": "heure supplémentaire",
+    "autrement": ["HS"],
     "source": {
       "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-28.xml",
       "emetteur": "loi",
@@ -1910,7 +1911,6 @@
     "frais_de_transport": {"facons": ["frais de transports"]},
     "titre_restaurant": {"facons": ["titres-restaurant"]},
     "cheque_vacances": {"facons": ["chèques vacances"]},
-    "heures_supplementaires": {"facons": ["HS"]},
     "rtt": {"facons": ["RTT"]},
     "retraite_supplementaire": {"facons": ["retraite supplémentaire"]},
     "somme_des_deux_limites": {"facons": ["somme des deux limites suivantes"]},
@@ -4034,6 +4034,16 @@
     "prevoyance": ["prévoyance, incapacité, invalidité, décès"],
     "prevoyance_t2": ["prévoyance, incapacité, invalidité, décès"],
     "prevoyance_tb": ["prévoyance, incapacité, invalidité, décès"]
+  },
+  "totaux_de_la_paie": {
+    "brut": ["brut"],
+    "net_social": ["montant net social"],
+    "net_avant_impot": ["net", "avant", "impôt sur le revenu"],
+    "net_imposable": ["net", "imposable"],
+    "net_des_heures_exonerees": ["net", "heures complémentaires", "heures supplémentaires", "RTT", "exonérées"],
+    "impot": ["impôt sur le revenu", "prélevé à la source"],
+    "net_a_payer": ["net à payer"],
+    "cout_employeur": ["total", "employeur"]
   },
   "tableaux_de_la_retraite": {
     "permanents": {

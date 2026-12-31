@@ -490,7 +490,33 @@ impl Paie {
     /// impot que la paie verse, rappels compris (`net_a_payer_verse`), moins l'impot que retient le prelevement `pas`
     /// imprime sur son bulletin (`documents::prelevement::des_paies`).
     pub fn net_paye(&self, pas: &droit::pas::Versement) -> Montant {
-        self.net_a_payer_verse() - pas.impot_retenu()
+        self.apres_l_impot(pas.impot_retenu())
+    }
+
+    fn apres_l_impot(&self, impot: Montant) -> Montant {
+        self.net_a_payer_verse() - impot
+    }
+
+    pub fn cout_employeur_verse(&self) -> Montant {
+        self.cout_employeur + self.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()
+    }
+
+    /// LE MONTANT DE CE TOTAL, tel que le bulletin l'imprime ; `impot` : l'impot qu'il retient, quand il se connait.
+    pub fn total(&self, t: droit::bulletins::TotalDuBulletin, impot: Option<Montant>) -> R<Montant> {
+        use droit::bulletins::TotalDuBulletin;
+        let retenu = || impot.ok_or_else(|| socle::echec::paie_illisible("pas"));
+        Ok(match t {
+            TotalDuBulletin::CotisationsSalariales => self.total_sal,
+            TotalDuBulletin::CotisationsPatronales => self.total_pat,
+            TotalDuBulletin::Brut => self.brut,
+            TotalDuBulletin::NetSocial => self.net_social_verse(),
+            TotalDuBulletin::NetAvantImpot => self.net_a_payer_verse(),
+            TotalDuBulletin::NetImposable => self.net_imposable_verse(),
+            TotalDuBulletin::NetDesHeuresExonerees => crate::annee::heures_exonerees(&self.bases, &self.rappels)?,
+            TotalDuBulletin::Impot => retenu()?,
+            TotalDuBulletin::NetAPayer => self.apres_l_impot(retenu()?),
+            TotalDuBulletin::CoutEmployeur => self.cout_employeur_verse(),
+        })
     }
 
     pub fn net_social_verse(&self) -> Montant {

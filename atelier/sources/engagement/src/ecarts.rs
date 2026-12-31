@@ -1080,20 +1080,21 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
     let hors = |f: &dyn Fn(&LigneCotisation) -> Montant| -> Montant {
         nos.iter().filter(|(k, _)| hors_total.contains(k)).flat_map(|(_, v)| v.iter()).fold(Montant::ZERO, |a, l| a + f(l))
     };
-    for (cle, notre, leur) in [
-        (TotalDuBulletin::CotisationsSalariales, paie.total_sal - hors(&|l| l.montant_sal), p.cotisations_salariales),
-        (TotalDuBulletin::CotisationsPatronales, paie.total_pat - hors(&|l| l.montant_pat), p.cotisations_patronales),
-        (TotalDuBulletin::NetSocial, paie.net_social, p.net_social),
-        (TotalDuBulletin::NetImposable, paie.net_imposable, p.nets.net_imposable),
+    for (cle, leur) in [
+        (TotalDuBulletin::CotisationsSalariales, p.cotisations_salariales),
+        (TotalDuBulletin::CotisationsPatronales, p.cotisations_patronales),
+        (TotalDuBulletin::NetSocial, p.net_social),
+        (TotalDuBulletin::NetImposable, p.nets.net_imposable),
     ] {
         let Some(leur) = leur else { continue };
         // Un total de cotisations est leur somme : ce qu'une cotisation imprimee a tort, deja relevee, y fait cotiser n'en
         // est pas un ecart.
-        let explique = match cle {
-            TotalDuBulletin::CotisationsSalariales => explique_sal,
-            TotalDuBulletin::CotisationsPatronales => explique_pat,
-            TotalDuBulletin::NetSocial | TotalDuBulletin::NetImposable => Montant::ZERO,
+        let (hors_de_lui, explique) = match cle {
+            TotalDuBulletin::CotisationsSalariales => (hors(&|l| l.montant_sal), explique_sal),
+            TotalDuBulletin::CotisationsPatronales => (hors(&|l| l.montant_pat), explique_pat),
+            _ => (Montant::ZERO, Montant::ZERO),
         };
+        let notre = paie.total(cle, None)? - hors_de_lui;
         if (leur - (notre + explique)).abs() > UN_CENTIME {
             let r = relatif(leur, notre);
             let mesure = if cle == TotalDuBulletin::CotisationsPatronales { MesureDeLEcart::MontantEmployeur(r) } else { MesureDeLEcart::MontantSalarie(r) };

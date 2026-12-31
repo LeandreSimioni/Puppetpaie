@@ -1141,7 +1141,8 @@ lisent au-dessus du type, dans le code.
 | ce que le travail qu'une ligne paie fait du spectacle | `TravailDuSpectacle` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
 | famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
-| regroupement de la comparaison | `RegroupementDeComparaison`, `TotalDuBulletin` | `droit/src/bulletins.rs` |
+| regroupement de la comparaison | `RegroupementDeComparaison` | `droit/src/bulletins.rs` |
+| total de la paie que le bulletin imprime (brut, nets, impôt, coût employeur) | `droit::bulletins::TotalDuBulletin` | `droit/src/bulletins.rs` |
 | taux AT/MP | `droit::fiche::TauxAtmp` | `droit/src/fiche.rs` |
 | ce que dit la case du taux AT/MP du siège sur la fiche Employeur | `routes::atmp::DitDeLaCase` | `routes/src/atmp.rs` |
 | origine du taux AT/MP comparé | `OrigineDuTauxAtmp` | `engagement/src/ecarts.rs` |

@@ -3,7 +3,6 @@
 
 use droit::fiche::QuiSeRemplit;
 use engagement::calcul::Paie;
-use engagement::annee::heures_exonerees;
 use engagement::cumul_du_bulletin::DitALImpot;
 use engagement::conges::CompteurConges;
 use droit::contexte::Contexte;
@@ -18,7 +17,7 @@ use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
 use droit::forme_bareme::{IdDeCotisation, Pile, CSG_CRDS_ND, CSG_DED, CSG_DES_HEURES_EXONEREES, PREVOYANCE};
-use droit::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele};
+use droit::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele, TotalDuBulletin};
 use fabrique_pdf::forme::{self as f, Bloc, Cellule, Description, Document, Ligne, Mesure, Morceau};
 use fabrique_pdf::mesure;
 use std::collections::{BTreeMap, HashMap};
@@ -409,7 +408,7 @@ fn lignes_pas_tableau(dit: &LibellesDuBulletin, p: &Paie, pas: &Versement, cumul
         Some(r) => ligne(vec![s(IMPOT_NON_RESIDENT), s(""), s(""), s(chiffres_en_euros(r)), s(cumul_dit(cumul, chiffres_en_euros))], vec![]),
         None => ligne(
             vec![
-                s(&dit.impot_preleve),
+                s(dit.du_total(TotalDuBulletin::Impot)?),
                 s(chiffres_en_euros(pas.montant_soumis)),
                 s(fmt_taux_de_pas(pas.taux)),
                 s(chiffres_en_euros(pas.prelevement)),
@@ -418,7 +417,7 @@ fn lignes_pas_tableau(dit: &LibellesDuBulletin, p: &Paie, pas: &Versement, cumul
             vec![],
         ),
     };
-    Ok(vec![impot, ligne_net(&dit.net_a_payer, p.net_paye(pas), colonnes)])
+    Ok(vec![impot, ligne_net(dit.du_total(TotalDuBulletin::NetAPayer)?, p.total(TotalDuBulletin::NetAPayer, Some(pas.impot_retenu()))?, colonnes)])
 }
 
 // ------------------------------------------------------------ ce que dit le renvoi des documents
@@ -1095,7 +1094,7 @@ impl ImpotDuBulletin {
     /// Le prelevement au taux `taux` sur le montant soumis `base` (`engagement::etats::pas_au_taux_imprime`).
     pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, Montant)) -> R<ImpotDuBulletin> {
         let regles = droit::regles::regles()?;
-        Ok(ImpotDuBulletin { libelle: regles.lignes_du_bulletin.modele.libelles.impot_preleve.clone(), base: Some(base), taux: Some(taux), montant })
+        Ok(ImpotDuBulletin { libelle: regles.lignes_du_bulletin.modele.libelles.du_total(TotalDuBulletin::Impot)?.to_string(), base: Some(base), taux: Some(taux), montant })
     }
 }
 
@@ -1151,8 +1150,6 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>, cumul:
     let rembourse = remboursements(ctx, p)?;
     let nature = en_nature(ctx, p)?;
     let sans_taux = sans_taux(ctx, p)?;
-    let montant = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: None };
-    let compose = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin, de: &'static str| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: Some(de) };
     let partie = |titre: &str| RangeeDuBulletin::Detail(RangeeDuDetail::Partie(titre.to_string()));
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate().filter(|(i, _)| !rembourse.contains(i)) {
@@ -1161,7 +1158,15 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>, cumul:
     let regles = droit::regles::regles()?;
     let modele = &regles.lignes_du_bulletin.modele;
     let dit = &modele.libelles;
-    out.push(montant(&dit.brut, p.brut, SorteDeMontantDuBulletin::MisEnValeur));
+    let retenu = impot.as_ref().map(|i| i.montant);
+    let total = |t: TotalDuBulletin, compose: Option<&'static str>| -> R<RangeeDuBulletin> {
+        let sorte = match t {
+            TotalDuBulletin::CoutEmployeur => SorteDeMontantDuBulletin::VerseParLEmployeur,
+            _ => SorteDeMontantDuBulletin::MisEnValeur,
+        };
+        Ok(RangeeDuBulletin::Montant { libelle: dit.du_total(t)?.to_string(), montant: p.total(t, retenu)?, sorte, compose })
+    };
+    out.push(total(TotalDuBulletin::Brut, None)?);
     let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
     out.extend(detail_des_cotisations(p, &pile, &garanties)?.into_iter().map(RangeeDuBulletin::Detail));
     for r in &p.rappels {
@@ -1171,8 +1176,7 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>, cumul:
         }
         out.extend(la_csg_a_part(modele, &r.lignes, &r.bases)?.into_iter().map(RangeeDuBulletin::Rappel));
     }
-    let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
-    out.push(compose(&dit.net_social, p.net_social + des_rappels(|r| r.net_social), SorteDeMontantDuBulletin::MisEnValeur, COMPOSE_LE_NET_SOCIAL));
+    out.push(total(TotalDuBulletin::NetSocial, Some(COMPOSE_LE_NET_SOCIAL))?);
     if !rembourse.is_empty() || !nature.is_empty() {
         out.push(partie(&dit.remboursements));
         for i in &rembourse {
@@ -1184,18 +1188,19 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>, cumul:
             out.push(RangeeDuBulletin::Versement { designation: l.designation(), montant: -l.montant });
         }
     }
-    let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
-    out.push(montant(&dit.net_avant_impot, net_a_payer, SorteDeMontantDuBulletin::MisEnValeur));
-    let du_cumul = |lu: fn(&DitALImpot) -> Option<Montant>| cumul.as_ref().map(|c| cumul_dit(lu(c), socle::texte::euros));
+    out.push(total(TotalDuBulletin::NetAvantImpot, None)?);
+    let du_cumul = |t: TotalDuBulletin| cumul.as_ref().map(|c| cumul_dit(c.du_total(t), socle::texte::euros));
+    let imposable = |t: TotalDuBulletin, compose: Option<&'static str>| -> R<RangeeDuBulletin> {
+        Ok(RangeeDuBulletin::Imposable { libelle: dit.du_total(t)?.to_string(), montant: p.total(t, retenu)?, compose, cumul: du_cumul(t) })
+    };
     out.push(RangeeDuBulletin::Imposition { libelle: dit.impot.clone(), cumul: cumul.map(|_| dit.cumul_annuel.clone()) });
-    out.push(RangeeDuBulletin::Imposable { libelle: dit.net_imposable.clone(), montant: p.net_imposable + des_rappels(|r| r.net_imposable), compose: Some(COMPOSE_LE_NET_IMPOSABLE), cumul: du_cumul(|c| c.impose.net_imposable) });
-    out.push(RangeeDuBulletin::Imposable { libelle: dit.net_des_heures_exonerees.clone(), montant: heures_exonerees(&p.bases, &p.rappels)?, compose: None, cumul: du_cumul(|c| c.heures_exonerees) });
+    out.push(imposable(TotalDuBulletin::NetImposable, Some(COMPOSE_LE_NET_IMPOSABLE))?);
+    out.push(imposable(TotalDuBulletin::NetDesHeuresExonerees, None)?);
     if let Some(i) = impot {
-        let retenu = i.montant;
-        out.push(RangeeDuBulletin::Impot(i, du_cumul(|c| c.impose.impot)));
-        out.push(montant(&dit.net_a_payer, net_a_payer - retenu, SorteDeMontantDuBulletin::MisEnValeur));
+        out.push(RangeeDuBulletin::Impot(i, du_cumul(TotalDuBulletin::Impot)));
+        out.push(total(TotalDuBulletin::NetAPayer, None)?);
     }
-    out.push(montant(&dit.total_verse, p.cout_employeur + des_rappels(|r| r.cout_employeur), SorteDeMontantDuBulletin::VerseParLEmployeur));
+    out.push(total(TotalDuBulletin::CoutEmployeur, None)?);
     Ok(out)
 }
 
@@ -1513,6 +1518,8 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
     let entete = vec![ligne(vec![cell("LIBELLÉ", 1, true, None), s(base), s(taux), s(salarie), s(employeur)], th())];
     let mut corps = Vec::new();
     let dit = &modele.libelles;
+    let total = |t: TotalDuBulletin| Ok::<_, socle::echec::Echec>((dit.du_total(t)?, p.total(t, Some(j.pas.impot_retenu()))?));
+    let (nom_du_brut, brut) = total(TotalDuBulletin::Brut)?;
     let rem: Vec<usize> = (0..p.remuneration.len()).filter(|i| !j.remboursements.contains(i)).collect();
     if rem.len() <= 1 {
         let titre = match rem.first() {
@@ -1520,7 +1527,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
             None => "SALAIRE".to_string(),
         };
         corps.push(ligne(
-            vec![s(format!("{} — {}", titre, dit.brut)), s(chiffres_en_euros(p.brut))],
+            vec![s(format!("{} — {}", titre, nom_du_brut)), s(chiffres_en_euros(brut))],
             vec![gras(), Opt::Fond(FOND_BRUT)],
         ));
     } else {
@@ -1530,7 +1537,7 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
                 vec![],
             ));
         }
-        corps.push(ligne(vec![s(&dit.brut), s(chiffres_en_euros(p.brut))], vec![gras(), Opt::Fond(FOND_BRUT)]));
+        corps.push(ligne(vec![s(nom_du_brut), s(chiffres_en_euros(brut))], vec![gras(), Opt::Fond(FOND_BRUT)]));
     }
     corps.extend(tableau_modele(modele, p, &j.prevoyance)?);
     // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE (`engagement::rappel::RappelCotise`) : chacun au titre du mois qu'il
@@ -1546,8 +1553,8 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
             corps.push(ligne_cotisation(libelle_du_modele(modele, &l), &l)?);
         }
     }
-    let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
-    corps.push(ligne_net(&dit.net_social, p.net_social + des_rappels(|r| r.net_social), n));
+    let (nom, montant) = total(TotalDuBulletin::NetSocial)?;
+    corps.push(ligne_net(nom, montant, n));
     if !j.remboursements.is_empty() || !j.en_nature.is_empty() {
         corps.push(ligne(vec![cel(&dit.remboursements, n)], style_section()));
         for i in &j.remboursements {
@@ -1559,17 +1566,20 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
             corps.push(ligne(vec![s(l.designation()), s(chiffres_en_euros(-l.montant))], vec![]));
         }
     }
-    let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
-    corps.push(ligne_net(&dit.net_avant_impot, net_a_payer, n));
+    let (nom, montant) = total(TotalDuBulletin::NetAvantImpot)?;
+    corps.push(ligne_net(nom, montant, n));
     corps.push(ligne(vec![s(&dit.impot), s(base), s(taux), s(salarie), s(&dit.cumul_annuel)], style_section()));
-    corps.push(ligne(vec![cel(&dit.net_imposable, 3), s(chiffres_en_euros(p.net_imposable + des_rappels(|r| r.net_imposable))), s(cumul_dit(j.cumul.impose.net_imposable, chiffres_en_euros))], vec![]));
-    corps.push(ligne(vec![cel(&dit.net_des_heures_exonerees, 3), s(chiffres_en_euros(heures_exonerees(&p.bases, &p.rappels)?)), s(cumul_dit(j.cumul.heures_exonerees, chiffres_en_euros))], vec![]));
+    for t in [TotalDuBulletin::NetImposable, TotalDuBulletin::NetDesHeuresExonerees] {
+        let (nom, montant) = total(t)?;
+        corps.push(ligne(vec![cel(nom, 3), s(chiffres_en_euros(montant)), s(cumul_dit(j.cumul.du_total(t), chiffres_en_euros))], vec![]));
+    }
     match j.rectificatif.and_then(|r| r.ecart.as_ref()) {
         Some(ecart) => corps.extend(rectificatif_lignes(ecart, n)?),
-        None => corps.extend(lignes_pas_tableau(dit, p, j.pas, j.cumul.impose.impot, n)?),
+        None => corps.extend(lignes_pas_tableau(dit, p, j.pas, j.cumul.du_total(TotalDuBulletin::Impot), n)?),
     }
+    let (nom, montant) = total(TotalDuBulletin::CoutEmployeur)?;
     corps.push(ligne(
-        vec![cel(&dit.total_verse, n - 1), s(chiffres_en_euros(p.cout_employeur + des_rappels(|r| r.cout_employeur)))],
+        vec![cel(nom, n - 1), s(chiffres_en_euros(montant))],
         vec![gras(), filet_haut(ROUGE, mesure!("0.6"))],
     ));
     // Les montants ne se coupent pas : les largeurs de colonnes le permettent.

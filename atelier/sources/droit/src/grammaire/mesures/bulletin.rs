@@ -1,7 +1,7 @@
 //! LE BULLETIN DE PAIE : ses rangees, et ou chaque ligne de la paie s'y range.
 
 use super::{notion, ANNUEL, NIE, REMUNERATION};
-use crate::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele};
+use crate::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele, TotalDuBulletin};
 use crate::forme_bareme::IdDeCotisation;
 use crate::grammaire::frais::MotDesFrais;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
@@ -9,7 +9,9 @@ use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
 use crate::grammaire::{cases, passages, ColonneDeTaux, Lecteur, Lu, Qui, Regle};
 use crate::regles::LigneDuBulletin;
 use crate::source::{Fondement, Source};
+use crate::mots::Facons;
 use socle::echec::R;
+use std::collections::BTreeMap;
 
 /// Le modele ecrit ce mot dans chaque case a remplir.
 const VALEUR: &str = "Valeur";
@@ -35,12 +37,20 @@ fn dit_tout(ligne: &[Lu], rangee: &[Lu]) -> bool {
 }
 
 impl<'a> Lecteur<'a> {
-    /// Chaque ligne de la paie, et ce que le vocabulaire en dit : aucun texte n'y emploie un mot.
     fn lignes_de_la_paie(&self, s: &Source) -> R<Vec<(IdDeCotisation, Vec<Lu>)>> {
+        self.ce_qu_en_dit_le_vocabulaire(s, &self.mots.lignes_de_la_paie)
+    }
+
+    fn totaux_de_la_paie(&self, s: &Source) -> R<Vec<(TotalDuBulletin, Vec<Lu>)>> {
+        self.ce_qu_en_dit_le_vocabulaire(s, &self.mots.totaux_de_la_paie)
+    }
+
+    /// Chaque chose de la paie, et ce que le vocabulaire en dit : aucun texte n'y emploie un mot.
+    fn ce_qu_en_dit_le_vocabulaire<C: Clone>(&self, s: &Source, dits: &BTreeMap<C, Facons>) -> R<Vec<(C, Vec<Lu>)>> {
         let servies = self.servies.borrow().clone();
-        let lues = self.mots.lignes_de_la_paie.iter().map(|(id, dits)| {
+        let lues = dits.iter().map(|(chose, dits)| {
             let mots: Vec<Vec<Lu>> = dits.toutes().iter().map(|d| self.libelle(s, d)).collect::<R<_>>()?;
-            Ok((id.clone(), porteurs(mots.concat())))
+            Ok((chose.clone(), porteurs(mots.concat())))
         });
         let lues = lues.collect();
         self.servies.replace(servies);
@@ -165,23 +175,16 @@ impl<'a> Lecteur<'a> {
             Some(i) => Ok(nommees.remove(i).0),
             None => Err(self.faute(s, &format!("elle n'a plus la rangée « {} »", mots.iter().map(|m| self.nom_de(m)).collect::<Vec<_>>().join(", ")))),
         };
-        let (net, impot) = (notion("net"), notion("impot_sur_le_revenu"));
+        let totaux = self.totaux_de_la_paie(s)?.into_iter().map(|(t, mots)| Ok((t, nomme(&mots)?))).collect::<R<_>>()?;
         let libelles = LibellesDuBulletin {
-            brut: nomme(&[notion("brut")])?,
+            totaux,
             obligatoires: nomme(&[obligatoires.clone()])?,
-            total_des_obligatoires: nomme(&[total.clone(), obligatoires])?,
+            total_des_obligatoires: nomme(&[total, obligatoires])?,
             exonerations: nomme(&des_exonerations)?,
             facultatives: nomme(&[facultatives])?,
-            net_social: nomme(&[notion("net_social")])?,
             remboursements: nomme(&[notion("remboursement"), notion("deduction")])?,
-            net_avant_impot: nomme(&[net.clone(), notion("avant"), impot.clone()])?,
-            impot: nomme(&[impot.clone()])?,
+            impot: nomme(&[notion("impot_sur_le_revenu")])?,
             cumul_annuel: du_cumul.ok_or_else(|| self.faute(s, "elle n'a plus la colonne du cumul annuel"))?,
-            net_imposable: nomme(&[net.clone(), notion("imposable")])?,
-            net_des_heures_exonerees: nomme(&[net.clone(), notion("heures_complementaires"), notion("heures_supplementaires"), notion("rtt"), Lu::Regle(Regle::Effet(Effet::Exonere))])?,
-            impot_preleve: nomme(&[impot, notion("preleve_a_la_source")])?,
-            net_a_payer: nomme(&[net])?,
-            total_verse: nomme(&[total, Lu::Qui(Qui::Employeur)])?,
         };
         let colonnes = <[String; 4]>::try_from(colonnes).map_err(|_| self.faute(s, "elle ne nomme plus ses quatre colonnes"))?;
         sans_ligne.extend(nommees.into_iter().map(|(l, _)| l));

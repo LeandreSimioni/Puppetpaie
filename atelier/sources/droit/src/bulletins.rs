@@ -14,16 +14,41 @@ pub enum RegroupementDeComparaison {
     Total(TotalDuBulletin),
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+/// UN TOTAL QUE LA PAIE CALCULE ET QUE LE BULLETIN IMPRIME (`Paie::total`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub enum TotalDuBulletin {
     CotisationsSalariales,
     CotisationsPatronales,
+    Brut,
     NetSocial,
+    NetAvantImpot,
     NetImposable,
+    NetDesHeuresExonerees,
+    Impot,
+    NetAPayer,
+    CoutEmployeur,
+}
+
+impl<'de> serde::Deserialize<'de> for TotalDuBulletin {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<TotalDuBulletin, D::Error> {
+        let dit = <String as serde::Deserialize>::deserialize(d)?;
+        TotalDuBulletin::TOUS.into_iter().find(|t| t.cle() == dit).ok_or_else(|| serde::de::Error::custom(format!("{} n'est pas un total de la paie", dit)))
+    }
 }
 
 impl TotalDuBulletin {
-    pub const TOUS: [TotalDuBulletin; 4] = [TotalDuBulletin::CotisationsSalariales, TotalDuBulletin::CotisationsPatronales, TotalDuBulletin::NetSocial, TotalDuBulletin::NetImposable];
+    pub const TOUS: [TotalDuBulletin; 10] = [
+        TotalDuBulletin::CotisationsSalariales,
+        TotalDuBulletin::CotisationsPatronales,
+        TotalDuBulletin::Brut,
+        TotalDuBulletin::NetSocial,
+        TotalDuBulletin::NetAvantImpot,
+        TotalDuBulletin::NetImposable,
+        TotalDuBulletin::NetDesHeuresExonerees,
+        TotalDuBulletin::Impot,
+        TotalDuBulletin::NetAPayer,
+        TotalDuBulletin::CoutEmployeur,
+    ];
 
     pub fn cle(self) -> &'static str {
         match self {
@@ -31,6 +56,12 @@ impl TotalDuBulletin {
             TotalDuBulletin::CotisationsPatronales => "cotisations_patronales",
             TotalDuBulletin::NetSocial => "net_social",
             TotalDuBulletin::NetImposable => "net_imposable",
+            TotalDuBulletin::Brut => "brut",
+            TotalDuBulletin::NetAvantImpot => "net_avant_impot",
+            TotalDuBulletin::NetDesHeuresExonerees => "net_des_heures_exonerees",
+            TotalDuBulletin::Impot => "impot",
+            TotalDuBulletin::NetAPayer => "net_a_payer",
+            TotalDuBulletin::CoutEmployeur => "cout_employeur",
         }
     }
 
@@ -40,9 +71,17 @@ impl TotalDuBulletin {
             TotalDuBulletin::CotisationsPatronales => "le total des cotisations patronales",
             TotalDuBulletin::NetSocial => "le montant net social",
             TotalDuBulletin::NetImposable => "le net imposable",
+            TotalDuBulletin::Brut => "le brut",
+            TotalDuBulletin::NetAvantImpot => "le net à payer avant impôt",
+            TotalDuBulletin::NetDesHeuresExonerees => "le net des heures exonérées d'impôt",
+            TotalDuBulletin::Impot => "l'impôt retenu",
+            TotalDuBulletin::NetAPayer => "le net à payer",
+            TotalDuBulletin::CoutEmployeur => "le coût employeur",
         }
     }
 }
+
+impl socle::valeur_de_texte::Designation for TotalDuBulletin {}
 
 /// OU LE MODELE RANGE UNE COTISATION.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -81,21 +120,21 @@ pub struct RangeeDuModele {
 /// Les libelles des autres rangees du modele.
 #[derive(Clone, Debug)]
 pub struct LibellesDuBulletin {
-    pub brut: String,
+    pub totaux: std::collections::BTreeMap<TotalDuBulletin, String>,
     pub obligatoires: String,
     pub total_des_obligatoires: String,
     pub exonerations: String,
     pub facultatives: String,
-    pub net_social: String,
     pub remboursements: String,
-    pub net_avant_impot: String,
     pub impot: String,
     pub cumul_annuel: String,
-    pub net_imposable: String,
-    pub net_des_heures_exonerees: String,
-    pub impot_preleve: String,
-    pub net_a_payer: String,
-    pub total_verse: String,
+}
+
+impl LibellesDuBulletin {
+    /// Le nom que le modele donne a ce total de la paie.
+    pub fn du_total(&self, t: TotalDuBulletin) -> R<&str> {
+        self.totaux.get(&t).map(String::as_str).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le modèle du bulletin ne nomme pas {}."), t.dit()))
+    }
 }
 
 impl ModeleDuBulletin {

@@ -1119,7 +1119,8 @@ impl<'a> Lecteur<'a> {
         let sans_effet = mots.choix_de_sens.values().flat_map(MotsSeuls::tous).chain(mots.locutions.toutes()).chain(mots.noms_des_textes.toutes()).map(|m| (en_mots(m), Lu::Regle(Regle::SansEffet)));
         let heure_supplementaire = en_mots(mots.heure_supplementaire.mot.as_str());
         let au_pluriel = heure_supplementaire.iter().map(|m| format!("{}s", m)).collect();
-        let des_heures_supplementaires = [heure_supplementaire, au_pluriel].map(|f| (f, Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire)));
+        let autrement = mots.heure_supplementaire.autrement.toutes().iter().map(|f| en_mots(f));
+        let des_heures_supplementaires = [heure_supplementaire, au_pluriel].into_iter().chain(autrement).map(|f| (f, Lu::DesSeuils(seuils::MotDesSeuils::HeureSupplementaire)));
         let mut facons: Vec<_> = du_vocabulaire.chain(des_heures_supplementaires).chain(des_regles).chain(des_arrondis).chain(de_la_taxe).chain(sans_effet).collect();
         facons.sort_by_key(|(f, _)| std::cmp::Reverse(f.len()));
         Lecteur { facons, mots, servies: RefCell::new(BTreeSet::new()), tranches: OnceCell::new(), plafonds: OnceCell::new(), ecartes: OnceCell::new(), buts: RefCell::new(BTreeSet::new()) }

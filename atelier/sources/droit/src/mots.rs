@@ -16,7 +16,7 @@ regles! {
         /// Le nom d'une loi, d'un code, d'un alinea.
         pub noms_des_textes: Facons,
         pub duree_legale: DureeLegale,
-        pub heure_supplementaire: Definition,
+        pub heure_supplementaire: DefinitionAuxAutresNoms,
         pub decompte_par_semaine: Definition,
         pub semaine: UneSemaine,
         pub heure_complementaire: Definition,
@@ -90,6 +90,8 @@ regles! {
     } designe {
         /// CE QU'EST CHAQUE LIGNE DE LA PAIE, dit avec ces mots.
         pub lignes_de_la_paie: BTreeMap<crate::forme_bareme::IdDeCotisation, Facons>,
+        /// Ce qu'est chaque total de la paie, dit avec ces mots.
+        pub totaux_de_la_paie: BTreeMap<crate::bulletins::TotalDuBulletin, Facons>,
     }
 }
 
@@ -176,6 +178,15 @@ regle! {
 regle! {
     pub struct Definition {
         pub mot: MotsDuTexte,
+    }
+}
+
+regle! {
+    /// Un mot que son texte definit, et que d'autres textes disent autrement.
+    pub struct DefinitionAuxAutresNoms {
+        pub mot: MotsDuTexte,
+    } designe {
+        pub autrement: Facons,
     }
 }
 
@@ -640,7 +651,7 @@ pub trait Defini {
 impl Defini for HeuresSupplementaires {
     fn definition() -> R<Selon> {
         let m = mots()?;
-        Ok(Selon::from(m.heure_supplementaire.texte()).joint(&m.duree_legale.source).joint(m.decompte_par_semaine.texte()).joint(&m.semaine.source))
+        Ok(Selon::from(&m.heure_supplementaire.source).joint(&m.duree_legale.source).joint(m.decompte_par_semaine.texte()).joint(&m.semaine.source))
     }
 }
 

@@ -3,6 +3,7 @@
 use crate::annee::{heures_exonerees, Impose};
 use crate::calcul::Paie;
 use crate::variables::VariablesDeLaCompagnie;
+use droit::bulletins::TotalDuBulletin;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::pas::Versement;
 use socle::date::Jour;
@@ -22,6 +23,16 @@ impl DitALImpot {
     fn plus(self, autre: DitALImpot) -> DitALImpot {
         let heures_exonerees = self.heures_exonerees.zip(autre.heures_exonerees).map(|(a, b)| a + b);
         DitALImpot { impose: self.impose.plus(autre.impose), heures_exonerees }
+    }
+
+    /// Le cumul de ce total ; vide : il ne se connait pas.
+    pub fn du_total(&self, t: TotalDuBulletin) -> Option<Montant> {
+        match t {
+            TotalDuBulletin::NetImposable => self.impose.net_imposable,
+            TotalDuBulletin::NetDesHeuresExonerees => self.heures_exonerees,
+            TotalDuBulletin::Impot => self.impose.impot,
+            _ => None,
+        }
     }
 
     fn du_bulletin(p: &Paie, pas: Option<&Versement>) -> R<DitALImpot> {
