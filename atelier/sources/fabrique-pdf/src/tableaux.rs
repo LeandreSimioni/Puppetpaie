@@ -103,6 +103,29 @@ impl Cadres {
         let (bas, haut) = bords(couches, debout)?;
         Some(Case { gauche, droite, bas, haut })
     }
+
+    /// Le fond d'une rangee efface le trait de ses colonnes : une case se coupe la ou un trait voisin passe entre ses mots.
+    fn couper(&mut self, lignes: &[Vec<Mot>]) {
+        let mut cases: BTreeMap<Case, Vec<Boite>> = BTreeMap::new();
+        for m in lignes.iter().flatten() {
+            if let Some(c) = m.case(self) {
+                cases.entry(c).or_default().push(m.place);
+            }
+        }
+        let mut coupes = Vec::new();
+        for (c, places) in &cases {
+            let voisins = self.debout.iter().filter(|t| c.gauche + MARGE < t.ou && t.ou < c.droite - MARGE && t.de - EPAISSEUR <= c.haut && c.bas <= t.a + EPAISSEUR);
+            for ou in voisins.map(|t| t.ou) {
+                let avant = places.iter().filter(|p| p[0] < ou).map(|p| p[2]).max();
+                let apres = places.iter().filter(|p| p[0] >= ou).map(|p| p[0]).min();
+                if avant.zip(apres).is_some_and(|(a, b)| a <= ou && b - a >= MARGE) {
+                    coupes.push(Trait { ou, de: c.bas, a: c.haut });
+                }
+            }
+        }
+        self.debout.extend(coupes);
+        ranger(&mut self.debout);
+    }
 }
 
 impl Case {
@@ -112,19 +135,26 @@ impl Case {
     }
 }
 
-/// Un mot, et la case ou il est.
+/// Un mot, et ou il est.
 struct Mot {
     texte: String,
-    case: Option<Case>,
+    place: Boite,
 }
 
-fn mots_de(signes: &[SigneDuTexte], places: &[Option<crate::texte::Place>], cadres: &Cadres) -> Vec<Mot> {
+impl Mot {
+    fn case(&self, cadres: &Cadres) -> Option<Case> {
+        let [x0, y0, x1, y1] = self.place;
+        cadres.case(milieu(x0, x1), milieu(y0, y1) + Mesure::UN)
+    }
+}
+
+fn mots_de(signes: &[SigneDuTexte], places: &[Option<crate::texte::Place>]) -> Vec<Mot> {
     let mut mots = Vec::new();
     let mut texte = String::new();
     let mut place: Option<Boite> = None;
     let mut finir = |texte: &mut String, place: &mut Option<Boite>| {
-        if let (false, Some([x0, y0, x1, y1])) = (texte.is_empty(), place.take()) {
-            mots.push(Mot { texte: std::mem::take(texte), case: cadres.case(milieu(x0, x1), milieu(y0, y1) + Mesure::UN) });
+        if let (false, Some(place)) = (texte.is_empty(), place.take()) {
+            mots.push(Mot { texte: std::mem::take(texte), place });
         }
         texte.clear();
     };
@@ -192,11 +222,12 @@ pub fn en_rangees(chemin: &std::path::Path) -> Result<String, Refus> {
     let mut dit = String::new();
     for (numero, id) in doc.get_pages() {
         let page = inspecter_page(&doc, id).map_err(|r| r.reformuler(|m| format!("page {} : {}", numero, m)))?;
-        let cadres = Cadres::de(&page.traces);
-        let lignes: Vec<Vec<Mot>> = page.lignes.iter().map(|(s, p)| mots_de(s, p, &cadres)).collect();
+        let mut cadres = Cadres::de(&page.traces);
+        let lignes: Vec<Vec<Mot>> = page.lignes.iter().map(|(s, p)| mots_de(s, p)).collect();
+        cadres.couper(&lignes);
         let mut cases: BTreeMap<Case, String> = BTreeMap::new();
         for m in lignes.iter().flatten() {
-            if let Some(c) = m.case {
+            if let Some(c) = m.case(&cadres) {
                 let t = cases.entry(c).or_default();
                 if !t.is_empty() {
                     t.push(' ');
@@ -209,7 +240,7 @@ pub fn en_rangees(chemin: &std::path::Path) -> Result<String, Refus> {
         for l in &lignes {
             let mut hors = String::new();
             for m in l {
-                match m.case.filter(|c| dans_un_tableau.contains(c)) {
+                match m.case(&cadres).filter(|c| dans_un_tableau.contains(c)) {
                     Some(c) => {
                         if let Some(i) = restent.iter().position(|t| t.contains(&c)) {
                             dit.push('\n');
