@@ -92,6 +92,8 @@ operations! {
     pub struct LieuHabituel: [notion("lieu_habituel"), Lu::Regle(Regle::Effet(Effet::Assujetti)), notion("siege_social")];
     /// Une fin de contrat se signale, sauf quand une seule DSN le porte en entier.
     pub struct FinSignalee: [notion("une_seule_dsn"), notion("mensuel"), Lu::Regle(Regle::DansLesAutresCas), notion("signalement")];
+    /// Un contrat du spectacle, dont les DSN precedentes disent l'historique.
+    pub struct HistoriqueReconstitue: [notion("organisme_de_l_assurance_chomage"), notion("pouvoir"), notion("cinema_spectacle"), notion("historique"), notion("attestation_employeur")];
     /// Une somme comprise dans le montant global.
     pub struct Comprise: [notion("montant_global"), Lu::Regle(Regle::YCompris)];
     /// Une somme, reduite de la CSG qui se deduit de l'impot.
@@ -249,6 +251,16 @@ impl FinSignalee {
     /// La DSN du mois dit la fin d'un contrat.
     pub fn dans_celle_du_mois(&self, signalee: bool) -> bool {
         !signalee
+    }
+}
+
+impl HistoriqueReconstitue {
+    /// Ce que la DSN sait d'un contrat commence un mois d'avant ; `du_spectacle` : il est declare a la caisse des Conges Spectacles.
+    pub fn connu(&self, du_spectacle: bool) -> crate::natures::ConnuDeLaDsn {
+        match du_spectacle {
+            true => crate::natures::ConnuDeLaDsn::Reconstitue,
+            false => crate::natures::ConnuDeLaDsn::DejaDeclare,
+        }
     }
 }
 

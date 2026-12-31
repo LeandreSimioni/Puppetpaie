@@ -3033,7 +3033,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let paie = paie_de_l_engagement(&paies, rang, &cle, salarie, mois)?;
     let type_declaration = if remplace.is_some() { TypeDeLaDeclaration::AnnuleEtRemplace } else { TypeDeLaDeclaration::Normale };
     let mut avertissements: Vec<crate::mois::AvisVu> =
-        declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
+        declarations::fctu::verifier(&fin, &paie, type_declaration).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
     // LE NUMERO D'ORDRE : celui qu'on donne, sinon le suivant de tous les signalements deja partis (p. 136), sur les
     // bilans deja ranges (`ordre`), lu une fois la saisie verifiee.
     let (ordre, plate_forme) = ordre_du_signalement(ctx, ordre)?;
@@ -3603,8 +3603,14 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             continue;
         };
         let nat = n.proprietes()?;
-        if !se_signale(e, &contrat, &nat) {
-            continue;
+        match se_signale(ctx, e, &contrat, &nat) {
+            Ok(true) => {}
+            Ok(false) => continue,
+            Err(err) if err.dit_un_manque() => {
+                out.push(fin_a_corriger(e, mois, manque("salarie", "Salarié", AvisVu::constat(format!("{} D'ici là, on ne sait pas si sa fin se signale.", socle::texte::avec_son_point(&err.phrase))))));
+                continue;
+            }
+            Err(err) => return Err(err),
         }
         let a_saisir = ce_qui_manque(ctx, e, &contrat)?;
         // LE DELAI ET OU ON EN EST (`obligations::de_la_fin`).
@@ -3741,8 +3747,12 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     Ok(ecran)
 }
 
-fn se_signale(e: &Carte, contrat: &Periode, nat: &droit::natures::Nature) -> bool {
-    nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(contrat.debut(), contrat.fin().mois_civil()))
+fn se_signale(ctx: &Contexte, e: &Carte, contrat: &Periode, nat: &droit::natures::Nature) -> R<bool> {
+    if !nat.circuit_ouvert_au_motif(e.motif_rupture) {
+        return Ok(nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::DejaDeclare));
+    }
+    let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, e, nat, contrat.debut(), contrat.fin().mois_civil())?;
+    Ok(nat.signalement_fctu(e.motif_rupture, connu))
 }
 
 fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
@@ -3762,7 +3772,13 @@ fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
             Some(s) => dites.le(s, contrat.fin()).is_some() || crate::obligations::fin_signalee_le(&journal.lignes, s, &contrat.fin())?.is_some(),
             None => false,
         };
-        if !faite && se_signale(e, &contrat, n.proprietes()?.as_ref()) {
+        let a_montrer = !faite
+            && match se_signale(ctx, e, &contrat, n.proprietes()?.as_ref()) {
+                Ok(oui) => oui,
+                Err(err) if err.dit_un_manque() => false,
+                Err(err) => return Err(err),
+            };
+        if a_montrer {
             out.insert(contrat.fin().mois_civil());
         }
     }

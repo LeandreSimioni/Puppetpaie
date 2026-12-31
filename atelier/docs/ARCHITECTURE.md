@@ -2414,7 +2414,7 @@ Ce qui sépare un permanent d'un intermittent, en une page :
 | retraite complémentaire | taux Audiens, tranches **journalières** | droit commun, tranches **mensuelles** |
 | formation professionnelle | 2,00 % (CTP 983) | 0,55 % (CTP 959) |
 | mutuelle santé | aucune | **obligatoire** (ANI, art. L911-7) |
-| fin du contrat | contrat infra DSN mensuelle à son terme (031) : DSN mensuelle, circuit dérogatoire 62.017 = 01 (la norme le réserve au contrat infra DSN mensuelle, p. 277) ; un FCTU si le salarié le demande. Rompu avant son terme (036, 037, 084…), ou déjà déclaré par la DSN d'un mois précédent : 62.017 = 02 et **signalement nature 07**, sous cinq jours ouvrés (CCH-12, fiche 2062 ; `Nature::signalement_fctu`) | **signalement nature 07** (FCTU), sous cinq jours ouvrés |
+| fin du contrat | contrat du spectacle à son terme (031) : DSN mensuelle, circuit dérogatoire 62.017 = 01, même commencé un mois d'avant ; un FCTU si le salarié le demande. Rompu avant son terme (036, 037, 084…) : 62.017 = 02 et **signalement nature 07**, sous cinq jours ouvrés (CCH-12, fiche 2062 ; `Nature::signalement_fctu`) | **signalement nature 07** (FCTU), sous cinq jours ouvrés |
 | blocs 51 | les quatre valent le brut | 001 brut, 002 assiette chômage, 003 salaire rétabli, 010 salaire de base |
 | bloc 53 | jours (12), cachets (37), heures (35) | heures (10), absences en type 02 |
 
@@ -2832,24 +2832,25 @@ l'identifiant technique d'affiliation (`70.012`) et le bloc 71 — et à
 l'inverse, elle **exige** le code APET (`11.002`), que le signalement d'arrêt
 interdit — en P26V01 : la norme P27V01 le retire.
 
-**Un CDDU contenu dans une seule DSN n'a pas besoin de FCTU** : à son terme
-(031), la fin d'un contrat d'usage **infra DSN mensuelle** part dans la **DSN
-mensuelle** avec le circuit dérogatoire `S21.G00.62.017 = '01'` — une
-rubrique justement **interdite** dans un FCTU. Le moteur en émet un quand même
-si le salarié le demande (la norme le permet, p. 68 et p. 107), en le disant
-par un avertissement (`fctu.rs`) ; la mensuelle qui suit écrit alors encore
-62.017 = 01 (fiche 1902). **Un CDDU qu'une DSN précédente a déclaré** (il a
-commencé un mois d'avant, `droit::natures::ConnuDeLaDsn`) n'a pas cette
-dérogation : « le circuit dérogatoire ne peut être utilisé que pour un contrat
-d'usage qui n'a pas encore fait l'objet d'une déclaration dans une précédente
-DSN mensuelle validée » (bloc 62, 62.017 ; § 2.5.3 : « Dans les autres cas, le
-déclarant doit procéder selon la procédure de droit commun (signalement) » ;
-fiche 2062 : « la dérogation n'est applicable en DSN que pour les contrats CDDU
-infra-DSN »). Sa fin se signale, et la mensuelle écrit 62.017 = 02. Une seule
-règle (`Nature::signalement_fctu`, `Nature::codes_fin`, avec ce que la DSN sait
-du contrat, au calendrier : `ConnuDeLaDsn::du_contrat`), que lisent la
-mensuelle, le FCTU, les fins à signaler et leurs rappels, l'attestation et la
-carte d'un engagement (`contrat.rupture`).
+**Un contrat d'usage du spectacle arrivé à son terme (031) n'a pas besoin de FCTU**,
+qu'il tienne dans une seule DSN ou qu'il ait commencé un mois d'avant : sa fin part
+dans la **DSN mensuelle** avec le circuit dérogatoire `S21.G00.62.017 = '01'` — une
+rubrique justement **interdite** dans un FCTU. Pour un contrat à cheval, deux textes
+officiels se contredisent : le cahier technique (62.017, § 2.5.3) et la fiche 2062
+réservent la dérogation au contrat qu'aucune DSN n'a encore déclaré ; les guides de
+France Travail (V1.4, 05/08/2026), qui délivre l'attestation, disent qu'à réception
+d'une telle DSN il reprend « le contenu des DSN mensuelles précédentes ». **On suit
+France Travail** (Léandre, 31/12/2026 : « Si c'est écrit dans les textes, on suit les
+textes. On choisit juste lequel texte on suit »). Le guide ne parle que des contrats
+« cinéma spectacle » : un contrat d'usage que la caisse des Congés Spectacles ne
+connaît pas (emploi permanent, douze mois ou plus) garde la règle du cahier
+technique, 62.017 = 02 et un signalement. Le moteur émet quand même un FCTU si le
+salarié le demande (la norme le permet, p. 68 et p. 107), en le disant par un
+avertissement (`fctu.rs`) ; la mensuelle qui suit écrit alors encore 62.017 = 01
+(fiche 1902). Une seule règle (`Nature::signalement_fctu`, `Nature::codes_fin`, avec
+ce que la DSN sait du contrat : `Nature::connu_de_la_dsn`), que lisent la mensuelle,
+le FCTU, les fins à signaler et leurs rappels, l'attestation et la carte d'un
+engagement (`contrat.rupture`).
 
 **Le délai du signalement d'un contrat d'usage** est celui de toute fin qui se
 signale : cinq jours ouvrés. CSS R. 133-14, II, 2° écarte les cinq jours
@@ -2861,16 +2862,13 @@ cas à « la procédure de droit commun (signalement) » ; la fiche 1902 dit
 dérogatoire. Signaler sous cinq jours ouvrés est juste dans les deux lectures ;
 la `note` de `signalement_fin_contrat`, dans `obligations-base.json`, dit ce qui
 reste ouvert (la lettre du décret, plus large). **Rien de ce qui est parti ne
-se relit pour le décider** : le moteur écrit 62.017 au calendrier, et le bloc 62
-d'une mensuelle qui redéclare une fin redit ce que le calendrier dit, c'est-à-dire
-ce que la DSN de son mois avait écrit (le choix « précédemment transmis » se
-reporte, fiche 1902). **L'attestation
-attendue** reste l'AER de la mensuelle pour tout intermittent dont le contrat
-finit (`aer::due`), sauf pour le contrat d'usage déjà déclaré arrivé à son
-terme, qui attend celle du signalement (`aer::attestation_fctu`) : une
-INFÉRENCE, écrite sur `aer::due` (la phrase de la fiche 1902 vise un CDDU-D
-corrigé : « une AER est produite pour chaque contrat ainsi corrigé » ; aucun
-texte déposé ne le dit d'un contrat à cheval).
+se relit pour le décider** : le bloc 62 d'une mensuelle qui redéclare une fin
+redit ce que la règle dit aujourd'hui, quand la fiche 1902 demande de reporter
+le choix « précédemment transmis ». Une fin à cheval déclarée « 02 » entre le 19/11 et le
+31/12/2026, puis redéclarée par une correction, écrirait donc « 01 ».
+**L'attestation attendue** est l'AER de la mensuelle pour tout intermittent dont
+le contrat finit (`aer::due`) ; un contrat dont la fin se signale attend celle du
+signalement (`aer::attestation_fctu`).
 
 **INFÉRENCE : la dérogation « AEM » du § 5.2 ne joue plus.** Le § 5.2 compte
 parmi les dérogations au signalement les artistes, ouvriers et techniciens du

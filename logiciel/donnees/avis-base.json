@@ -2702,7 +2702,7 @@
   }
  },
  "fin_dite_par_la_dsn_du_mois": {
-  "quoi": "La fin d'un court contrat d'usage part dans la DSN du mois.",
+  "quoi": "La fin d'un contrat d'usage arrivé à son terme part dans la DSN du mois.",
   "source": {
    "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt",
    "emetteur": "net_entreprises",

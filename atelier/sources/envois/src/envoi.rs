@@ -111,7 +111,7 @@ pub const PIECES: [Piece; 3] = [
 /// Quand l'AER DUE ce mois-ci (un intermittent dont le contrat finit dans le mois) n'est pas jointe. On le
 /// DIT, plutot que d'envoyer un message qui laisse croire que le dossier est complet ; on ne promet rien de la suite.
 /// Un salarie a qui aucune AER Cinema Spectacle n'est due (un permanent, un contrat d'usage qui continue le mois
-/// suivant, un contrat d'usage deja declare arrive a son terme : `aer::due`) n'a pas cette phrase.
+/// suivant ou que la caisse des Conges Spectacles ne connait pas : `aer::due`) n'a pas cette phrase.
 pub const NOTE_SANS_AER: &str = "Ton attestation employeur France Travail (AER Cinéma Spectacle) de ce mois n'est pas \
     jointe : France Travail l'édite à partir de notre déclaration, et elle n'était pas encore revenue au moment de cet envoi.";
 

@@ -880,7 +880,7 @@ fn dues_a_part(paies: &[engagement::calcul::Paie]) -> R<HashMap<IdSalarie, Vec<&
         if documents::aer::due(p)? && !siennes.contains(&"aer") {
             siennes.push("aer");
         }
-        if documents::aer::attestation_fctu(&p.engagement)? && !siennes.contains(&"attestation_fctu") {
+        if documents::aer::attestation_fctu(p)? && !siennes.contains(&"attestation_fctu") {
             siennes.push("attestation_fctu");
         }
     }

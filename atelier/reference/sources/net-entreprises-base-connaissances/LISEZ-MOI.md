@@ -468,7 +468,8 @@ Léandre le 31/12/2026) et mono contrat : `net-entreprises-guide-dsn-ae-multi-co
 https://www.net-entreprises.fr/media/documentation/guide-dsn-ae-multi-contrat-cddud-cinema-spectacle.pdf et
 https://www.net-entreprises.fr/media/documentation/guide-dsn-ae-mono-contrat-cinema-spectacle.pdf. France Travail y dit reconstituer,
 pour un contrat au circuit dérogatoire (62.017 = 01), l'historique « des DSN mensuelles précédentes », et délivrer aussi
-l'attestation après un signalement. Le moteur ne s'en sert pas encore.
+l'attestation après un signalement. Le moteur s'en sert
+pour la fin d'un contrat du spectacle commencé un mois d'avant : `vocabulaire.json`, `mesures.manieres.historique_d_un_contrat`.
 
 ## Le guide « De la DSN à l'attestation employeur », version 3.2 du 28/03/2023 (21/10/2026)
 

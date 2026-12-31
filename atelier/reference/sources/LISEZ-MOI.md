@@ -173,7 +173,7 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `editeur-dsn/guide-urssaf-regularisation.pdf` : `7be4aabb6c3b0c7f118d7232e22580e705e01d7d5d8b0080c3328de5a33c4456`
 - `editeur-dsn/guide-urssaf-regularisation.txt` : `58a110144a4d701024dad4cf8de846f40a6ae3e556e4cb0d6366d087ebb24a4b`
 - `editeur-dsn/mode-operatoire-procedure-editeur.pdf` : `7c19e2bf2284d372a60c616b929c0fc96b04b8b860083c7f3afc22160afaf146`
-- `francetravail-100-dsn/LISEZMOI.md` : `102915a50bb7f86dee3f892519013e6b323d4b23c145f06fcb68ebf00b48b58d`
+- `francetravail-100-dsn/LISEZMOI.md` : `2b5190bc8ae5cb0c01660b1fc1af805fb8ee7db2ab2ca43f78d623864e0b8f44`
 - `francetravail-100-dsn/comenolo-aer-cs.txt` : `20cf459d9015620fd35d647e66417f65d4462454e489821e422ebe002e0dc1cc`
 - `francetravail-100-dsn/mescachets-aem-aer-cs-20260903.txt` : `051dce93c2a90c01f2238293ef31091f67bd01bc20e16f62d3594d0b99d46354`
 - `francetravail-100-dsn/movinmotion-fin-des-aem-20260601.txt` : `8f0cc6482530b6a5ed271e73a9508a7ad82a37e422ccdc24c836a37cacaa8d2f`

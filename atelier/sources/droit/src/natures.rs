@@ -898,41 +898,24 @@ codes_fermes! {
     }
 }
 
-/// CE QUE LA DSN SAIT D'UN CONTRAT, au mois qu'elle declare : rien encore (« infra DSN mensuelle » : il « n'a encore fait
-/// l'objet d'aucune declaration mensuelle a la date de survenance de la fin du contrat », « declare en integralite dans
-/// une seule DSN mensuelle », fiche net-entreprises 1741, `atelier/reference/sources/net-entreprises-base-connaissances/
-/// net-entreprises-fiche1741-contrat-infra-dsn-mensuelle-20250707.txt`, l. 4-5), ou deja declare par la DSN d'un mois
-/// precedent. Le circuit derogatoire n'est ouvert qu'au premier : « Le circuit derogatoire ne peut etre utilise que pour
-/// un contrat d'usage qui n'a pas encore fait l'objet d'une declaration dans une precedente DSN mensuelle validee »
-/// (cahier technique 2026.1, S21.G00.62.017, `atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt` l. 481-482 ; 2027,
-/// `texte-2027/bloc-S21.G00.62.txt` l. 460-461) ; « Dans les autres cas, le declarant doit proceder selon la procedure
-/// de droit commun (signalement) » (§ 2.5.3, `texte/chapitre-2-principes-de-constitution.txt` l. 2550-2556) ; « la
-/// derogation n'est applicable en DSN que pour les contrats CDDU infra-DSN » (fiche 2062, l. 13).
-///
-/// Une DSN mensuelle declare chaque mois tout contrat qui le touche : un contrat commence avant le mois declare l'a ete
-/// par la DSN de son premier mois (celle du logiciel, ou celle d'un ancien logiciel). Ce qu'il en est se lit sur son
-/// debut et sur le mois (`du_contrat`), et seulement la : tous ceux qui ecrivent ou attendent la fin l'y lisent. Ce que
-/// le moteur a ecrit hier se redecide donc aujourd'hui de la meme facon, sans rien relire de ce qui est parti.
+/// CE QUE LA DSN SAIT D'UN CONTRAT, au mois qu'elle declare (`Nature::connu_de_la_dsn`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConnuDeLaDsn {
     /// Le contrat commence dans le mois declare : aucune DSN precedente ne l'a porte.
     InfraDsn,
-    /// Le contrat a commence avant : la DSN d'un mois precedent l'a declare.
+    /// Un contrat du spectacle commence avant, dont France Travail reconstitue l'historique.
+    Reconstitue,
+    /// Tout autre contrat commence avant : la DSN d'un mois precedent l'a declare.
     DejaDeclare,
 }
 
 impl ConnuDeLaDsn {
-    pub fn du_contrat(debut: socle::date::Jour, mois: socle::mois::Mois) -> ConnuDeLaDsn {
-        if debut < mois.premier_jour() {
-            ConnuDeLaDsn::DejaDeclare
-        } else {
-            ConnuDeLaDsn::InfraDsn
-        }
-    }
-
-    /// Le circuit derogatoire est-il ouvert a ce contrat : infra DSN mensuelle.
+    /// Le circuit derogatoire est-il ouvert a ce contrat ?
     pub fn ouvre_le_circuit(self) -> bool {
-        self == ConnuDeLaDsn::InfraDsn
+        match self {
+            ConnuDeLaDsn::InfraDsn | ConnuDeLaDsn::Reconstitue => true,
+            ConnuDeLaDsn::DejaDeclare => false,
+        }
     }
 }
 
@@ -1925,9 +1908,20 @@ impl Nature {
         self.champs.get(&MotifDeRecours::RUBRIQUE).is_some_and(|c| c.obligatoire == Some(true))
     }
 
-    /// La fin de ce contrat, pour ce motif de rupture (S21.G00.62.002 ; `None` : le defaut de la nature), part-elle par
-    /// le circuit derogatoire ? Pour un CDDU, le seul 031 (CCH-12 de S21.G00.62.017, fiche 2062), et seulement s'il est
-    /// infra DSN mensuelle (`ConnuDeLaDsn::ouvre_le_circuit`) : deja declare, il suit le droit commun.
+    /// Ce que la DSN de `mois` sait d'un contrat de cette nature commence le `debut`. `a_la_caisse` : il est declare a la
+    /// caisse des Conges Spectacles, lu seulement quand il decide.
+    pub fn connu_de_la_dsn(&self, debut: socle::date::Jour, mois: socle::mois::Mois, a_la_caisse: impl FnOnce() -> R<bool>) -> R<ConnuDeLaDsn> {
+        if debut >= mois.premier_jour() {
+            return Ok(ConnuDeLaDsn::InfraDsn);
+        }
+        if self.fin_de_contrat.circuit_derogatoire.is_none() {
+            return Ok(ConnuDeLaDsn::DejaDeclare);
+        }
+        Ok(crate::grammaire::calculs()?.mesures.manieres.historique_d_un_contrat.connu(a_la_caisse()?))
+    }
+
+    /// La fin de ce contrat, pour ce motif de rupture (`None` : le defaut de la nature), part-elle par le circuit
+    /// derogatoire ?
     pub fn circuit_derogatoire_pour(&self, motif: Option<MotifDeRupture>, connu: ConnuDeLaDsn) -> bool {
         connu.ouvre_le_circuit() && self.circuit_ouvert_au_motif(motif)
     }
@@ -1939,29 +1933,18 @@ impl Nature {
         self.fin_de_contrat.circuit_derogatoire.as_ref().is_some_and(|c| motif.or_else(|| self.motif_rupture_par_defaut()).is_some_and(|m| c.motifs.contains(&m)))
     }
 
-    /// LE CONTRAT D'USAGE DEJA DECLARE ARRIVE A SON TERME : son motif est celui du circuit derogatoire, mais une DSN d'un
-    /// mois precedent l'a porte (`ConnuDeLaDsn::DejaDeclare`) : sa fin ecrit 62.017 = 02 et se signale (62.017 ;
-    /// § 2.5.3 ; fiche 2062 : « la dérogation n'est applicable en DSN que pour les contrats CDDU infra-DSN »).
+    /// Un contrat d'usage arrive a son terme, que le circuit derogatoire ne prend pas : sa fin se signale.
     pub fn a_son_terme_hors_du_circuit(&self, motif: Option<MotifDeRupture>, connu: ConnuDeLaDsn) -> bool {
         connu == ConnuDeLaDsn::DejaDeclare && self.circuit_ouvert_au_motif(motif)
     }
 
-    /// LA REGLE, ET SON SEUL ENDROIT : la fin de ce contrat, pour ce motif de rupture (`None` : le defaut de la
-    /// nature), se declare-t-elle par un signalement de fin de contrat (nature 07) ? Toute fin de contrat donne lieu a
-    /// l'attestation employeur (R. 1234-9), par le FCTU en DSN (fiche net-entreprises 119) ; le CDDU n'en est dispense
-    /// que par le circuit derogatoire, pour le 031 d'un contrat infra DSN mensuelle : « Tous les autres motifs de
-    /// rupture doivent etre declares par l'emission d'un signalement FCTU », « la derogation n'est applicable en DSN que
-    /// pour les contrats CDDU infra-DSN » (fiche 2062, `atelier/reference/sources/net-entreprises-base-connaissances/
-    /// net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt`, l. 12-13). Les listes des fins a
-    /// signaler (ligne de commande, page, rappels), le FCTU et l'ecran de saisie la lisent ici.
+    /// La fin de ce contrat, pour ce motif de rupture (`None` : le defaut de la nature), se declare-t-elle par un
+    /// signalement (nature 07) ? Tous ceux qui l'ecrivent, l'attendent ou la montrent le lisent ici.
     pub fn signalement_fctu(&self, motif: Option<MotifDeRupture>, connu: ConnuDeLaDsn) -> bool {
         self.fin_de_contrat.signalement_fctu.valeur && !self.circuit_derogatoire_pour(motif, connu)
     }
 
-    /// Les rubriques du bloc 62 que la nature fixe, pour ce motif de rupture : rubrique -> valeur. La modalite de
-    /// declaration de la fin d'un contrat d'usage (S21.G00.62.017) suit le circuit : « 01 » au circuit derogatoire,
-    /// « 02 » hors de lui (CCH-11 et CCH-12, cahier technique DSN 2026.1 p. 277, `atelier/reference/norme-dsn/texte/
-    /// bloc-S21.G00.62.txt`) -- un contrat deja declare ecrit 02 (`circuit_derogatoire_pour`).
+    /// Les rubriques du bloc 62 que la nature fixe, pour ce motif de rupture : rubrique -> valeur.
     pub fn codes_fin(&self, motif: Option<MotifDeRupture>, connu: ConnuDeLaDsn) -> BTreeMap<RubriqueDeLaNorme, ModaliteDeDeclarationDeFin> {
         let mut out = BTreeMap::new();
         if let Some(c) = &self.fin_de_contrat.circuit_derogatoire {

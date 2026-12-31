@@ -8,7 +8,7 @@
     "avoir": ["justifierait", "ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait", "justifie", "justifier", "justification", "justifient", "ouvrent"],
     "etre": ["soient", "constitue", "constituent", "est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront", "étant", "était", "analyse", "caractère", "confère"],
     "fixer": ["figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion", "composé"],
-    "calculer": ["décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite"],
+    "calculer": ["décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer"],
     "devoir": ["offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant", "faites", "présentée", "requises", "acquittée", "régler"],
     "percevoir": ["reçoit", "bénéficié", "titulaires", "perçu", "perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise", "subi", "percevoir"],
     "comprendre": ["entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés", "appartenant"],
@@ -21,7 +21,7 @@
     "contribution": ["risques", "cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation", "risque", "assurances"],
     "personne": ["agents", "intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "établissements", "personnes", "intéressés", "allocataire", "allocataires", "jeunes", "assurée", "débiteur"],
     "travail": ["accomplies", "employant", "exécution", "service", "emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe", "accompli", "pratiqués", "existence", "dispensées", "activités", "exercées", "professionnelles", "spectacle", "emploient", "professionnelle", "formations", "organisent", "occupé", "relève", "occupés"],
-    "ecrit": ["informations", "nature", "type", "PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne"],
+    "ecrit": ["informations", "nature", "type", "PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne", "contenu"],
     "jour_d_un_ecrit": ["date", "signature", "an", "année", "référence", "émis", "annuellement", "dates"],
     "raison": ["résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs", "émane", "expirerait", "normalement"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
@@ -1346,7 +1346,7 @@
     "seulement_apres": {"facons": ["qu'après"]},
     "protection_sociale": {"facons": ["protection sociale"]},
     "au_plus_tot": {"facons": ["au plus tôt"]},
-    "avant": {"facons": ["précédant", "antérieurs", "préalable", "avant", "antérieur", "antérieurement", "précédemment", "précédents", "précède"]},
+    "avant": {"facons": ["précédant", "antérieurs", "préalable", "avant", "antérieur", "antérieurement", "précédemment", "précédents", "précède", "précédentes"]},
     "apres": {"facons": ["après", "suivent", "passé ce délai", "à l'expiration d'un délai", "à l'issue du", "postérieurement"]},
     "caisse_de_conges_payes": {"facons": ["caisse de congés payés"]},
     "personnel_artistique_et_technique": {"facons": ["personnel artistique et technique"]},
@@ -1381,7 +1381,7 @@
     "liberatoire": {"facons": ["libératoire", "liberatoire"]},
     "prescription": {"facons": ["prescrites"]},
     "creancier": {"facons": ["au profit de l'Etat"]},
-    "organisme_de_l_assurance_chomage": {"facons": ["organisme gestionnaire de l'assurance chômage", "régime d'assurance chômage", "Assedic"]},
+    "organisme_de_l_assurance_chomage": {"facons": ["organisme gestionnaire de l'assurance chômage", "régime d'assurance chômage", "Assedic", "France Travail"]},
     "creance": {"facons": ["créances"]},
     "allocation": {"facons": ["allocation", "allocations", "ARE", "allocation d'aide au retour à l'emploi"]},
     "terme": {"facons": ["à compter du terme", "terme", "fin", "ayant pris fin", "termine"]},
@@ -1991,7 +1991,11 @@
     "affection": {"facons": ["affections"]},
     "chiffre_determine": {"facons": ["chiffre déterminé"]},
     "etablissement": {"facons": ["établissements et services"]},
-    "ressources_mensuelles": {"facons": ["ressources mensuelles"]}
+    "ressources_mensuelles": {"facons": ["ressources mensuelles"]},
+    "cddu_derogatoire": {"facons": ["CDDUD"]},
+    "cinema_spectacle": {"facons": ["cinéma spectacle"]},
+    "historique": {"facons": ["cet historique"]},
+    "attestation_employeur": {"facons": ["attestation employeur"]}
   },
   "mesures": {
     "duree_du_travail": {
@@ -3006,6 +3010,13 @@
           "Autrement dit, le",
           "Dans les autres cas, le"
         ]
+      },
+      "historique_d_un_contrat": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-guide-dsn-ae-mono-contrat-cinema-spectacle-v1-4-20260805.txt",
+        "emetteur": "net_entreprises",
+        "article": "De la DSN à l'attestation employeur, mono contrat, cinéma spectacle, V1.4, A",
+        "lien": "https://www.net-entreprises.fr/media/documentation/guide-dsn-ae-mono-contrat-cinema-spectacle.pdf",
+        "phrases": ["A réception d’une DSN mensuelle avec un CDDUD"]
       },
       "credit_d_un_organisme": {
         "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt",

@@ -2550,12 +2550,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         if let Some(m) = maintien {
             f.add(droit::rubrique!("S21.G00.62.016"), m);
         }
-        // 62.017 d'un CDDU : 01 (circuit derogatoire) pour le 031 d'un contrat infra DSN mensuelle, 02 sinon -- un contrat
-        // qu'une DSN precedente a declare suit le droit commun (CCH-12, `Nature::codes_fin`). Il se decide au calendrier
-        // (`ConnuDeLaDsn::du_contrat`, sur le debut du contrat et le mois de l'engagement) : la correction d'une fin deja
-        // declaree redit donc ce que la DSN de son mois avait ecrit, le choix « précédemment transmis » (fiche 1902,
-        // `net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt`).
-        for (rub, val) in nat.codes_fin(Some(motif), droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois)) {
+        for (rub, val) in nat.codes_fin(Some(motif), p.connu_de_la_dsn()?) {
             f.add(rub, val);
         }
     }

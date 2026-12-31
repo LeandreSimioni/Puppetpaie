@@ -418,6 +418,7 @@ regles! {
         pub nationalite_d_un_territoire: Fondement,
         pub lieu_d_un_permanent: Fondement,
         pub fin_d_un_contrat_a_cheval: Fondement,
+        pub historique_d_un_contrat: Fondement,
         pub credit_d_un_organisme: Fondement,
         pub heures_majorees: Fondement,
         pub prix_d_une_heure: Fondement,

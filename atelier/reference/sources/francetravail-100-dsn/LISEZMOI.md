@@ -108,6 +108,13 @@ attend, pour ce seul contrat, l'attestation du signalement et pas l'AER CS de
 la mensuelle (`documents::aer::due`, INFÉRENCE écrite là, avec ce qui s'y
 oppose) ; tout autre intermittent garde l'AER CS de la mensuelle.
 
+**Repris le 31/12/2026.** Le point 4 a sa réponse : l'attestation d'un vrai contrat à cheval sur deux mois est revenue de la
+DSN mensuelle de son dernier mois (nature 46), avec une colonne pour chaque mois (dépôt privé, `reference-privee/retours/`).
+Les guides de France Travail (V1.4, 05/08/2026, `../net-entreprises-base-connaissances/`) disent pourquoi : il reprend « le
+contenu des DSN mensuelles précédentes ». Un CDDU du spectacle à cheval, arrivé à son terme, écrit donc de nouveau 62.017 = 01,
+sans signalement (`Nature::connu_de_la_dsn`) : le cahier technique dit le contraire, et c'est le guide de France Travail
+qu'on suit. Un CDDU que la caisse des Congés Spectacles ne connaît pas garde la règle du 19/11/2026.
+
 ## Dans le dépôt public (15/10/2026)
 
 Ce dossier est dans le dépôt public de PuppetPaie. Les originaux suivants, d'un organisme privé, n'y sont pas : seule leur transcription y est (`pdftotext -layout` pour un PDF, une feuille de calcul en CSV, feuille par feuille, le texte d'une page HTML), et c'est elle que citent les renvois. Les condensats donnés plus haut sont ceux des originaux, gardés dans le dépôt privé (`reference-privee/sources/francetravail-100-dsn/`).

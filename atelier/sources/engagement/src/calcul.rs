@@ -548,6 +548,12 @@ impl Paie {
         declaree_a_la_caisse_des_conges(self)
     }
 
+    /// Ce que la DSN de son mois sait du contrat de cette paie.
+    pub fn connu_de_la_dsn(&self) -> R<droit::natures::ConnuDeLaDsn> {
+        let e = &self.engagement;
+        e.nat()?.connu_de_la_dsn(e.contrat().debut(), e.mois, || self.declaree_a_la_caisse_des_conges())
+    }
+
     /// Les lignes saisies de cette paie, une par ligne de remuneration (`minima::saisies_de`).
     #[cfg(feature = "saisie")]
     pub fn saisies(&self) -> Vec<Option<&crate::LignePaie>> {
@@ -1073,6 +1079,26 @@ pub(crate) fn declaree_a_la_caisse_des_conges(p: &Paie) -> R<bool> {
     droit::caisse_conges::affilie(&*e.nat()?, &p.salarie, &e.contrat())
 }
 
+/// Ce que la DSN de `mois` sait du contrat de la carte `e` (`Nature::connu_de_la_dsn`), avant que sa paie ne se calcule.
+pub fn carte_connue_de_la_dsn(ctx: &Contexte, e: &crate::saisie::Carte, nat: &droit::natures::Nature, debut: Jour, mois: socle::mois::Mois) -> R<droit::natures::ConnuDeLaDsn> {
+    nat.connu_de_la_dsn(debut, mois, || {
+        let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
+        let cle = e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
+        let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, Some(cle)))?;
+        let jour = match contrat.fin() {
+            Some(fin) if nat.au_mois().is_some() => fin,
+            Some(_) | None => contrat.debut(),
+        };
+        droit::caisse_conges::affilie(nat, &fiche_de_la_saisie(ctx, e, cle, &emploi, &jour)?, &contrat)
+    })
+}
+
+fn fiche_de_la_saisie(ctx: &Contexte, e: &crate::saisie::Carte, cle: &droit::contexte::IdSalarie, emploi: &droit::emplois::EmploiEngagement, jour: &Jour) -> R<SalarieDuContrat> {
+    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit.
+    let metier = e.metier_lu(&ctx.lu)?;
+    Ok(convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, jour)?, emploi)?, metier)))
+}
+
 /// La meme question pour la saisie `e` d'un contrat paye au mois, avant que son engagement ne soit construit (le solde de
 /// tout compte de `conges::lignes_du_mois`) : sa fiche telle que sa paie la lira au dernier jour du contrat, le metier que
 /// la saisie dit l'emportant (`fiche_de_l_engagement`, `emploi_de`). `emploi` : celui que l'engagement resout
@@ -1086,10 +1112,7 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     }
     .ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
     let cle = e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
-    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit.
-    let metier = e.metier_lu(&ctx.lu)?;
-    let fiche = convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, fin)?, emploi)?, metier));
-    droit::caisse_conges::affilie(&nat, &fiche, &contrat)
+    droit::caisse_conges::affilie(&nat, &fiche_de_la_saisie(ctx, e, cle, emploi, fin)?, &contrat)
 }
 
 /// LA PERIODE D'ESSAI QUE L'ENGAGEMENT STIPULE, plus longue que la duree maximale de son contrat (`droit::essai::au_dela`,`droit::essai` : C. trav.

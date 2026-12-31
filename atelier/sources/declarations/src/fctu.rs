@@ -16,7 +16,6 @@ use crate::dsn::{
     autre_revenu, bases_et_cotisations, bloc_anciennete, bloc_contrat_fctu, primes_et_indemnites,
     remunerations, usage_admet, Arret, Fichier, RangDuContrat, LOGICIEL, VERSION,
 };
-use droit::natures::ConnuDeLaDsn;
 use engagement::Engagement;
 use socle::echec::{Classe, R};
 use socle::grandeurs::Signe;
@@ -199,7 +198,8 @@ précède le début du préavis. Saisissez-le.",
 // ------------------------------------------------------------- les controles
 
 /// `verifier` : refuse ce que la norme refuse ; rend les avertissements.
-pub fn verifier(fin: &FinDeContrat, e: &Engagement, type_declaration: TypeDeLaDeclaration) -> Result<Vec<Avis>, Echec> {
+pub fn verifier(fin: &FinDeContrat, paie: &engagement::calcul::Paie, type_declaration: TypeDeLaDeclaration) -> Result<Vec<Avis>, Echec> {
+    let e = &paie.engagement;
     let textes = droit::avis::textes()?;
     let mut avertissements = Vec::new();
     if !ADMIS.contains(&type_declaration) {
@@ -327,12 +327,8 @@ préavis applicable », sans dates.",
         return Err(Echec::impossible(socle::refus!("Un stage n'a pas de signalement de fin de contrat : sa fin part dans la DSN du mois.")));
     }
 
-    // La derogation du CDDU (circuit derogatoire, motif 031 d'un contrat infra DSN mensuelle, au calendrier :
-    // `ConnuDeLaDsn::du_contrat`) : le moteur le DIT plutot que de refuser, car « Aucun signalement de type FCTU n'est
-    // attendu quand la dérogation est appliquée, sauf demande expresse du salarié » (fiche 2062, `net-entreprises-base-
-    // connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt`, l. 14). Rompu avant son
-    // terme, ou deja declare par une DSN precedente, le CDDU se signale.
-    if !nat.signalement_fctu(Some(fin.motif), ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois)) {
+    // Une fin que la DSN du mois declare : le moteur le dit, et signale quand meme.
+    if !nat.signalement_fctu(Some(fin.motif), paie.connu_de_la_dsn()?) {
         avertissements.push(
             Avis::info(dit!("Contrat {} : aucun signalement n'est attendu, sauf si le salarié le demande.", e.numero_declare()?), &textes.fin_dite_par_la_dsn_du_mois)
                 .en_detail(detail!("Sa fin part dans la DSN du mois.")),
@@ -423,7 +419,7 @@ plate-forme rend B1-208-08.",
 (S20.G00.05.006).").selon(&droit::avis::textes()?.declaration_remplacee)
         ));
     }
-    verifier(fin, &paie.engagement, type_declaration)?;
+    verifier(fin, paie, type_declaration)?;
     // Le type de preavis (63.001) et l'indemnite que la paie du solde verse (52.001) disent la meme chose.
     if let Some(pourquoi) = droit::preavis::desaccord_du_preavis(fin.type_preavis,&indemnites_de_preavis_versees(paie)?)? {
         return Err(Echec::impossible(socle::refus!(

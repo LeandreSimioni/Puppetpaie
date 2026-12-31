@@ -101,28 +101,20 @@ const BRUT: &str = "SAL_MONTANT_";
 pub fn due(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
     let e = &p.engagement;
     let nat = e.nat()?;
-    let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
     if !droit::caisse_conges::intermittent(&nat, &p.salarie, &e.periode_payee()?.fin())? {
         return Ok(false);
     }
-    let signalee = nat.a_son_terme_hors_du_circuit(e.motif_rupture, connu);
+    let signalee = nat.a_son_terme_hors_du_circuit(e.motif_rupture, p.connu_de_la_dsn()?);
     let du_mois = e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f));
     Ok(du_mois && droit::grammaire::calculs()?.mesures.manieres.fin_d_un_contrat_a_cheval.dans_celle_du_mois(signalee))
 }
 
-/// LA FIN DE CONTRAT QUI SE SIGNALE (CDD et CDI de droit commun, CDDU rompu avant son terme ou deja declare par une DSN
-/// precedente : `Nature::signalement_fctu`)
-/// dans le mois : France Travail en edite l'attestation employeur rematerialisee (AER) en retour du signalement FCTU
-/// (nature 44 : « AER » en PDF quand le signalement passe, compte rendu metier quand il est refuse -- guide
-/// d'implementation de l'API DSN v6.8, §5.7.4 a 5.7.6 et tableau des formats,
-/// `atelier/reference/sources/gip-mds-api-dsn/gip-mds-guide-implementation-api-dsn-v6.8-20260706.txt`), et l'employeur
-/// doit la remettre au salarie (fiche net-entreprises 3037,
-/// `net-entreprises-base-connaissances/net-entreprises-fiche3037-attestation-employeur-aed-fctu-20250323.txt`). Le moteur
-/// ne la range pas pour l'envoi : la forme de ce PDF (ses champs, son cadre d'authentification) n'est relevee sur
-/// aucune piece deposee. Le courriel des documents le dit (`envoi::NOTE_SANS_ATTESTATION_FCTU`), sans rien promettre.
-pub fn attestation_fctu(e: &engagement::Engagement) -> socle::echec::R<bool> {
+/// Une fin de contrat du mois, qui se signale (`Nature::signalement_fctu`) : son attestation revient du signalement. Le
+/// moteur ne la joint pas ; le courriel des documents le dit (`envoi::NOTE_SANS_ATTESTATION_FCTU`).
+pub fn attestation_fctu(p: &engagement::calcul::Paie) -> socle::echec::R<bool> {
+    let e = &p.engagement;
     let nat = e.nat()?;
-    if !nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois)) {
+    if !nat.signalement_fctu(e.motif_rupture, p.connu_de_la_dsn()?) {
         return Ok(false);
     }
     Ok(e.contrat().fin().is_some_and(|f| Periode::du_mois(e.mois).contient(&f)))

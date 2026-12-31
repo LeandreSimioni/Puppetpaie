@@ -50,6 +50,7 @@ pub struct Manieres {
     pub nationalite_d_un_territoire: AuPaysDeRattachement,
     pub lieu_d_un_permanent: LieuHabituel,
     pub fin_d_un_contrat_a_cheval: FinSignalee,
+    pub historique_d_un_contrat: HistoriqueReconstitue,
     pub credit_d_un_organisme: NulSiNegatif,
     pub jours_de_conge: LigneDeConges,
     pub heures_supplementaires: LigneDHeuresSupplementaires,
@@ -160,6 +161,11 @@ impl<'a> Lecteur<'a> {
             nationalite_d_un_territoire: self.operation(&t.nationalite_d_un_territoire, &[n("code_geographique"), n("pays_de_rattachement")], formules)?,
             lieu_d_un_permanent: self.operation(&t.lieu_d_un_permanent, &[n("lieu_habituel"), Lu::Regle(Regle::Effet(Effet::Assujetti)), contrat.clone(), defaut, n("siege_social")], formules)?,
             fin_d_un_contrat_a_cheval: self.operation(&t.fin_d_un_contrat_a_cheval, &[contrat, n("une_seule_dsn"), n("mensuel"), Lu::Regle(Regle::DansLesAutresCas), n("procedure_de_droit_commun"), n("signalement")], formules)?,
+            historique_d_un_contrat: self.operation(
+                &t.historique_d_un_contrat,
+                &[n("reception"), n("dsn"), n("mensuel"), n("cddu_derogatoire"), n("cinema_spectacle"), n("organisme_de_l_assurance_chomage"), pouvoir.clone(), n("avant"), n("historique"), n("attestation_employeur")],
+                formules,
+            )?,
             credit_d_un_organisme: self.operation(&t.credit_d_un_organisme, &[Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::CeMontant)), Lu::Regle(Regle::ColonneQuiNomme), n("correspondre"), Lu::Regle(Regle::Colonne(ColonneDeTaux::Total)), n("declaration"), n("bloc_de_la_dsn"), n("bloc_de_versement"), n("rattacher"), n("auquel_cas"), n("montant_nul"), n("renseignement"), SAUF, SI, n("negatif")], formules)?,
             jours_de_conge: {
                 let _limite: DelaiEnJoursOuvrables = self.selon(&t.jours_de_conge, &[conge, n("exigible"), pouvoir], formules, |x| x.posee(Rapport::AuPlus))?;

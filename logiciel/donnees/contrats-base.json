@@ -948,7 +948,7 @@
           ],
           "applique": "01",
           "non_applique": "02",
-          "quoi": "La modalité de déclaration de la fin du contrat d'usage (S21.G00.62.017), obligatoire dès qu'un CDDU (nature 02, recours 05) a un bloc 62 d'un motif autre que 099 (CCH-11). « 01 - Application du circuit dérogatoire » : la fin part dans la DSN MENSUELLE, sans signalement ; la CCH-12 ne l'autorise QUE pour le motif 031 (ou 099). Tout autre motif écrit « 02 - Non application du circuit dérogatoire », et sa fin se signale (nature 07) : fiche 2062, « Tous les autres motifs de rupture doivent être déclarés par l'émission d'un signalement FCTU. » Un 031 écrit « 01 » pour un contrat infra DSN mensuelle, qu'aucune DSN précédente n'a déclaré ; un contrat commencé un mois d'avant écrit « 02 » et sa fin se signale : « Le circuit dérogatoire ne peut être utilisé que pour un contrat d'usage qui n'a pas encore fait l'objet d'une déclaration dans une précédente DSN mensuelle validée » (62.017), « la dérogation n'est applicable en DSN que pour les contrats CDDU infra-DSN » (fiche 2062 ; fiche 1741 pour « infra DSN mensuelle »). Le moteur le lit sur le début du contrat et le mois (`droit::natures::ConnuDeLaDsn`).",
+          "quoi": "La modalité de déclaration de la fin du contrat d'usage : au circuit dérogatoire, dans la DSN du mois ; hors de lui, par un signalement.",
           "source": {
             "sources": [
               {
@@ -971,6 +971,15 @@
                 "article": "fiche 1741",
                 "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/1741",
                 "phrases": ["Il s'agit d'un contrat"]
+              },
+              {
+                "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-guide-dsn-ae-mono-contrat-cinema-spectacle-v1-4-20260805.txt",
+                "emetteur": "net_entreprises",
+                "article": "De la DSN à l'attestation employeur, mono contrat, cinéma spectacle, V1.4, A",
+                "lien": "https://www.net-entreprises.fr/media/documentation/guide-dsn-ae-mono-contrat-cinema-spectacle.pdf",
+                "phrases": [
+                  "A réception d’une DSN mensuelle avec un CDDUD"
+                ]
               }
             ]
           }

@@ -1036,6 +1036,7 @@ lisent au-dessus du type, dans le code.
 | une somme rapportée à des heures | `droit::grammaire::mesures::Rapportee` | `droit/src/grammaire/mesures/operations.rs` |
 | le produit d'une rémunération et d'un coefficient | `droit::grammaire::mesures::Produit` | `droit/src/grammaire/mesures/operations.rs` |
 | le lieu habituel de travail, jamais celui d'un déplacement | `droit::grammaire::mesures::LieuHabituel` | `droit/src/grammaire/mesures/operations.rs` |
+| un contrat du spectacle, dont les DSN précédentes disent l'historique | `droit::grammaire::mesures::HistoriqueReconstitue` | `droit/src/grammaire/mesures/operations.rs` |
 | une fin de contrat qui se signale, sauf quand une seule DSN le porte en entier | `droit::grammaire::mesures::FinSignalee` | `droit/src/grammaire/mesures/operations.rs` |
 | une somme comprise dans le montant global | `droit::grammaire::mesures::Comprise` | `droit/src/grammaire/mesures/operations.rs` |
 | une majoration sur les heures faites au-delà | `droit::grammaire::mesures::SurLesHeuresFaites` | `droit/src/grammaire/mesures/operations.rs` |
