@@ -23,16 +23,6 @@
         "phrases": ["Sont assimilées à"]
       }
     },
-    "arrondi": {
-      "vers": "a_l_entier_superieur",
-      "source": {
-        "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L3141-7-20160810.xml",
-        "emetteur": "loi",
-        "article": "L3141-7",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020801",
-        "phrases": ["Lorsque le nombre"]
-      }
-    },
     "periode_de_reference": {
       "debut": {"jour": 1, "mois": 6},
       "source": {

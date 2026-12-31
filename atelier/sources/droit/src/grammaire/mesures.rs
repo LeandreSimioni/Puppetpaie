@@ -32,6 +32,8 @@ mod decisions;
 pub use decisions::*;
 mod manieres;
 pub use manieres::*;
+mod operations;
+pub use operations::*;
 
 mesures! {
     pub struct HeuresAuPlus {

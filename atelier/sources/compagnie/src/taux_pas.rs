@@ -54,7 +54,7 @@ pub fn derniers_taux_des_dsn(ctx: &Contexte, dossier: &std::path::Path) -> socle
             let rel = match v.nets.taux_pas {
                 Some(t) => TauxDUneDsn::Transmis(
                     (*cle).clone(),
-                    TauxRecu { taux: t, r#type: v.nets.type_pas, identifiant: id.clone(), mis_a_disposition: instant_du_jour(calculs.mesures.decisions.taux_lu_dans_une_dsn.donne(j))?, en_retour_de: None },
+                    TauxRecu { taux: t, r#type: v.nets.type_pas, identifiant: id.clone(), mis_a_disposition: instant_du_jour(calculs.mesures.decisions.taux_lu_dans_une_dsn.recu_le(j))?, en_retour_de: None },
                 ),
                 None => TauxDUneDsn::Illisible { salarie: (*cle).clone(), verse_le: j },
             };

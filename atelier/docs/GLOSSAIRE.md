@@ -1026,6 +1026,21 @@ lisent au-dessus du type, dans le code.
 | temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
 | combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
 | ce qu'un texte compte au prorata, de jours, d'heures ou de salaire | `droit::grammaire::mesures::Proratisation` | `droit/src/grammaire/mesures/proratas.rs` |
+| une somme rapportée à des heures | `droit::grammaire::mesures::Rapportee` | `droit/src/grammaire/mesures/operations.rs` |
+| le produit d'une rémunération et d'un coefficient | `droit::grammaire::mesures::Produit` | `droit/src/grammaire/mesures/operations.rs` |
+| une majoration sur les heures faites au-delà | `droit::grammaire::mesures::SurLesHeuresFaites` | `droit/src/grammaire/mesures/operations.rs` |
+| une assiette majorée d'un taux | `droit::grammaire::mesures::AssietteMajoree` | `droit/src/grammaire/mesures/operations.rs` |
+| ce qu'une limite laisse encore | `droit::grammaire::mesures::DansLaLimite` | `droit/src/grammaire/mesures/operations.rs` |
+| plusieurs contrats du même métier, comptés une fois | `droit::grammaire::mesures::UnSeul` | `droit/src/grammaire/mesures/operations.rs` |
+| le taux officiel du jour de la mission | `droit::grammaire::mesures::AuTauxDuJour` | `droit/src/grammaire/mesures/operations.rs` |
+| un taux reçu le jour du paiement | `droit::grammaire::mesures::RecuAuPaiement` | `droit/src/grammaire/mesures/operations.rs` |
+| ce qui n'est plus à jour vaut encore, et se dit | `droit::grammaire::mesures::ContinueDeValoir` | `droit/src/grammaire/mesures/operations.rs` |
+| la dernière tranche, pour tout ce qui suit | `droit::grammaire::mesures::PourLesSuivantes` | `droit/src/grammaire/mesures/operations.rs` |
+| être dans la liste officielle | `droit::grammaire::mesures::DansLaListe` | `droit/src/grammaire/mesures/operations.rs` |
+| le pays de rattachement d'un territoire | `droit::grammaire::mesures::AuPaysDeRattachement` | `droit/src/grammaire/mesures/operations.rs` |
+| ce qu'une délibération institue, et rien sans elle | `droit::grammaire::mesures::ParDeliberation` | `droit/src/grammaire/mesures/operations.rs` |
+| un montant sans signe : zéro, et le crédit à part | `droit::grammaire::mesures::SansSigne` | `droit/src/grammaire/mesures/operations.rs` |
+| un nombre porté à l'entier du dessus | `droit::grammaire::mesures::AuSuperieur` | `droit/src/grammaire/mesures/operations.rs` |
 | tous les calculs au prorata : mois commencé, absence, temps partiel | `droit::grammaire::mesures::Proratas` | `droit/src/grammaire/mesures/proratas.rs` |
 | le délai qu'une compagnie qui cesse son activité a pour déclarer et payer | `droit::grammaire::mesures::CessationDActivite` | `droit/src/grammaire/mesures/loi.rs` |
 | un morceau de phrase, et ce que le lecteur en comprend | `droit::grammaire::MorceauLu` | `droit/src/grammaire.rs` |

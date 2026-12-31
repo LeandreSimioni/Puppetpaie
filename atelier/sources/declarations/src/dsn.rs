@@ -362,10 +362,8 @@ pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 
 pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> R<&'static str> {
     let cle = cle_salarie(p);
-    let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
-    emplois.insert(emploi_declare(p));
-    let plusieurs = droit::grammaire::calculs()?.mesures.decisions.emplois_du_mois.donne(emplois.len() > 1);
-    Ok(match plusieurs {
+    let metiers = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).chain([emploi_declare(p)]);
+    Ok(match droit::grammaire::calculs()?.mesures.decisions.emplois_du_mois.compte(metiers) > 1 {
         true => "02",
         false => "01",
     })
@@ -5381,7 +5379,7 @@ pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organism
 
 /// Ce que les composants de versement d'un organisme complementaire font verser (S21.G00.20.005) : leur somme, ou zero et
 /// le credit quand elle est negative (`bordereau::a_verser`). Le bloc 20 et l'ordre le lisent ici.
-fn a_verser_aux_composants(composants: &[&Composant]) -> bordereau::AVerser {
+fn a_verser_aux_composants(composants: &[&Composant]) -> R<bordereau::AVerser> {
     bordereau::a_verser(composants.iter().fold(Montant::ZERO, |s, c| s + c.montant))
 }
 
@@ -5393,7 +5391,7 @@ fn versement_complementaire(
         return Ok(Vec::new());
     }
     // « sauf si cette somme fait ressortir un montant negatif. Auquel cas un montant nul doit etre renseigne » (p. 157).
-    let montant = a_verser_aux_composants(composants).montant;
+    let montant = a_verser_aux_composants(composants)?.montant;
     let mut f = Fichier::nouveau();
     f.add(droit::rubrique!("S21.G00.20.001"), identifiant);
     if let Some(r) = reference_versement(v, ent)? {
@@ -5462,7 +5460,7 @@ pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
 }
 
 fn a_verser_a_la_dgfip(du: Montant) -> R<Montant> {
-    Ok(bordereau::a_verser(droit::regles::due_au_fisc(du)?.au_centime()).montant)
+    Ok(bordereau::a_verser(droit::regles::due_au_fisc(du)?.au_centime())?.montant)
 }
 
 /// Le bloc 20 de la DGFiP, ou rien. `du` : le PAS retenu par le fichier ; `remplace` : la DSN est un annule et
@@ -6627,7 +6625,7 @@ certificat de conformité du dépôt précédent.",
     // limite de son bordereau ; le reste demeure a l'Urssaf (`bordereau::reprise_urssaf`, guide Urssaf § 6.4).
     let credit = -montants_o.iter().filter(|(_, m)| *m < Montant::ZERO).fold(Montant::ZERO, |s, (_, m)| s + *m);
     let mt_urssaf = bordereau::montant(&lignes_23, &debut_mois)?;
-    let (verse_urssaf, deduit_urssaf) = bordereau::reprise_urssaf(mt_urssaf, credit);
+    let (verse_urssaf, deduit_urssaf) = bordereau::reprise_urssaf(mt_urssaf, credit)?;
     let banque = banque_du_prelevement(&ent)?;
     // Le versement DGFiP s'ecrit ici, en tete des blocs 20, quand les individus ont dit ce qu'ils retiennent.
     let place_dgfip = f.lignes.len();
@@ -6660,8 +6658,8 @@ certificat de conformité du dépôt précédent.",
             }
             // Une correction a la baisse peut faire la somme negative : le versement est alors a zero, le credit reste
             // declare dans les cotisations individuelles (`bordereau::a_verser`).
-            let a = bordereau::a_verser(m);
-            droit::grammaire::calculs()?.mesures.manieres.credit_d_un_organisme.donne((a.montant, Destinataire::Autre, a.credit, Montant::ZERO))
+            let a = bordereau::a_verser(m)?;
+            (a.montant, Destinataire::Autre, a.credit, Montant::ZERO)
         };
         ordres.push(Some(OrdreDePaiement {
             organisme: siret.clone(),
@@ -6959,7 +6957,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
         let siens: Vec<&Composant> = composants.iter().filter(|c| c.organisme == siret).collect();
         let bloc = versement_complementaire(v, &siret, &ent, banque, &siens, &periode_du_mois, echeances.get(&v.organisme).copied())?;
         if !bloc.is_empty() {
-            let a = a_verser_aux_composants(&siens);
+            let a = a_verser_aux_composants(&siens)?;
             if let Some((_, i)) = places_ordres_oc.iter().find(|(s, _)| *s == siret) {
                 ordres[*i] = Some(OrdreDePaiement {
                     organisme: siret.clone(),

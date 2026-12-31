@@ -78,7 +78,7 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, a: &Assiettes, abattue: &mut
 }
 
 pub(crate) fn majoree(assiette: Montant, taux: Coefficient) -> R<Montant> {
-    Ok(droit::grammaire::calculs()?.mesures.manieres.majoration_de_la_prevoyance_reintegree.donne((assiette * taux).au_centime()))
+    Ok(droit::grammaire::calculs()?.mesures.manieres.majoration_de_la_prevoyance_reintegree.de(assiette, taux))
 }
 
 pub fn retraite_sur_l_annee(bar: &droit::forme_bareme::Pile) -> bool {

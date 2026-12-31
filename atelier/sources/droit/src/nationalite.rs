@@ -20,10 +20,7 @@ pub fn codification(p: &Pays) -> R<CodeNationalite> {
     if crate::regles::regles()?.nationalites.hors_des_traites.etats.contains(&p.code) {
         return code_du_pays(&p.code);
     }
-    match &p.rattachement {
-        Some(r) => crate::grammaire::calculs()?.mesures.manieres.nationalite_d_un_territoire.donne(code_du_pays(r)),
-        None => code_du_pays(&p.code),
-    }
+    code_du_pays(crate::grammaire::calculs()?.mesures.manieres.nationalite_d_un_territoire.de(p))
 }
 
 /// Les pays de nationalite qu'une liste offre (la case « Nationalité » de la fiche, la question du formulaire), tries par

@@ -1149,7 +1149,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         plafonnement,
         deja_dans_le_mois: match nat.mensuelle() {
             true => DejaDansLeMois::RIEN,
-            false => droit::grammaire::calculs()?.mesures.manieres.plafond_du_mois_d_un_intermittent.donne(deja_dans_le_mois(eng, &sal, v))?,
+            false => deja_dans_le_mois(eng, &sal, v)?,
         },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &bar),
         retraite_d_avant: match ::calcul::assiettes::retraite_sur_l_annee(&bar) {
@@ -1603,9 +1603,9 @@ pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>>
     for (l, r) in p.lignes.iter().filter_map(|l| Some((l, pile.rubrique(&l.id)?))) {
         let textes = r.taux_pat.iter().chain(&r.taux_sal).filter_map(|t| t.dit_par());
         let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin).filter(|(fin, _)| *fin < jour) else { continue };
-        dits.push(Avis::avertir(
+        dits.push(decision.avertir(
             dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
-            droit::avis::Selon::from(&texte).joint(&decision.source),
+            droit::avis::Selon::from(&texte),
         ));
     }
     Ok(dits)

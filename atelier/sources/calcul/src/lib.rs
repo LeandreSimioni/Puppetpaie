@@ -84,7 +84,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         None => e.brut_qui_s_abat(),
     };
     let plafonnees = plafonds::plafonnees(e, brut, brut_csg)?;
-    let journalier = plafonds::Journalier::de(e);
+    let journalier = plafonds::Journalier::de(e)?;
 
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;

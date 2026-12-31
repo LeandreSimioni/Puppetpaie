@@ -55,7 +55,7 @@ impl JourDeTravail {
 fn prix_d_une_heure<'a>(jours: impl IntoIterator<Item = &'a JourDeTravail>) -> R<Option<Par<Montant, Heures>>> {
     let (paye, payees) = jours.into_iter().fold((Montant::ZERO, Heures::ZERO), |(m, h), j| (m + j.paye, h + j.payees));
     let calculs = calculs()?;
-    Ok(NonNul::de(payees).map(|h| calculs.mesures.manieres.prix_d_une_heure.donne(paye.par(h))))
+    Ok(NonNul::de(payees).map(|h| calculs.mesures.manieres.prix_d_une_heure.aux(paye, h)))
 }
 
 #[derive(Debug, Clone)]
@@ -162,7 +162,7 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
         };
         let primes = match NonNul::de(en_tout) {
             None => Montant::ZERO,
-            Some(en_tout) => calculs.mesures.manieres.prix_d_une_heure.donne(primes.montant().par(en_tout) * h),
+            Some(en_tout) => calculs.mesures.manieres.prix_d_une_heure.aux(primes.montant(), en_tout) * h,
         };
         out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, deduit: a.is_some(), primes });
     }
@@ -209,7 +209,7 @@ pub fn dues<P: Copy + Ord>(
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
         let duree_legale = NonNul::de(regle.seuil).ok_or_else(|| socle::echec::livree(&crate::mots::MOTS, "duree_legale"))?;
-        let des_primes = manieres.prix_d_une_heure.donne(jours.iter().map(|x| x.primes).sum::<Montant>().par(duree_legale));
+        let des_primes = manieres.prix_d_une_heure.aux(jours.iter().map(|x| x.primes).sum(), duree_legale);
         let mut paies: Vec<(P, Montant)> = Vec::new();
         for x in jours.iter() {
             let au_dela = regle.au_dela(faites, x.travail.heures);
@@ -232,11 +232,11 @@ pub fn dues<P: Copy + Ord>(
             if x.deduit && !paies.iter().any(|(p, _)| *p == x.paie) {
                 paies.push((x.paie, Montant::ZERO));
             }
-            let prix = manieres.heures_majorees.donne(prix_d_une_heure(jours.iter().filter(|y| y.jour == x.jour).map(|y| &y.travail)))?;
+            let prix = prix_d_une_heure(jours.iter().filter(|y| y.jour == x.jour).map(|y| &y.travail))?;
             let (Some(sous), Some(prix), Some(a_son_taux)) = (x.travail.premiere, prix, prix_d_une_heure([&x.travail])?) else { continue };
             for palier in paliers {
                 if let Some(s) = paies.iter_mut().find(|(q, _)| *q == x.paie) {
-                    s.1 += (palier.heures.en_heures() * (prix + des_primes)) * palier.taux().en_coefficient();
+                    s.1 += manieres.heures_majorees.majoration(palier.heures, prix + des_primes, palier.taux().en_coefficient());
                 }
                 if x.paie != sienne {
                     continue;

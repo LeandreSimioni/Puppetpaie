@@ -1,3 +1,4 @@
+use droit::grammaire::mesures::DansLaLimite;
 use droit::grammaire::Calcul;
 use droit::plafond::{AssiettesPlafonnees, RemunerationsRegularisees};
 use socle::echec::R;
@@ -11,25 +12,25 @@ pub(crate) fn plafonnees(e: &Entrees, cotisations: Montant, brut_csg: Montant) -
 
 pub(crate) struct Journalier<'a> {
     jours: Jours,
-    limite: Option<(Montant, &'a DejaDansLeMois)>,
+    limite: Option<(Montant, &'a DejaDansLeMois, DansLaLimite)>,
 }
 
 impl<'a> Journalier<'a> {
-    pub fn de(e: &'a Entrees) -> Journalier<'a> {
+    pub fn de(e: &'a Entrees) -> R<Journalier<'a>> {
         let bar = e.bareme;
         let limite = match bar.limite_du_plafond_journalier.as_ref().map(|l| l.dans_la_limite_du).filter(|_| !e.nature.mensuelle()) {
             Some(droit::forme_bareme::PlafondQuiLimite::PlafondMensuel) => {
-                Some((bar.plafond_securite_sociale.mensuel(), &e.deja_dans_le_mois))
+                Some((bar.plafond_securite_sociale.mensuel(), &e.deja_dans_le_mois, droit::grammaire::calculs()?.mesures.manieres.plafond_du_mois_d_un_intermittent.clone()))
             }
             None => None,
         };
-        Journalier { jours: e.jours, limite }
+        Ok(Journalier { jours: e.jours, limite })
     }
 
     fn jusqu_a(&self, p: Par<Montant, Jours>, n: Coefficient, deja: fn(&DejaDansLeMois) -> Montant) -> Montant {
         let du_contrat = (p * self.jours).au_centime() * n;
-        match self.limite {
-            Some((mensuel, d)) => du_contrat.min(Montant::ZERO.max(mensuel * n - deja(d))),
+        match &self.limite {
+            Some((mensuel, d, dit)) => du_contrat.min(dit.reste(*mensuel * n, deja(d))),
             None => du_contrat,
         }
     }

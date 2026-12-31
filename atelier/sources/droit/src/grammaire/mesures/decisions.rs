@@ -2,7 +2,8 @@
 
 use super::loi::REMUNERATION;
 use super::proratas::{AU_PRORATA, Proratisation};
-use super::{notion, FaconDeFaire, Rapport, NIE, OUI_OU_NON};
+use super::operations::*;
+use super::{notion, Rapport, NIE, OUI_OU_NON};
 use crate::grammaire::seuils::MotDesSeuils;
 use crate::grammaire::{Cas, Lecteur, Lu};
 use crate::mots::TextesDesDecisions;
@@ -40,11 +41,11 @@ pub struct Decisions {
     pub article_abroge: DesMois,
     pub artiste_et_technicien: ArtisteEtTechnicien,
     pub annee_des_heures: AnneeDesHeures,
-    pub indemnite_a_l_etranger: FaconDeFaire,
-    pub personnel_du_spectacle: FaconDeFaire,
-    pub emplois_du_mois: FaconDeFaire,
-    pub taux_lu_dans_une_dsn: FaconDeFaire,
-    pub periode_finie: FaconDeFaire,
+    pub indemnite_a_l_etranger: AuTauxDuJour,
+    pub personnel_du_spectacle: DansLaListe,
+    pub emplois_du_mois: UnSeul,
+    pub taux_lu_dans_une_dsn: RecuAuPaiement,
+    pub periode_finie: ContinueDeValoir,
     pub absence_dans_l_anciennete: AbsenceDansLAnciennete,
     pub mois_commence: Proratisation<Jours>,
 }
@@ -73,11 +74,11 @@ impl Lecteur<'_> {
                 let debut = debut.apres_la_fin(fin).ok_or_else(|| x.faute("ses deux jours ne font pas une année entière"))?;
                 Ok(AnneeDesHeures { debut, source: t.annee_des_heures.clone() })
             })?,
-            indemnite_a_l_etranger: self.facon(&t.indemnite_a_l_etranger, &[n("conversion"), n("taux_officiel"), jour.clone(), n("mission")], formules)?,
-            personnel_du_spectacle: self.facon(&t.personnel_du_spectacle, &[n("liste_officielle"), n("emplois_du_spectacle"), n("codes"), dsn.clone()], formules)?,
-            emplois_du_mois: self.facon(&t.emplois_du_mois, &[n("plusieurs_contrats"), n("meme_metier"), n("un_seul_emploi")], formules)?,
-            taux_lu_dans_une_dsn: self.facon(&t.taux_lu_dans_une_dsn, &[n("impot"), n("lire"), n("dernier"), dsn, n("autre_logiciel"), n("reception"), jour.clone(), REMUNERATION, paiement.clone()], formules)?,
-            periode_finie: self.facon(&t.periode_finie, &[n("donnee"), NIE, n("a_jour"), n("continuer_de_valoir"), n("avertissement"), n("peremption")], formules)?,
+            indemnite_a_l_etranger: self.operation(&t.indemnite_a_l_etranger, &[n("conversion"), n("taux_officiel"), jour.clone(), n("mission")], formules)?,
+            personnel_du_spectacle: self.operation(&t.personnel_du_spectacle, &[n("liste_officielle"), n("emplois_du_spectacle"), n("codes"), dsn.clone()], formules)?,
+            emplois_du_mois: self.operation(&t.emplois_du_mois, &[n("plusieurs_contrats"), n("meme_metier"), n("un_seul_emploi")], formules)?,
+            taux_lu_dans_une_dsn: self.operation(&t.taux_lu_dans_une_dsn, &[n("impot"), n("lire"), n("dernier"), dsn, n("autre_logiciel"), n("reception"), jour.clone(), REMUNERATION, paiement.clone()], formules)?,
+            periode_finie: self.operation(&t.periode_finie, &[n("donnee"), NIE, n("a_jour"), n("continuer_de_valoir"), n("avertissement"), n("peremption")], formules)?,
             absence_dans_l_anciennete: AbsenceDansLAnciennete {
                 compte: self.affirme(&t.absence_dans_l_anciennete, &[n("conge_sans_solde"), OUI_OU_NON, n("compter"), n("anciennete")], formules)?,
                 source: t.absence_dans_l_anciennete.clone(),

@@ -48,7 +48,6 @@ regles! {
     pub struct CongesPayes {
         pub acquisition: AcquisitionDesConges,
         pub equivalence: EquivalenceDUnMois,
-        pub arrondi: ArrondiDuConge,
         pub periode_de_reference: PeriodeDeReference,
         pub indemnisation: Indemnisation,
         pub indemnite_compensatrice: IndemniteCompensatriceDeConges,
@@ -69,12 +68,6 @@ regle! {
 regle! {
     pub struct EquivalenceDUnMois {
         pub un_mois: VautUnMois,
-    }
-}
-
-regle! {
-    pub struct ArrondiDuConge {
-        pub vers: socle::arrondi::Arrondi,
     }
 }
 
@@ -803,7 +796,7 @@ pub fn plafonner(acquis: JoursOuvrables) -> R<JoursOuvrables> {
 }
 
 pub fn duree_du_conge(acquis: JoursOuvrables) -> R<JoursOuvrables> {
-    Ok(regles()?.conges_payes.arrondi.vers.de(acquis))
+    Ok(crate::grammaire::calculs()?.mesures.manieres.conges_a_l_entier.de(acquis))
 }
 
 /// L'indemnite pour des jours de conges pris (L3141-24) : le dixieme de la remuneration de la periode, au prorata des

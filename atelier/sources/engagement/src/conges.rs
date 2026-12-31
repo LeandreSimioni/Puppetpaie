@@ -1469,7 +1469,7 @@ fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesD
 pub(crate) fn a_la_fin(compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte, fin: &Jour, acquis: JoursOuvrables) -> R<JoursOuvrables> {
     match crate::solde::cdi_qui_poursuit(compagnie, carte, fin)? {
         Some(_) => Ok(acquis),
-        None => droit::grammaire::calculs()?.mesures.manieres.conges_a_la_fin.donne(duree_du_conge(acquis)),
+        None => duree_du_conge(acquis),
     }
 }
 

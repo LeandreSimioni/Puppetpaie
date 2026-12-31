@@ -121,7 +121,7 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
-    Ok(crate::grammaire::calculs()?.mesures.decisions.personnel_du_spectacle.donne(metier_du_spectacle(sal)?.is_some()))
+    Ok(crate::grammaire::calculs()?.mesures.decisions.personnel_du_spectacle.y_est(metier_du_spectacle(sal)?))
 }
 
 pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<Option<(emplois::Metier, crate::fiche::Idcc)>> {

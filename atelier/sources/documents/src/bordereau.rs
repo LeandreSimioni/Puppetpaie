@@ -276,21 +276,18 @@ pub struct AVerser {
 }
 
 /// Le versement d'une somme due `du` (deja arrondie comme l'organisme l'attend) : elle-meme, ou zero et le credit.
-pub fn a_verser(du: Montant) -> AVerser {
-    if du < Montant::ZERO {
-        AVerser { montant: Montant::ZERO, credit: -du }
-    } else {
-        AVerser { montant: du, credit: Montant::ZERO }
-    }
+pub fn a_verser(du: Montant) -> R<AVerser> {
+    let (montant, credit) = droit::grammaire::calculs()?.mesures.manieres.credit_d_un_organisme.ecrit(du);
+    Ok(AVerser { montant, credit })
 }
 
 /// La reprise d'un credit Urssaf (guide Urssaf, § 6.4) : `courant`, le bordereau du mois (22.005) ; `credit`, ce que les
 /// bordereaux des mois corriges ont de negatif (positif ici). Le versement du mois est le bordereau moins le credit, dans
 /// la limite du bordereau ; `deduit` est ce qui a ete repris, le reste demeure a l'Urssaf.
-pub fn reprise_urssaf(courant: Montant, credit: Montant) -> (AVerser, Montant) {
+pub fn reprise_urssaf(courant: Montant, credit: Montant) -> R<(AVerser, Montant)> {
     let deduit = credit.max(Montant::ZERO).min(courant.max(Montant::ZERO));
-    let v = a_verser(courant - deduit);
-    (AVerser { montant: v.montant, credit: credit.max(Montant::ZERO) - deduit + v.credit }, deduit)
+    let v = a_verser(courant - deduit)?;
+    Ok((AVerser { montant: v.montant, credit: credit.max(Montant::ZERO) - deduit + v.credit }, deduit))
 }
 
 /// LE CREDIT D'UN ORDRE DE PAIEMENT (`declarations::dsn::OrdreDePaiement.credit`), tel que la page le dit : combien, ce que la
@@ -384,8 +381,8 @@ mod tests {
     /// s'ecrit 0.00 et devient un credit (`atelier/reference/norme-dsn/texte/bloc-S21.G00.20.txt`).
     #[test]
     fn une_somme_due_negative_se_verse_a_zero_et_laisse_un_credit() {
-        assert_eq!(a_verser(d("12.30")), AVerser { montant: d("12.30"), credit: Montant::ZERO });
-        let v = a_verser(d("-65.72"));
+        assert_eq!(a_verser(d("12.30")).unwrap(), AVerser { montant: d("12.30"), credit: Montant::ZERO });
+        let v = a_verser(d("-65.72")).unwrap();
         assert_eq!((socle::grandeurs::ecrit::norme::montant(v.montant).as_str(), v.credit), ("0.00", d("65.72")));
     }
 
@@ -393,9 +390,9 @@ mod tests {
     /// bordereau courant, le reste demeure a l'Urssaf (`atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation.txt`).
     #[test]
     fn la_reprise_urssaf_s_arrete_au_bordereau_du_mois() {
-        let (v, deduit) = reprise_urssaf(d("2000.00"), d("400.00"));
+        let (v, deduit) = reprise_urssaf(d("2000.00"), d("400.00")).unwrap();
         assert_eq!((v.montant, v.credit, deduit), (d("1600.00"), Montant::ZERO, d("400.00")));
-        let (v, deduit) = reprise_urssaf(d("300.00"), d("400.00"));
+        let (v, deduit) = reprise_urssaf(d("300.00"), d("400.00")).unwrap();
         assert_eq!((v.montant, v.credit, deduit), (d("0.00"), d("100.00"), d("300.00")));
         let c = credit(Destinataire::Urssaf, v.credit, deduit).unwrap().unwrap();
         assert!(c.titre.contains("300,00") && c.titre.contains("100,00"), "le titre dit le deduit et le reste a reclamer : {}", c.titre);

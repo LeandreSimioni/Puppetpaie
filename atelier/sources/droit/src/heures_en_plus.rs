@@ -237,8 +237,8 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
     }
     if du_mois > rang {
         let au_dela = &crate::grammaire::calculs()?.mesures.manieres.au_dela_du_dernier_palier;
-        let dernier = hc.paliers.dernier();
-        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(au_dela.donne(dernier.majoration), &dernier.source).et(&au_dela.source));
+        let dernier = au_dela.de(&hc.paliers);
+        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(dernier.majoration, &dernier.source).et(&au_dela.source));
     }
     // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {

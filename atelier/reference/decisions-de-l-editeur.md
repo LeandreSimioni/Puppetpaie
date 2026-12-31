@@ -67,6 +67,7 @@ texte qui fonde le réglage de départ est à côté d'elle.
 
 | N° | Le cas | On fait | Les mots de Léandre | Confirmé le |
 |---|---|---|---|---|
+| D22 | Une même absence, congé ou arrêt, coupée en plusieurs morceaux dans le mois. Les textes disent combien vaut l'indemnité entière ; aucun trouvé ne dit comment elle se partage entre les morceaux | une somme qui couvre plusieurs morceaux d'une même absence se partage entre eux à proportion du salaire que l'absence retire à chacun | en attente | en attente |
 
 Une ligne qui attend s'écrit ici, dans un tableau des mêmes colonnes : ce que le logiciel fait en attendant, d'où ça vient, et « en
 attente » dans la dernière. Elle sort quand un texte répond, ou quand Léandre décide.

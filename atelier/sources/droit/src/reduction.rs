@@ -63,7 +63,8 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
 /// La reduction d'un coefficient deja fixe (celui de la regularisation annuelle d'un permanent).
 pub fn reduction_au_coefficient(pile: &Pile, coefficient: Coefficient, brut: Montant, heures: Heures) -> R<ReductionGenerale> {
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
-    repartir_la_reduction(pile, coefficient, (brut * coefficient).au_centime(), smic_ref, heures)
+    let produit = &crate::grammaire::calculs()?.mesures.manieres.reduction_d_un_mois_coupe;
+    repartir_la_reduction(pile, coefficient, produit.de(brut, coefficient), smic_ref, heures)
 }
 
 fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant, smic_ref: Montant, heures: Heures) -> R<ReductionGenerale> {

@@ -120,7 +120,7 @@ pub fn a_verifier(jour: Jour) -> R<Option<Avis>> {
     }
     let decision = &crate::grammaire::calculs()?.mesures.decisions.periode_finie;
     let selon = textes(jour)?.joint(&b.revision.source).joint(&s.revision.source);
-    Ok(Some(Avis::avertir(dit!("La paie garde la dernière limite publiée pour retenir un trop-perçu. À vérifier : la nouvelle n'est pas encore dans le logiciel."), selon.joint(&decision.source))))
+    Ok(Some(decision.avertir(dit!("La paie garde la dernière limite publiée pour retenir un trop-perçu. À vérifier : la nouvelle n'est pas encore dans le logiciel."), selon)))
 }
 
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {

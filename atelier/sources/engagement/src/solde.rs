@@ -836,7 +836,7 @@ fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fi
     let regles = permanents::regles()?;
     let selon = Selon::from(&regles.conges_payes.acquisition.source).avec(&regles.conges_payes.indemnisation.source);
     Ok(match (jours.est_nul(), montant.est_nul()) {
-        (_, true) => Raison::de(dit!("ce temps n'ajoute rien à l'indemnité de ses congés"), selon.avec(&regles.conges_payes.arrondi.source)),
+        (_, true) => Raison::de(dit!("ce temps n'ajoute rien à l'indemnité de ses congés"), selon.avec(&droit::grammaire::calculs()?.mesures.manieres.conges_a_l_entier.source)),
         (true, false) => Raison::de(dit!("ce temps ajoute {} à l'indemnité de ses congés", euros(montant)), selon),
         (false, false) => Raison::de(dit!("ce temps fait gagner {}, payés {} avec ses congés non pris", en_jours(jours), euros(montant)), selon),
     })
