@@ -1254,11 +1254,14 @@ impl FractionDeTexte {
         let tiers = |mots: &[String]| mots.first().is_some_and(|m| m == "tiers");
         let (numerateur, denominateur, suite) = match mots {
             [_, suite @ ..] if tiers(mots) => (1, 3, suite),
+            [quart, suite @ ..] if quart == "quart" => (1, 4, suite),
             [combien, reste @ ..] if tiers(reste) => (nombre_du_mot(combien)?, 3, &reste[1..]),
             _ => rang_en_tete(mots).filter(|(n, _)| *n > 2).map(|(n, suite)| (1, n, suite))?,
         };
         let part = match suite {
             [de, ..] if ["du", "de", "des", "d"].contains(&de.as_str()) => true,
+            // « le dixième, sur la tranche ».
+            [sur, la, tranche, ..] if sur == "sur" && la == "la" && tranche == "tranche" => true,
             // « le dixième et le tiers des heures ».
             [et, le, autre @ ..] if et == "et" && le == "le" => FractionDeTexte::en_lettres(autre).is_some(),
             _ => false,
@@ -1888,6 +1891,8 @@ pub(crate) fn commence_par(texte: &str, n: Decimal) -> bool {
 pub struct Revision(Duree<EnMois>);
 
 impl Revision {
+    pub const CHAQUE_ANNEE: Revision = Revision(Duree::annees(1));
+
     pub fn vaut_encore(self, depuis: Jour, jour: Jour) -> R<bool> {
         Ok(depuis <= jour && jour < depuis.apres(self.0)?)
     }

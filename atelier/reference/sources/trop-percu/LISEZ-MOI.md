@@ -23,8 +23,9 @@ peut-elle le retenir sur une paie suivante, et de combien ?
   saisissable du salaire en application de l'article L. 3252-2 » (Cass. 2017, sur une décision de justice infirmée). La
   même limite vaut pour toute dette du salarié envers l'employeur (Cass. 2000 et 2006).
 - **La fraction saisissable** se compte sur le net après cotisations et prélèvement à la source, sans les
-  remboursements de frais (L3252-3), par tranches annuelles, relevées chaque année (R3252-2, R3252-4), augmentées par
-  personne à charge (R3252-3), et laisse toujours au salarié le montant du RSA d'une personne seule (L3252-3, alinéa 2).
+  remboursements de frais (L3252-3), par tranches relevées chaque année (R3252-2, R3252-4), augmentées par
+  personne à charge (R3252-3), et laisse toujours au salarié le montant du RSA d'une personne seule (L3252-3, alinéa 2). Le calcul
+  prend ces tranches pour celles d'une année : le texte qui le dit n'est pas déposé.
 - **La demande se prescrit par trois ans** (L3245-1).
 - L3251-4 interdit aux entreprises de spectacle les retenues « à l'occasion de l'exercice normal de leur travail ».
   **Inférence** : il vise des frais mis à la charge du salarié, non la restitution d'une somme qui ne lui était pas due ; aucun
@@ -38,10 +39,11 @@ la plus petite des deux limites les respecte toutes les deux (décision D12 de l
 
 **La somme toujours laissée** est le RSA d'une personne seule : 651,69 € depuis le 1er avril 2026 (décret n° 2026-220, art. 1er).
 Mayotte en est exclue (art. 2) : son montant n'est pas déposé.
-Le barème se révise chaque 1er janvier (R3252-4), le RSA chaque 1er avril : passé leur date, le moteur ne retient rien tant que
-le nouveau texte n'est pas déposé.
+Le barème se révise chaque 1er janvier (R3252-4), le RSA chaque 1er avril : passé leur date, le moteur garde la dernière limite
+et le dit (décision D18), tant que le nouveau texte n'est pas déposé.
 
-**Où le moteur s'en sert** : `logiciel/donnees/trop-percu-base.json` porte le barème, la somme laissée et le dixième ;
+**Où le moteur s'en sert** : `logiciel/donnees/trop-percu-base.json` cite les textes du barème, de la somme laissée et du dixième,
+que la grammaire lit (`droit/src/grammaire/mesures/trop_percu.rs`) ;
 `atelier/sources/droit/src/trop_percu.rs` en fait la limite d'une paie : au-delà, la rubrique « Trop-perçu retenu » avertit et cite ses textes, sans rien refuser
 (`atelier/sources/engagement/src/trop_percu.rs`). Chaque paie se juge seule, sur son net : plusieurs petits contrats d'un
 même mois retiennent donc moins que ne le permettrait leur total (inférence, au profit du salarié). Le logiciel

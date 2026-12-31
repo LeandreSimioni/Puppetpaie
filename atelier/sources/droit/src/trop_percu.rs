@@ -2,108 +2,99 @@ use std::sync::{Arc, OnceLock};
 
 use crate::avis::Avis;
 use crate::dit;
-use crate::source::{regle, regles, Fondement};
+use crate::source::{regles, Fondement};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Effectif, Montant, NombreDeMois, NonNul, Par};
-use socle::valeur_de_texte::{Borne, FractionDeTexte, Lue, Revision, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, FractionDeTexte, Revision};
 
 regles! {
-    /// `trop-percu-base.json`, entier.
-    pub struct LimitesDuTropPercu {
+    /// Les textes de `trop-percu-base.json`.
+    pub struct TextesDuTropPercu {
         pub la_plus_petite: Fondement,
-        pub dixieme: PartDuNet,
-        pub baremes: Vec<BaremeSaisissable>,
-        pub toujours_laisse: Vec<SommeLaissee>,
-    }
-}
-
-regle! {
-    /// La part du net qu'une avance laisse retenir (L3251-3).
-    pub struct PartDuNet {
-        pub part: FractionDeTexte,
+        pub avance: Fondement,
+        pub indu: Fondement,
+        pub baremes: Vec<TextesDUnBareme>,
+        pub toujours_laisse: Vec<TextesDeLaSommeLaissee>,
     }
 }
 
 regles! {
-    pub struct BaremeSaisissable {
-        pub entree_en_vigueur: EntreeEnVigueur,
-        pub revision: RevisionAnnuelle,
-        pub saisissable: PartSaisissable,
-        pub par_personne_a_charge: ParPersonneACharge,
-    }
-}
-
-regle! {
-    pub struct EntreeEnVigueur {
-        pub depuis: Jour,
-    }
-}
-
-regle! {
-    pub struct RevisionAnnuelle {
-        pub tous_les: Revision,
-    }
-}
-
-regle! {
-    pub struct PartSaisissable {
-        pub tranches: Vec<TrancheSaisissable>,
-    }
-}
-
-regle! {
-    pub struct ParPersonneACharge {
-        pub montant: Par<Montant, Effectif>,
-    }
-}
-
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TrancheSaisissable {
-    part: Lue<FractionDeTexte>,
-    borne: Lue<Borne<Montant>>,
-}
-
-impl ValeurDeTexte for TrancheSaisissable {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TrancheSaisissable, D::Error> {
-        <TrancheSaisissable as serde::Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        texte.split(';').any(|membre| self.part.0.se_lit_dans(membre) && self.borne.0.se_lit_dans(membre))
+    pub struct TextesDUnBareme {
+        pub entree_en_vigueur: Fondement,
+        pub revision: Fondement,
+        pub saisissable: Fondement,
+        pub par_personne_a_charge: Fondement,
     }
 }
 
 regles! {
-    pub struct SommeLaissee {
+    pub struct TextesDeLaSommeLaissee {
         pub principe: Fondement,
-        pub somme: SommeDUneAnnee,
-        pub revision: RevisionAnnuelle,
+        pub somme: Fondement,
+        pub revision: Fondement,
     }
 }
 
-regle! {
-    pub struct SommeDUneAnnee {
-        pub depuis: Jour,
-        pub montant: Montant,
-    }
+/// CE QUE SES TEXTES LIMITENT D'UNE RETENUE DE TROP-PERCU.
+#[derive(Debug, Clone)]
+pub struct LimitesDuTropPercu {
+    /// La part du net qu'une avance laisse retenir.
+    pub dixieme: FractionDeTexte,
+    /// Pourquoi la plus petite des deux limites.
+    pub la_plus_petite: Fondement,
+    pub baremes: Vec<BaremeSaisissable>,
+    pub toujours_laisse: Vec<SommeLaissee>,
+}
+
+#[derive(Debug, Clone)]
+pub struct BaremeSaisissable {
+    pub depuis: Jour,
+    pub revision: RevisionAnnuelle,
+    pub tranches: Vec<TrancheSaisissable>,
+    pub par_personne_a_charge: Par<Montant, Effectif>,
+    pub source: Fondement,
+}
+
+#[derive(Debug, Clone)]
+pub struct RevisionAnnuelle {
+    pub tous_les: Revision,
+    pub source: Fondement,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct TrancheSaisissable {
+    pub part: FractionDeTexte,
+    pub borne: Borne<Montant>,
+}
+
+#[derive(Debug, Clone)]
+pub struct SommeLaissee {
+    pub depuis: Jour,
+    pub montant: Montant,
+    pub revision: RevisionAnnuelle,
+    pub source: Fondement,
 }
 
 impl LimitesDuTropPercu {
     fn bareme(&self, jour: Jour) -> R<&BaremeSaisissable> {
-        self.baremes.iter().filter(|b| b.entree_en_vigueur.depuis <= jour).max_by_key(|b| b.entree_en_vigueur.depuis).ok_or_else(|| inconnue(jour))
+        self.baremes.iter().filter(|b| b.depuis <= jour).max_by_key(|b| b.depuis).ok_or_else(|| inconnue(jour))
     }
 
     fn laissee(&self, jour: Jour) -> R<&SommeLaissee> {
-        self.toujours_laisse.iter().filter(|s| s.somme.depuis <= jour).max_by_key(|s| s.somme.depuis).ok_or_else(|| inconnue(jour))
+        self.toujours_laisse.iter().filter(|s| s.depuis <= jour).max_by_key(|s| s.depuis).ok_or_else(|| inconnue(jour))
     }
 }
 
-/// LA SEULE LECTURE DE `trop-percu-base.json` : sa forme.
-pub fn limites() -> R<Arc<LimitesDuTropPercu>> {
-    static CACHE: OnceLock<Arc<LimitesDuTropPercu>> = OnceLock::new();
+/// LES TEXTES D'UNE RETENUE DE TROP-PERCU, lus une fois par processus.
+pub(crate) fn textes_livres() -> R<Arc<TextesDuTropPercu>> {
+    static CACHE: OnceLock<Arc<TextesDuTropPercu>> = OnceLock::new();
     socle::forme::livree(&CACHE, crate::donnee!("trop-percu-base.json"), socle::du_logiciel!("Les limites d'une retenue de trop-perçu livrées avec le logiciel ne se lisent pas."), Ok)
+}
+
+/// LES LIMITES QUE LA GRAMMAIRE A LUES.
+pub fn limites() -> R<Arc<LimitesDuTropPercu>> {
+    Ok(crate::grammaire::calculs()?.mesures.trop_percu.clone())
 }
 
 /// Le bareme livre commence apres le `jour`.
@@ -115,7 +106,7 @@ fn inconnue(jour: Jour) -> socle::echec::Echec {
 pub fn a_verifier(jour: Jour) -> R<Option<Avis>> {
     let l = limites()?;
     let (b, s) = (l.bareme(jour)?, l.laissee(jour)?);
-    if b.revision.tous_les.vaut_encore(b.entree_en_vigueur.depuis, jour)? && s.revision.tous_les.vaut_encore(s.somme.depuis, jour)? {
+    if b.revision.tous_les.vaut_encore(b.depuis, jour)? && s.revision.tous_les.vaut_encore(s.depuis, jour)? {
         return Ok(None);
     }
     let decision = &crate::grammaire::calculs()?.mesures.decisions.periode_finie;
@@ -125,20 +116,15 @@ pub fn a_verifier(jour: Jour) -> R<Option<Avis>> {
 
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {
     let l = limites()?;
-    let laissee = l.laissee(jour)?;
-    Ok(crate::avis::Selon::from(&l.la_plus_petite).avec(&l.dixieme.source).avec(&l.bareme(jour)?.saisissable.source).avec(&laissee.principe).avec(&laissee.somme.source))
+    Ok(crate::avis::Selon::from(&l.la_plus_petite).avec(&l.bareme(jour)?.source).avec(&l.laissee(jour)?.source))
 }
 
 /// LA SOMME QUE LA LOI LAISSE TOUJOURS A LA PERSONNE, au `jour` (`SommeLaissee`) : une paie qui ne la depasse pas ne retient rien.
 pub fn toujours_laisse(jour: Jour) -> R<Montant> {
-    Ok(limites()?.laissee(jour)?.somme.montant)
+    Ok(limites()?.laissee(jour)?.montant)
 }
 
-/// LE PLUS QU'UNE PAIE VERSEE LE `jour` PUISSE RETENIR D'UN TROP-PERCU, au centime inferieur : le dixieme de `net`, sans
-/// depasser la part saisissable, ni laisser moins que la somme toujours laissee. `net` : la remuneration apres les
-/// cotisations et le prelevement a la source, sans les remboursements de frais (L3252-3). Les tranches de R3252-2 sont
-/// annuelles : douze fois le net les parcourt, et le douzieme se retient. Le bareme et la somme sont ceux du `jour`. `a_charge` : les personnes a charge que le salarie justifie (R3252-3). Refus
-/// (`Classe::BaremeSansValeur`) : le bareme livre n'a pas ceux de ce jour-la.
+/// LE PLUS QU'UNE PAIE VERSEE LE `jour` PUISSE RETENIR D'UN TROP-PERCU, au centime inferieur, sur ce `net`.
 pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<Montant> {
     let l = limites()?;
     let bareme = l.bareme(jour)?;
@@ -146,14 +132,14 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<M
     if net <= laisse {
         return Ok(Montant::ZERO);
     }
-    let dixieme = l.dixieme.part.de(net);
+    let dixieme = l.dixieme.de(net);
     let annuel = net.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
     let mut saisissable = Montant::ZERO;
     let mut bas = Montant::ZERO;
-    for t in &bareme.saisissable.tranches {
-        let haut = t.borne.0.reportee(|seuil| seuil + bareme.par_personne_a_charge.montant * Effectif::du_compte(a_charge)).haut_de_la_tranche(annuel);
+    for t in &bareme.tranches {
+        let haut = t.borne.reportee(|seuil| seuil + bareme.par_personne_a_charge * Effectif::du_compte(a_charge)).haut_de_la_tranche(annuel);
         if haut > bas {
-            saisissable += t.part.0.de(haut - bas);
+            saisissable += t.part.de(haut - bas);
             bas = haut;
         }
     }

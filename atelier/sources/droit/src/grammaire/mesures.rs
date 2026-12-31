@@ -57,6 +57,7 @@ pub use decisions::*;
 mod manieres;
 pub use manieres::*;
 mod allocation;
+mod trop_percu;
 mod operations;
 pub use operations::*;
 
@@ -203,6 +204,7 @@ pub struct Mesures {
     pub stage: StageDeLaLoi,
     pub service_civique: ServiceCiviqueDeLAgence,
     pub allocation: std::sync::Arc<crate::allocation::Allocation>,
+    pub trop_percu: std::sync::Arc<crate::trop_percu::LimitesDuTropPercu>,
     pub regles: std::sync::Arc<crate::regles::Regles>,
     formules: Vec<String>,
 }
@@ -470,7 +472,7 @@ const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
     *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
         || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata), Lu::Regle(Regle::Divise)].contains(lu)
-        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net", "dernier"].iter().any(|nom| *lu == notion(nom))
+        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net", "dernier", "saisissable", "forfaitaire", "obligation"].iter().any(|nom| *lu == notion(nom))
 }
 
 impl<'a> Lecteur<'a> {
@@ -757,6 +759,7 @@ impl<'a> Lecteur<'a> {
         let decisions = f.note(self.decisions(&t.decisions, &mut formules));
         let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
+        let trop_percu = f.note(self.trop_percu(&*crate::trop_percu::textes_livres()?, &mut formules));
         let regles = f.note(self.regles_generales(&*crate::regles::textes()?, &mut formules));
         let apprentissage = f.note(self.apprentissage(&*crate::contrat_d_apprentissage::regles()?, &mut formules));
         let professionnalisation = f.note(self.professionnalisation(&*crate::alternance::regles()?, &mut formules));
@@ -802,6 +805,7 @@ impl<'a> Lecteur<'a> {
                 stage: stage?,
                 service_civique: service_civique?,
                 allocation: allocation?.into(),
+                trop_percu: trop_percu?.into(),
                 regles: regles?.into(),
                 duree_maximale_du_travail,
                 essai,

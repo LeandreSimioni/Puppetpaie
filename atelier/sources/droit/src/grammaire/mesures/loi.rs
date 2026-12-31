@@ -352,7 +352,7 @@ impl<'a> Lecteur<'a> {
 
     pub(super) fn abonnement_exonere(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<AbonnementExonere> {
         let n = notion;
-        let sujets = [n("prise_en_charge"), n("titre_d_abonnement"), n("au_dela_de_l_obligation"), n("obligation"), Lu::DesFrais(MotDesFrais::Exoneration)];
+        let sujets = [n("prise_en_charge"), n("titre_d_abonnement"), Lu::Regle(Regle::AuDelaDe), n("obligation"), Lu::DesFrais(MotDesFrais::Exoneration)];
         self.selon(textes, &sujets, formules, |x| {
             let (de, a) = x.posee(Rapport::Vaut)?;
             Ok(AbonnementExonere { part: x.posee(Rapport::AuPlus)?, de, a, source: textes.clone() })
