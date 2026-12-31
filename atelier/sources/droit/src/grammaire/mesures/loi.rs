@@ -374,6 +374,7 @@ impl<'a> Lecteur<'a> {
             notion("contrat_d_apprentissage"),
             LORSQUE,
             REMUNERATION,
+            Lu::Regle(Regle::PrisEnCompte),
             Lu::Regle(Regle::LeSmic),
         ];
         self.selon(textes, &sujets, formules, |x| Ok(ExonerationDeLaTaxeDApprentissage { smic_mensuels: x.borne()?, source: textes.clone() }))

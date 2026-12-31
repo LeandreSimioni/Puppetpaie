@@ -1,296 +1,349 @@
 {
- "effectifs": {
-  "contrats_exclus": {
-   "quoi": "Les contrats que l'effectif ne compte pas : l'apprentissage (64, 65, 81, motif 11), le contrat initiative-emploi (21), le parcours emploi compétences (41), la professionnalisation (61), et le CDD qui remplace un salarié absent (motif 01).",
-   "dispositifs": [
-    "64",
-    "65",
-    "81",
-    "21",
-    "41",
-    "61"
-   ],
-   "motifs_de_recours": [
-    "01",
-    "11"
-   ],
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "securite-sociale",
-       "article": "R130-1"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
-      "phrases": ["– Les personnes"]
+ "contrats_exclus": {
+  "quoi": "Les contrats que l'effectif ne compte pas.",
+  "loi": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "R130-1"
      },
-     {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "securite-sociale",
-       "article": "R130-1"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
-      "phrases": ["Toutefois, les salariés"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "travail",
-       "article": "L1111-3"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "phrases": ["Ne sont pas pris", "1° Les apprentis"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "travail",
-       "article": "L1111-3"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "phrases": ["Ne sont pas pris", "2° Les titulaires"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "travail",
-       "article": "L1111-3"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "phrases": ["Ne sont pas pris", "4° Les titulaires"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "travail",
-       "article": "L1111-3"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
-      "phrases": ["Ne sont pas pris", "6° Les titulaires"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-2.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "travail",
-       "article": "L1111-2"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019353569",
-      "phrases": ["Toutefois, les salariés"]
-     }
-    ]
-   }
-  },
-  "versement_mobilite": {
-   "quoi": "Qui doit le versement mobilité.",
-   "effectif": {
-    "au_moins": 11
-   },
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2333-64.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "collectivites",
-       "article": "L2333-64"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913444",
-      "phrases": ["I. – En dehors de la", "1° Dans une commune", "2° Dans le ressort", "3° Dans le ressort"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2531-2.xml",
-      "emetteur": "loi",
-      "legifrance": {
-       "code": "collectivites",
-       "article": "L2531-2"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913437",
-      "phrases": ["I.-Dans la région"]
-     }
-    ]
-   }
-  }
- },
- "emploi_des_travailleurs_handicapes": {
-  "declaration": {
-   "mois": 4,
-   "source": {
-    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-    "emetteur": "loi",
-    "article": "D5212-8",
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480928",
-    "phrases": ["L'employeur assujetti à", "-le nombre de salariés", "-le montant de la contribution initialement", "-le montant de la déduction non-plafonnée liée à", "-le montant de la déduction non-plafonnée liée aux", "-le montant de la déduction non-plafonnée liée au", "-le montant de la contribution mentionnée", "-le cas échéant,"]
-   }
-  }
- },
- "taxe_sur_les_salaires": {
-  "hors_de_la_taxe": {
-   "quoi": "Qui doit la taxe sur les salaires.",
-   "part": {
-    "au_moins": 90
-   },
-   "source": {
-    "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
-    "emetteur": "loi",
-    "legifrance": {
-     "code": "impots",
-     "article": "231"
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
+     "phrases": ["– Les personnes"]
     },
-    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
-    "phrases": ["Cette taxe est"]
-   }
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R130-1.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "R130-1"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041455619",
+     "phrases": ["Toutefois, les salariés"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1111-3"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
+     "phrases": ["Ne sont pas pris", "1° Les apprentis"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1111-3"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
+     "phrases": ["Ne sont pas pris", "2° Les titulaires"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1111-3"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
+     "phrases": ["Ne sont pas pris", "4° Les titulaires"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-3.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1111-3"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031565369",
+     "phrases": ["Ne sont pas pris", "6° Les titulaires"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1111-2.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "travail",
+      "article": "L1111-2"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019353569",
+     "phrases": ["Toutefois, les salariés"]
+    }
+   ]
   },
-  "rapport_reduit": {
-   "quoi": "La taxe sur les salaires d'une compagnie presque toute à la TVA.",
-   "tableau": [
-    {"hors_tva": 10, "retenue": 0},
-    {"hors_tva": 11, "retenue": 2},
-    {"hors_tva": 12, "retenue": 4},
-    {"hors_tva": 13, "retenue": 6},
-    {"hors_tva": 14, "retenue": 8},
-    {"hors_tva": 15, "retenue": 10},
-    {"hors_tva": 16, "retenue": 12},
-    {"hors_tva": 17, "retenue": 14},
-    {"hors_tva": 18, "retenue": 16},
-    {"hors_tva": 19, "retenue": 18},
-    {"hors_tva": 20, "retenue": 20}
-   ],
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-      "emetteur": "dgfip",
-      "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
-      "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "phrases": ["Toutefois, lorsque ce"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice-en-colonnes.txt",
-      "emetteur": "dgfip",
-      "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
-      "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "phrases": ["Pourcentage du chiffre", "Pourcentage de taxe"]
-     },
-     {
-      "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-      "emetteur": "dgfip",
-      "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
-      "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-      "phrases": ["En d'autres termes,"]
-     }
-    ]
-   }
+  "dispositifs": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["64 - Contrat d'apprentissage"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["65 - Contrat d’apprentissage"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["81 - Contrat d'apprentissage"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["21 - CUI"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["41 - Parcours"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["61 - Contrat"]
+    }
+   ]
+  },
+  "motifs_de_recours": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.021",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["01 - Remplacement"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.021",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["11 - Formation professionnelle"]
+    }
+   ]
   }
  },
- "nationalites": {
-  "union_europeenne": {
-   "quoi": "Les États membres de l'Union européenne.",
-   "etats": ["BE", "BG", "CZ", "DK", "DE", "EE", "IE", "GR", "ES", "FR", "HR", "IT", "CY", "LV", "LT", "LU", "HU", "MT", "NL", "AT", "PL", "PT", "RO", "SI", "SK", "FI", "SE"],
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/sources/union-europeenne/eurlex-tue-art52-version-consolidee-20160607.txt",
-      "emetteur": "loi",
-      "article": "Traité sur l’Union européenne, art. 52",
-      "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016M052",
-      "phrases": ["Les traités s'appliquent"]
+ "versement_mobilite": {
+  "quoi": "Qui doit le versement mobilité.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2333-64.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "collectivites",
+      "article": "L2333-64"
      },
-     {
-      "fichier": "atelier/reference/sources/union-europeenne/eurlex-accord-retrait-royaume-uni-20200131.txt",
-      "emetteur": "loi",
-      "article": "Accord sur le retrait du Royaume-Uni, préambule",
-      "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12020W/TXT",
-      "phrases": ["RAPPELANT qu'en vertu de l'Article 50 du TUE, en liaison avec l'Article 106 bis du traité Euratom, et sous réserve des modalités définies dans le présent accord, le droit de"]
-     }
-    ]
-   }
-  },
-  "hors_des_traites": {
-   "quoi": "Les territoires d'un État de l'Union où ses traités ne s'appliquent pas.",
-   "etats": ["FO"],
-   "source": {
-    "fichier": "atelier/reference/sources/union-europeenne/eurlex-tfue-art355-version-consolidee-20160607.txt",
-    "emetteur": "loi",
-    "article": "Traité sur le fonctionnement de l’Union européenne, art. 355",
-    "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016E355",
-    "phrases": ["les traités ne s'appliquent pas aux îles"]
-   }
-  },
-  "espace_economique_europeen": {
-   "quoi": "Les États que la DSN déclare avec l'Espace économique européen.",
-   "etats": ["NO", "LI", "IS", "AD", "MC", "SM", "CH"],
-   "source": {
-    "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt",
-    "emetteur": "gip_mds",
-    "article": "De la DSN à l'attestation employeur, version 3.2, ressortissant EEE",
-    "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
-    "phrases": ["Ressortissant EEE :", "La Norvège, le Lichtenstein,"]
-   }
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913444",
+     "phrases": ["I. – En dehors de la", "1° Dans une commune", "2° Dans le ressort", "3° Dans le ressort"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-general-des-collectivites-territoriales/xml/L2531-2.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "collectivites",
+      "article": "L2531-2"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042913437",
+     "phrases": ["I.-Dans la région"]
+    }
+   ]
   }
  },
- "cddu_audiovisuel_2642": {
-  "grille": {
-   "quoi": "Les heures que paie la grille des CDDU.",
-   "semaine": 35,
-   "journee": 7,
-   "source": {
-    "idcc": "2642",
-    "emetteur": "convention",
-    "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000042531092",
-    "phrases": ["35 heures | 39 heures"]
-   }
+ "declaration_des_travailleurs_handicapes": {
+  "quoi": "Le mois qui déclare l'emploi des travailleurs handicapés.",
+  "source": {
+   "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+   "emetteur": "loi",
+   "article": "D5212-8",
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047480928",
+   "phrases": ["L'employeur assujetti à"]
+  }
+ },
+ "hors_de_la_taxe_sur_les_salaires": {
+  "quoi": "Qui doit la taxe sur les salaires.",
+  "source": {
+   "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+   "emetteur": "loi",
+   "legifrance": {
+    "code": "impots",
+    "article": "231"
+   },
+   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
+   "phrases": ["Cette taxe est"]
+  }
+ },
+ "rapport_reduit": {
+  "quoi": "La taxe sur les salaires d'une compagnie presque toute à la TVA.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+     "emetteur": "dgfip",
+     "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
+     "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+     "phrases": ["Toutefois, lorsque ce"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice-en-colonnes.txt",
+     "emetteur": "dgfip",
+     "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
+     "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+     "phrases": ["Pourcentage du chiffre", "Pourcentage de taxe"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+     "emetteur": "dgfip",
+     "article": "notice 2501-SD 2026, employeurs partiellement assujettis à la TVA",
+     "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+     "phrases": ["En d'autres termes,"]
+    }
+   ]
+  }
+ },
+ "union_europeenne": {
+  "quoi": "Les États membres de l'Union européenne.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/union-europeenne/eurlex-tue-art52-version-consolidee-20160607.txt",
+     "emetteur": "loi",
+     "article": "Traité sur l’Union européenne, art. 52",
+     "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016M052",
+     "phrases": ["Les traités s'appliquent"]
+    },
+    {
+     "fichier": "atelier/reference/sources/union-europeenne/eurlex-accord-retrait-royaume-uni-20200131.txt",
+     "emetteur": "loi",
+     "article": "Accord sur le retrait du Royaume-Uni, préambule",
+     "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12020W/TXT",
+     "phrases": ["Le présent accord fixe les modalités du retrait"]
+    }
+   ]
+  }
+ },
+ "hors_des_traites": {
+  "quoi": "Les territoires d'un État de l'Union où ses traités ne s'appliquent pas.",
+  "source": {
+   "fichier": "atelier/reference/sources/union-europeenne/eurlex-tfue-art355-version-consolidee-20160607.txt",
+   "emetteur": "loi",
+   "article": "Traité sur le fonctionnement de l’Union européenne, art. 355",
+   "lien": "https://eur-lex.europa.eu/legal-content/FR/TXT/HTML/?uri=CELEX:12016E355",
+   "phrases": ["les traités ne s'appliquent pas aux îles"]
+  }
+ },
+ "espace_economique_europeen": {
+  "quoi": "Les États que la DSN déclare avec l'Espace économique européen.",
+  "source": {
+   "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-de-la-dsn-a-l-attestation-employeur-v3-2-20230328.txt",
+   "emetteur": "gip_mds",
+   "article": "De la DSN à l'attestation employeur, version 3.2, ressortissant EEE",
+   "lien": "https://www.net-entreprises.fr/media/documentation/correspondances-dsn-ae.pdf",
+   "phrases": ["Ressortissant EEE :", "La Norvège, le Lichtenstein,"]
+  }
+ },
+ "grille_des_cddu_2642": {
+  "quoi": "Les heures que paie la grille des CDDU.",
+  "source": {
+   "idcc": "2642",
+   "emetteur": "convention",
+   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000042531092",
+   "phrases": ["35 heures | 39 heures"]
   }
  },
  "taxe_d_apprentissage_des_associations": {
-  "quoi": "Une association à activités non lucratives doit la taxe d'apprentissage depuis cette période d'emploi.",
-  "depuis": "2026-03",
-  "motif": "007",
+  "quoi": "La taxe d'apprentissage d'une association à activités non lucratives.",
   "source": {
-   "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
-   "emetteur": "urssaf",
-   "article": "La taxe d'apprentissage",
-   "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
-   "phrases": ["À compter de la période d’emploi de mars 2026, les"]
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/majoration-caisses-conges/urssaf-guide-contributions-formation-apprentissage-20260312.txt",
+     "emetteur": "urssaf",
+     "article": "La taxe d'apprentissage",
+     "lien": "https://www.urssaf.fr/files/live/sites/urssaffr/files/outils-documentation/guides/Guide-CFPTA.pdf",
+     "phrases": ["À compter de la période d’emploi de mars 2026, les"]
+    },
+    {
+     "fichier": "atelier/reference/sources/dsn-nomenclatures/table-MNATA-20260924.txt",
+     "emetteur": "net_entreprises",
+     "article": "MNATA",
+     "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/",
+     "phrases": ["MNATA;007;Associations sans but"]
+    }
+   ]
   }
  },
  "garanties_maintenues": {
-  "quoi": "La fin de contrat qui ne laisse au salarié ni sa santé ni sa prévoyance : une faute lourde (088, et 096 pour un CDD).",
-  "sauf": [
-   "088",
-   "096"
-  ],
+  "quoi": "La fin de contrat qui ne laisse au salarié ni sa santé ni sa prévoyance.",
   "source": {
-   "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml",
-   "emetteur": "loi",
-   "legifrance": {
-    "code": "securite-sociale",
-    "article": "L911-8"
-   },
-   "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
-   "phrases": ["Les salariés garantis", "1° Le maintien des"]
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L911-8.xml",
+     "emetteur": "loi",
+     "legifrance": {
+      "code": "securite-sociale",
+      "article": "L911-8"
+     },
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000027549338",
+     "phrases": ["Les salariés garantis", "1° Le maintien des"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.62.002",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["088 - licenciement pour faute lourde"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.62.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.62.002",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["096 - rupture anticipée du contrat de travail ou d’un contrat de mission pour faute lourde"]
+    }
+   ]
   }
  },
  "indemnite_au_dela_du_du": {
-  "quoi": "Sous quels types la DSN déclare ce qu'une indemnité de rupture verse au-delà de ce que la loi ou la convention doit.",
-  "tout": "022",
-  "exoneree": "055",
+  "quoi": "Les types d'une indemnité de rupture versée au-delà du dû.",
   "source": {
    "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.52.001",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["022 - Indemnité"]
+    },
     {
      "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2698-indemnites-transactionnelles-part-exoneree-bloc-52-20241114.txt",
      "emetteur": "net_entreprises",
      "article": "fiche 2698",
      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2698",
      "phrases": ["Sous ce type doit"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.52.001",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["055 - Indemnité"]
     },
     {
      "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2698-indemnites-transactionnelles-part-exoneree-bloc-52-20241114.txt",
@@ -302,95 +355,76 @@
    ]
   }
  },
- "lignes_du_bulletin": {
-  "autres_charges": {
-   "quoi": "Ce que l'employeur paie seul, et que le bulletin réunit sur une ligne.",
-   "cotisations": [
-    "autres_1",
-    "autres_2",
-    "autres_3",
-    "autres_4",
-    "versement_mobilite",
-    "versement_mobilite_additionnel",
-    "versement_mobilite_regional",
-    "forfait_social",
-    "contribution_de_rupture"
-   ],
-   "source": {
-    "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin.md",
-    "emetteur": "loi",
-    "article": "arrêté du 25/02/2016, art. 3",
-    "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
-    "phrases": ["La rubrique intitulée"]
-   }
-  },
-  "propres_au_spectacle": {
-   "quoi": "Les Congés Spectacles et Thalie Santé : l'employeur les paie seul, et le modèle du bulletin ne leur donne pas de ligne.",
-   "cotisations": [
-    "conges_spec",
-    "thalie",
-    "thalie_tb"
-   ],
-   "source": {
-    "sources": [
-     {
-      "fichier": "atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt",
-      "emetteur": "boss",
-      "article": "Bulletin de paie, règles générales, questions 11 et 12",
-      "lien": "https://web.archive.org/web/20250207041321/https://boss.gouv.fr/portail/accueil/bulletin-de-paie/regles-generales-relatives-au-bu.html",
-      "phrases": ["Non, il convient"]
-     },
-     {
-      "fichier": "atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt",
-      "emetteur": "boss",
-      "article": "Bulletin de paie, règles générales, questions 11 et 12",
-      "lien": "https://web.archive.org/web/20250207041321/https://boss.gouv.fr/portail/accueil/bulletin-de-paie/regles-generales-relatives-au-bu.html",
-      "phrases": ["Il convient de"]
-     }
-    ]
-   }
-  },
-  "convention": {
-   "quoi": "Les cotisations de la convention : FNAS, FCAP, paritarisme.",
-   "cotisations": [
-    "ccn",
-    "fcap",
-    "paritarisme"
-   ],
-   "source": {
-    "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
-    "emetteur": "loi",
-    "article": "arrêté du 25/02/2016, art. 1",
-    "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
-    "phrases": ["Cotisations statutaires ou"]
-   }
-  },
-  "apec": {
-   "quoi": "Les deux tranches de l'Apec.",
-   "cotisations": [
-    "apec_t1",
-    "apec_t2"
-   ],
-   "source": {
-    "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
-    "emetteur": "loi",
-    "article": "arrêté du 25/02/2016, art. 1",
-    "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
-    "phrases": ["Apec | Valeur | Valeur", "Autres charges dues"]
-   }
+ "autres_charges": {
+  "quoi": "Ce que l'employeur paie seul, réuni sur une ligne du bulletin.",
+  "source": {
+   "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin.md",
+   "emetteur": "loi",
+   "article": "arrêté du 25/02/2016, art. 3",
+   "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
+   "phrases": ["La rubrique intitulée"]
   }
  },
- "manieres": {
-  "dispositif_d_un_apprenti": {
-   "quoi": "Le code d'un contrat d'apprentissage dans la DSN : il nomme le contrat, tel qu'il a commencé.",
-   "effectif": "du_contrat",
-   "source": {
-    "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
-    "emetteur": "gip_mds",
-    "article": "S21.G00.40.008",
-    "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-    "phrases": ["CCH-14 : Les types"]
-   }
+ "charges_propres_au_spectacle": {
+  "quoi": "Les charges de l'employeur auxquelles le modèle du bulletin ne donne pas de ligne.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt",
+     "emetteur": "boss",
+     "article": "Bulletin de paie, règles générales, questions 11 et 12",
+     "lien": "https://web.archive.org/web/20250207041321/https://boss.gouv.fr/portail/accueil/bulletin-de-paie/regles-generales-relatives-au-bu.html",
+     "phrases": ["Non, il convient"]
+    },
+    {
+     "fichier": "atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt",
+     "emetteur": "boss",
+     "article": "Bulletin de paie, règles générales, questions 11 et 12",
+     "lien": "https://web.archive.org/web/20250207041321/https://boss.gouv.fr/portail/accueil/bulletin-de-paie/regles-generales-relatives-au-bu.html",
+     "phrases": ["Il convient de"]
+    }
+   ]
+  }
+ },
+ "cotisations_de_la_convention": {
+  "quoi": "Les cotisations de la convention.",
+  "source": {
+   "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
+   "emetteur": "loi",
+   "article": "arrêté du 25/02/2016, art. 1",
+   "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
+   "phrases": ["Cotisations statutaires ou"]
+  }
+ },
+ "cotisations_de_l_apec": {
+  "quoi": "Les deux tranches de l'Apec.",
+  "source": {
+   "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
+   "emetteur": "loi",
+   "article": "arrêté du 25/02/2016, art. 1",
+   "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
+   "phrases": ["Apec | Valeur | Valeur", "Autres charges dues"]
+  }
+ },
+ "dispositif_d_un_apprenti": {
+  "quoi": "Le code d'un contrat d'apprentissage selon l'effectif.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["64 - Contrat d'apprentissage"]
+    },
+    {
+     "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
+     "emetteur": "gip_mds",
+     "article": "S21.G00.40.008",
+     "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+     "phrases": ["65 - Contrat d’apprentissage"]
+    }
+   ]
   }
  }
 }

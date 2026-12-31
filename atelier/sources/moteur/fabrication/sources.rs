@@ -86,7 +86,7 @@ fn ce_que_sa_lecture_refuse(nom: &str) -> Option<String> {
         "obligations-base.json" => droit::obligations::base().map(rien),
         "permanents-base.json" => droit::permanents::regles().map(rien),
         "prevoyance-conventionnelle-base.json" => droit::bareme::prevoyance::catalogue().map(rien),
-        "regles-base.json" => droit::regles::regles().map(rien),
+        "regles-base.json" => droit::regles::textes().map(rien),
         "rubriques-base.json" => droit::catalogue::livrees().map(rien),
         "service-civique-base.json" => droit::service_civique::regles().map(rien),
         "spst-base.json" => droit::spst::base().map(rien),

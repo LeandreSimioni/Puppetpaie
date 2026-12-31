@@ -1023,6 +1023,8 @@ lisent au-dessus du type, dans le code.
 | code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/grammaire/mesures/bordereau.rs` |
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
+| textes livrés des règles générales, avant leur lecture | `TextesDesRegles`, `TextesDesContratsExclus` | `droit/src/regles.rs` |
+| effectif à partir duquel la norme donne un autre code au contrat d'apprentissage | `DispositifDUnApprenti` | `droit/src/regles.rs` |
 | temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
 | combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
 | ce qu'un texte compte au prorata, de jours, d'heures ou de salaire | `droit::grammaire::mesures::Proratisation` | `droit/src/grammaire/mesures/proratas.rs` |

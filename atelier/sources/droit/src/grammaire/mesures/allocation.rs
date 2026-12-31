@@ -1,16 +1,16 @@
 //! L'ALLOCATION D'UN INTERMITTENT : ce que les annexes VIII et X, et les textes qui les appliquent, en disent.
 
 use super::fin_de_contrat::{Fautes, ANNUEL, DANS_LA_LIMITE_DE, PLAFOND, VAUT};
+use super::paquet::{Montree, Paquet};
 use super::{notion, Dite, Rapport, ValeurLue, LORSQUE, NIE, REMUNERATION, SI};
 use crate::allocation::*;
 use crate::grammaire::arrondis::MotDesArrondis as M;
 use crate::grammaire::frais::MotDesFrais;
 use crate::grammaire::taxe_sur_les_salaires::MotDeLaTaxe;
 use crate::grammaire::seuils::Effet;
-use crate::grammaire::{Cas, Lecteur, Lu, MotCalcule, Regle};
+use crate::grammaire::{Cas, ColonneDeTaux, Lecteur, Lu, MotCalcule, Regle};
 use crate::permanents::Fondee;
-use crate::source::{Fondement, Source};
-use socle::arrondi::{Arrondi, Unite, Vers};
+use socle::arrondi::{Unite, Vers};
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
 use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Semaines, Taux};
@@ -25,70 +25,6 @@ const ENTIER: Lu = r(Regle::DesArrondis(M::A(Unite::Entier)));
 const ASSUJETTI: Lu = r(Regle::Effet(Effet::Assujetti));
 const TECHNICIEN: Lu = Lu::Cas(Cas::Technicien, true);
 const ARTISTE: Lu = Lu::Cas(Cas::Artiste, true);
-
-type Montree<T> = fn(&mut Dite<'_, '_>) -> R<T>;
-
-/// LES PHRASES D'UNE REGLE, lues dans l'ordre ou elle les range : toutes, et leurs fautes ensemble.
-struct Paquet<'l, 'a, 'f> {
-    lecteur: &'l Lecteur<'a>,
-    textes: &'l Fondement,
-    sources: std::vec::IntoIter<&'l Source>,
-    fautes: &'f mut Fautes,
-    formules: &'f mut Vec<String>,
-}
-
-impl<'l, 'a> Paquet<'l, 'a, '_> {
-    fn suivante(&mut self) -> R<&'l Source> {
-        self.sources.next().ok_or_else(|| socle::fichiers::absent("une phrase de l'allocation des intermittents"))
-    }
-
-    fn essaie<T>(&mut self, faire: impl FnOnce(&mut Self) -> R<T>) -> Option<T> {
-        let fait = faire(self);
-        self.fautes.note(fait)
-    }
-
-    fn lue<T>(&mut self, sujets: &[Lu], prendre: Montree<T>) -> R<(T, &'l Source)> {
-        let s = self.suivante()?;
-        let seule = Fondement::de(vec![s.clone()].into());
-        Ok((self.lecteur.selon(&seule, sujets, self.formules, |x| prendre(x))?, s))
-    }
-
-    fn dit<T>(&mut self, sujets: &[Lu], prendre: Montree<T>) -> Option<T> {
-        self.essaie(|p| p.lue(sujets, prendre).map(|(lu, _)| lu))
-    }
-
-    /// La phrase, et l'arrondi qu'elle dit.
-    fn dit_et_arrondit<T>(&mut self, sujets: &[Lu], prendre: Montree<T>) -> Option<(T, Arrondi)> {
-        self.essaie(|p| {
-            let (lu, s) = p.lue(sujets, prendre)?;
-            Ok((lu, p.lecteur.arrondi_dit(s)?))
-        })
-    }
-
-    /// La meme phrase dans les deux annexes.
-    fn les_deux<T: PartialEq>(&mut self, sujets: &[Lu], prendre: Montree<T>) -> Option<T> {
-        let (une, autre) = (self.dit(sujets, prendre), self.dit(sujets, prendre));
-        let (une, autre) = (une?, autre?);
-        self.accord(une == autre, "les annexes VIII et X ne disent plus la même chose")?;
-        Some(une)
-    }
-
-    /// Deux phrases du paquet se repondent.
-    fn accord(&mut self, tenu: bool, sinon: &str) -> Option<()> {
-        self.essaie(|p| match (tenu, p.textes.sources().first()) {
-            (true, _) => Ok(()),
-            (false, Some(s)) => Err(p.lecteur.faute(s, sinon)),
-            (false, None) => Err(socle::fichiers::absent("le texte d'une règle")),
-        })
-    }
-
-    /// Toutes ses phrases sont lues.
-    fn source(mut self) -> Option<Fondement> {
-        let reste = self.sources.next().is_some();
-        self.accord(!reste, "une phrase de son paquet n'est pas lue")?;
-        Some(self.textes.clone())
-    }
-}
 
 fn fois(x: &mut Dite<'_, '_>) -> R<Fois> {
     x.posee(Rapport::Vaut)
@@ -147,7 +83,7 @@ impl<'a> Lecteur<'a> {
         let mut fautes = Fautes::default();
         macro_rules! paquet {
             ($textes:expr) => {
-                Paquet { lecteur: self, textes: &$textes.source, sources: $textes.source.sources().into_iter(), fautes: &mut fautes, formules: &mut *formules }
+                Paquet::de(self, &$textes.source, &mut fautes, &mut *formules)
             };
         }
 
@@ -171,7 +107,7 @@ impl<'a> Lecteur<'a> {
         let mut p = paquet!(t.formation);
         let sujets = [n("action_de_formation"), r(Regle::Sauf), n("remunere"), n("organisme_de_l_assurance_chomage"), n("assimile"), n("heure"), n("affiliation")];
         let part = p.les_deux(&sujets, au_plus::<FractionDeTexte>);
-        let imputees = p.dit(&[n("enseignement"), n("contingent"), n("action_de_formation"), n("pouvoir"), n("assimile"), n("heure")], |_| Ok(()));
+        let imputees = p.dit(&[n("enseignement"), r(Regle::PrisEnCompte), n("contingent"), n("action_de_formation"), n("pouvoir"), n("assimile"), n("heure")], |_| Ok(()));
         let source = p.source();
         let formation = (|| {
             imputees?;
@@ -224,7 +160,9 @@ impl<'a> Lecteur<'a> {
         });
         let sujets = [n("heure"), n("mois_civil"), n("pouvoir"), DANS_LA_LIMITE_DE, PLAFOND, n("ouvriers"), TECHNICIEN, n("majore"), SI, n("plusieurs_employeurs"), n("mois")];
         let du_guide = p.dit(&sujets, |x| Ok((vaut::<Heures>(x)?, au_plus::<Heures>(x)?)));
+        let aussi_des_artistes = p.dit(&[n("heure"), n("terme"), n("contrat_de_travail"), n("ressortissant")], |x| vaut::<Duree<EnMois>>(x).map(|_| ()));
         let limite_mensuelle = (|| {
+            aussi_des_artistes?;
             let (heures, plusieurs, par) = (d_un_mois?, majoree?, prorata?);
             p.accord(du_guide? == (heures, plusieurs) && des_cachets?.1 == par, "ses phrases ne disent plus la même limite")?;
             Some(LimiteMensuelle { heures, heures_plusieurs_employeurs: plusieurs, jours_du_prorata: par, source: p.source()? })
@@ -345,10 +283,18 @@ impl<'a> Lecteur<'a> {
         let adaptes = [LORSQUE, n("parametres_fixes"), n("diviseur"), n("les_deux_branches"), n("modifier"), n("heure")];
         let de_la_branche_a = p.dit(&[&adaptes[..], &[n("branche_a"), r(Regle::LeSmic), n("horaire")]].concat(), |_| Ok(()));
         let de_la_branche_b = p.dit(&[&adaptes[..], &[n("branche_b")]].concat(), |_| Ok(()));
+        let sujets = [LORSQUE, n("readmission"), n("diviseur"), n("les_deux_branches"), n("modifier"), n("branche_a"), n("heure"), n("allonger"), r(Regle::LeSmic), n("horaire"), n("dernier"), n("jour"), n("hebdomadaire")];
+        let au_dernier_jour = p.dit(&sujets, |x| {
+            let par_periode = vaut::<Duree<EnJours>>(x)?;
+            let (_, de_plus) = (sans_unite::<Heures>(x)?, sans_unite::<Heures>(x)?);
+            let (_, _, _): (Heures, Montant, Jour) = (vaut(x)?, vaut(x)?, vaut(x)?);
+            Ok((de_plus, par_periode))
+        });
         let readmission = (|| {
             let (heures_par_periode, jours_par_periode, depuis) = de_plus?;
             subordonnee.and(de_la_branche_a).and(de_la_branche_b)?;
             p.accord(depuis == periode_de_reference.as_ref()?.duree, "elle ne commence pas où finit la période de référence")?;
+            p.accord(au_dernier_jour? == (heures_par_periode, jours_par_periode), "ses phrases ne disent plus la même période")?;
             Some(Readmission { heures_par_periode, jours_par_periode, source: p.source()? })
         })();
 
@@ -554,7 +500,9 @@ impl<'a> Lecteur<'a> {
         });
         let sujets = [n("franchise"), REMUNERATION, n("mensuel"), n("jour"), ARRONDI, ENTIER, n("plus_eleve"), r(Regle::Divise), n("mois_civil"), n("indemnisation"), n("a_concurrence")];
         let par_mois = p.dit_et_arrondit(&sujets, au_plus::<Duree<EnMois>>);
+        let sans_plafond = p.dit(&[REMUNERATION, r(Regle::Colonne(ColonneDeTaux::Total)), n("brut"), r(Regle::Non), n("plafonne"), r(Regle::QuelQueSoit)], |_| Ok(()));
         let franchise_salaires = (|| {
+            sans_plafond?;
             let ((heures, deduits, smic_journaliers, de_nouveau), (mois, ces_mois), ((), arrondi)) = (calculee?, repartie?, entiere?);
             let ((des_heures, en_nombre, ..), (du_jour, _), (limite, arrondi_du_mois)) = (du_mois?, du_jour?, par_mois?);
             let accord = deduits == de_nouveau && mois == ces_mois && mois == limite && heures == des_heures && en_nombre == heures && en_nombre == du_jour;

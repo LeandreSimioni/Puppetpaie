@@ -357,7 +357,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ALaChargeDe, &["à la charge de", "à la charge des", "à la charge du", "due par"]),
     (Regle::DansCeCas, &["dans ce cas"]),
     (Regle::TauxModule, &["taux modulé"]),
-    (Regle::Sauf, &["hors", "en dehors du cadre d'un", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
+    (Regle::Sauf, &["hors", "en dehors du cadre d'un", "en dehors de la", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
     (Regle::SaufCette(PartDeLaRemuneration::HorsDeLAssiette), &["ceux mentionnés au ii de l'article l. 242-1"]),
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
     (Regle::FixeParDecret, &["n'excèdent pas un montant, fixé par décret, qui ne peut être inférieur à"]),
@@ -425,16 +425,16 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Consequence, &["de telle sorte que"]),
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
-    (Regle::Effet(seuils::Effet::Assujetti), &["assujettis", "assujetties", "soumises", "appliquent", "doivent", "redevables de la"]),
-    (Regle::Effet(seuils::Effet::Exonere), &["exonérées", "exonérée", "exonérés"]),
-    (Regle::Effet(seuils::Effet::OuvreDroit), &["ouvre droit"]),
+    (Regle::Effet(seuils::Effet::Assujetti), &["assujettis", "assujetties", "soumises", "appliquent", "doivent", "redevables de la", "redevables", "assujetti", "soumis"]),
+    (Regle::Effet(seuils::Effet::Exonere), &["exonérées", "exonérée", "exonérés", "exonérée fiscalement"]),
+    (Regle::Effet(seuils::Effet::OuvreDroit), &["ouvre droit", "ouvrant droit"]),
     (Regle::Effet(seuils::Effet::Obligatoire), &["obligatoire"]),
     (Regle::Effet(seuils::Effet::Renouvele), &["renouvelée"]),
     (Regle::LeSien, &["sa"]),
     (Regle::Atteint, &["atteint", "dépassé"]),
     (Regle::Pendant, &["depuis", "pendant", "pendant au moins", "durant"]),
     (Regle::EluPour, &["élus pour"]),
-    (Regle::PrisEnCompte, &["pris en compte", "prise en compte", "entre pas en compte"]),
+    (Regle::PrisEnCompte, &["pris en compte", "prise en compte", "prises en compte", "entre pas en compte"]),
     (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "réalisées", "effectuer", "effectuez"]),
     (Regle::MoisSuivant, &["mois suivant"]),
     (Regle::AuCoursDuMemeMois, &["au cours du même mois que"]),
@@ -2225,9 +2225,12 @@ fn mots_des_passages(citation: &str) -> Option<Vec<(String, Range<usize>)>> {
     let mut mots = Vec::new();
     let mut entetes: Vec<Vec<(&str, Range<usize>)>> = Vec::new();
     let mut lues = false;
+    let sans_nombre = !passages(citation).into_iter().any(|(_, p)| est_une_rangee_de_nombres(p));
     for (debut, passage) in passages(citation) {
         let rangee = cases(passage);
-        if rangee.is_empty() {
+        if sans_nombre && !rangee.is_empty() {
+            mots.extend(rangee.iter().flat_map(|(case, ou)| en_mots_et_ou(case).into_iter().map(|(m, o)| (m, debut + ou.start + o.start..debut + ou.start + o.end))));
+        } else if rangee.is_empty() {
             let sans = apres_le_numero(passage);
             let ici = debut + passage.len() - sans.len();
             mots.extend(en_mots_et_ou(sans).into_iter().map(|(m, ou)| (m, ou.start + ici..ou.end + ici)));
@@ -2347,7 +2350,7 @@ fn code_cite(texte: &str, debut: usize) -> Option<(&str, &str, usize)> {
     let ligne = || avant.trim().is_empty().then(|| dit.lines().next().map(str::len)).flatten();
     let fin = dit.find(['"', '»', '”']).filter(|_| avant.trim_end().ends_with(['"', '«', '“'])).or_else(ligne)?;
     let (code, libelle) = dit[..fin].split_once(" - ")?;
-    (code.len() == 3 && code.chars().all(|c| c.is_ascii_digit())).then(|| (code, libelle.trim(), debut + fin))
+    ((2..=3).contains(&code.len()) && code.chars().all(|c| c.is_ascii_digit())).then(|| (code, libelle.trim(), debut + fin))
 }
 
 /// « articles 14 à 18 », « articles 3 et 4 » : les autres articles du meme renvoi.

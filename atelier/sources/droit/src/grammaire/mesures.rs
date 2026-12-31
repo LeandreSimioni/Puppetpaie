@@ -7,7 +7,7 @@ use crate::mots::SortDUnBloc;
 use socle::date::{DelaiEnJoursOuvrables, Duree, EnJours, EnMois, JoursOuvres};
 use socle::echec::R;
 use socle::grandeurs::{Effectif, Heures, Montant, Taux};
-use socle::mois::{Annee, Graphie, MoisDeLAnnee};
+use socle::mois::{Annee, Graphie, Mois, MoisDeLAnnee};
 use socle::paris::HeureDuJour;
 use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte, JourDUneAnnee, Rang, RangDit, TempsDit};
 
@@ -28,6 +28,8 @@ pub use preavis::*;
 mod fin_de_contrat;
 pub use fin_de_contrat::*;
 use fin_de_contrat::Fautes;
+mod paquet;
+mod regles_generales;
 mod indemnites_journalieres;
 pub use indemnites_journalieres::*;
 mod conges;
@@ -191,6 +193,7 @@ pub struct Mesures {
     pub decisions: Decisions,
     pub manieres: Manieres,
     pub allocation: std::sync::Arc<crate::allocation::Allocation>,
+    pub regles: std::sync::Arc<crate::regles::Regles>,
     formules: Vec<String>,
 }
 
@@ -306,6 +309,12 @@ impl ValeurLue for FractionDeTexte {
 impl ValeurLue for HeureDuJour {
     fn de(lu: &Lu) -> Option<HeureDuJour> {
         if let Lu::Heure(h) = lu { Some(*h) } else { None }
+    }
+}
+
+impl ValeurLue for Mois {
+    fn de(lu: &Lu) -> Option<Mois> {
+        if let Lu::MoisCivil(m) = lu { Some(*m) } else { None }
     }
 }
 
@@ -447,7 +456,7 @@ const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
     *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
         || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata), Lu::Regle(Regle::Divise)].contains(lu)
-        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net"].iter().any(|nom| *lu == notion(nom))
+        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net", "dernier"].iter().any(|nom| *lu == notion(nom))
 }
 
 impl<'a> Lecteur<'a> {
@@ -537,6 +546,12 @@ impl<'a> Lecteur<'a> {
                             avant => {
                                 let limite = avant.filter(|(r, avant, _)| et_aussi && *r == Rapport::AuPlus && avant.as_ref().is_some_and(|a| matches!(a, Lu::Taux(_)) == matches!(lu, Lu::Taux(_)))).map(|(r, ..)| *r);
                                 let limite = limite.or((et_aussi && std::mem::take(&mut entre)).then_some(Rapport::AuPlus));
+                                // « sur 90 % au moins ».
+                                let au_moins = matches!(lu, Lu::Taux(_)) && lus.peek() == Some(&Lu::Regle(Regle::AuMoins)) && !lus.clone().nth(1).is_some_and(|l| en_mots_du_calcul(&l).is_some());
+                                let limite = limite.or(au_moins.then_some(Rapport::AuMoins));
+                                if au_moins {
+                                    lus.next();
+                                }
                                 let pose = match rapport.take().or(limite) {
                                     Some(r) => r,
                                     None => Rapport::Vaut,
@@ -728,6 +743,7 @@ impl<'a> Lecteur<'a> {
         let decisions = f.note(self.decisions(&t.decisions, &mut formules));
         let manieres = f.note(self.manieres(&t.manieres, &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
+        let regles = f.note(self.regles_generales(&*crate::regles::textes()?, &mut formules));
         let source_de_l_embauche = ensemble(&[&embauche.principe, &embauche.au_plus_tot])?;
         f.sinon((|| {
             Some(Mesures {
@@ -762,6 +778,7 @@ impl<'a> Lecteur<'a> {
                 decisions: decisions?,
                 manieres: manieres?,
                 allocation: allocation?.into(),
+                regles: regles?.into(),
                 duree_maximale_du_travail,
                 essai,
                 plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },

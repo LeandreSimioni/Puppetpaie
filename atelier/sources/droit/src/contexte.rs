@@ -319,9 +319,7 @@ impl EffectifsParAnnee {
     }
 
     pub fn onze_a_l_embauche(&self, debut: Jour) -> R<bool> {
-        crate::regles::regles()?.manieres.dispositif_d_un_apprenti.effectif.fait(|c| match c {
-            crate::manieres::EffectifDUnApprenti::DuContrat => self.doit_la_taxe_d_un_apprenti(debut.annee()),
-        })
+        self.atteint(crate::regles::regles()?.dispositif_d_un_apprenti.effectif, debut.annee())
     }
 
     pub fn cinquante(&self, annee: Annee) -> R<Option<CinquanteSalaries>> {

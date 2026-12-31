@@ -93,12 +93,6 @@ impl ValeurLue for HeuresSupplementaires {
     }
 }
 
-impl ValeurLue for Mois {
-    fn de(lu: &Lu) -> Option<Mois> {
-        if let Lu::MoisCivil(m) = lu { Some(*m) } else { None }
-    }
-}
-
 const PAR_SEMAINE: &str = "hebdomadaire";
 
 impl Lecteur<'_> {

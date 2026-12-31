@@ -42,7 +42,7 @@ use MotDesArrondis as M;
 
 pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Arrondi, &["arrondi", "arrondie", "arrondis", "arrondit", "arrondissent"]),
-    (M::A(Unite::Entier), &["entier", "euro"]),
+    (M::A(Unite::Entier), &["entier", "euro", "unité"]),
     (M::A(Unite::DizaineDeCentimes), &["dizaine de centimes d'euro"]),
     (M::A(Unite::Centime), &["centime", "centimes"]),
     (M::A(Unite::Centieme), &["centième"]),
@@ -50,7 +50,7 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Decimales, &["décimales"]),
     (M::DeuxiemeDecimale, &["deuxième décimale"]),
     (M::Vers(Vers::LePlusProche), &["le plus proche", "la plus proche"]),
-    (M::Vers(Vers::LeBas), &["inférieur", "immédiatement inférieur"]),
+    (M::Vers(Vers::LeBas), &["inférieur", "inférieure", "immédiatement inférieur"]),
     (M::SurSaLigne, &["sur sa ligne"]),
     (M::FractionDe, &["la fraction d'"]),
     (M::Demi, &["demi"]),
