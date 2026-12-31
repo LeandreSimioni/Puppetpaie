@@ -431,8 +431,8 @@ impl Phrase<'_> {
                 }
                 Lu::Regle(Regle::DansLaLimiteDe) if nommee && i.exoneree && i.montants.is_empty() => match self.reste.next() {
                     Some(Lu::Montant(m)) => i.un_montant(AuPlus::Montant(m)),
-                    Some(Lu::Regle(Regle::LeMontantPrevu)) => match (self.reste.next(), self.reste.next()) {
-                        (Some(Lu::Nombre(alinea)), Some(Lu::Article(article))) => i.un_montant(AuPlus::CeluiDe { alinea, article }),
+                    Some(Lu::MontantDeLAlinea(alinea)) => match self.reste.next() {
+                        Some(Lu::Article(article)) => i.un_montant(AuPlus::CeluiDe { alinea, article }),
                         _ => false,
                     },
                     _ => false,

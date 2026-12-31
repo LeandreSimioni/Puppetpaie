@@ -31,6 +31,8 @@ regles! {
         pub publics: BTreeMap<NomDePublic, UnMot>,
         /// La decision qui dit lesquels le logiciel ecarte.
         pub publics_ecartes: Fondement,
+        pub valeurs_du_plafond: Fondement,
+        pub smic_de_la_reduction: Fondement,
         pub salarie: UnMot,
         pub artiste_du_spectacle: UnMot,
         pub repas: UnMot,

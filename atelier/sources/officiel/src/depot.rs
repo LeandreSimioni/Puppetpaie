@@ -23,8 +23,6 @@ struct Endroit {
     lien: Option<socle::adresse::Url>,
     #[serde(default)]
     phrases: Vec<TexteDit>,
-    /// Une phrase que la grammaire lit encore coupee.
-    citation: Option<TexteDit>,
 }
 
 /// La page des decisions de l'editeur : chacun de ses points est un texte, sa case « On fait ».
@@ -32,16 +30,7 @@ pub const DECISIONS: CheminRelatif = CheminRelatif::du_moteur("atelier/reference
 
 const PHRASES: &str = "phrases";
 const CITATION: &str = "citation";
-const ENDROIT: [&str; 6] = ["fichier", "article", "idcc", "lien", PHRASES, CITATION];
-
-/// Les passages que la grammaire ne lit pas encore entiers ; la liste se vide un a un.
-const LUES_COUPEES: [&str; 5] = [
-    "vocabulaire.json/abattement_de_la_csg/source/sources/0",
-    "vocabulaire.json/cotisations/assurance_maladie/taux/reduction",
-    "vocabulaire.json/cotisations/allocations_familiales/taux/reduction",
-    "vocabulaire.json/cotisations/contribution_sociale_generalisee/taux/part_deductible",
-    "vocabulaire.json/cotisations/garantie_des_salaires/taux/plein",
-];
+const ENDROIT: [&str; 5] = ["fichier", "article", "idcc", "lien", PHRASES];
 
 /// Un fichier de donnees : son nom, et ce qu'il porte.
 pub struct Donnee {
@@ -80,22 +69,17 @@ impl<'l> Depot<'l> {
         let mut voulus: BTreeMap<String, BTreeSet<Cle>> = BTreeMap::new();
         for (nom, o) in &lues {
             o.clone().echanger(CITATION, CITATION, &mut |ou, _| {
-                let ou = format!("{}{}", nom, ou);
-                if !LUES_COUPEES.contains(&ou.as_str()) {
-                    fautes.push(format!("{} : une citation ne se recopie pas, la donnée désigne ses `phrases`", ou));
+                fautes.push(format!("{}{} : une citation ne se recopie pas, la donnée désigne ses `phrases`", nom, ou));
+                None
+            });
+            o.clone().echanger(PHRASES, CITATION, &mut |_, o| {
+                if let Ok(Endroit { fichier: Some(fichier), article: Some(article), .. }) = endroit(o) {
+                    if let Some((entrepot, code)) = fichier.split_once('#') {
+                        voulus.entry(entrepot.to_string()).or_default().insert((code.to_string(), article));
+                    }
                 }
                 None
             });
-            for cle in [PHRASES, CITATION] {
-                o.clone().echanger(cle, CITATION, &mut |_, o| {
-                    if let Ok(Endroit { fichier: Some(fichier), article: Some(article), .. }) = endroit(o) {
-                        if let Some((entrepot, code)) = fichier.split_once('#') {
-                            voulus.entry(entrepot.to_string()).or_default().insert((code.to_string(), article));
-                        }
-                    }
-                    None
-                });
-            }
         }
         for (entrepot, cles) in &voulus {
             match self.articles(entrepot, cles) {
@@ -107,10 +91,6 @@ impl<'l> Depot<'l> {
         }
         let mut ecrites = Vec::new();
         for (nom, mut o) in lues {
-            o.clone().echanger(CITATION, CITATION, &mut |ou, o| {
-                fautes.extend(endroit(o).and_then(|e| self.coupee(&e)).err().map(|e| format!("{}{} : {}", nom, ou, e.phrase)));
-                None
-            });
             o.echanger(PHRASES, CITATION, &mut |ou, o| match endroit(o).and_then(|e| self.citation(&e)) {
                 Ok(dite) => Some(dite),
                 Err(e) => {
@@ -125,14 +105,6 @@ impl<'l> Depot<'l> {
 
     fn citation(&mut self, e: &Endroit) -> R<String> {
         self.texte(e)?.citation(&e.phrases)
-    }
-
-    /// Une citation coupee est au moins dans son texte.
-    fn coupee(&mut self, e: &Endroit) -> R<()> {
-        match &e.citation {
-            Some(c) if !self.texte(e)?.dit(c) => Err(refus!("son texte ne dit pas « {} »", &**c)),
-            _ => Ok(()),
-        }
     }
 
     /// Le texte de cet endroit.

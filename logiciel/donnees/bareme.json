@@ -22,7 +22,7 @@
    "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "salarie"},
    "regime_local_artiste": {"tarif_d_un_artiste": "regime_local"},
    "regime_local": {"cotisation": "regime_local", "definition": "plein", "qui": "salarie"},
-   "ags": {"cotisation": "garantie_des_salaires", "definition": "plein"},
+   "ags": {"cotisation": "garantie_des_salaires", "definition": "plein", "sur": "assiette_du_chomage"},
    "chomage_intermittents_pat": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "employeur"},
    "chomage_pat": {"cotisation": "assurance_chomage", "definition": "de_droit_commun", "qui": "employeur"},
    "chomage_intermittents_sal": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "salarie"},

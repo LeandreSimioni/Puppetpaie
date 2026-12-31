@@ -148,13 +148,6 @@ impl Texte {
         lu
     }
 
-    /// Dit-il chacun des passages de cette citation ?
-    pub fn dit(&self, citation: &str) -> bool {
-        let passages = citation.split(COUPURE).flat_map(str::lines).map(|p| Texte::ecrit(p).mots.trim().to_string()).collect::<Vec<_>>();
-        let dans = |t: &Texte| passages.iter().all(|p| t.mots.contains(p.as_str()));
-        dans(self) || self.balises.as_deref().is_some_and(|b| dans(&Texte::ecrit(b)))
-    }
-
     /// CE QU'ON CITE DU TEXTE : chaque phrase designee par ses premiers mots, entiere. L'element d'une liste vient avec la phrase
     /// qui l'introduit, une phrase qui annonce une liste avec sa liste, une case avec sa rangee, et chaque rangee a sa ligne.
     pub fn citation(&self, debuts: &[socle::forme::TexteDit]) -> R<String> {
