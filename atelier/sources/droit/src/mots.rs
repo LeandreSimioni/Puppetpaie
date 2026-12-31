@@ -336,7 +336,6 @@ regles! {
         pub periode_finie: Fondement,
         pub absence_dans_l_anciennete: Fondement,
         pub mois_commence: Fondement,
-        pub primes_hors_du_taux_horaire: Fondement,
     }
 }
 
@@ -346,7 +345,6 @@ regles! {
         pub indemnites_d_un_mois_coupe: Fondement,
         pub net_d_un_arret: Fondement,
         pub reduction_d_un_mois_coupe: Fondement,
-        pub longue_journee: Fondement,
         pub au_dela_du_dernier_palier: Fondement,
         pub plafond_du_mois_d_un_intermittent: Fondement,
         pub commune_sans_taux: Fondement,

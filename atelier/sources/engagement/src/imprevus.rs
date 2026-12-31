@@ -731,8 +731,9 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
                 retranches = retranches.plus(jours.moitie());
                 dit.push(Avis::info(dit!("{} du {} au {} : {} comptés pour moitié dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon));
             }
+            AncienneteDeSuspension::Aucune if droit::grammaire::calculs()?.mesures.decisions.absence_dans_l_anciennete.compte => {}
             AncienneteDeSuspension::Aucune => {
-                retranches = droit::grammaire::calculs()?.mesures.decisions.absence_dans_l_anciennete.donne(retranches.plus(jours));
+                retranches = retranches.plus(jours);
                 dit.push(
                     Avis::avertir(dit!("{} du {} au {} : {} non comptés dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon)
                         .en_detail(detail!("Si votre convention ou un accord les compte, corrigez la date d'ancienneté sur sa fiche ({}).", droit::page!(Salaries))),

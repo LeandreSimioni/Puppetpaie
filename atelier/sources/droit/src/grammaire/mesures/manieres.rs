@@ -14,20 +14,20 @@ use socle::echec::R;
 use socle::grandeurs::{Cachets, Heures, HeuresSupplementaires, JoursOuvrables, Montant, NonNul, Taux};
 use socle::valeur_de_texte::{Borne, CompteDe, Fois, FractionDeTexte};
 
-/// UNE FACON DE FAIRE QU'UNE PHRASE DIT, sans nombre : le calcul ne se fait qu'avec elle.
+/// UNE PHRASE SANS NOMBRE, lue entiere : ce qu'elle fait faire reste ecrit la ou elle sert.
 #[derive(Debug, Clone)]
 pub struct FaconDeFaire {
     pub source: Fondement,
 }
 
 impl FaconDeFaire {
-    /// Le calcul fait de cette facon.
+    /// `calcul`, fait une fois la phrase lue.
     pub fn donne<T>(&self, calcul: T) -> T {
         calcul
     }
 }
 
-/// CE QUE CHAQUE PERIODE PORTE D'UNE SOMME, selon le salaire qui est le sien.
+/// LA PART D'UNE SOMME, celle d'un salaire dans le salaire entier.
 #[derive(Debug, Clone)]
 pub struct SelonLeSalaire {
     pub source: Fondement,
@@ -61,7 +61,6 @@ pub struct Manieres {
     pub reduction_d_un_mois_coupe: FaconDeFaire,
     pub heures_majorees: FaconDeFaire,
     pub prix_d_une_heure: FaconDeFaire,
-    pub longue_journee: FaconDeFaire,
     pub au_dela_du_dernier_palier: FaconDeFaire,
     pub plafond_du_mois_d_un_intermittent: FaconDeFaire,
     pub deduction_de_la_prevoyance_reintegree: FaconDeFaire,
@@ -88,6 +87,11 @@ impl<'a> Lecteur<'a> {
         self.selon(textes, sujets, formules, |_| Ok(())).map(|()| FaconDeFaire { source: textes.clone() })
     }
 
+    /// Ce que la phrase affirme, ou qu'elle nie.
+    pub(super) fn affirme(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<bool> {
+        self.selon(textes, sujets, formules, |x| Ok(!x.nie))
+    }
+
     fn selon_le_salaire(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>, prendre: impl FnOnce(&mut Dite<'_, 'a>) -> R<()>) -> R<SelonLeSalaire> {
         self.selon(textes, sujets, formules, prendre).map(|()| SelonLeSalaire { source: textes.clone() })
     }
@@ -108,7 +112,12 @@ impl<'a> Lecteur<'a> {
     pub(in crate::grammaire) fn manieres(&self, t: &TextesDesManieres, formules: &mut Vec<String>) -> R<Manieres> {
         let n = notion;
         let (pouvoir, conge, continue_a_travailler, prime, frais) = (n("pouvoir"), n("conge"), n("continuer_a_travailler"), n("prime"), Lu::DesFrais(MotDesFrais::FraisProfessionnels));
-        let (contrat, au_dela, equivalente, heure, defaut) = (n("contrat_de_travail"), n("au_dela_de_la_duree_legale"), n("duree_equivalente"), n("heure"), n("defaut"));
+        let (contrat, legale, equivalente, heure, defaut) = (n("contrat_de_travail"), n("duree_legale"), n("duree_equivalente"), n("heure"), n("defaut"));
+        self.selon(&self.mots.majorations_a_deduire.source, &[n("amplitude"), n("heure"), Lu::Regle(Regle::Effectue), n("majore"), n("majorations"), n("deduction"), HEURE_SUPPLEMENTAIRE, n("hebdomadaire")], formules, |x| {
+            let _bornes: [Heures; 2] = [x.posee(Rapport::AuDela)?, x.posee(Rapport::AuDela)?];
+            let _majoration: Taux = x.posee(Rapport::Vaut)?;
+            Ok(())
+        })?;
         Ok(Manieres {
             conge_d_un_mois_coupe: self.selon_le_salaire(&t.conge_d_un_mois_coupe, &[n("indemnite"), NIE, pouvoir.clone(), Lu::Regle(Regle::InferieurA), REMUNERATION, conge.clone(), SI, continue_a_travailler.clone()], formules, |_| Ok(()))?,
             indemnites_d_un_mois_coupe: self.selon_le_salaire(
@@ -128,33 +137,29 @@ impl<'a> Lecteur<'a> {
                 },
             )?,
             reduction_d_un_mois_coupe: self.facon(&t.reduction_d_un_mois_coupe, &[n("reduction"), n("annee_civile"), n("chaque_salarie"), n("chaque_contrat"), Lu::Regle(Regle::DesArrondis(MotDesArrondis::ProduitDe)), REMUNERATION, n("coefficient")], formules)?,
-            heures_majorees: self.facon(&t.heures_majorees, &[REMUNERATION, heure.clone(), Lu::Regle(Regle::Effectue), au_dela.clone(), equivalente.clone(), contrat.clone()], formules)?,
+            heures_majorees: self.facon(&t.heures_majorees, &[REMUNERATION, heure.clone(), Lu::Regle(Regle::Effectue), Lu::Regle(Regle::AuDelaDe), legale.clone(), equivalente.clone(), contrat.clone()], formules)?,
             prix_d_une_heure: self.facon(
                 &t.prix_d_une_heure,
                 &[
-                    REMUNERATION, n("horaire"), n("soumis_a_prelevements"), SAUF, prime.clone(), NIE, n("contrepartie"), n("temps_de_travail"), n("presence_effective"), n("anciennete"), n("assiduite"), n("exclu_du_calcul"),
+                    REMUNERATION, n("horaire"), n("soumis_a_prelevements"), SAUF, prime.clone(), NIE, NIE, n("contrepartie"), n("temps_de_travail"), n("presence_effective"), n("anciennete"), n("assiduite"), n("exclu_du_calcul"),
                     Lu::Regle(Regle::RapporteA), heure, HEURE_SUPPLEMENTAIRE, Lu::Regle(Regle::Ni),
                 ],
                 formules,
             )?,
-            longue_journee: self.selon(&t.longue_journee, &[n("amplitude"), n("heure"), Lu::Regle(Regle::Effectue), n("majore"), n("majorations"), n("deduction"), HEURE_SUPPLEMENTAIRE, n("hebdomadaire")], formules, |x| {
-                let _bornes: [Heures; 2] = [x.posee(Rapport::AuDela)?, x.posee(Rapport::AuDela)?];
-                let _majoration: Taux = x.posee(Rapport::Vaut)?;
-                Ok(FaconDeFaire { source: t.longue_journee.clone() })
-            })?,
-            au_dela_du_dernier_palier: self.selon(&t.au_dela_du_dernier_palier, &[pouvoir.clone(), n("accord_collectif"), defaut.clone(), n("heures_complementaires"), n("duree_du_travail"), contrat.clone(), n("les_suivantes")], formules, |x| {
+
+            au_dela_du_dernier_palier: self.selon(&t.au_dela_du_dernier_palier, &[pouvoir.clone(), Lu::Regle(Regle::DansLaLimiteDe), n("accord_collectif"), defaut.clone(), n("heures_complementaires"), n("duree_du_travail"), contrat.clone(), n("les_suivantes")], formules, |x| {
                 let (_premiere, _jusqu_a, _au_dela): (Taux, FractionDeTexte, Taux) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::AuPlus)?, x.posee(Rapport::Vaut)?);
                 Ok(FaconDeFaire { source: t.au_dela_du_dernier_palier.clone() })
             })?,
             plafond_du_mois_d_un_intermittent: self.facon(
                 &t.plafond_du_mois_d_un_intermittent,
-                &[Lu::Regle(Regle::Colonne(ColonneDeTaux::Prevoyance)), Lu::Pour(Pour::Intermittent), Lu::Pour(Pour::Cadre), Lu::Regle(Regle::Non), PLAFOND, n("quotidienne"), n("dans_la_limite_du_plafond_mensuel")],
+                &[Lu::Regle(Regle::Colonne(ColonneDeTaux::Prevoyance)), Lu::Pour(Pour::Intermittent), Lu::Pour(Pour::Cadre), Lu::Regle(Regle::Non), PLAFOND, n("quotidienne"), Lu::Regle(Regle::DansLaLimiteDe)],
                 formules,
             )?,
             deduction_de_la_prevoyance_reintegree: self.facon(
                 &t.deduction_de_la_prevoyance_reintegree,
                 &[
-                    n("montant_global"), REMUNERATION, prime, n("gratification"), n("acquis"), Lu::Regle(Regle::YCompris), n("remboursement"), frais, SAUF, n("professions"), n("deduction_forfaitaire_specifique"), n("en_dessous_de_la_realite"), n("avantage"),
+                    n("montant_global"), REMUNERATION, prime, n("gratification"), n("acquis"), Lu::Regle(Regle::YCompris), n("remboursement"), frais, SAUF, n("professions"), n("deduction_forfaitaire_specifique"), Lu::Regle(Regle::InferieurA), n("realite"), n("avantage"),
                     n("contrepartie"), n("contraintes_professionnelles"),
                 ],
                 formules,
@@ -180,7 +185,7 @@ impl<'a> Lecteur<'a> {
             heures_supplementaires: LigneDHeuresSupplementaires {
                 compte: CompteDe::dit(),
                 source: self
-                    .facon(&t.heures_supplementaires, &[n("heure"), au_dela, n("hebdomadaire"), equivalente, HEURE_SUPPLEMENTAIRE, Lu::Regle(Regle::Effet(Effet::OuvreDroit)), n("majoration_salariale"), n("repos_compensateur")], formules)?
+                    .facon(&t.heures_supplementaires, &[n("heure"), Lu::Regle(Regle::AuDelaDe), legale, n("hebdomadaire"), equivalente, HEURE_SUPPLEMENTAIRE, Lu::Regle(Regle::Effet(Effet::OuvreDroit)), n("majoration_salariale"), n("repos_compensateur")], formules)?
                     .source,
             },
             artiste_a_la_semaine_3097: self.artiste_a_la_semaine(&t.artiste_a_la_semaine_3097, formules)?,

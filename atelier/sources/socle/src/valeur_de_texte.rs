@@ -428,20 +428,6 @@ impl<Q: Nommee> CompteDe<Q> {
     }
 }
 
-impl<Q: Nommee> ValeurDeTexte for CompteDe<Q> {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CompteDe<Q>, D::Error> {
-        let mot = <String as serde::Deserialize>::deserialize(d)?;
-        match Q::MOTS.contains(&mot.as_str()) {
-            true => Ok(CompteDe(std::marker::PhantomData)),
-            false => Err(serde::de::Error::custom(format!("cette ligne compte autre chose que « {} »", mot))),
-        }
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        Q::MOTS.iter().any(|mots| mots_dits_dans(texte, mots))
-    }
-}
-
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Premieres<Q>(Q);
 

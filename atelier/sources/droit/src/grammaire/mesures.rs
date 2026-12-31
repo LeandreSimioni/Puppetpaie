@@ -183,6 +183,17 @@ enum Rapport {
 }
 
 impl Rapport {
+    /// Le mot qui le pose, quand la limite n'est pas chiffree.
+    fn mot(self) -> Option<Lu> {
+        Some(Lu::Regle(match self {
+            Rapport::InferieurA => Regle::InferieurA,
+            Rapport::AuPlus => Regle::DansLaLimiteDe,
+            Rapport::AuMoins => Regle::AuMoins,
+            Rapport::AuDela => Regle::AuDelaDe,
+            Rapport::Vaut | Rapport::Sur => return None,
+        }))
+    }
+
     fn dit(self) -> &'static str {
         match self {
             Rapport::Vaut => "=",
@@ -347,6 +358,7 @@ struct Dite<'l, 'a> {
     lecteur: &'l Lecteur<'a>,
     textes: &'l Fondement,
     valeurs: std::vec::IntoIter<(Rapport, Lu, Vec<Lu>)>,
+    nie: bool,
 }
 
 impl Dite<'_, '_> {
@@ -395,27 +407,42 @@ fn notion(nom: &'static str) -> Lu {
 /// Ce que le texte nie.
 const NIE: Lu = Lu::Regle(Regle::Nie);
 
+/// Le texte affirme ou nie, et le calcul prend sa reponse.
+const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
+
+/// Une limite que le texte nomme sans la chiffrer.
+fn limite_nommee(lu: &Lu) -> bool {
+    *lu == Lu::Mot(super::MotDeLaPaie::Plafond) || ["accord_collectif", "duree_legale", "realite"].iter().any(|nom| *lu == notion(nom))
+}
+
 impl<'a> Lecteur<'a> {
     /// CE QUE CES TEXTES DISENT, s'ils parlent de `sujets`, de tous et de rien d'autre.
     fn mesure<'l>(&'l self, textes: &'l Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<Dite<'l, 'a>> {
         let mut valeurs: Vec<(Rapport, Lu, Vec<Lu>)> = Vec::new();
+        let mut nie_une_fois = false;
         for s in textes.sources() {
             let (mut dits, mut posees) = (Vec::new(), Vec::new());
             let mut reserves: Vec<(SortDUnBloc, String)> = Vec::new();
-            let (mut nie, mut rapport) = (false, None);
+            let (mut nies, mut rapport) = (0_usize, None::<Rapport>);
             let mut suit_un_et = false;
             for lu in self.lire(s)? {
                 // « dans la limite de A et de B » borne A et B.
                 let et_aussi = std::mem::replace(&mut suit_un_et, lu == Lu::Regle(Regle::Et));
                 let pose = match lu {
-                    Lu::Regle(Regle::Nie) if !nie => {
-                        nie = true;
+                    Lu::Regle(Regle::Nie) => {
+                        nies += 1;
                         continue;
                     }
-                    Lu::Regle(Regle::AuDelaDe | Regle::Depasse) => if std::mem::take(&mut nie) { Rapport::AuPlus } else { Rapport::AuDela },
+                    Lu::Regle(Regle::AuDelaDe | Regle::Depasse) => match nies.checked_sub(1) {
+                        Some(reste) => {
+                            nies = reste;
+                            Rapport::AuPlus
+                        }
+                        None => Rapport::AuDela,
+                    },
                     Lu::Regle(Regle::DansLaLimiteDe | Regle::Maximale | Regle::Jusqu) => Rapport::AuPlus,
                     Lu::Regle(Regle::AuMoins | Regle::Minimale) => Rapport::AuMoins,
-                    Lu::Regle(Regle::InferieurA) if !nie => Rapport::InferieurA,
+                    Lu::Regle(Regle::InferieurA) if nies == 0 => Rapport::InferieurA,
                     Lu::Regle(Regle::SurUnePeriodeDe) => {
                         posees.push((Rapport::Sur, None, Vec::new()));
                         continue;
@@ -451,8 +478,8 @@ impl<'a> Lecteur<'a> {
                     }
                     lu => {
                         // « ne peut excéder celui fixé par la convention » : la limite est dans un autre texte.
-                        if lu == notion("accord_collectif") {
-                            rapport = None;
+                        if limite_nommee(&lu) {
+                            dits.extend(rapport.take().and_then(Rapport::mot));
                         }
                         if !sujets.contains(&lu) {
                             return Err(self.faute(s, &format!("elle parle aussi de « {} »", self.nom_de(&lu))));
@@ -468,16 +495,16 @@ impl<'a> Lecteur<'a> {
                     return Err(self.faute(s, "elle dit à la fois un minimum et un maximum"));
                 }
             }
-            if nie {
-                dits.push(NIE);
-            }
+            dits.extend(std::iter::repeat_n(NIE, nies));
+            nie_une_fois |= nies == 1;
             if rapport.is_some() {
                 return Err(self.faute(s, "elle dit une limite, et pas sa valeur"));
             }
-            if let Some(tu) = sujets.iter().find(|x| !dits.contains(x)) {
+            if let Some(tu) = sujets.iter().find(|x| **x != OUI_OU_NON && !dits.contains(x)) {
                 return Err(self.faute(s, &format!("elle ne parle pas de « {} »", self.nom_de(tu))));
             }
-            if nie != sujets.contains(&NIE) {
+            let attendus = sujets.iter().filter(|x| **x == NIE).count();
+            if nies != attendus && !(sujets.contains(&OUI_OU_NON) && nies < 2) {
                 return Err(self.faute(s, "elle dit le contraire de ce que le calcul attend"));
             }
             let lues = posees.into_iter().map(|(r, lu, apres)| lu.map(|lu| (r, lu, apres))).collect::<Option<Vec<_>>>().ok_or_else(|| self.faute(s, "elle ne dit pas sur combien de temps"))?;
@@ -492,7 +519,7 @@ impl<'a> Lecteur<'a> {
             formules.push(formule);
             valeurs.extend(lues);
         }
-        Ok(Dite { lecteur: self, textes, valeurs: valeurs.into_iter() })
+        Ok(Dite { lecteur: self, textes, valeurs: valeurs.into_iter(), nie: nie_une_fois })
     }
 
     /// Ce mot, comme sa facon la plus courte l'ecrit.

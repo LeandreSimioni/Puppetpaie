@@ -378,7 +378,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "pour ne rien", "afin de", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
     (Regle::QuelQueSoit, &["quel que soit", "quelle que soit", "quelle qu'ait été"]),
     (Regle::SousReserve, &["sous réserve des dispositions de"]),
-    (Regle::Nie, &["n'est pas", "ne sont pas", "sans"]),
+    (Regle::Nie, &["n'est pas", "n'est plus", "ne sont pas", "sans"]),
     (Regle::Ne, &["ne", "n'"]),
     (Regle::AuProrata, &["au prorata de", "à due proportion", "réduits à due proportion", "proportionnelle à", "soit proratisé", "selon le rapport entre"]),
     (Regle::CompteTenuDe, &["compte tenu de"]),

@@ -272,7 +272,7 @@ pub fn se_regularise(artiste: bool) -> R<bool> {
     if !artiste {
         return Ok(true);
     }
-    Ok(crate::grammaire::calculs()?.mesures.decisions.artiste_et_technicien.donne(false))
+    Ok(crate::grammaire::calculs()?.mesures.decisions.artiste_et_technicien.se_regularise)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]

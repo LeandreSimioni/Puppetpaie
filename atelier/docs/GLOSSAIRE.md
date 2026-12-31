@@ -544,7 +544,7 @@ lisent au-dessus du type, dans le code.
 | les seuils d'effectif, lus dans leurs phrases ; au bout de combien de temps un seuil est franchi ; quand un comité social et économique est obligatoire, et la durée de son mandat ; le jour où les cotisations se versent | `droit::grammaire::seuils::Effectifs`, `droit::grammaire::seuils::Franchissement`, `droit::grammaire::seuils::ComiteSocialEtEconomique`, `droit::grammaire::seuils::EcheanceDeLaDsn` | `droit/src/grammaire/seuils.rs` |
 | une condition que dit la phrase d'une cotisation (moins de tant de salariés, contrat à durée déterminée, métier, cadre, adhésion) ; les conditions d'une phrase, vraies ou non | `droit::grammaire::Cas`, `droit::grammaire::faits::Faits` | `droit/src/grammaire.rs`, `droit/src/grammaire/faits.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
-| façon de faire qu'un texte dit en mots : le calcul ne se fait qu'avec sa phrase lue ; ce que chaque période porte d'une somme, selon son salaire | `droit::grammaire::mesures::FaconDeFaire`, `droit::grammaire::mesures::SelonLeSalaire` | `droit/src/grammaire/mesures/manieres.rs` |
+| phrase sans nombre, lue entière, dont le geste reste écrit là où elle sert ; part d'une somme, celle d'un salaire dans le salaire entier | `droit::grammaire::mesures::FaconDeFaire`, `droit::grammaire::mesures::SelonLeSalaire` | `droit/src/grammaire/mesures/manieres.rs` |
 | mot qui nomme des rubriques | `droit::mots::MotDeRubriques` | `droit/src/mots.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |
 | absence pendant laquelle le contrat change : ses heures avant ce jour, et depuis | `engagement::imprevus::AbsenceCoupee` | `engagement/src/imprevus.rs` |
@@ -951,7 +951,7 @@ lisent au-dessus du type, dans le code.
 | en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauDeSalaires` | `droit/src/minima.rs` |
 | tableau des artistes de la 3097, ses deux en-têtes (la journée, la semaine) et ses lignes | `droit::minima::TableauDesArtistes` | `droit/src/minima.rs` |
 | le mot de cet en-tête (le mois, la semaine, le cachet) | `PrixDe` | `socle/src/valeur_de_texte.rs` |
-| ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::regles::CeQueComptentLesLignes` | `socle/src/valeur_de_texte.rs`, `droit/src/regles.rs` |
+| ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::grammaire::mesures::LigneDeConges`, `droit::grammaire::mesures::LigneDHeuresSupplementaires` | `socle/src/valeur_de_texte.rs`, `droit/src/grammaire/mesures/manieres.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `droit::echeancier::ContributionAnnuelle` | `droit/src/echeancier.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |

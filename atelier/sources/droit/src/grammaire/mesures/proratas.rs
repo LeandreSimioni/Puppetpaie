@@ -124,7 +124,7 @@ impl Lecteur<'_> {
             smic_d_un_mois_d_absence: self.proratisation(
                 &t.smic_d_un_mois_d_absence,
                 &[
-                    n("champ_d_application"), NIE, n("present"), contrat, n("suspension"), n("paiement"), REMUNERATION, n("partiel"), n("minimum"), absence, n("correction"), AU_PRORATA, n("du"), Lu::Regle(Regle::Si), mois,
+                    n("champ_d_application"), NIE, NIE, NIE, NIE, n("present"), contrat, n("suspension"), n("paiement"), REMUNERATION, n("partiel"), n("minimum"), absence, n("correction"), AU_PRORATA, n("du"), Lu::Regle(Regle::Si), mois,
                     Lu::Regle(Regle::Sauf), n("affecte"),
                 ],
                 formules,
