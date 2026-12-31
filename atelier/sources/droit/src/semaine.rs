@@ -77,7 +77,7 @@ impl RegleDeLaSemaine {
         idcc: Option<&crate::fiche::Idcc>, annexe: Option<crate::fiche::AnnexeConvention>, statut: Option<crate::fiche::Statut>, metier: Option<&crate::emplois::CodeEmploi>,
     ) -> R<Option<RegleDeLaSemaine>> {
         let Some(statut) = statut else { return Ok(None) };
-        let loi = loi()?.heures_supplementaires;
+        let loi = loi()?;
         let seuil = crate::mots::duree_legale()? * socle::grandeurs::Semaines::UNE;
         let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         let de_l_annexe = match statut {

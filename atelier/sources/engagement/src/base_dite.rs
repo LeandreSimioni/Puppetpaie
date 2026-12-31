@@ -26,12 +26,12 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
         };
         return Ok(pile.reduction_generale.textes(pile.fnal, caisse));
     }
-    let heures = &droit::permanents::regles()?.heures_en_plus;
+    let heures = droit::grammaire::calculs()?.mesures.heures_en_plus.clone();
     if id == reduction {
         return Ok(Some(heures.reduction_salariale.source.clone()));
     }
     if id == deduction {
-        return Ok(Some(heures.deduction_patronale.texte()));
+        return Ok(Some(heures.textes_de_la_deduction()));
     }
     if id == apprenti {
         return Ok(Some(droit::contrat_d_apprentissage::texte_de_l_exoneration(p.engagement.contrat().debut())?));

@@ -28,6 +28,14 @@ mod fin_de_contrat;
 pub use fin_de_contrat::*;
 mod indemnites_journalieres;
 pub use indemnites_journalieres::*;
+mod conges;
+pub use conges::*;
+mod heures_en_plus;
+pub use heures_en_plus::*;
+mod maintien;
+pub use maintien::*;
+mod precarite;
+pub use precarite::*;
 mod suspensions;
 pub use suspensions::*;
 mod loi;
@@ -144,7 +152,10 @@ pub struct Mesures {
     pub ferie_chome: FerieChome,
     pub preavis: Preavis,
     pub fin_de_contrat: std::sync::Arc<FinDeContrat>,
-    pub acquisition_des_conges: AcquisitionDesConges,
+    pub conges: std::sync::Arc<CongesDeLaLoi>,
+    pub heures_en_plus: std::sync::Arc<HeuresEnPlusDeLaLoi>,
+    pub maintien_de_salaire: std::sync::Arc<MaintienDeLaLoi>,
+    pub precarite: std::sync::Arc<PrecariteDeLaLoi>,
     pub indemnites_journalieres: std::sync::Arc<IndemnitesDeLaCaisse>,
     pub suspensions: std::sync::Arc<Vec<ProprietesDeSuspension>>,
     pub recu_pour_solde_de_tout_compte: RecuPourSoldeDeToutCompte,
@@ -362,6 +373,7 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Jour(j) => j.jj_mm_aaaa(),
         Lu::PartDeMois(f) => format!("{} de mois", f),
         Lu::Heure(h) => h.to_string(),
+        Lu::MoisCivil(m) => m.to_string(),
         Lu::MoisDeLAnnee(m) => m.nom(Graphie::Accentuee).to_string(),
         Lu::Exigible(m) => format!("exigible en {}", m.nom(Graphie::Accentuee)),
         Lu::Periode(debut, fin) => format!("de {} à {}", debut.annee(), fin.annee()),
@@ -478,6 +490,8 @@ impl<'a> Lecteur<'a> {
                         entre = true;
                         Rapport::AuMoins
                     }
+                    // « dès que le temps de travail atteint six heures ».
+                    Lu::Regle(Regle::Atteint) if lus.peek().is_some_and(|l| en_mots_du_calcul(l).is_some()) => Rapport::AuMoins,
                     // « il compte huit mois d'ancienneté ».
                     lu if lu == notion("compter") && lus.peek().is_some_and(|l| matches!(l, Lu::Temps(_) | Lu::Mois(_))) => {
                         dits.push(lu);
@@ -507,7 +521,7 @@ impl<'a> Lecteur<'a> {
                         continue;
                     }
                     // De qui elle parle, ou a quel texte elle renvoie.
-                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Rubrique(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
+                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Rubrique(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::EgaleAu | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
                     lu if en_mots_du_calcul(&lu).is_some() => {
                         match posees.last_mut() {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
@@ -696,7 +710,10 @@ impl<'a> Lecteur<'a> {
             cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
             preavis: self.preavis(&t.preavis, &permanents.preavis, &mut formules)?,
             fin_de_contrat: self.fin_de_contrat(&permanents, &mut formules)?.into(),
-            acquisition_des_conges: self.acquisition_des_conges(&permanents.conges_payes.acquisition.source, &mut formules)?,
+            conges: self.conges(&permanents.conges_payes, &mut formules)?.into(),
+            heures_en_plus: self.heures_en_plus(&permanents.heures_en_plus, &mut formules)?.into(),
+            maintien_de_salaire: self.maintien_de_salaire(&permanents.maintien_de_salaire, &mut formules)?.into(),
+            precarite: self.precarite(&permanents.indemnite_precarite, &mut formules)?.into(),
             indemnites_journalieres: self.indemnites_journalieres(&permanents.indemnites_journalieres, &mut formules)?.into(),
             suspensions: self.suspensions(&permanents.suspensions, &mut formules)?.into(),
             decisions: self.decisions(&t.decisions, &mut formules)?,

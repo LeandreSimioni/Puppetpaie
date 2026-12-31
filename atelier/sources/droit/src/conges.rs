@@ -136,14 +136,3 @@ pub struct IndemniteDesJours {
     pub retenu: Montant,
     pub regle: &'static str,
 }
-
-/// L'indemnite retenue (L3141-24) : la plus forte du dixieme et du maintien de salaire ; a egalite, le maintien.
-pub fn la_plus_forte(dixieme: Montant, maintien: Montant) -> IndemniteDesJours {
-    let maintien = maintien.au_centime();
-    IndemniteDesJours {
-        dixieme,
-        maintien,
-        retenu: if maintien > dixieme { maintien } else { dixieme },
-        regle: if dixieme > maintien { "dixieme" } else { "maintien" },
-    }
-}

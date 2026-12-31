@@ -83,6 +83,8 @@ operations! {
     pub struct ImposeeCommeUnSalaire: [notion("indemnite"), notion("rupture"), notion("imposable")];
     /// Une indemnite imposable qui ne cotise pas, dans la limite dite.
     pub struct ExonereeDeCotisations: [notion("pension_de_retraite"), Lu::Regle(Regle::YCompris), notion("imposable"), notion("montants_prevus")];
+    /// Jamais moins que ce que le salarie aurait gagne en travaillant.
+    pub struct AuMoinsLeMaintien: [NIE, notion("pouvoir"), Lu::Regle(Regle::InferieurA), Lu::Mot(MotDeLaPaie::Remuneration), notion("continuer_a_travailler")];
     /// Une indemnite, deux fois celle de la loi.
     pub struct LeDouble: [notion("indemnite"), notion("double")];
     /// Porte a l'entier du dessus.
@@ -209,6 +211,13 @@ impl NulSiNegatif {
 impl LeDouble {
     pub fn de(&self, montant: Montant) -> Montant {
         montant + montant
+    }
+}
+
+impl AuMoinsLeMaintien {
+    pub fn de(&self, dixieme: Montant, maintien: Montant) -> crate::conges::IndemniteDesJours {
+        let maintien = maintien.au_centime();
+        crate::conges::IndemniteDesJours { dixieme, maintien, retenu: maintien.max(dixieme), regle: if dixieme > maintien { "dixieme" } else { "maintien" } }
     }
 }
 

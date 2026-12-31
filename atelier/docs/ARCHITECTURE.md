@@ -106,7 +106,7 @@ que par la structure :
   fois ; il ne se multiplie que par des mois (ou par des mois « par » autre chose), et rend des jours ouvrables. La porte des valeurs lit les deux mots et le
   « par » dans la citation. Passer d'un mot à un autre ne demande aucun texte quand les mots suffisent (le salaire du mois
   par ses jours ouvrables) ; un mot ne devient l'autre que par une règle qui le dit (« quatre semaines » valent « un
-  mois », `VautUnMois`). Une opération qui perd son mot est marquée `deprecated` au socle, que l'espace interdit : le
+  mois », `EquivalentDUnMois`). Une opération qui perd son mot est marquée `deprecated` au socle, que l'espace interdit : le
   logiciel ne se fabrique pas tant qu'il en reste un usage. Un opérateur (`montant * coefficient`) ne sait pas porter la
   marque : il passe par `sans_mot`, qui la porte. Ce qu'aucun texte ne tranche encore la porte aussi.
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
@@ -2637,8 +2637,9 @@ permanents, un seul CTP 992.
 
 ### Ce que la loi doit à un permanent
 
-`logiciel/donnees/permanents-base.json` désigne les phrases ; `droit::grammaire::mesures` les lit (`preavis.rs`,
-`fin_de_contrat.rs`) ; `droit/src/permanents.rs` calcule ; les routes
+`logiciel/donnees/permanents-base.json` désigne les phrases ; `droit::grammaire::mesures` les lit (`conges.rs`,
+`heures_en_plus.rs`, `maintien.rs`, `precarite.rs`, `preavis.rs`, `fin_de_contrat.rs`, `suspensions.rs`,
+`indemnites_journalieres.rs`) ; `droit/src/permanents.rs` calcule ; les routes
 (`routes/src/imprevus.rs`)
 décident. Les articles sont relevés et datés dans
 `atelier/reference/sources/code-du-travail/`.

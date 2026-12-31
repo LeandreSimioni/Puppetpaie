@@ -524,9 +524,10 @@ pub(crate) fn solde_de_tout_compte(
         conges.poser(&mut stc.lignes)?;
     }
 
-    // --- l'indemnite de fin de CDD (L1243-8)
+    // --- l'indemnite de fin de CDD
     let regles = permanents::regles()?;
-    let fin_de_cdd = &regles.indemnite_precarite.indemnite.source;
+    let precarite = droit::grammaire::calculs()?.mesures.precarite.clone();
+    let fin_de_cdd = &precarite.indemnite.source;
     match permanents::precarite_due(&nat, motif)? {
         None if cdi.is_some() => {
             stc.avertissements.push(Avis::info(dit!("Pas d'indemnité de fin de contrat : un CDI suit, à compter du {}.", cdi.iter().map(|j| j.jj_mm_aaaa()).collect::<String>()), fin_de_cdd));
@@ -540,14 +541,13 @@ pub(crate) fn solde_de_tout_compte(
                 });
             } else {
                 let total = remuneration_du_contrat(ctx, compagnie, e, mois, brut_des_lignes(ctx, deja)?)?;
-                // Le taux de la loi : la fiche Employeur ne porte aucun accord qui le change.
                 let montant = permanents::indemnite_precarite(total)?;
                 if montant > Montant::ZERO {
                     // Une ligne en pourcentage : sa base, la remuneration totale, et le taux de la loi en pourcentage ; elle
                     // paie le montant de `indemnite_precarite`.
-                    let pourcentage = regles.indemnite_precarite.indemnite.taux;
+                    let pourcentage = precarite.indemnite.taux;
                     stc.lignes.push(LignePaie::en_pourcentage(
-                        regles.indemnite_precarite.indemnite.rubrique.clone(),
+                        regles.indemnite_precarite.indemnite.montant.rubrique.clone(),
                         courte(total),
                         courte(pourcentage),
                     ));
@@ -620,7 +620,7 @@ pub(crate) fn solde_de_tout_compte(
             Some(temps) => {
                 let non_effectue = terme_du_preavis(&fin, temps)?.map(|terme| Periode::du_au(fin.lendemain()?, terme)).transpose()?;
                 let (m, jours) = match temps {
-                    TempsDePreavis::Mois(m) => (m, droit::grammaire::calculs()?.mesures.acquisition_des_conges.jours_par_mois * m),
+                    TempsDePreavis::Mois(m) => (m, droit::grammaire::calculs()?.mesures.conges.acquisition.jours_par_mois * m),
                     TempsDePreavis::Jours(n) => (part_des_jours(n)?.0, jours_acquis(&Periode::du_au(fin.lendemain()?, fin.apres(n)?)?)?),
                 };
                 // L'anciennete de l'indemnite de licenciement court jusqu'au terme du preavis.
@@ -826,7 +826,7 @@ fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fi
     let (jours_dus, dus) = conges.poser(&mut stc.lignes)?;
     let (jours, montant) = (jours_dus - jours_d_avant, retenu(&dus) - retenu(&d_avant));
     let regles = permanents::regles()?;
-    let selon = Selon::from(&droit::grammaire::calculs()?.mesures.acquisition_des_conges.source).avec(&regles.conges_payes.indemnisation.source);
+    let selon = Selon::from(&droit::grammaire::calculs()?.mesures.conges.acquisition.source).avec(&regles.conges_payes.indemnisation.source);
     Ok(match (jours.est_nul(), montant.est_nul()) {
         (_, true) => Raison::de(dit!("ce temps n'ajoute rien à l'indemnité de ses congés"), selon.avec(&droit::grammaire::calculs()?.mesures.manieres.conges_a_l_entier.source)),
         (true, false) => Raison::de(dit!("ce temps ajoute {} à l'indemnité de ses congés", euros(montant)), selon),

@@ -566,7 +566,7 @@ pub fn indemnisee(code: droit::permanents::MotifDeSuspension, qui: &str) -> R<bo
     Ok(code == droit::permanents::MotifDeSuspension::ChomageSansRupture || proprietes_du_motif(code, qui)?.remunere)
 }
 
-/// Les proprietes du motif d'une suspension de `qui` ; un motif que `permanents-base.json` ne dit pas se refuse, en
+/// Les proprietes du motif d'une suspension de `qui` ; un motif dont aucun texte ne parle se refuse, en
 /// nommant la cle `motif`.
 pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
     match motif_de_suspension(code)? {
@@ -582,13 +582,12 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
     }
 }
 
-/// Ce que le motif d'une suspension interdit de declarer : un motif que `permanents-base.json` ne dit pas, ou le 200
-/// (conges payes).
+/// Un motif dont aucun texte ne parle, ou les conges qu'une caisse paie, ne se declarent pas ici.
 pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
     let m = proprietes_du_motif(code, qui)?;
     if m.par_une_caisse {
         return Err(socle::refus!(
-            "Motif de suspension {} ({}) : un congé payé d'un salarié du privé est payé dans le mois, et son contrat n'est pas suspendu. Les congés payés pris se saisissent dans le mois (« congés pris »).",
+            "Motif de suspension {} ({}) : il sert aux congés qu'une caisse de congés payés indemnise. Les congés payés que vous payez se saisissent dans le mois (« congés pris »).",
             code, m.libelle
         )
         .selon(&m.source));
@@ -1014,38 +1013,8 @@ pub fn perd_du_salaire(racine: &Path, e: &crate::saisie::Carte, mois: Mois) -> R
     Ok(!arrets_pendant_le_contrat(croisant(du_salarie(racine, cle)?, mois, None)?, e, cle)?.is_empty())
 }
 
-/// LES LIGNES QU'UN IMPREVU DONNE AU MOIS D'UN PERMANENT -- le seul endroit qui les tire. Chaque imprevu du contrat
-/// retire le salaire de ses heures d'absence dans le mois (bornees par le contrat) ; un arret le retire sous
-/// la rubrique de son motif (`arrets-base.json`, `rubrique` ; le catalogue la marque `arret_de_travail`), une suspension non remuneree sous
-/// `absence_non_remuneree`. Une suspension que `permanents-base.json` dit remuneree (637 : C. trav. L3142-2, « n'entrainent
-/// pas de reduction de la remuneration ») ne retire rien. Le maintien de salaire d'un arret est celui SAISI SUR L'ARRET
-/// pour ce mois (`maintien`) : la loi le dit (`droit::maintien::legal`), elle ne le verse pas -- les indemnites journalieres a
-/// deduire (D1226-5) ne se devinent pas.
-///
-/// LA RETENUE AU REEL DU MOIS. « La retenue par heure d'absence d'un salarie paye au mois doit etre en
-/// principe egale au quotient du salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois
-/// considere », et non sur un horaire moyen (Cass. soc. 11/02/1982, n° 80-40.359 ; 14/05/1987, n° 84-43.854 :
-/// `atelier/reference/sources/suspension-non-remuneree/cass-soc-19820211-80-40359-JURITEXT000007009242.xml` et
-/// `cass-soc-19870514-84-43854-JURITEXT000007018764.xml` ; la DDETS en tire « salaire mensualise / heures programmees sur
-/// le mois », `dreets-limousin-qr-assmat-retenues-absence-20150101.txt`). Les heures d'absence se comptent au reel
-/// (fiche DSN 2640, « sans application d'une regle de trois visant a rapprocher le volume d'absence a la quotite de
-/// travail mensualisee » ; fiche 2693, exemple 10 : septembre 2026 entier, 154 h = 22 x 7 h ; exemple 4 : les jours
-/// feries comptent parmi les heures du mois ; meme dossier) : les jours travailles de l'absence, comptes comme ceux du
-/// salaire du mois (`droit::periodes::part_du_mois`, sur l'horaire du salarie : ses jours travailles, les feries qu'il ne
-/// voit pas payes deja hors de son salaire), fois les heures d'un jour (`droit::conges::heures_par_jour`). La retenue est
-/// le salaire du mois fois ces heures sur les heures payees du mois, au taux exact (`taux_exact`) : un mois entier
-/// d'absence retire exactement le salaire du mois.
-///
-/// Rend aussi les jours travailles que les absences retirees ote du mois (un arret, une suspension non remuneree) :
-/// `conges::lignes_du_mois` en tire les jours travailles du mois.
-///
-/// Et les jours d'absence que l'employeur ne remunere pas (CSS R. 242-2, I, al. 4, dernier tiret : le plafond est reduit
-/// « pour tenir compte de periodes d'absence n'ayant pas donne lieu a remuneration » ; BOSS, assiette generale, § 840,
-/// `boss/boss-assiette-generale-20260801.txt` l. 1160-1161), de date a date (§ 900) : chaque jour d'une suspension que
-/// `permanents-base.json` ne dit pas remuneree (fiche DSN 3272 : « l'absence totale du salarie sans maintien de sa
-/// remuneration normale par son employeur ») ; chaque jour d'un arret ou le maintien ne verse aucun complement
-/// (`maintien::DuMois::jours_maintenus`, ce que `maintien::ajouter` a verse). Une suspension remuneree (637, L3142-2)
-/// n'en donne aucun (§ 820). Ce que la paie verse d'autre pendant ces jours, `conges::lignes_du_mois` le regarde.
+/// Les lignes que les imprevus donnent au mois d'un permanent, les jours de travail qu'ils en retirent, et ses jours sans
+/// remuneration.
 ///
 /// `m` : le mois, ou celle des `periodes` d'un mois que le contrat coupe ; elle ne porte que ses jours.
 pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, periodes: &[MoisDuContrat], au: &droit::natures::AuMois) -> R<LignesDesImprevus> {

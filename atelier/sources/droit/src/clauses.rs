@@ -5,7 +5,7 @@ use crate::fiche::{AnnexeConvention, CategorieConventionnelle, ChampsSalarie, Co
 use crate::minima::CleDeGrille;
 use crate::natures::MotifDeRupture;
 use crate::mois_de_salaire::{Bareme, ParAnnee};
-use crate::permanents::{AncienneteRequise, Fondee, ParMotif, TrancheDePreavis};
+use crate::permanents::{Fondee, ParMotif, TrancheDePreavis};
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use crate::source::{regle, regles};
 use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
@@ -97,8 +97,8 @@ regle! {
 
 impl AmplitudeJournaliere {
     pub fn passe_forcement(&self, heures: Heures) -> R<bool> {
-        let regles = crate::permanents::regles()?;
-        let pause = &regles.heures_en_plus.pause_du_jour;
+        let loi = crate::heures_en_plus::loi()?;
+        let pause = &loi.pause_du_jour;
         Ok(pause.des.retient(heures) && self.amplitude.reportee(Heures::en_minutes).retient(heures.en_minutes() + pause.duree))
     }
 
@@ -332,10 +332,31 @@ regles! {
         pub avant: Option<MaintienAvantLAnciennete>,
         pub carence: Option<CarenceDUnArret>,
         pub lignes: AuMoinsUn<LigneDeMaintien>,
-        pub majoration: Option<crate::permanents::Majoration>,
+        pub majoration: Option<Majoration>,
         pub plafond_net: Option<Fondee>,
         pub subrogation: Option<Fondee>,
         pub deja_indemnises: Option<CompteDesJoursIndemnises>,
+    }
+}
+
+regle! {
+    pub struct AncienneteRequise {
+        pub anciennete: Anciennetes,
+    }
+}
+
+regle! {
+    pub struct Majoration {
+        pub au_dela_de: Duree<EnMois>,
+        pub par_annees: Duree<EnMois>,
+        pub jours: Duree<EnJours>,
+        pub plafond: Duree<EnJours>,
+    }
+}
+
+impl Majoration {
+    pub fn allongement(&self) -> crate::grammaire::mesures::Allongement {
+        crate::grammaire::mesures::Allongement { au_dela_de: self.au_dela_de, par_annees: self.par_annees, jours: self.jours, plafond: self.plafond, source: self.source.clone() }
     }
 }
 
@@ -372,9 +393,15 @@ regle! {
     }
 }
 
+regle! {
+    pub struct CarenceDuMaintien {
+        pub jours: Duree<EnJours>,
+    }
+}
+
 regles! {
     pub enum CarenceDUnArret {
-        Dure(crate::permanents::CarenceDuMaintien),
+        Dure(CarenceDuMaintien),
         IndemniseDes(DebutDIndemnisation),
     }
 }
@@ -437,7 +464,13 @@ regle! {
 regles! {
     pub struct PaliersAnnuels {
         pub paliers: AuMoinsUn<PalierDHeures>,
-        pub au_dela_du_contingent: crate::permanents::HeuresSuivantes,
+        pub au_dela_du_contingent: AuDelaDuContingent,
+    }
+}
+
+regle! {
+    pub struct AuDelaDuContingent {
+        pub majoration: socle::valeur_de_texte::MajorationDeSalaire,
     }
 }
 

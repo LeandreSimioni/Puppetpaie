@@ -11,8 +11,8 @@ use crate::permanents::TextesDesIndemnitesJournalieres;
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, Taux};
-use socle::valeur_de_texte::{Borne, DernieresPaies, Diviseur, Fois, FractionDeTexte, Rang};
+use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::valeur_de_texte::{DernieresPaies, Diviseur, Fois, FractionDeTexte, Rang};
 
 mesures! {
     /// Le premier jour que la caisse paie, compte depuis l'arret.
@@ -58,11 +58,6 @@ mesures! {
     }
     pub struct TauxForfaitaire {
         pub taux: Taux,
-    }
-    /// LES CONGES QU'UN MOIS DE TRAVAIL DONNE, et le plus qu'une annee en donne.
-    pub struct AcquisitionDesConges {
-        pub jours_par_mois: Par<JoursOuvrables, NombreDeMois>,
-        pub maximum_annuel: Borne<JoursOuvrables>,
     }
 }
 
@@ -170,26 +165,7 @@ impl ValeurLue for Diviseur<Jours> {
     }
 }
 
-impl ValeurLue for JoursOuvrables {
-    fn de(lu: &Lu) -> Option<JoursOuvrables> {
-        match lu {
-            Lu::JoursOuvrables(j) => Some(*j),
-            Lu::Temps(socle::valeur_de_texte::TempsDit::JoursOuvrables(d)) => Some((*d).into()),
-            _ => None,
-        }
-    }
-}
-
 impl Lecteur<'_> {
-    pub(super) fn acquisition_des_conges(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<AcquisitionDesConges> {
-        let n = notion;
-        let [par_mois, au_plus] = textes.sources()[..] else { return Err(socle::fichiers::absent("le texte de l'acquisition des congés")) };
-        let de = |s: &crate::source::Source| Fondement::de(vec![s.clone()].into());
-        let jours: JoursOuvrables = self.selon(&de(par_mois), &[n("avoir_droit"), n("conge"), n("mois"), n("travail_effectif")], formules, |x| x.posee(Rapport::Vaut))?;
-        let maximum_annuel = self.selon(&de(au_plus), &[n("conge"), n("exigible"), n("pouvoir")], formules, |x| x.borne())?;
-        Ok(AcquisitionDesConges { jours_par_mois: jours.par(NonNul::<NombreDeMois>::une()), maximum_annuel, source: textes.clone() })
-    }
-
     pub(super) fn indemnites_journalieres(&self, t: &TextesDesIndemnitesJournalieres, formules: &mut Vec<String>) -> R<IndemnitesDeLaCaisse> {
         let n = notion;
         let mut f = Fautes::default();
@@ -217,14 +193,19 @@ impl Lecteur<'_> {
         let textes = &t.pas_maladie.source;
         let sujets = [
             n("subrogation"), LORSQUE, ij.clone(), n("mutualite_sociale_agricole"), n("ignorer"), SI, n("maladie"), n("affection_de_longue_duree"), n("tolerance"), Lu::Regle(Regle::Seulement), assujetti.clone(), n("retenue_a_la_source"),
-            n("de_date_a_date"), n("premier"), jour, arret.clone(),
+            n("de_date_a_date"), arret.clone(),
         ];
         let pas_maladie = f.note(self.selon(textes, &sujets, formules, |x| {
             let (premiers, delai): (Duree<EnMois>, Duree<EnMois>) = (x.posee(Rapport::Vaut)?, x.posee(Rapport::Vaut)?);
             if premiers != delai {
                 return Err(x.faute("ses deux délais ne sont pas le même"));
             }
-            Ok(PremiersJoursAuPas { jours: x.posee(Rapport::Vaut)?, source: textes.clone() })
+            let jours = x.posee(Rapport::Vaut)?;
+            // Le delai part du premier jour de l'arret.
+            if x.posee::<Rang<EnJours>>(Rapport::AuMoins)?.duree().avant_ce_rang() != Duree::NULLE {
+                return Err(x.faute("son délai part d'un autre jour que le premier"));
+            }
+            Ok(PremiersJoursAuPas { jours, source: textes.clone() })
         }));
         let textes = &t.pas_accident.source;
         let sujets = [NIE, n("victime"), accident.clone(), n("maladie_professionnelle"), n("connaitre"), assujetti, n("retenue_a_la_source"), Lu::Regle(Regle::AHauteurDe)];

@@ -665,6 +665,11 @@ impl SorteDHeures for HeuresComplementaires {
 impl HeuresSupplementaires {
     pub const ZERO: HeuresSupplementaires = HeuresSupplementaires(Decimal::ZERO);
 
+    /// Ces heures, que leur texte dit supplementaires.
+    pub fn dites(heures: Heures) -> HeuresSupplementaires {
+        HeuresSupplementaires(heures.0)
+    }
+
     pub fn au_dela(avant: Heures, faites: Heures, duree_legale: Heures) -> HeuresSupplementaires {
         HeuresSupplementaires((avant + faites - avant.max(duree_legale)).max(Heures::ZERO).0)
     }
@@ -746,7 +751,8 @@ impl NombreDeMois {
         crate::texte::virgule(au_centieme_au_pair(Coefficient(self.0).en_taux()))
     }
 
-    pub(crate) fn entiers(n: crate::compte::Compte) -> NombreDeMois {
+    /// Tant de mois entiers.
+    pub fn entiers(n: crate::compte::Compte) -> NombreDeMois {
         NombreDeMois(n.en_decimal())
     }
 }

@@ -200,7 +200,7 @@ impl<'a> Lecteur<'a> {
         if fautes.is_empty() { Ok(lues) } else { Err(socle::refus!("{}", fautes.join("\n"))) }
     }
 
-    fn effet<E: Copy + std::fmt::Debug>(&self, de: &str, textes: &[Source], effets: &[(Vec<Lu>, E)], formules: &mut Vec<String>) -> R<E> {
+    pub(super) fn effet<E: Copy + std::fmt::Debug>(&self, de: &str, textes: &[Source], effets: &[(Vec<Lu>, E)], formules: &mut Vec<String>) -> R<E> {
         let mut dits = Vec::new();
         for s in textes {
             dits.extend(self.lire(s)?);

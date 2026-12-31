@@ -429,28 +429,14 @@ impl<Q: Nommee> CompteDe<Q> {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Premieres<Q>(Q);
-
-impl<Q: Nommee + Copy> Premieres<Q> {
-    pub fn nombre(self) -> Q {
-        self.0
-    }
-}
-
-impl<Q: Nommee + Copy + serde::de::DeserializeOwned> ValeurDeTexte for Premieres<Q> {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Premieres<Q>, D::Error> {
-        crate::grandeurs::lu::court::deserialize(d).map(Premieres)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), &|_, apres| apres.trim_start().strip_prefix("premières ").is_some_and(|m| Q::MOTS.iter().any(|mot| m.starts_with(mot))), &[])
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MajorationDeSalaire(Taux);
 
 impl MajorationDeSalaire {
+    /// Ce taux, que son texte dit d'une majoration.
+    pub fn dite(taux: Taux) -> MajorationDeSalaire {
+        MajorationDeSalaire(taux)
+    }
+
     pub fn taux(self) -> Taux {
         self.0
     }
@@ -1222,27 +1208,6 @@ impl NombreDeTexte for JoursOuvrables {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct VautUnMois(Duree<EnJours>);
-
-impl VautUnMois {
-    pub fn mois(self, service: Duree<EnJours>) -> Option<NombreDeMois> {
-        service.contient_de(self.0).map(NombreDeMois::entiers)
-    }
-}
-
-impl ValeurDeTexte for VautUnMois {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<VautUnMois, D::Error> {
-        Duree::<EnJours>::lue(d).map(VautUnMois)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let texte = a_plat(texte);
-        let equivalentes = texte.split_once("à un mois").and_then(|(_, suite)| suite.split_once("équivalentes à"));
-        equivalentes.is_some_and(|(_, duree)| self.0.se_lit_entre(duree, &|_, apres| !apres.trim_start().starts_with("de travail")))
-    }
-}
-
 pub(crate) fn des_heures_dites_dans(texte: &str, n: u32) -> bool {
     nombre_dit_dans(texte, Decimal::from(n), &|_, _| true, &["heure"])
 }
@@ -1284,11 +1249,21 @@ impl FractionDeTexte {
         FractionDeTexte::ecrite(&format!("{}/4", crate::texte::virgule(crate::grandeurs::courte(combien))))
     }
 
-    /// « sept cent trentième du » : une part sur sept cent trente.
+    /// « sept cent trentième du », « dixième des », « deux tiers de » : tant de parts.
     pub fn en_lettres(mots: &[String]) -> Option<(FractionDeTexte, &[String])> {
-        let (n, suite) = rang_en_tete(mots).filter(|(_, suite)| suite.len() + 1 < mots.len())?;
-        let part = suite.first().is_some_and(|m| ["du", "de"].contains(&m.as_str()));
-        Some((FractionDeTexte { numerateur: 1, denominateur: std::num::NonZeroU32::new(n).filter(|_| part)? }, suite))
+        let tiers = |mots: &[String]| mots.first().is_some_and(|m| m == "tiers");
+        let (numerateur, denominateur, suite) = match mots {
+            [_, suite @ ..] if tiers(mots) => (1, 3, suite),
+            [combien, reste @ ..] if tiers(reste) => (nombre_du_mot(combien)?, 3, &reste[1..]),
+            _ => rang_en_tete(mots).filter(|(n, _)| *n > 2).map(|(n, suite)| (1, n, suite))?,
+        };
+        let part = match suite {
+            [de, ..] if ["du", "de", "des", "d"].contains(&de.as_str()) => true,
+            // « le dixième et le tiers des heures ».
+            [et, le, autre @ ..] if et == "et" && le == "le" => FractionDeTexte::en_lettres(autre).is_some(),
+            _ => false,
+        };
+        Some((FractionDeTexte { numerateur, denominateur: std::num::NonZeroU32::new(denominateur).filter(|_| part)? }, suite))
     }
 
     pub fn ecrite(texte: &str) -> Option<FractionDeTexte> {
@@ -2139,6 +2114,7 @@ impl RangDit {
 /// UN TEMPS QU'UN TEXTE DIT, dans l'unite qu'il emploie.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum TempsDit {
+    Minutes(crate::grandeurs::Minutes),
     Heures(crate::grandeurs::Heures),
     Jours(Duree<EnJours>),
     JoursOuvrables(DelaiEnJoursOuvrables),
@@ -2149,6 +2125,7 @@ pub enum TempsDit {
 impl std::fmt::Display for TempsDit {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            TempsDit::Minutes(m) => write!(f, "{} minutes", crate::texte::virgule(*m)),
             TempsDit::Heures(h) => write!(f, "{} heures", crate::texte::virgule(*h)),
             TempsDit::Jours(d) => d.fmt(f),
             TempsDit::JoursOuvrables(d) => write!(f, "{} jours ouvrables", d.a_ecrire()),
@@ -2165,7 +2142,7 @@ impl TempsDit {
             TempsDit::Heures(h) => h.en_jours_entiers().map(DureeCivile::Jours),
             TempsDit::Jours(d) => Some(DureeCivile::Jours(d)),
             TempsDit::Mois(d) => Some(DureeCivile::Mois(d)),
-            TempsDit::JoursOuvrables(_) | TempsDit::JoursOuvres(_) => None,
+            TempsDit::Minutes(_) | TempsDit::JoursOuvrables(_) | TempsDit::JoursOuvres(_) => None,
         }
     }
 
@@ -2178,6 +2155,7 @@ impl TempsDit {
             ("jours ouvrés", TempsDit::JoursOuvres(JoursOuvres::de(n))),
             ("semaines consécutives", TempsDit::Jours(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
             ("semaines", TempsDit::Jours(Duree::jours(n * JOURS_D_UNE_SEMAINE))),
+            ("minutes", TempsDit::Minutes(crate::grandeurs::de_decimal(Decimal::from(n)))),
             ("heures", TempsDit::Heures(crate::grandeurs::de_decimal(Decimal::from(n)))),
             ("jours", TempsDit::Jours(Duree::jours(n))),
             ("mois", TempsDit::Mois(Duree::mois(n))),

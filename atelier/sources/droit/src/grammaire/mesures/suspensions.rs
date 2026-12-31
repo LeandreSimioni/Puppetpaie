@@ -54,7 +54,7 @@ fn phrases() -> Vec<(Vec<Lu>, Dits)> {
     let noms = nom_seul.map(|nom| (vec![n(nom)], rien));
     let phrases = vec![
         (
-            vec![n("suspension"), n("contrat_de_travail"), n("absence"), n("temps_plein"), NIE, n("maintien"), REMUNERATION, n("modifier"), n("obligations_contractuelles"), n("cesser_de_s_exercer"), n("temporaire")],
+            vec![n("suspension"), n("contrat_de_travail"), n("absence"), n("temps_plein"), NIE, n("maintien"), REMUNERATION, NIE, n("modifier"), n("obligations_contractuelles"), n("cesser_de_s_exercer"), n("temporaire")],
             Dits { remunere: Some(false), ..rien },
         ),
         (vec![n("avoir_droit"), n("conge"), n("mois"), n("travail_effectif")], Dits { acquiert_conges: Some(false), ..rien }),
@@ -180,7 +180,8 @@ impl Lecteur<'_> {
 
     fn de_la_phrase(&self, s: &Source, lus: &[Lu], connues: &[(Vec<Lu>, Dits)]) -> R<Dits> {
         let tous = |a: &[Lu], b: &[Lu]| a.iter().all(|l| b.contains(l));
-        let connue = connues.iter().find(|(mots, _)| tous(mots, lus) && tous(lus, mots));
+        let nies = |mots: &[Lu]| mots.iter().filter(|l| **l == NIE).count();
+        let connue = connues.iter().find(|(mots, _)| tous(mots, lus) && tous(lus, mots) && nies(mots) == nies(lus));
         connue.map(|(_, dit)| *dit).ok_or_else(|| {
             let mots: Vec<String> = lus.iter().map(|l| self.nom_de(l)).collect();
             self.faute(s, &format!("elle ne dit pas ce qu'une suspension fait du salaire, des congés ou de l'ancienneté « {} »", mots.join(" », « ")))

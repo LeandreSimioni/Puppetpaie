@@ -151,10 +151,10 @@ impl ValeurLue for MoisDeSalaire {
 
 pub(super) const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);
 pub(super) const ANNUEL: Lu = Lu::Regle(Regle::Annuel);
-const VAUT: Lu = Lu::Regle(Regle::Vaut);
+pub(super) const VAUT: Lu = Lu::Regle(Regle::Vaut);
 const SAUF: Lu = Lu::Regle(Regle::Sauf);
 pub(super) const DANS_LA_LIMITE_DE: Lu = Lu::Regle(Regle::DansLaLimiteDe);
-const OUVRE_DROIT: Lu = Lu::Regle(Regle::Effet(Effet::OuvreDroit));
+pub(super) const OUVRE_DROIT: Lu = Lu::Regle(Regle::Effet(Effet::OuvreDroit));
 
 fn sans_l_indemnite_d_un_licenciement() -> Vec<(Vec<Lu>, SansIndemnite)> {
     let n = notion;

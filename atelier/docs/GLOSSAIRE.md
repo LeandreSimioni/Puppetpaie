@@ -72,7 +72,7 @@ lisent au-dessus du type, dans le code.
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |
 | quantité | `Heures`, `Cachets`, `Jours`, `JoursOuvrables`, `NombreDeMois`, `Services`, `Semaines`, `Repas`, `Kilometres`, `Unites` | `socle/src/grandeurs.rs` |
 | « par », le mot des textes : de l'un pour chaque autre, qui ne se multiplie que par cet autre | `Par<A, B>` | `socle/src/grandeurs/par.rs` |
-| la durée qu'un texte compte pour un mois | `VautUnMois` | `socle/src/valeur_de_texte.rs` |
+| la durée qu'un texte compte pour un mois | `droit::grammaire::mesures::EquivalentDUnMois` | `droit/src/grammaire/mesures/conges.rs` |
 | heures par unité | `HeuresParUnite` | `socle/src/grandeurs.rs` |
 | heures du mois | `Heures` | `socle/src/grandeurs.rs` |
 | grandeur non nulle | `NonNul<G>` | `socle/src/grandeurs.rs` |
@@ -510,7 +510,7 @@ lisent au-dessus du type, dans le code.
 | ce que compte une unité d'un frais à limite, et sa limite, que son texte dit « par » la même chose | `engagement::UniteDUnFrais`, `engagement::ParSonUnite` | `engagement/src/lib.rs` |
 | case cochée, d'une ligne | `engagement::ligne::CaseCochee`, `CaseCocheeEcrite` | `engagement/src/ligne.rs` |
 | majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
-| pause qu'une journée de travail impose | `droit::permanents::PauseDuJour` | `droit/src/permanents.rs` |
+| pause qu'une journée de travail impose | `droit::grammaire::mesures::PauseDuJour` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
 | heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
 | ce qui peut couper le mois d'un contrat payé au mois | `engagement::periodes::CeQuiCoupe` | `engagement/src/periodes.rs` |
@@ -916,7 +916,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'une année d'ancienneté donne d'un mois de salaire, tel que le texte l'écrit | `PartDUnMois` | `droit/src/mois_de_salaire.rs` |
 | salaire qu'un arrêt fait perdre à un contrat d'usage, et ce que la caisse des Congés Spectacles en compte | `engagement::imprevus::SalairePerdu`, `Carte::salaire_perdu` | `engagement/src/imprevus.rs` |
 | ce qu'un texte garantit du salaire pendant un arrêt : une part, ou tout | `PartMaintenue` | `droit/src/maintien.rs` |
-| ancienneté qui ouvre un droit | `droit::permanents::AncienneteRequise` | `droit/src/permanents.rs` |
+| ancienneté qui ouvre un droit | `droit::clauses::AncienneteRequise` | `droit/src/clauses.rs` |
 | âge auquel la clause de retraite d'une convention vaut | `droit::clauses::AgeRequis` | `droit/src/clauses.rs` |
 | durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::mots::DureeLegale` | `droit/src/mots.rs` |
 | fins de contrat pour motif économique qu'une convention distingue des autres licenciements | `droit::clauses::MotifsEconomiques` | `droit/src/clauses.rs` |
@@ -1047,7 +1047,15 @@ lisent au-dessus du type, dans le code.
 | ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
 | ce que la caisse paie d'un arrêt, dès quand et combien, lu dans la loi | `droit::grammaire::mesures::IndemnitesDeLaCaisse` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
 | ce qui se retient d'une indemnité journalière un jour donné (CSG, CRDS) | `droit::grammaire::mesures::RetenuesDUneIndemnite` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
-| les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/conges.rs` |
+| ce que la loi dit des congés payés : l'acquisition, la période, ce qu'ils paient | `droit::grammaire::mesures::CongesDeLaLoi`, `droit::grammaire::mesures::PeriodeDeReference`, `droit::grammaire::mesures::IndemniteDeConges` | `droit/src/grammaire/mesures/conges.rs` |
+| une indemnité jamais sous ce que le salarié aurait gagné en travaillant | `droit::grammaire::mesures::AuMoinsLeMaintien` | `droit/src/grammaire/mesures/operations.rs` |
+| ce que la loi dit des heures supplémentaires et de leurs majorations | `droit::grammaire::mesures::HeuresEnPlusDeLaLoi`, `droit::grammaire::mesures::PremieresHeuresSupplementaires`, `droit::grammaire::mesures::HeuresSuivantes` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
+| ce que la loi dit des heures complémentaires : leur plafond, leurs majorations | `droit::grammaire::mesures::PlafondSansAccord`, `droit::grammaire::mesures::PalierComplementaire` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
+| ce que les heures en plus retirent des cotisations et de l'impôt | `droit::grammaire::mesures::ReductionSalariale`, `droit::grammaire::mesures::DeductionParHeure`, `droit::grammaire::mesures::ExonerationDeLImpot` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
+| le maintien de salaire de la loi : dès quand, combien, combien de temps | `droit::grammaire::mesures::MaintienDeLaLoi`, `droit::grammaire::mesures::AncienneteDuMaintien`, `droit::grammaire::mesures::CarenceDeLaLoi`, `droit::grammaire::mesures::TrancheDeLaLoi` | `droit/src/grammaire/mesures/maintien.rs` |
+| ce que l'ancienneté ajoute à chaque tranche du maintien | `droit::grammaire::mesures::Allongement` | `droit/src/grammaire/mesures/maintien.rs` |
+| l'indemnité de fin d'un CDD, et ce qui n'y a pas droit | `droit::grammaire::mesures::PrecariteDeLaLoi`, `droit::grammaire::mesures::IndemniteDePrecarite` | `droit/src/grammaire/mesures/precarite.rs` |
 | l'indemnité qui vaut deux fois celle de la loi | `droit::grammaire::mesures::LeDouble` | `droit/src/grammaire/mesures/operations.rs` |
 | le jour dès lequel une convention indemnise un arrêt | `DebutDIndemnisation` | `droit/src/clauses.rs` |
 | l'ancienneté qui ouvre l'indemnité de licenciement, et la fin qui ne l'ouvre pas | `droit::grammaire::mesures::IndemniteDeLicenciement`, `droit::grammaire::mesures::DroitALIndemnite`, `droit::grammaire::mesures::SansIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
