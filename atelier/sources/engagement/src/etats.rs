@@ -2053,7 +2053,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
 /// LA PAGE QUI MANQUE A UN CHAPITRE : celui d'une validation de l'ancienne forme, que la marche d'apres la mise a jour
 /// (`apres_une_mise_a_jour`) n'a pas encore ecrit. Son refus reste sur ce chapitre (`Echec::refuse_un_chapitre`) : la
 /// compagnie se lit, et les autres paies du mois partent.
-fn page_a_recalculer(mois: Mois) -> Echec {
+pub(crate) fn page_a_recalculer(mois: Mois) -> Echec {
     socle::echec::erreur(
         socle::echec::Classe::ChapitreARecalculer,
         socle::mots!("Paie {} : pas encore recalculée depuis la mise à jour du logiciel. Ouvrez le logiciel pour la recalculer.", socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee))),
