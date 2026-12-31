@@ -132,7 +132,6 @@ enum Regle {
     Colonne(ColonneDeTaux),
     /// La colonne d'un tableau dont les cases nomment, sans rien calculer.
     ColonneQuiNomme,
-    ColonnesDeLaFormation,
     AHauteurDe,
     EstDeduite,
     MemeAssiette,
@@ -196,7 +195,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Colonne(ColonneDeTaux::FondsPourLaSante), &["fonds collectif du spectacle pour la santé"]),
     (Regle::Colonne(ColonneDeTaux::Total), &["total"]),
     (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "libellé"]),
-    (Regle::ColonnesDeLaFormation, &["taux légal taux conventionnel total"]),
+    (Regle::Colonne(ColonneDeTaux::Legal), &["taux légal"]),
+    (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
     (Regle::ReduitDe, &["est réduit de"]),
     (Regle::ARaisonDe, &["sont fixés à raison de"]),
     (Regle::TauxPlein, &["des taux du régime général des salariés", "des taux applicables aux salariés"]),
@@ -211,6 +211,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::DUneDureeAuPlus, &["d'une durée inférieure ou égale à"]),
     (Regle::Dit(Cas::Intermittent), &["fixées par la présente annexe", "mentionnés au 2° de l'article l. 5422-9 du code du travail", "intermittents du spectacle visés à l'article l. 5424-20 du code du travail"]),
     (Regle::Dit(Cas::NonResident), &["toutefois, pour les personnes mentionnées à l'article l. 131-9"]),
+    (Regle::Dit(Cas::AvecUnComite), &["dans les entreprises au sein desquelles a été créé un comité social et économique conventionnel (tel que défini à l'article iii. 2.1)"]),
     (Regle::Dit(Cas::Technicien), &["techniciens"]),
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
@@ -263,6 +264,12 @@ const REGLES: &[(Regle, &[&str])] = &[
             "est destinée au financement de l'apprentissage en application du 2° de l'article l. 6211-2", "et reversée à france compétences selon les modalités prévues à l'article l. 6123-5",
             "les cotisations, contributions et autres ressources mentionnées au premier alinéa comprennent : 1°", "est applicable pour l'emploi",
             "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50-1 § 2", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art. 50 § 2",
+            "s'agissant du financement de l'assurance chômage, la convention, son règlement général et ses annexes prévoient les principales évolutions suivantes", "la modification du",
+            "et est également applicable, à la même date, au taux modulé",
+            "déclaré et recouvré annuellement, est versé : 1° par l'intermédiaire de la caisse des dépôts et consignation, aux établissements destinataires mentionnés à l'article l. 6241-5, pour les dépenses imputées sur le solde au titre du 1° de l'article l. 6241-4",
+            "verse au moins les contributions suivantes", "rémunérations versées", "taux de contribution pour les",
+            "groupe libellegrp", "numerogrp 00011 parametrescontrats changement 03", "periodicite mensuel", "elementsdecalculattendus",
+            "les frais engagés par le", "dans le cadre d'une", "sont considérés comme des charges de caractère spécial inhérentes à l'emploi", "dans ce cas", "les indemnités suivantes : 1°",
             "cas particulier : la cet", "il est instauré une", "a la date de la signature du présent accord", "a la date de signature du présent accord",
             "et des missions dévolues à celui-ci",
             "le financement du", "prévu à l'article 10 du titre ier de la convention collective", "relevant de la convention collective dont le montant, qui est révisé par avenant",
@@ -387,6 +394,8 @@ enum Cas {
     ArtisteOuTechnicien,
     /// D'une organisation patronale.
     Adherent,
+    /// Elle a un comite social et economique conventionnel.
+    AvecUnComite,
     NonResident,
 }
 
@@ -418,6 +427,7 @@ impl std::fmt::Display for Cas {
             Cas::Technicien => f.write_str("technicien"),
             Cas::ArtisteOuTechnicien => f.write_str("artiste ou technicien"),
             Cas::Adherent => f.write_str("compagnie adhérente d'une organisation patronale"),
+            Cas::AvecUnComite => f.write_str("comité social et économique conventionnel"),
             Cas::NonResident => f.write_str("domicile fiscal hors de France"),
         }
     }
@@ -1266,7 +1276,6 @@ impl Phrase<'_> {
                     };
                     d.cellules.push((c, qui));
                 }
-                Lu::Regle(Regle::ColonnesDeLaFormation) => d.cellules = [ColonneDeTaux::Legal, ColonneDeTaux::Conventionnel, ColonneDeTaux::Total].map(|c| (c, None)).into(),
                 // Une condition dite entre deux taux ne vaut pas pour les deux.
                 Lu::Taux(_) if d.cas_apres_un_taux || (d.jour_apres_les_taux && !d.cas.is_empty()) => return Err(self.faute("elle ne dit pas à quel taux va sa condition")),
                 Lu::Taux(t) => {
@@ -1388,6 +1397,13 @@ fn cases(passage: &str) -> Vec<(&str, Range<usize>)> {
         .collect()
 }
 
+/// L'en-tete de cette colonne dans cette rangee ; dans la premiere, une case vide est couverte par celle de sa gauche.
+fn en_tete(rangee: &[(&str, Range<usize>)], colonne: usize, premiere: bool) -> Option<Vec<String>> {
+    let jusque_la = rangee.get(..=colonne)?;
+    let case = jusque_la.iter().rev().take(if premiere { jusque_la.len() } else { 1 }).find(|(c, _)| !c.trim().is_empty());
+    Some(case.map(|(c, _)| en_mots(c)).unwrap_or_default())
+}
+
 /// Une rangee sans nombre est un en-tete.
 fn est_une_rangee_de_nombres(passage: &str) -> bool {
     let dit_un_taux = |c: &str| c.split('%').rev().skip(1).any(|avant| avant.trim_end().ends_with(|c: char| c.is_ascii_digit()));
@@ -1415,7 +1431,7 @@ fn mots_des_passages(citation: &str) -> Option<Vec<(String, Range<usize>)>> {
         } else {
             lues = true;
             for (i, (case, ou)) in rangee.iter().enumerate().filter(|(_, (c, _))| !c.trim().is_empty()) {
-                let mut noms: Vec<Vec<String>> = entetes.iter().map(|e| e.get(i).map(|(c, _)| en_mots(c))).collect::<Option<_>>()?;
+                let mut noms: Vec<Vec<String>> = entetes.iter().enumerate().map(|(n, e)| en_tete(e, i, n == 0)).collect::<Option<_>>()?;
                 noms.dedup();
                 if noms.iter().any(|n| nomment.contains(n)) {
                     continue;
@@ -1444,7 +1460,6 @@ fn apres_le_numero(passage: &str) -> &str {
     }
 }
 
-/// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » et « € » sont des mots, la ponctuation n'en est pas un.
 /// L'ecarte qui se lit en `i` est-il dit avec un autre, que le logiciel sert (« X et lui », « X, lui », « lui ; X ») ?
 fn a_cote_d_un_servi(texte: &str, lus: &[(Lu, Range<usize>)], i: usize, ecarte: &impl Fn(&Lu) -> bool) -> bool {
     let servi = |l: &Lu| matches!(l, Lu::Cas(..) | Lu::Pour(_) | Lu::Qui(_) | Lu::Calcule(_) | Lu::Article(_) | Lu::Mot(_));
@@ -1463,6 +1478,7 @@ fn a_cote_d_un_servi(texte: &str, lus: &[(Lu, Range<usize>)], i: usize, ecarte: 
     lus.get(i + 1).is_some_and(|(l, _)| servi(l) && !ecarte(l)) && entre(i, i + 1).contains(';')
 }
 
+/// LES MOTS D'UN TEXTE, en minuscules : un nombre garde sa decimale, « % » et « € » sont des mots, la ponctuation n'en est pas un.
 fn en_mots(texte: &str) -> Vec<String> {
     en_mots_et_ou(texte).into_iter().map(|(m, _)| m).collect()
 }

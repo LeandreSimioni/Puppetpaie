@@ -45,6 +45,7 @@ regles! {
         pub a_paris: UnMot,
         pub autres_departements: UnMot,
         pub attente_d_un_logement: UnMot,
+        pub mobilite_professionnelle: UnMot,
         pub residence: UnMot,
         pub horaires_particuliers: UnMot,
         pub indemnite_de_frais: UnMot,

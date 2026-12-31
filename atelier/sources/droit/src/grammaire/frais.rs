@@ -35,7 +35,7 @@ pub(super) enum Lieu {
     LieuDeTravail,
 }
 
-pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 16] {
+pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 17] {
     [
         (&m.repas, MotDesFrais::Depense(Depense::Repas)),
         (&m.logement, MotDesFrais::Depense(Depense::Logement)),
@@ -48,6 +48,7 @@ pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 16] {
         (&m.metropole, MotDesFrais::Fait(Fait::EnMetropole)),
         (&m.a_paris, MotDesFrais::Fait(Fait::AParis)),
         (&m.attente_d_un_logement, MotDesFrais::Fait(Fait::AttendUnLogement)),
+        (&m.mobilite_professionnelle, MotDesFrais::Fait(Fait::EnMobilite)),
         (&m.autres_departements, MotDesFrais::AutresDepartements),
         (&m.residence, MotDesFrais::Residence),
         (&m.horaires_particuliers, MotDesFrais::HorairesParticuliers),
@@ -66,6 +67,8 @@ pub(super) enum Fait {
     GrandDeplacement,
     AParis,
     AttendUnLogement,
+    /// Il change de residence pour son emploi.
+    EnMobilite,
     Contraint(Lieu),
     HorairesParticuliers,
 }
@@ -101,13 +104,13 @@ impl Frais {
                 Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::NePeutPasRentrer => r != RepasPris::SurLeLieuDeTravail,
                 Fait::GrandDeplacement | Fait::Contraint(Lieu::Restaurant) => r == RepasPris::GrandDeplacement,
                 Fait::Contraint(Lieu::LieuDeTravail) | Fait::HorairesParticuliers => r == RepasPris::SurLeLieuDeTravail,
-                Fait::AParis | Fait::AttendUnLogement => false,
+                Fait::AParis | Fait::AttendUnLogement | Fait::EnMobilite => false,
             },
             Frais::Logement(l) => match fait {
                 Fait::EnMetropole => true,
                 Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::NePeutPasRentrer | Fait::GrandDeplacement => l != LogementPris::Provisoire,
                 Fait::AParis => l == LogementPris::AParis,
-                Fait::AttendUnLogement => l == LogementPris::Provisoire,
+                Fait::AttendUnLogement | Fait::EnMobilite => l == LogementPris::Provisoire,
                 Fait::Contraint(_) | Fait::HorairesParticuliers => false,
             },
         }
@@ -249,7 +252,7 @@ impl std::fmt::Display for Fait {
             Fait::NePeutPasRentrer => write!(f, "ne peut regagner {}", du_texte(MotDesFrais::Residence)?),
             Fait::Contraint(lieu) => write!(f, "contraint de prendre son repas {}", du_texte(MotDesFrais::Lieu(*lieu))?),
             Fait::HorairesParticuliers => f.write_str(du_texte(MotDesFrais::HorairesParticuliers)?),
-            Fait::EnMetropole | Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::GrandDeplacement | Fait::AParis | Fait::AttendUnLogement => f.write_str(du_texte(MotDesFrais::Fait(*self))?),
+            Fait::EnMetropole | Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::GrandDeplacement | Fait::AParis | Fait::AttendUnLogement | Fait::EnMobilite => f.write_str(du_texte(MotDesFrais::Fait(*self))?),
         }
     }
 }
