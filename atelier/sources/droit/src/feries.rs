@@ -7,7 +7,7 @@
 //! `Jours` : la date et le nom de chaque jour, dans l'ordre du fichier livre.
 
 use crate::fiche::JoursFeriesChomes;
-use crate::source::{regle, regles, Fondement};
+use crate::source::{regles, Fondement};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::feries::{Jours, QuandDUneFete};
@@ -17,14 +17,15 @@ use socle::valeur_de_texte::Libelle;
 use std::sync::{Arc, OnceLock};
 
 regles! {
-    pub struct FetesLegales {
-        pub jours: Vec<Fete>,
+    /// Les textes de `feries-base.json`.
+    pub struct TextesDesFetes {
+        pub jours: Vec<TexteDUneFete>,
     }
 }
 
 regles! {
-    pub struct Fete {
-        pub quand: JourFerie,
+    pub struct TexteDUneFete {
+        pub quand: Fondement,
         pub chome: Option<JourChomeDeDroit>,
     }
     designe {
@@ -32,10 +33,12 @@ regles! {
     }
 }
 
-regle! {
-    pub struct JourFerie {
-        pub jour: QuandDUneFete,
-    }
+/// UNE FETE LEGALE, le jour que son texte dit.
+#[derive(Debug, Clone)]
+pub struct Fete {
+    pub nom: Libelle,
+    pub quand: QuandDUneFete,
+    pub chome: Option<JourChomeDeDroit>,
 }
 
 regles! {
@@ -47,9 +50,13 @@ regles! {
 
 const ILLISIBLE: &str = socle::du_logiciel!("Les jours fériés livrés avec le logiciel ne se lisent pas.");
 
-fn fetes() -> R<Arc<FetesLegales>> {
-    static CACHE: OnceLock<Arc<FetesLegales>> = OnceLock::new();
-    livree(&CACHE, crate::donnee!("feries-base.json"), ILLISIBLE, |b: FetesLegales| Ok(b))
+pub(crate) fn textes_livres() -> R<Arc<TextesDesFetes>> {
+    static CACHE: OnceLock<Arc<TextesDesFetes>> = OnceLock::new();
+    livree(&CACHE, crate::donnee!("feries-base.json"), ILLISIBLE, Ok)
+}
+
+fn fetes() -> R<Arc<Vec<Fete>>> {
+    Ok(crate::grammaire::calculs()?.mesures.fetes.clone())
 }
 
 fn inserer(out: &mut Jours, jour: Jour, nom: &str) {
@@ -62,8 +69,8 @@ fn inserer(out: &mut Jours, jour: Jour, nom: &str) {
 /// Les onze fetes legales de l'annee.
 pub fn feries(annee: Annee) -> R<Jours> {
     let mut out = Jours::new();
-    for f in &fetes()?.jours {
-        inserer(&mut out, f.quand.jour.jour_en(annee)?, f.nom.as_str());
+    for f in fetes()?.iter() {
+        inserer(&mut out, f.quand.jour_en(annee)?, f.nom.as_str());
     }
     Ok(out)
 }
@@ -71,16 +78,16 @@ pub fn feries(annee: Annee) -> R<Jours> {
 /// Ceux que la loi rend chomes : le 1er mai, et lui seul.
 pub fn chomes_de_droit(annee: Annee) -> R<Jours> {
     let mut out = Jours::new();
-    for f in fetes()?.jours.iter().filter(|f| f.chome.is_some()) {
-        inserer(&mut out, f.quand.jour.jour_en(annee)?, f.nom.as_str());
+    for f in fetes()?.iter().filter(|f| f.chome.is_some()) {
+        inserer(&mut out, f.quand.jour_en(annee)?, f.nom.as_str());
     }
     Ok(out)
 }
 
 pub fn chome_de_droit(jour: &Jour) -> R<Option<(Libelle, JourChomeDeDroit)>> {
-    for f in &fetes()?.jours {
+    for f in fetes()?.iter() {
         if let Some(chome) = &f.chome {
-            if f.quand.jour.jour_en(jour.annee())? == *jour {
+            if f.quand.jour_en(jour.annee())? == *jour {
                 return Ok(Some((f.nom.clone(), chome.clone())));
             }
         }

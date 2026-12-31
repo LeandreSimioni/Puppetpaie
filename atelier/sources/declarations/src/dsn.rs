@@ -3455,11 +3455,9 @@ fn bloc_versement(
     // « Date à laquelle le débiteur effectue le versement » (`bloc-S21.G00.50.txt`, l. 50-55 ; CCH-13, l. 61-62 : au plus
     // tard le dernier jour du mois suivant) : le jour ou se fait la retenue, celui du taux de PAS de la paie.
     f.add(droit::rubrique!("S21.G00.50.001"), e.date_du_versement()?.jjmmaaaa());
-    // Les rappels de salaire verses avec la paie sont de ce versement (BOI-IR-PAS-30-10-50, § 1 : `engagement::rappel`).
-    let rappels = &p.rappels;
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(remuneration_nette_fiscale(p.net_imposable_verse(), p.non_imposable_verse())));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse()? + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse_avec_les_rappels()?));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {

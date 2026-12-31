@@ -1023,6 +1023,11 @@ impl Fois {
         self.0
     }
 
+    /// Ce nombre, dans l'unite que la phrase dit ailleurs.
+    pub fn autant_de<G: crate::grandeurs::Fractionnable>(self) -> G {
+        crate::grandeurs::du_decimal(crate::grandeurs::decimal(self.0))
+    }
+
     /// Autant de cachets que ces jours, un par jour.
     pub fn cachets(self, jours: Duree<EnJours>) -> Option<NonNul<Cachets>> {
         let cachets = Cachets::du_compte(jours.compte());
@@ -1206,10 +1211,6 @@ impl NombreDeTexte for JoursOuvrables {
         nombre_dit_dans(texte, n, entoure, &["jours ouvrables", "jour ouvrable"])
             || nombre_dit_dans(texte, n, &|avant, apres| apres.trim_start().strip_prefix("ouvrables").is_some_and(|suite| !suite.starts_with(" et demi") && !suite.starts_with(" 1/2") && entoure(avant, suite)), &["jour"])
     }
-}
-
-pub(crate) fn des_heures_dites_dans(texte: &str, n: u32) -> bool {
-    nombre_dit_dans(texte, Decimal::from(n), &|_, _| true, &["heure"])
 }
 
 impl ValeurDeTexte for DelaiEnJoursOuvrables {
@@ -1719,20 +1720,6 @@ impl DernierJour {
             DernierJour::AuPlusTard(j) => format!("au plus tard le {} {}", j, an),
             DernierJour::Avant(j) => format!("avant le {} {}", j, an),
         }
-    }
-}
-
-impl ValeurDeTexte for DernierJour {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DernierJour, D::Error> {
-        <DernierJour as serde::Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let (sens, j) = match self {
-            DernierJour::AuPlusTard(j) => ("au plus tard le", j),
-            DernierJour::Avant(j) => ("avant le", j),
-        };
-        mots_dits_dans(texte, &format!("{} {}", sens, j))
     }
 }
 

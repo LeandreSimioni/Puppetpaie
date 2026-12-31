@@ -179,7 +179,7 @@ impl Fautes {
     }
 
     pub(super) fn sinon<T>(self, tout: Option<T>) -> R<T> {
-        tout.ok_or_else(|| socle::refus!("{}", self.0.join("\n")))
+        tout.filter(|_| self.0.is_empty()).ok_or_else(|| socle::refus!("{}", self.0.join("\n")))
     }
 }
 

@@ -50,6 +50,8 @@ lisent au-dessus du type, dans le code.
 | semaine d'un calendrier | `Semaine` | `socle/src/date.rs` |
 | délai en jours ouvrés, en jours ouvrables | `JoursOuvres`, `DelaiEnJoursOuvrables` | `socle/src/date.rs` |
 | jour que la loi rend chômé | `JourChomeDeDroit` | `droit/src/feries.rs` |
+| fête légale, le jour que son texte dit | `Fete` | `droit/src/feries.rs` |
+| les délais des obligations, tels que leurs textes les disent | `DelaisDesObligations` | `droit/src/obligations.rs` |
 | jour d'une fête dans l'année | `QuandDUneFete` | `socle/src/feries.rs` |
 | heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
 | délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
@@ -98,7 +100,7 @@ lisent au-dessus du type, dans le code.
 | quotité d'un contrat | `QuotiteDuContrat` | `droit/src/natures.rs` |
 | durée du travail imprimée | `Heures` | `socle/src/grandeurs.rs` |
 | quotité et son plafond | `QuotitePlafonnee` | `droit/src/natures.rs` |
-| plafond d'une quotité dans son unité, que la norme DSN dit | `PlafondDUneUnite` | `droit/src/natures.rs` |
+| plafond d'une quotité dans ses unités, que la norme DSN dit | `PlafondDUneUnite` | `droit/src/natures.rs` |
 | paiement d'une ligne de paie | `PaiementDeLigne` | `engagement/src/ligne.rs` |
 | décompte de la part du mois | `DecompteDuMois` | `droit/src/periodes.rs` |
 | coefficient | `Coefficient` | `socle/src/grandeurs.rs` |

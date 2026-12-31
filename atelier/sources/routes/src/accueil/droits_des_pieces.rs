@@ -4060,6 +4060,9 @@ fn maladie_dite(arret: &droit::cumul::PeriodeIndemnisee, lignes: &[Declare], per
         Some(BorneDesJours::AuPlus { jours, sur }) => sous.push(format!("au plus {} d'indemnités sur {}, tous arrêts compris", jours, sur)),
         None => {}
     }
+    if let Some((mois, affiliation)) = j.affiliation {
+        calcul.push(format!("Après {} d'arrêt, il faut aussi {} d'affiliation à la Sécurité sociale : vos paies ne le disent pas.", mois, affiliation));
+    }
     if arret.nature == NatureDeLaPeriode::ArretPendantUnContrat {
         sous.push("c'est le montant d'une maladie ; un accident du travail est mieux indemnisé, et dès le lendemain".to_string());
     }

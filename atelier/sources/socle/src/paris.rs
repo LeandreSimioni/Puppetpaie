@@ -340,11 +340,17 @@ impl crate::valeur_de_texte::ValeurDeTexte for HeureDuJour {
 /// UN DELAI EN HEURES, dimanches et jours feries non compris (« Le glossaire » ; CSS R. 441-3 : la declaration d'un
 /// accident du travail, quarante-huit heures). Ce n'est ni une quantite d'heures de travail, ni une duree mesuree : il
 /// court sur le calendrier des jours ouvrables (du lundi au samedi, moins les feries qu'on lui donne) et ne devient un
-/// instant que par lui (`heures_apres`). Un fichier le dit en nombre d'heures, lu en lui a sa porte.
+/// instant que par lui (`heures_apres`).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct DelaiEnHeures(u32);
 
 impl DelaiEnHeures {
+    /// « quarante-huit heures », si ce nombre est entier.
+    pub fn dit(heures: crate::grandeurs::Heures) -> Option<DelaiEnHeures> {
+        let n = crate::grandeurs::decimal(heures);
+        rust_decimal::prelude::ToPrimitive::to_u32(&n).filter(|entier| rust_decimal::Decimal::from(*entier) == n).map(DelaiEnHeures)
+    }
+
     /// CE DELAI COMPTE DE `depart` A L'HEURE `a`, dimanches et feries (`feries`) non compris : le jour et l'heure ou il
     /// expire ; a la fin d'un jour, minuit du lendemain. Un depart un jour qui ne compte pas court des minuit du premier
     /// jour qui compte.
@@ -377,16 +383,6 @@ impl DelaiEnHeures {
 impl std::fmt::Display for DelaiEnHeures {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         write!(f, "{} heures", self.0)
-    }
-}
-
-impl crate::valeur_de_texte::ValeurDeTexte for DelaiEnHeures {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<DelaiEnHeures, D::Error> {
-        <u32 as serde::Deserialize>::deserialize(d).map(DelaiEnHeures)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        crate::valeur_de_texte::des_heures_dites_dans(texte, self.0)
     }
 }
 

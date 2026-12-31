@@ -364,6 +364,7 @@ regles! {
         pub affectation_sur_un_lieu: TextesDeLAffectation,
         pub cddu_audiovisuel_2642: TextesDuCdduAudiovisuel,
         pub declarations_de_l_annee: TextesDesDeclarationsDeLAnnee,
+        pub plafonds_de_la_quotite: Fondement,
         pub contrat_court: Fondement,
         pub proratas: TextesDesProratas,
         pub versements_de_la_taxe_sur_les_salaires: TextesDesVersementsDeLaTaxe,

@@ -1120,7 +1120,7 @@ pub enum QuotiteDuContrat {
 impl QuotiteDuContrat {
     /// L'unite que 40.011 dit (`unite`) compte-t-elle des jours (12, journee ; 20, forfait jour) ? Des heures sinon,
     /// 40.011 absent compris.
-    fn en_jours(unite: Option<UniteDeQuotite>) -> bool {
+    pub(crate) fn en_jours(unite: Option<UniteDeQuotite>) -> bool {
         matches!(unite, Some(UniteDeQuotite::Journee | UniteDeQuotite::ForfaitJour))
     }
 
@@ -1181,24 +1181,11 @@ socle::donnee_livree! {
     }
 }
 
-crate::source::regle! {
-    pub struct PlafondDUneUnite {
-        pub plafond: QuotiteDuContrat,
-    }
-}
-
-impl socle::valeur_de_texte::ValeurDeTexte for QuotiteDuContrat {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<QuotiteDuContrat, D::Error> {
-        QuotiteDuContrat::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let Some((unite, plafond)) = texte.split_once("inférieures ou égales à") else { return false };
-        match *self {
-            QuotiteDuContrat::Heures(h) => unite.contains("heure") && socle::valeur_de_texte::nombre_dit(plafond, h),
-            QuotiteDuContrat::Jours(j) => unite.contains("journée") && socle::valeur_de_texte::nombre_dit(plafond, j),
-        }
-    }
+/// LE PLAFOND D'UNE QUOTITE, dans les unites que la norme lui donne.
+#[derive(Debug, Clone)]
+pub struct PlafondDUneUnite {
+    pub unites: Vec<UniteDeQuotite>,
+    pub plafond: QuotiteDuContrat,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
@@ -2051,7 +2038,6 @@ socle::donnee_livree! {
         #[serde(rename = "source")]
         _source: crate::source::Fondement,
         categories_d_emploi: CategoriesDEmploi,
-        plafonds_de_la_quotite: Vec<PlafondDUneUnite>,
         mentions: BTreeMap<NomDeMention, MentionDeLaLoi>,
         #[serde(deserialize_with = "socle::forme::en_ordre")]
         natures: Vec<(NatureDeContrat, Proprietes)>,
@@ -2098,11 +2084,10 @@ fn lu() -> R<Arc<Contrats>> {
         let mut natures = Vec::new();
         for (cle, proprietes) in f.natures {
             let unite = proprietes.unite_quotite.valeur;
-            let en_jours = QuotiteDuContrat::en_jours(Some(unite));
             let plafond_de_la_quotite = match unite {
                 UniteDeQuotite::NonConcerne => QuotiteDuContrat::Heures(socle::grandeurs::Par::zero()),
-                _ => match f.plafonds_de_la_quotite.iter().map(|p| p.plafond).find(|p| matches!(p, QuotiteDuContrat::Jours(_)) == en_jours) {
-                    Some(p) => p,
+                _ => match crate::grammaire::calculs()?.mesures.plafonds_de_la_quotite.iter().find(|p| p.unites.contains(&unite)) {
+                    Some(p) => p.plafond,
                     None => return Err(socle::echec::a_la_cle(ILLISIBLE, "plafonds_de_la_quotite", format!("le plafond de l'unité {} n'y est pas", unite))),
                 },
             };

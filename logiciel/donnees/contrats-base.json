@@ -41,32 +41,6 @@
       "libelle": "non-cadre"
     }
   },
-  "plafonds_de_la_quotite": [
-    {
-      "plafond": {
-        "jours": "31"
-      },
-      "source": {
-        "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
-        "emetteur": "gip_mds",
-        "article": "S21.G00.40.011, CCH-12",
-        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "phrases": ["CCH-12 : Si la rubrique « Unité"]
-      }
-    },
-    {
-      "plafond": {
-        "heures": "250"
-      },
-      "source": {
-        "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt",
-        "emetteur": "gip_mds",
-        "article": "S21.G00.40.011, CCH-13",
-        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-        "phrases": ["CCH-13 : Si la rubrique « Unité"]
-      }
-    }
-  ],
   "mentions": {
     "identite_des_parties": {
       "texte": "l'identité des parties",

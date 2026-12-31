@@ -5,22 +5,39 @@ use std::sync::{Arc, OnceLock};
 use crate::arrets::MotifDArret;
 use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
+use socle::date::{Duree, EnJours};
 use socle::echec::{Echec, R};
 use socle::fichiers::CheminRelatif;
 use socle::valeur_de_texte::{Mots, MotsDuTexte};
 
 regles! {
-    pub struct BaseDesObligations {
-        pub delai_d_un_signalement: DelaiDUnSignalement,
+    /// Les textes de `obligations-base.json`.
+    pub struct TextesDesObligations {
+        pub delai_d_un_signalement: Fondement,
         pub avec_la_mensuelle: AvecLaMensuelle,
         pub obligations: LesObligations,
     }
 }
 
-regle! {
-    pub struct DelaiDUnSignalement {
-        pub jours: socle::date::JoursOuvres,
-    }
+/// LES OBLIGATIONS D'UN ARRET OU D'UNE FIN DE CONTRAT, leurs delais lus dans leurs textes.
+#[derive(Debug, Clone)]
+pub struct BaseDesObligations {
+    pub delai_d_un_signalement: Fondement,
+    pub avec_la_mensuelle: AvecLaMensuelle,
+    pub obligations: LesObligations,
+    pub delais: DelaisDesObligations,
+}
+
+/// CE QUE LEURS TEXTES DISENT DES DELAIS.
+#[derive(Debug, Clone, Copy)]
+pub struct DelaisDesObligations {
+    pub signalement: socle::date::JoursOuvres,
+    /// Dimanches et jours feries non compris.
+    pub accident: socle::paris::DelaiEnHeures,
+    pub maladie_professionnelle: Duree<EnJours>,
+    /// Des jours francs.
+    pub reserves: Duree<EnJours>,
+    pub report: JourDuReport,
 }
 
 regle! {
@@ -137,8 +154,8 @@ regle! {
 regles! {
     pub enum Delai {
         Signalement(DuSignalement),
-        Jours(EnJours),
-        HeuresHorsDimanchesEtFeries(EnHeuresHorsDimanchesEtFeries),
+        Accident(DuDelai),
+        MaladieProfessionnelle(DuDelai),
         LeJourMeme(LeJourMeme),
         DesQuePossible(DesQuePossible),
     }
@@ -151,18 +168,9 @@ regles! {
     }
 }
 
-regle! {
-    pub struct EnJours {
-        pub duree: socle::date::Duree<socle::date::EnJours>,
-    }
-    designe {
-        pub apres: Mots,
-    }
-}
-
-regle! {
-    pub struct EnHeuresHorsDimanchesEtFeries {
-        pub heures: socle::paris::DelaiEnHeures,
+regles! {
+    pub struct DuDelai {
+        pub source: Fondement,
     }
     designe {
         pub apres: Mots,
@@ -184,9 +192,9 @@ regle! {
 impl BaseDesObligations {
     pub fn delai_dit(&self, delai: &Delai) -> String {
         match delai {
-            Delai::Signalement(d) => format!("dans les {} qui suivent {}", self.delai_d_un_signalement.jours, d.apres.as_str()),
-            Delai::Jours(d) => format!("dans les {} qui suivent {}", d.duree, d.apres.as_str()),
-            Delai::HeuresHorsDimanchesEtFeries(d) => format!("dans les {}, dimanches et jours fériés non compris, qui suivent {}", d.heures, d.apres.as_str()),
+            Delai::Signalement(d) => format!("dans les {} qui suivent {}", self.delais.signalement, d.apres.as_str()),
+            Delai::MaladieProfessionnelle(d) => format!("dans les {} qui suivent {}", self.delais.maladie_professionnelle, d.apres.as_str()),
+            Delai::Accident(d) => format!("dans les {}, dimanches et jours fériés non compris, qui suivent {}", self.delais.accident, d.apres.as_str()),
             Delai::LeJourMeme(d) => d.des.to_string(),
             Delai::DesQuePossible(d) => d.des.to_string(),
         }
@@ -194,9 +202,8 @@ impl BaseDesObligations {
 
     pub fn textes_de(&self, o: &DeBase) -> Selon {
         let delai = match &o.delai {
-            Delai::Signalement(_) => &self.delai_d_un_signalement.source,
-            Delai::Jours(d) => &d.source,
-            Delai::HeuresHorsDimanchesEtFeries(d) => &d.source,
+            Delai::Signalement(_) => &self.delai_d_un_signalement,
+            Delai::Accident(d) | Delai::MaladieProfessionnelle(d) => &d.source,
             Delai::LeJourMeme(d) => &d.source,
             Delai::DesQuePossible(d) => &d.source,
         };
@@ -207,15 +214,13 @@ impl BaseDesObligations {
 regles! {
     pub struct Suites {
         pub reserves: Reserves,
-        pub report: ReportDuDelai,
+        pub report: Fondement,
         pub feuille_accident: FeuilleDAccident,
     }
 }
 
 regle! {
-    pub struct Reserves {
-        pub jours_francs: socle::date::Duree<socle::date::EnJours>,
-    }
+    pub struct Reserves {}
     designe {
         pub libelle: Mots,
     }
@@ -228,13 +233,6 @@ pub enum JourDuReport {
 }
 
 impl socle::valeur_de_texte::Designation for JourDuReport {}
-
-regle! {
-    pub struct ReportDuDelai {}
-    designe {
-        pub au: JourDuReport,
-    }
-}
 
 regle! {
     pub struct FeuilleDAccident {}
@@ -337,6 +335,10 @@ fn livree(cle: &str) -> Echec {
 const BASE: CheminRelatif = CheminRelatif::du_moteur("obligations-base.json");
 
 pub fn base() -> R<Arc<BaseDesObligations>> {
-    static CACHE: OnceLock<Arc<BaseDesObligations>> = OnceLock::new();
+    Ok(crate::grammaire::calculs()?.mesures.obligations.clone())
+}
+
+pub(crate) fn textes_livres() -> R<Arc<TextesDesObligations>> {
+    static CACHE: OnceLock<Arc<TextesDesObligations>> = OnceLock::new();
     socle::forme::livree(&CACHE, crate::donnee!("obligations-base.json"), socle::du_logiciel!("Les obligations livrées avec le logiciel ne se lisent pas."), Ok)
 }

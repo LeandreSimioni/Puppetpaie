@@ -3,6 +3,7 @@
 use super::fin_de_contrat::{Fautes, DANS_LA_LIMITE_DE, PLAFOND};
 use super::paquet::Paquet;
 use super::{notion, Dite, Rapport, LORSQUE, NIE, REMUNERATION, SI};
+use crate::cumul::NatureDeLaPeriode;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
 use crate::grammaire::{Cas, Lecteur, Lu, Regle};
 use crate::maladie::{IndemnitesAuPlus, Maladie, TextesDeLaMaladie};
@@ -81,6 +82,8 @@ impl Lecteur<'_> {
             let diviseur = part.diviseur().and_then(Diviseur::dit).ok_or_else(|| x.faute("elle ne divise pas le gain"))?;
             Ok((diviseur, mois))
         });
+        p.source();
+        let mut p = paquet!(&t.salaires_retenus);
         let sujets = [
             REMUNERATION, Lu::Regle(Regle::PrisEnCompte), Lu::DesSeuils(MotDesSeuils::Paie), n("maladie"), n("maternite"), n("invalidite"), n("deces"), DANS_LA_LIMITE_DE, PLAFOND, n("dernier"), n("jour"), n("mois_civil"), n("avant"),
             n("interruption"),
@@ -128,22 +131,30 @@ impl Lecteur<'_> {
     pub(super) fn maladie(&self, t: &TextesDeLaMaladie, ouverts: Duree<EnMois>, formules: &mut Vec<String>) -> R<Maladie> {
         let n = notion;
         let mut fautes = Fautes::default();
-        let mut p = Paquet::de(self, &t.sans_la_longue, &mut fautes, &mut *formules);
+        let mut p = Paquet::de(self, &t.apres_la_courte, &mut fautes, &mut *formules);
         let sujets = [LORSQUE, n("arret_de_travail"), n("prolongation"), n("continu"), n("droits"), n("indemnite_journaliere"), n("apres"), n("incapacite"), n("affiliation")];
         let au_dela = p.dit(&sujets, |x| Ok((x.posee::<Rang<EnMois>>(Rapport::AuDela)?, vaut::<Rang<EnMois>>(x)?, x.posee::<Duree<EnMois>>(Rapport::AuMoins)?)));
-        p.accord(au_dela.is_none_or(|(au_dela, apres, _)| au_dela == apres && au_dela.duree() == ouverts), "elle ne reprend pas où s'arrête la courte période");
+        p.accord(au_dela.as_ref().is_none_or(|(au_dela, apres, _)| au_dela == apres && au_dela.duree() == ouverts), "elle ne reprend pas où s'arrête la courte période");
         p.source();
         let mut p = Paquet::de(self, &t.au_plus, &mut fautes, &mut *formules);
         let au_plus = p.dit(&[n("indemnite_journaliere"), n("pouvoir")], |x| {
             let sur = x.posee(Rapport::Sur)?;
             let n: Coefficient = x.posee::<Fois>(Rapport::AuPlus)?.nombre();
             let indemnites = IndemnitesJournalieres::dites(n).map(Borne::au_plus).ok_or_else(|| x.faute("un nombre d'indemnités est entier"))?;
-            Ok(IndemnitesAuPlus { indemnites, sur })
+            Ok((indemnites, sur))
+        });
+        let sauf = p.essaie(|p| {
+            let sujets = [n("affection"), Lu::Regle(Regle::Non), n("pouvoir"), n("maladie"), n("indemnite_journaliere"), n("chiffre_determine")];
+            let ((), s) = p.lue(&sujets, |_| Ok(()))?;
+            match p.lecteur.lire(s)?.contains(&Lu::Article("L324-1".to_string())) {
+                true => Ok(NatureDeLaPeriode::AffectionDeLongueDuree),
+                false => Err(p.lecteur.faute(s, "elle n'excepte plus les affections de longue durée")),
+            }
         });
         p.source();
         fautes.sinon((|| {
-            au_dela?;
-            Some(Maladie { sans_la_longue: ouverts, au_plus: au_plus? })
+            let ((_, _, affiliation_apres), (indemnites, sur)) = (au_dela?, au_plus?);
+            Some(Maladie { affiliation_apres, au_plus: IndemnitesAuPlus { indemnites, sur, sauf: sauf? } })
         })())
     }
 }

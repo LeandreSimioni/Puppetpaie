@@ -1,14 +1,11 @@
 {
   "quoi": "Les obligations qu'un arrêt de travail et une fin de contrat font naître chez l'employeur : ce qu'il faut faire, où, dans quel délai, à compter de quoi, et le texte qui le dit. Livré avec le LOGICIEL : ce sont des règles de droit, pas des choix d'une compagnie. Le calcul (point de départ, date butoir, état) est dans `atelier/sources/routes/src/obligations.rs`, et nulle part ailleurs.",
   "delai_d_un_signalement": {
-    "jours": 5,
-    "source": {
-      "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
-      "emetteur": "loi",
-      "article": "arrêté du 2 juillet 2013, art. 1er",
-      "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
-      "phrases": ["Le délai prévu"]
-    }
+    "fichier": "atelier/reference/sources/arrete-2013-delai-evenements-dsn/articles-20261110.md",
+    "emetteur": "loi",
+    "article": "arrêté du 2 juillet 2013, art. 1er",
+    "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000027684779",
+    "phrases": ["Le délai prévu"]
   },
   "avec_la_mensuelle": {
     "dit": "au plus tard en même temps que la déclaration sociale nominative",
@@ -221,8 +218,7 @@
       ],
       "connaissance_presumee": "le jour de l'accident (la date saisie sur l'arrêt), dès minuit : la lecture la plus exigeante. Saisir le jour et l'heure où la compagnie l'a su.",
       "delai": {
-        "heures_hors_dimanches_et_feries": {
-          "heures": 48,
+        "accident": {
           "apres": "la connaissance de l'accident",
           "source": {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R441-3.xml",
@@ -300,9 +296,6 @@
       "suites": {
         "reserves": {
           "libelle": "Réserves motivées, si la compagnie en a",
-          "jours_francs": {
-            "jours": 10
-          },
           "source": {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R441-6.xml",
             "emetteur": "loi",
@@ -315,14 +308,11 @@
           }
         },
         "report": {
-          "au": "premier_jour_ouvrable_suivant",
-          "source": {
-            "fichier": "atelier/reference/sources/echeances-dsn/droit-org-code-de-procedure-civile-articles-640-a-642-1-20261015.xml",
-            "emetteur": "loi",
-            "article": "Code de procédure civile, art. 642",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411003",
-            "phrases": ["Le délai qui expirerait"]
-          }
+          "fichier": "atelier/reference/sources/echeances-dsn/droit-org-code-de-procedure-civile-articles-640-a-642-1-20261015.xml",
+          "emetteur": "loi",
+          "article": "Code de procédure civile, art. 642",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006411003",
+          "phrases": ["Le délai qui expirerait"]
         },
         "feuille_accident": {
           "libelle": "Remettre la feuille d'accident au salarié",
@@ -387,10 +377,7 @@
         "05"
       ],
       "delai": {
-        "jours": {
-          "duree": {
-            "jours": 15
-          },
+        "maladie_professionnelle": {
           "apres": "la cessation du travail",
           "source": {
             "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R461-5.xml",

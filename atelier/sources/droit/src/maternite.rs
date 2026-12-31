@@ -17,6 +17,7 @@ regles! {
         pub affiliation: Fondement,
         pub examen: Fondement,
         pub gain: Fondement,
+        pub salaires_retenus: Fondement,
         pub diviseur: Fondement,
         pub maximum: Fondement,
         pub duree: Fondement,
@@ -45,7 +46,7 @@ pub struct SeuilsDOuverture {
     pub cachets: Borne<Cachets>,
 }
 
-/// LE JOUR DONT UN SEUIL PREND LE SMIC : le premier de la periode, ou le dernier de ce jour-la avant elle.
+/// LE JOUR DONT UN SEUIL PREND LE SMIC : le premier de la periode, ou ce jour-la, le dernier qui n'est pas apres son debut.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum JourDuSmic {
     PremierDeLaPeriode,
@@ -206,7 +207,7 @@ pub(crate) fn textes_de_l_ouverture(t: &TextesDeLaMaternite) -> impl Iterator<It
 pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let t = textes_livres()?;
     let net = &crate::grammaire::calculs()?.mesures.indemnites_journalieres.principe_accident.taux_forfaitaire;
-    let du_montant = [&t.affiliation, &t.examen, &t.gain, &net.source, &t.diviseur, &t.maximum, &t.duree];
+    let du_montant = [&t.affiliation, &t.examen, &t.gain, &t.salaires_retenus, &net.source, &t.diviseur, &t.maximum, &t.duree];
     Ok(crate::source::passages_a_lire(textes_de_l_ouverture(&t).chain(du_montant.into_iter().flat_map(Fondement::sources))))
 }
 

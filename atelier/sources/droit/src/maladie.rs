@@ -15,7 +15,7 @@ use socle::valeur_de_texte::{Borne, Fois, IndemnitesJournalieres};
 regles! {
     /// Les textes de `maladie-intermittents.json`.
     pub struct TextesDeLaMaladie {
-        pub sans_la_longue: Fondement,
+        pub apres_la_courte: Fondement,
         pub au_plus: Fondement,
     }
 }
@@ -23,8 +23,8 @@ regles! {
 /// CE QUE SES TEXTES DISENT DES JOURS PAYES D'UN ARRET.
 #[derive(Debug, Clone)]
 pub struct Maladie {
-    /// Les mois d'arret payes quand seule la courte periode d'ouverture est remplie.
-    pub sans_la_longue: Duree<EnMois>,
+    /// L'affiliation exigee pour les jours qui suivent les premiers mois de l'arret (`Maternite::mois_d_arret`).
+    pub affiliation_apres: Duree<EnMois>,
     pub au_plus: IndemnitesAuPlus,
 }
 
@@ -32,6 +32,8 @@ pub struct Maladie {
 pub struct IndemnitesAuPlus {
     pub indemnites: Borne<IndemnitesJournalieres>,
     pub sur: Duree<EnMois>,
+    /// L'arret que ce nombre ne borne pas.
+    pub sauf: NatureDeLaPeriode,
 }
 
 /// LES TEXTES DE L'INDEMNITE DE MALADIE, lus une fois par processus.
@@ -59,6 +61,8 @@ pub struct JoursDeLArret {
     pub carence: Duree<EnJours>,
     pub payes: Duree<EnJours>,
     pub borne: Option<BorneDesJours>,
+    /// L'affiliation qu'exigent les jours payes apres les premiers mois, quand il y en a.
+    pub affiliation: Option<(Duree<EnMois>, Duree<EnMois>)>,
 }
 
 /// LE GAIN JOURNALIER ET L'INDEMNITE D'UNE MALADIE : les paies de la reference (leur nombre, celles sans brut, leur brut) et
@@ -112,7 +116,7 @@ pub fn textes() -> R<Vec<crate::source::PassageALire>> {
     let (o, t) = (crate::maternite::textes_livres()?, textes_livres()?);
     let calculs = crate::grammaire::calculs()?;
     let principe = &calculs.mesures.indemnites_journalieres.principe;
-    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &principe.maximum.source, &t.sans_la_longue, &t.au_plus];
+    let du_montant = [&principe.salaire_journalier.source, &principe.plafond.source, &principe.indemnite.source, &principe.maximum.source, &t.apres_la_courte, &t.au_plus];
     Ok(crate::source::passages_a_lire(crate::maternite::textes_de_l_ouverture(&o).chain(du_montant.into_iter().flat_map(Fondement::sources))))
 }
 
@@ -133,22 +137,24 @@ pub fn indemnite(arret: &PeriodeIndemnisee, paies: &[Declare], periodes: &[Perio
 fn jours_de_l_arret(arret: &PeriodeIndemnisee, conditions: &[ConditionDOuverture]) -> R<JoursDeLArret> {
     let t = maladie()?;
     let debut = arret.periode.debut();
+    let premiers_mois = crate::maternite::maternite()?.mois_d_arret;
     let premier_paye = crate::grammaire::calculs()?.mesures.indemnites_journalieres.debut_maladie.rang.duree();
     let carence = premier_paye.avant_ce_rang();
     let (mut fin, mut borne) = (arret.periode.fin(), None);
     let longue = conditions.iter().any(|c| c.longueur == LongueurDOuverture::Longue && c.remplie());
-    let apres = debut.apres(t.sans_la_longue)?;
+    let apres = debut.apres(premiers_mois)?;
     if !longue && fin >= apres {
         fin = apres.veille()?;
-        borne = Some(BorneDesJours::SansLaLongue { mois: t.sans_la_longue });
+        borne = Some(BorneDesJours::SansLaLongue { mois: premiers_mois });
     }
     let mut payes = Duree::du_au(&debut.apres(carence)?, &fin);
     let au_plus = t.au_plus.indemnites.reportee(IndemnitesJournalieres::en_jours);
-    if arret.nature != NatureDeLaPeriode::AffectionDeLongueDuree && !au_plus.retient(payes) {
+    if arret.nature != t.au_plus.sauf && !au_plus.retient(payes) {
         payes = au_plus.nombre();
         borne = Some(BorneDesJours::AuPlus { jours: payes, sur: t.au_plus.sur });
     }
-    Ok(JoursDeLArret { carence, payes, borne })
+    let affiliation = (longue && fin >= apres).then_some((premiers_mois, t.affiliation_apres));
+    Ok(JoursDeLArret { carence, payes, borne, affiliation })
 }
 
 /// LE GAIN JOURNALIER (voir `GainDeMaladie`) ; `Err` : le SMIC du plafond n'est pas livre.

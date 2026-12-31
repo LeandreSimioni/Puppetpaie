@@ -169,19 +169,19 @@ fn fin_du_delai(ctx: &Contexte, base: &BaseDesObligations, delai: &Delai, depart
     Ok(Some(match delai {
         Delai::DesQuePossible(_) => return Ok(None),
         Delai::Signalement(_) => {
-            let jours = base.delai_d_un_signalement.jours;
+            let jours = base.delais.signalement;
             let dits = ctx.entreprise.feries_chomes();
             let jour = socle::feries::compte_du_calendrier(|a| droit::feries::chomes(a, dits), |f| jours.apres(depart.jour(), f))?;
             InstantOuJour::Jour(jour)
         }
-        Delai::Jours(d) => InstantOuJour::Jour(plus(depart.jour(), d.duree)?),
+        Delai::MaladieProfessionnelle(_) => InstantOuJour::Jour(plus(depart.jour(), base.delais.maladie_professionnelle)?),
         Delai::LeJourMeme(_) => InstantOuJour::Jour(depart.jour()),
-        Delai::HeuresHorsDimanchesEtFeries(d) => {
+        Delai::Accident(_) => {
             let a = match jour_et_heure::heure(depart) {
                 Some(h) => h,
                 None => HEURE_DE_CONNAISSANCE_PRESUMEE,
             };
-            let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| d.heures.heures_apres(depart.jour(), a, f))?;
+            let (jour, heure) = socle::feries::compte_du_calendrier(droit::feries::feries, |f| base.delais.accident.heures_apres(depart.jour(), a, f))?;
             jour_et_heure::a_la_minute(jour, heure)
                 .ok_or_else(|| erreur(Classe::DefautDuLogiciel, format!(socle::du_logiciel!("{} n'est pas une heure de Paris le {}."), heure, jour.jj_mm_aaaa())))?
         }
@@ -913,7 +913,7 @@ fn signalement_dsn(
     let Some(subrogation) = subrogation else {
         return Ok(m.indeterminee(&format!(
             "La subrogation de cet arrêt n'est pas dite : c'est elle qui fixe le délai ({} sans subrogation, avec la DSN du mois avec).",
-            base.delai_d_un_signalement.jours
+            base.delais.signalement
         )));
     };
     m.subrogation = Some(subrogation == droit::arrets::SubrogationDeLArret::Oui);
@@ -1161,14 +1161,14 @@ fn obligations_de(ctx: &Contexte, a: &ArretLu, parti: Result<&[EnvoiDeLArret], &
                 if let Some(Suites { reserves: r, report, feuille_accident, .. }) = &o.suites {
                     let phrase = match &fait {
                         Some(f) => {
-                            let jusqu = match report.au {
-                                droit::obligations::JourDuReport::PremierJourOuvrableSuivant => socle::date::JoursOuvres::premier_a_partir_de(plus(f.le, r.jours_francs)?, droit::feries::feries)?.0,
+                            let jusqu = match base.delais.report {
+                                droit::obligations::JourDuReport::PremierJourOuvrableSuivant => socle::date::JoursOuvres::premier_a_partir_de(plus(f.le, base.delais.reserves)?, droit::feries::feries)?.0,
                             };
                             if jusqu >= aujourdhui { format!("Possibles jusqu'au {}.", lisible(&jusqu)) } else { format!("Le délai est passé (le {}).", jusqu.jj_mm_aaaa()) }
                         }
-                        None => format!("Dans les {} francs qui suivent la déclaration.", r.jours_francs),
+                        None => format!("Dans les {} francs qui suivent la déclaration.", base.delais.reserves),
                     };
-                    suites.push(Suite { libelle: r.libelle.as_str().to_string(), selon: Selon::from(&r.source).avec(&report.source), phrase });
+                    suites.push(Suite { libelle: r.libelle.as_str().to_string(), selon: Selon::from(&r.source).avec(report), phrase });
                     suites.push(Suite { libelle: feuille_accident.libelle.as_str().to_string(), selon: Selon::from(&feuille_accident.source), phrase: "Dès la déclaration.".to_string() });
                 }
                 m.suites = suites;

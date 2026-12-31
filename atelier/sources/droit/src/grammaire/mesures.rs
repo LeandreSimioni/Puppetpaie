@@ -59,6 +59,7 @@ pub use manieres::*;
 mod allocation;
 mod trop_percu;
 mod indemnites_des_intermittents;
+mod delais;
 mod operations;
 pub use operations::*;
 
@@ -208,6 +209,10 @@ pub struct Mesures {
     pub trop_percu: std::sync::Arc<crate::trop_percu::LimitesDuTropPercu>,
     pub maternite: std::sync::Arc<crate::maternite::Maternite>,
     pub maladie: std::sync::Arc<crate::maladie::Maladie>,
+    pub fetes: std::sync::Arc<Vec<crate::feries::Fete>>,
+    pub echeancier: std::sync::Arc<crate::echeancier::Echeancier>,
+    pub obligations: std::sync::Arc<crate::obligations::BaseDesObligations>,
+    pub plafonds_de_la_quotite: Vec<crate::natures::PlafondDUneUnite>,
     pub regles: std::sync::Arc<crate::regles::Regles>,
     formules: Vec<String>,
 }
@@ -475,7 +480,7 @@ const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
     *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
         || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata), Lu::Regle(Regle::Divise)].contains(lu)
-        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net", "dernier", "saisissable", "forfaitaire", "obligation"].iter().any(|nom| *lu == notion(nom))
+        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net", "dernier", "saisissable", "forfaitaire", "obligation", "chiffre_determine"].iter().any(|nom| *lu == notion(nom))
 }
 
 impl<'a> Lecteur<'a> {
@@ -763,6 +768,10 @@ impl<'a> Lecteur<'a> {
         let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let trop_percu = f.note(self.trop_percu(&*crate::trop_percu::textes_livres()?, &mut formules));
+        let fetes = f.note(self.fetes(&*crate::feries::textes_livres()?, &mut formules));
+        let echeancier = f.note(self.echeancier(&*crate::echeancier::textes_livres()?, &mut formules));
+        let obligations = f.note(self.obligations(&*crate::obligations::textes_livres()?, &mut formules));
+        let plafonds_de_la_quotite = f.note(self.plafonds_de_la_quotite(&t.plafonds_de_la_quotite, &mut formules));
         let maternite = f.note(self.maternite(&*crate::maternite::textes_livres()?, &mut formules));
         let maladie = maternite.as_ref().and_then(|m| Some((crate::maladie::textes_livres(), m.mois_d_arret))).map(|(t, ouverts)| t.and_then(|t| self.maladie(&t, ouverts, &mut formules))).and_then(|lue| f.note(lue));
         let regles = f.note(self.regles_generales(&*crate::regles::textes()?, &mut formules));
@@ -813,6 +822,10 @@ impl<'a> Lecteur<'a> {
                 trop_percu: trop_percu?.into(),
                 maternite: maternite?.into(),
                 maladie: maladie?.into(),
+                fetes: fetes?.into(),
+                echeancier: echeancier?.into(),
+                obligations: obligations?.into(),
+                plafonds_de_la_quotite: plafonds_de_la_quotite?,
                 regles: regles?.into(),
                 duree_maximale_du_travail,
                 essai,

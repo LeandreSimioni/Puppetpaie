@@ -1,16 +1,25 @@
 use crate::fiche::Idcc;
-use crate::source::{regle, regles};
+use crate::source::{regles, Fondement};
 use serde::Deserialize;
 use socle::echec::{erreur, Classe, R};
 use socle::valeur_de_texte::{DernierJour, Designation, Mots};
 use std::sync::{Arc, OnceLock};
 
 regles! {
-    pub struct Echeancier {
-        pub afdas: Limite,
+    /// Les textes de `echeancier-base.json`.
+    pub struct TextesDeLEcheancier {
+        pub afdas: Fondement,
         pub dsn: ModeleDsn,
-        pub annuelles: Vec<Annuelle>,
+        pub annuelles: Vec<TextesDUneAnnuelle>,
     }
+}
+
+/// L'ECHEANCIER, ses derniers jours lus dans leurs textes.
+#[derive(Debug, Clone)]
+pub struct Echeancier {
+    pub afdas: Limite,
+    pub dsn: ModeleDsn,
+    pub annuelles: Vec<Annuelle>,
 }
 
 regles! {
@@ -21,15 +30,15 @@ regles! {
     }
 }
 
-regle! {
-    pub struct Limite {
-        pub dernier_jour: DernierJour,
-    }
+#[derive(Debug, Clone)]
+pub struct Limite {
+    pub dernier_jour: DernierJour,
+    pub source: Fondement,
 }
 
 regles! {
-    pub struct Annuelle {
-        pub limite: Option<Limite>,
+    pub struct TextesDUneAnnuelle {
+        pub limite: Option<Fondement>,
     }
     designe {
         pub cle: CleDAnnuelle,
@@ -38,6 +47,24 @@ regles! {
         pub detail: Mots,
         pub montant: Option<ContributionAnnuelle>,
         pub fait_par: FaitPar,
+    }
+}
+
+/// Une echeance de l'annee, et son dernier jour quand un texte le dit.
+#[derive(Debug, Clone)]
+pub struct Annuelle {
+    pub limite: Option<Limite>,
+    pub cle: CleDAnnuelle,
+    pub idcc: Option<Vec<Idcc>>,
+    pub titre: Mots,
+    pub detail: Mots,
+    pub montant: Option<ContributionAnnuelle>,
+    pub fait_par: FaitPar,
+}
+
+impl Annuelle {
+    pub(crate) fn avec(t: &TextesDUneAnnuelle, limite: Option<Limite>) -> Annuelle {
+        Annuelle { limite, cle: t.cle.clone(), idcc: t.idcc.clone(), titre: t.titre.clone(), detail: t.detail.clone(), montant: t.montant, fait_par: t.fait_par }
     }
 }
 
@@ -109,7 +136,11 @@ impl TryFrom<String> for CleDAnnuelle {
 impl Designation for CleDAnnuelle {}
 
 pub fn echeancier() -> R<Arc<Echeancier>> {
-    static CACHE: OnceLock<Arc<Echeancier>> = OnceLock::new();
+    Ok(crate::grammaire::calculs()?.mesures.echeancier.clone())
+}
+
+pub(crate) fn textes_livres() -> R<Arc<TextesDeLEcheancier>> {
+    static CACHE: OnceLock<Arc<TextesDeLEcheancier>> = OnceLock::new();
     socle::forme::livree(&CACHE, crate::donnee!("echeancier-base.json"), socle::du_logiciel!("L'échéancier livré avec le logiciel ne se lit pas."), Ok)
         .map_err(|m| m.reclasser(Classe::Illisible))
 }

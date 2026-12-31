@@ -354,7 +354,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Colonne(ColonneDeTaux::Prevoyance), &["prévoyance"]),
     (Regle::Colonne(ColonneDeTaux::FondsPourLaSante), &["fonds collectif du spectacle pour la santé"]),
     (Regle::Colonne(ColonneDeTaux::Total), &["total"]),
-    (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "libellé"]),
+    (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "rubriques", "libellé"]),
     (Regle::Colonne(ColonneDeTaux::Legal), &["taux légal"]),
     (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
     (Regle::Numero, &["cch", "numerogrp", "changement", "tableau n°", "échelon"]),
@@ -431,7 +431,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Divise, &["/", "÷", "divisée par"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
     (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieures au", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
-    (Regle::Maximale, &["maximale", "maximal", "maximum", "limite"]),
+    (Regle::Maximale, &["maximale", "maximal", "maximum", "limite", "inférieures ou égales à"]),
     (Regle::Minimale, &["minimale", "minimal", "durée minimale de"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de", "pour une période quelconque de"]),
     (Regle::Consequence, &["de telle sorte que", "de sorte que"]),
@@ -2353,7 +2353,7 @@ fn code_cite(texte: &str, debut: usize) -> Option<(&str, &str, usize)> {
     let (avant, dit) = texte.split_at_checked(debut)?;
     let ligne = || avant.trim().is_empty().then(|| dit.lines().next().map(str::len)).flatten();
     let fin = dit.find(['"', '»', '”']).filter(|_| avant.trim_end().ends_with(['"', '«', '“'])).or_else(ligne)?;
-    let (code, libelle) = dit[..fin].split_once(" - ")?;
+    let (code, libelle) = dit[..fin].split_once(" - ").or_else(|| dit[..fin].split_once(" – "))?;
     ((2..=3).contains(&code.len()) && code.chars().all(|c| c.is_ascii_digit())).then(|| (code, libelle.trim(), debut + fin))
 }
 
