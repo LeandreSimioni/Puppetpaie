@@ -49,6 +49,7 @@ mesures! {
 #[derive(Debug, Clone)]
 pub struct HeuresEnPlusDeLaLoi {
     pub pause_du_jour: PauseDuJour,
+    pub par_semaine: super::FaconDeFaire,
     pub premieres: PremieresHeuresSupplementaires,
     pub suivantes: HeuresSuivantes,
     pub plafond_sans_accord: PlafondSansAccord,
@@ -174,13 +175,14 @@ impl Lecteur<'_> {
             _ => Some(()),
         };
         let meme_seuil = match (sous, des, t.deduction_au_seuil.source.sources().first()) {
-            (Some(sous), Some(des), Some(s)) if sous.nombre() != des.nombre() => f.note(Err(self.faute(s, "les deux déductions n'ont pas le même seuil"))),
+            (Some(sous), Some(des), Some(s)) if sous.nombre() != des.nombre() || sous.retient(des.nombre()) || !des.retient(des.nombre()) => f.note(Err(self.faute(s, "les deux déductions n'ont pas le même seuil"))),
             _ => Some(()),
         };
         f.sinon((|| {
-            (par_semaine?, meme_limite?, meme_seuil?);
+            (meme_limite?, meme_seuil?);
             Some(HeuresEnPlusDeLaLoi {
                 pause_du_jour: pause_du_jour?,
+                par_semaine: par_semaine?,
                 premieres: premieres?,
                 suivantes: suivantes?,
                 plafond_sans_accord: plafond_sans_accord?,

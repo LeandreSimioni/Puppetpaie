@@ -1202,7 +1202,8 @@ lisent au-dessus du type, dans le code.
 | période indemnisée par la Sécurité sociale hors d'un contrat, dans le compte des droits d'un intermittent | `NatureDeLaPeriode` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
 | salaire annuel de référence | `SalaireAnnuel` | `droit/src/allocation.rs` |
 | période saisie sur la page des droits | `PeriodeDite` | `routes/src/accueil/droits_des_pieces.rs` |
-| table livrée de l'allocation des intermittents, entière | `Allocation` | `droit/src/allocation.rs` |
+| l'allocation des intermittents, telle que la grammaire la lit | `Allocation` | `droit/src/allocation.rs` |
+| les textes de cette allocation, livrés sans aucun nombre | `TextesDeLAllocation`, `TextesDesActivites` | `droit/src/allocation.rs` |
 | allocation journalière minimale des annexes VIII et X | `AjMinimale` | `droit/src/allocation.rs` |
 | formule d'une annexe | `Formule` | `droit/src/allocation.rs` |
 | plafond de l'allocation | `PlafondDeLAllocation` | `droit/src/allocation.rs` |

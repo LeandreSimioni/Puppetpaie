@@ -236,7 +236,7 @@ impl Lecteur<'_> {
         let textes = &a.salaire_journalier.source;
         let sujets = [
             REMUNERATION, n("quotidienne"), ij.clone(), Lu::DesSeuils(MotDesSeuils::Paie), n("mois_civil"), n("avant"), arret.clone(), LORSQUE, par_mois, Lu::Regle(Regle::Non), n("pouvoir"), DANS_LA_LIMITE_DE, n("gain_net"), n("victime"),
-            n("taux_forfaitaire"),
+            n("taux_forfaitaire"), n("salaire_de_reference"),
         ];
         let journalier_d_un_accident = f.note(self.selon(textes, &sujets, formules, |x| Ok(SalaireJournalierDUnAccident { diviseur: x.posee(Rapport::Vaut)?, source: textes.clone() })));
         let textes = &a.indemnite.source;

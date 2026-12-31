@@ -21,11 +21,13 @@ macro_rules! mesures {
         })*
     };
 }
+pub(crate) use mesures;
 
 mod preavis;
 pub use preavis::*;
 mod fin_de_contrat;
 pub use fin_de_contrat::*;
+use fin_de_contrat::Fautes;
 mod indemnites_journalieres;
 pub use indemnites_journalieres::*;
 mod conges;
@@ -48,6 +50,7 @@ mod decisions;
 pub use decisions::*;
 mod manieres;
 pub use manieres::*;
+mod allocation;
 mod operations;
 pub use operations::*;
 
@@ -187,6 +190,7 @@ pub struct Mesures {
     pub cessation_d_activite: CessationDActivite,
     pub decisions: Decisions,
     pub manieres: Manieres,
+    pub allocation: std::sync::Arc<crate::allocation::Allocation>,
     formules: Vec<String>,
 }
 
@@ -442,7 +446,7 @@ const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 /// Une limite que le texte nomme sans la chiffrer ; une indemnite en est une quand aucune valeur ne la suit.
 fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
     *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
-        || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata)].contains(lu)
+        || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata), Lu::Regle(Regle::Divise)].contains(lu)
         || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net"].iter().any(|nom| *lu == notion(nom))
 }
 
@@ -455,6 +459,9 @@ impl<'a> Lecteur<'a> {
             let (mut dits, mut posees) = (Vec::new(), Vec::new());
             let mut reserves: Vec<(SortDUnBloc, String)> = Vec::new();
             let (mut nies, mut rapport) = (0_usize, None::<Rapport>);
+            // Les valeurs dites avant la derniere negation : une valeur entre elle et une limite les separe.
+            let combien = |posees: &[(Rapport, Option<Lu>, Vec<Lu>)]| posees.iter().filter(|(r, ..)| *r != Rapport::Sur).count();
+            let mut avant_de_nier = 0;
             let (mut suit_un_et, mut entre) = (false, false);
             let mut de_trop: Vec<String> = Vec::new();
             let mut lus = self.lire(s)?.into_iter().peekable();
@@ -464,9 +471,10 @@ impl<'a> Lecteur<'a> {
                 let pose = match lu {
                     Lu::Regle(Regle::Nie) => {
                         nies += 1;
+                        avant_de_nier = combien(&posees);
                         continue;
                     }
-                    Lu::Regle(Regle::AuDelaDe | Regle::Depasse) => match nies.checked_sub(1) {
+                    Lu::Regle(Regle::AuDelaDe | Regle::Depasse) => match nies.checked_sub(1).filter(|_| avant_de_nier == combien(&posees)) {
                         Some(reste) => {
                             nies = reste;
                             Rapport::AuPlus
@@ -475,6 +483,7 @@ impl<'a> Lecteur<'a> {
                     },
                     Lu::Regle(Regle::DansLaLimiteDe | Regle::Maximale | Regle::Jusqu) => Rapport::AuPlus,
                     Lu::Regle(Regle::AuMoins | Regle::Minimale) => Rapport::AuMoins,
+                    Lu::Regle(Regle::AuMoinsEgale) if lus.peek().is_some_and(|l| en_mots_du_calcul(l).is_some()) => Rapport::AuMoins,
                     // « entre A et moins de B ».
                     Lu::Regle(Regle::InferieurA) if std::mem::take(&mut entre) => Rapport::InferieurA,
                     // « ne peut être inférieur à ».
@@ -687,57 +696,93 @@ impl<'a> Lecteur<'a> {
         let du_cdd = &t.suite_d_un_cdd;
         let (du_versement, d_un_neuf, cesse) = (&t.versements_de_la_taxe_sur_les_salaires, &t.etablissement_neuf, &t.cessation_d_activite);
         let permanents = crate::permanents::regles()?;
-        Ok(Mesures {
-            travailleurs_handicapes: self.contribution_des_handicapes(handicapes, &mut formules)?,
-            contribution_supplementaire_a_l_apprentissage: self.contribution_supplementaire(&t.contribution_supplementaire_a_l_apprentissage, &mut formules)?,
-            suite_d_un_cdd: self.suite_d_un_cdd(du_cdd, ensemble(&[&du_cdd.reprise, &du_cdd.principe])?, &mut formules)?,
-            taux_de_prelevement_transmis: self.taux_de_prelevement_transmis(&t.taux_de_prelevement_transmis, &mut formules)?,
-            depot_de_la_dsn: self.depot_de_la_dsn(du_depot, ensemble(&[&du_depot.heure_limite, &du_depot.avance_et_retard])?, &mut formules)?,
-            salaire_du_cirque: self.salaire_du_cirque(&t.salaire_du_cirque, &mut formules)?,
-            mensualisation: self.mensualisation(&t.mensualisation, &mut formules)?,
-            abonnement_exonere: self.abonnement_exonere(&t.abonnement_exonere, &mut formules)?,
-            mois_incomplet_d_un_artiste_1285: self.mois_incomplet_d_un_artiste(&t.mois_incomplet_d_un_artiste_1285, &mut formules)?,
-            exoneration_de_la_taxe_d_apprentissage: self.exoneration_de_la_taxe_d_apprentissage(&t.exoneration_de_la_taxe_d_apprentissage, &mut formules)?,
-            affectation_sur_un_lieu: self.affectation_sur_un_lieu(&t.affectation_sur_un_lieu, ensemble(&[&t.affectation_sur_un_lieu.seconde_baisse, &t.affectation_sur_un_lieu.fin])?, &mut formules)?,
-            cddu_audiovisuel_2642: self.cddu_audiovisuel(&t.cddu_audiovisuel_2642, &mut formules)?,
-            declarations_de_l_annee: self.declarations_de_l_annee(&t.declarations_de_l_annee, &mut formules)?,
-            majoration_du_chomage: self.majoration_du_chomage(&mut formules)?,
-            contrat_court: self.contrat_court(&t.contrat_court, &mut formules)?,
-            proratas: self.proratas(&t.proratas, &mut formules)?,
-            versements_de_la_taxe_sur_les_salaires: self.versements_de_la_taxe(du_versement, ensemble(&[&du_versement.annuel, &du_versement.mensuel])?, &mut formules)?,
-            etablissement_neuf: self.etablissement_neuf(d_un_neuf, ensemble(&[&d_un_neuf.annees, &d_un_neuf.fin])?, &mut formules)?,
-            codes_du_bordereau: self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules)?,
-            cessation_d_activite: self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules)?,
-            preavis: self.preavis(&t.preavis, &permanents.preavis, &mut formules)?,
-            fin_de_contrat: self.fin_de_contrat(&permanents, &mut formules)?.into(),
-            conges: self.conges(&permanents.conges_payes, &mut formules)?.into(),
-            heures_en_plus: self.heures_en_plus(&permanents.heures_en_plus, &mut formules)?.into(),
-            maintien_de_salaire: self.maintien_de_salaire(&permanents.maintien_de_salaire, &mut formules)?.into(),
-            precarite: self.precarite(&permanents.indemnite_precarite, &mut formules)?.into(),
-            indemnites_journalieres: self.indemnites_journalieres(&permanents.indemnites_journalieres, &mut formules)?.into(),
-            suspensions: self.suspensions(&permanents.suspensions, &mut formules)?.into(),
-            decisions: self.decisions(&t.decisions, &mut formules)?,
-            manieres: self.manieres(&t.manieres, &mut formules)?,
-            duree_maximale_du_travail,
-            essai,
-            plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },
-            declaration_avant_l_embauche: DeclarationAvantLEmbauche { au_plus_tot, source: ensemble(&[&embauche.principe, &embauche.au_plus_tot])? },
-            remise_du_contrat,
-            conges_a_la_caisse,
-            mission_a_l_etranger,
-            retours_gardes,
-            indemnites_deja_percues,
-            abonnement_de_transport,
-            echelons_3090,
-            ferie_chome,
-            recu_pour_solde_de_tout_compte,
-            demande_du_remboursement_de_l_activite_partielle,
-            conservation_des_bulletins,
-            conservation_du_registre,
-            reponse_de_la_dgfip,
-            obligation_d_emploi,
-            depenses_deductibles,
-            formules,
-        })
+        let mut f = Fautes::default();
+        let travailleurs_handicapes = f.note(self.contribution_des_handicapes(handicapes, &mut formules));
+        let contribution_supplementaire_a_l_apprentissage = f.note(self.contribution_supplementaire(&t.contribution_supplementaire_a_l_apprentissage, &mut formules));
+        let suite_d_un_cdd = f.note(self.suite_d_un_cdd(du_cdd, ensemble(&[&du_cdd.reprise, &du_cdd.principe])?, &mut formules));
+        let taux_de_prelevement_transmis = f.note(self.taux_de_prelevement_transmis(&t.taux_de_prelevement_transmis, &mut formules));
+        let depot_de_la_dsn = f.note(self.depot_de_la_dsn(du_depot, ensemble(&[&du_depot.heure_limite, &du_depot.avance_et_retard])?, &mut formules));
+        let salaire_du_cirque = f.note(self.salaire_du_cirque(&t.salaire_du_cirque, &mut formules));
+        let mensualisation = f.note(self.mensualisation(&t.mensualisation, &mut formules));
+        let abonnement_exonere = f.note(self.abonnement_exonere(&t.abonnement_exonere, &mut formules));
+        let mois_incomplet_d_un_artiste_1285 = f.note(self.mois_incomplet_d_un_artiste(&t.mois_incomplet_d_un_artiste_1285, &mut formules));
+        let exoneration_de_la_taxe_d_apprentissage = f.note(self.exoneration_de_la_taxe_d_apprentissage(&t.exoneration_de_la_taxe_d_apprentissage, &mut formules));
+        let affectation_sur_un_lieu = f.note(self.affectation_sur_un_lieu(&t.affectation_sur_un_lieu, ensemble(&[&t.affectation_sur_un_lieu.seconde_baisse, &t.affectation_sur_un_lieu.fin])?, &mut formules));
+        let cddu_audiovisuel_2642 = f.note(self.cddu_audiovisuel(&t.cddu_audiovisuel_2642, &mut formules));
+        let declarations_de_l_annee = f.note(self.declarations_de_l_annee(&t.declarations_de_l_annee, &mut formules));
+        let majoration_du_chomage = f.note(self.majoration_du_chomage(&mut formules));
+        let contrat_court = f.note(self.contrat_court(&t.contrat_court, &mut formules));
+        let proratas = f.note(self.proratas(&t.proratas, &mut formules));
+        let versements_de_la_taxe_sur_les_salaires = f.note(self.versements_de_la_taxe(du_versement, ensemble(&[&du_versement.annuel, &du_versement.mensuel])?, &mut formules));
+        let etablissement_neuf = f.note(self.etablissement_neuf(d_un_neuf, ensemble(&[&d_un_neuf.annees, &d_un_neuf.fin])?, &mut formules));
+        let codes_du_bordereau = f.note(self.codes_du_bordereau(&t.codes_du_bordereau, &t.mobilite_des_artistes, &mut formules));
+        let cessation_d_activite = f.note(self.cessation_d_activite(cesse, ensemble(&[&cesse.assujettissement, &cesse.taxe_d_apprentissage, &cesse.contribution_supplementaire, &cesse.contributions, &cesse.taxe_sur_les_salaires])?, &mut formules));
+        let preavis = f.note(self.preavis(&t.preavis, &permanents.preavis, &mut formules));
+        let fin_de_contrat = f.note(self.fin_de_contrat(&permanents, &mut formules));
+        let conges = f.note(self.conges(&permanents.conges_payes, &mut formules));
+        let heures_en_plus = f.note(self.heures_en_plus(&permanents.heures_en_plus, &mut formules));
+        let maintien_de_salaire = f.note(self.maintien_de_salaire(&permanents.maintien_de_salaire, &mut formules));
+        let precarite = f.note(self.precarite(&permanents.indemnite_precarite, &mut formules));
+        let indemnites_journalieres = f.note(self.indemnites_journalieres(&permanents.indemnites_journalieres, &mut formules));
+        let suspensions = f.note(self.suspensions(&permanents.suspensions, &mut formules));
+        let decisions = f.note(self.decisions(&t.decisions, &mut formules));
+        let manieres = f.note(self.manieres(&t.manieres, &mut formules));
+        let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
+        let source_de_l_embauche = ensemble(&[&embauche.principe, &embauche.au_plus_tot])?;
+        f.sinon((|| {
+            Some(Mesures {
+                travailleurs_handicapes: travailleurs_handicapes?,
+                contribution_supplementaire_a_l_apprentissage: contribution_supplementaire_a_l_apprentissage?,
+                suite_d_un_cdd: suite_d_un_cdd?,
+                taux_de_prelevement_transmis: taux_de_prelevement_transmis?,
+                depot_de_la_dsn: depot_de_la_dsn?,
+                salaire_du_cirque: salaire_du_cirque?,
+                mensualisation: mensualisation?,
+                abonnement_exonere: abonnement_exonere?,
+                mois_incomplet_d_un_artiste_1285: mois_incomplet_d_un_artiste_1285?,
+                exoneration_de_la_taxe_d_apprentissage: exoneration_de_la_taxe_d_apprentissage?,
+                affectation_sur_un_lieu: affectation_sur_un_lieu?,
+                cddu_audiovisuel_2642: cddu_audiovisuel_2642?,
+                declarations_de_l_annee: declarations_de_l_annee?,
+                majoration_du_chomage: majoration_du_chomage?,
+                contrat_court: contrat_court?,
+                proratas: proratas?,
+                versements_de_la_taxe_sur_les_salaires: versements_de_la_taxe_sur_les_salaires?,
+                etablissement_neuf: etablissement_neuf?,
+                codes_du_bordereau: codes_du_bordereau?,
+                cessation_d_activite: cessation_d_activite?,
+                preavis: preavis?,
+                fin_de_contrat: fin_de_contrat?.into(),
+                conges: conges?.into(),
+                heures_en_plus: heures_en_plus?.into(),
+                maintien_de_salaire: maintien_de_salaire?.into(),
+                precarite: precarite?.into(),
+                indemnites_journalieres: indemnites_journalieres?.into(),
+                suspensions: suspensions?.into(),
+                decisions: decisions?,
+                manieres: manieres?,
+                allocation: allocation?.into(),
+                duree_maximale_du_travail,
+                essai,
+                plafond_d_un_artiste: PlafondDUnArtiste { engagement, fois_le_plafond_horaire, source: t.plafond_d_un_artiste.clone() },
+                declaration_avant_l_embauche: DeclarationAvantLEmbauche { au_plus_tot, source: source_de_l_embauche },
+                remise_du_contrat,
+                conges_a_la_caisse,
+                mission_a_l_etranger,
+                retours_gardes,
+                indemnites_deja_percues,
+                abonnement_de_transport,
+                echelons_3090,
+                ferie_chome,
+                recu_pour_solde_de_tout_compte,
+                demande_du_remboursement_de_l_activite_partielle,
+                conservation_des_bulletins,
+                conservation_du_registre,
+                reponse_de_la_dgfip,
+                obligation_d_emploi,
+                depenses_deductibles,
+                formules,
+            })
+        })())
     }
 }

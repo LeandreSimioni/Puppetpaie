@@ -5,10 +5,7 @@ use socle::echec::R;
 use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::{Annee, Mois};
 
-/// CE QUE LA PERSONNE PAIE DE CSG ET DE CRDS sur son allocation (circulaire Unedic 2026-06, fiche 2, § 7), selon son
-/// revenu fiscal de reference ; seule la personne le sait. La circulaire dit l'exoneration de la CSG (totale, ou le taux
-/// reduit) et, dans un paragraphe a part, que « certains allocataires peuvent bénéficier d'une exonération totale de la
-/// CRDS » : elle ne dit pas que l'une emporte l'autre, donc l'exoneration de la CSG se choisit avec ou sans la CRDS.
+/// CE QUE LA PERSONNE PAIE DE CSG ET DE CRDS sur son allocation, selon son revenu fiscal de reference.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum TauxDeCsg {
@@ -19,11 +16,10 @@ pub enum TauxDeCsg {
 }
 
 impl TauxDeCsg {
-    /// Les deux bouts de ce qu'une allocation peut verser quand la personne ne dit pas son taux : le taux plein, qui
-    /// prend le plus, puis l'exoneration de l'une et de l'autre, qui ne prend rien.
+    /// Les deux bouts de ce qu'une allocation peut verser quand la personne ne dit pas son taux.
     pub const FOURCHETTE: [TauxDeCsg; 2] = [TauxDeCsg::Plein, TauxDeCsg::ExonereDeCsgEtDeCrds];
 
-    /// Le taux de CSG que la personne paie (aucun : elle en est exoneree), lu dans `c`.
+    /// Le taux de CSG que la personne paie, lu dans `c`.
     fn csg(&self, c: &crate::allocation::ContributionsSurLAllocation) -> Option<Taux> {
         match self {
             TauxDeCsg::Plein => Some(c.csg),
@@ -32,7 +28,7 @@ impl TauxDeCsg {
         }
     }
 
-    /// Le taux de CRDS que la personne paie (aucun : elle en est exoneree), lu dans `c`.
+    /// Le taux de CRDS que la personne paie, lu dans `c`.
     fn crds(&self, c: &crate::allocation::ContributionsSurLAllocation) -> Option<Taux> {
         match self {
             TauxDeCsg::Plein | TauxDeCsg::Reduit | TauxDeCsg::ExonereDeCsg => Some(c.crds),
@@ -41,7 +37,7 @@ impl TauxDeCsg {
     }
 }
 
-/// Le taux de CSG est une liste fermee : la charge l'ecrit par son code (`plein`…), l'ecran la fait choisir.
+/// Le taux de CSG est une liste fermee.
 impl socle::liste::ListeFermee for TauxDeCsg {
     const TOUTES: &'static [TauxDeCsg] = &[TauxDeCsg::Plein, TauxDeCsg::Reduit, TauxDeCsg::ExonereDeCsg, TauxDeCsg::ExonereDeCsgEtDeCrds];
 
@@ -59,19 +55,7 @@ impl socle::liste::ListeFermee for TauxDeCsg {
     }
 }
 
-/// CE QUE L'OUVERTURE DES DROITS DONNE A L'ANNEE : l'annexe, l'allocation retenue (art. 14 a 16), le salaire de reference
-/// et les heures travaillees qui l'ont faite, la fin de la periode de reference ; la date anniversaire de la periode
-/// precedente (aucune : la personne n'en a pas dit) ; les salaires de toute la periode (aucun : une paie ne dit pas son
-/// brut), ses jours travailles (aucun : une paie ne les dit pas), le SMIC horaire de son dernier jour (aucun : le bareme
-/// livre ne le porte pas), et le taux de CSG de la personne (aucun : il ne joue pas, l'allocation brute ne passant pas le
-/// plancher, `ContributionsSurLAllocation::jouent` ; au-dessus, l'annee ne se compte pas sans lui).
-///
-/// Année d'indemnisation d'un intermittent, estimée mois par mois, du lendemain de la fin de contrat à sa date
-/// anniversaire : `annee`) : ce que l'ouverture lui donne, le travail d'un mois, l'allocation d'un jour payé
-/// (participation, CSG et CRDS), les franchises comptées, un mois (son activité, art. 30, et le plafond du cumul),
-/// l'année, et ce qui lui manque pour se compter entière ; le taux de CSG de la personne, une liste fermée ;
-/// `TravailDuMois` ; `AllocationDuJour` ; `FranchiseComptee`, `FranchiseDeSalairesComptee` ; `ActiviteIndemnisee`,
-/// `PlafondDuCumul`, `MoisDeChomage` ; `AnneeDeChomage` ; `ManqueDeLAnnee` ; `TauxDeCsg`.
+/// CE QUE L'OUVERTURE DES DROITS DONNE A L'ANNEE.
 #[derive(Debug, Clone)]
 pub struct OuvertureDesDroits {
     pub annexe: AnnexeChomage,
@@ -86,8 +70,7 @@ pub struct OuvertureDesDroits {
     pub csg: Option<TauxDeCsg>,
 }
 
-/// LE TRAVAIL D'UN MOIS DE L'ANNEE (art. 30) : ses heures (un cachet pour les heures que le catalogue des rubriques lui
-/// donne, l'enseignement compris), et son salaire brut (aucun : une paie du mois ne le dit pas).
+/// LE TRAVAIL D'UN MOIS DE L'ANNEE.
 #[derive(Debug, Clone)]
 pub struct TravailDuMois {
     pub mois: Mois,
@@ -95,9 +78,7 @@ pub struct TravailDuMois {
     pub salaire: Option<Montant>,
 }
 
-/// L'ALLOCATION D'UN JOUR PAYE : la brute ; le salaire journalier moyen (art. 19) et la participation retenue
-/// (`participation_retraite` : sans faire descendre l'allocation sous l'allocation minimale), exacts ; la CSG et la
-/// CRDS ; et la nette, ce qu'un jour paye verse.
+/// L'ALLOCATION D'UN JOUR PAYE.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AllocationDuJour {
     pub brute: Montant,
@@ -108,26 +89,25 @@ pub struct AllocationDuJour {
 }
 
 impl AllocationDuJour {
-    /// L'allocation d'un jour telle qu'on la dit : apres la participation retraite, avant la CSG et la CRDS.
+    /// L'allocation d'un jour telle qu'on la dit.
     pub fn apres_participation(&self) -> Montant {
         self.brute - self.participation
     }
 
-    /// Ce que valent les jours payes `jours` a l'allocation d'un jour telle qu'on la dit (`apres_participation`), au
-    /// centime : ce que des jours retires font perdre a un mois.
+    /// Ce que valent les jours payes `jours` a l'allocation d'un jour telle qu'on la dit, au centime.
     pub fn pour_les_jours(&self, jours: Jours) -> Montant {
         (chaque_jour(self.apres_participation()) * jours).au_centime()
     }
 }
 
-/// UNE FRANCHISE, quand elle se compte (art. 21, art. 23 §2) : ses jours, et ce qu'elle prend par mois.
+/// UNE FRANCHISE, quand elle se compte.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FranchiseComptee {
     pub jours: Jours,
     pub par_mois: Jours,
 }
 
-/// LA FRANCHISE DE SALAIRES, comptee : ses jours et sa part du mois, et le SMIC mensuel et journalier qui l'ont faite.
+/// LA FRANCHISE DE SALAIRES, comptee.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FranchiseDeSalairesComptee {
     pub franchise: FranchiseComptee,
@@ -135,10 +115,7 @@ pub struct FranchiseDeSalairesComptee {
     pub smic_journalier: Montant,
 }
 
-/// CE QUI MANQUE A L'ANNEE pour se compter entiere : les jours travailles de la periode (la franchise de conges ne se
-/// compte pas), ses salaires ou le SMIC (la franchise de salaires ne se compte pas), ce que les textes ne tirent pas de la
-/// date anniversaire (le delai d'attente ne se compte pas), le salaire d'un mois travaille ou tout plafond de la Securite
-/// sociale jusqu'a une annee (le plafond du cumul ne se compte pas ce mois-la).
+/// CE QUI MANQUE A L'ANNEE pour se compter entiere.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ManqueDeLAnnee {
     JoursTravailles,
@@ -149,9 +126,7 @@ pub enum ManqueDeLAnnee {
     PlafondDeLAnnee(Annee),
 }
 
-/// UN MOIS DE L'ANNEE (art. 30) : ses heures de travail, les jours de travail qu'elles font, les jours qu'ils retirent
-/// (chaque jour de travail retire le coefficient de l'annexe), et les jours indemnisables qui restent de la part du mois
-/// que l'annee couvre (au seuil de l'annexe, aucun).
+/// UN MOIS DE L'ANNEE.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ActiviteIndemnisee {
     pub heures: Heures,
@@ -160,8 +135,7 @@ pub struct ActiviteIndemnisee {
     pub indemnisables: Jours,
 }
 
-/// LE PLAFOND DU CUMUL D'UN MOIS (art. 30) : il ne joue pas (aucune activite, ou rien a verser) ; sinon le plafond, et
-/// s'il a ramene l'allocation ; ou il ne se connait pas (le salaire du mois ou tout plafond de l'annee manquent).
+/// LE PLAFOND DU CUMUL D'UN MOIS.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum PlafondDuCumul {
     NeJouePas,
@@ -170,9 +144,7 @@ pub enum PlafondDuCumul {
     Inconnu,
 }
 
-/// UN MOIS DE L'ANNEE D'INDEMNISATION : son activite, le plafond du cumul, ce que le delai d'attente et les franchises y
-/// prennent, les jours payes, l'allocation brute, la participation et les contributions qu'elle retient, ce
-/// qu'elle verse, et son salaire.
+/// UN MOIS DE L'ANNEE D'INDEMNISATION.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MoisDeChomage {
     pub mois: Mois,
@@ -189,9 +161,7 @@ pub struct MoisDeChomage {
     pub salaire: Option<Montant>,
 }
 
-/// L'ANNEE D'INDEMNISATION : sa periode, l'allocation du jour, le delai d'attente et les franchises (aucun : il ou elle
-/// ne se compte pas), ses mois, leurs totaux, ce qui lui manque (alors elle est « au plus »), et les plafonds de la
-/// Securite sociale qu'elle a pris a une autre annee (l'annee du mois, celle du plafond pris).
+/// L'ANNEE D'INDEMNISATION.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AnneeDeChomage {
     pub periode: Periode,
@@ -209,15 +179,14 @@ pub struct AnneeDeChomage {
 }
 
 impl MoisDeChomage {
-    /// L'allocation du mois telle qu'on la dit (`AllocationDuJour::apres_participation`) : apres la participation
-    /// retraite, avant la CSG et la CRDS.
+    /// L'allocation du mois telle qu'on la dit.
     pub fn apres_participation(&self) -> Montant {
         self.brute - self.participation
     }
 }
 
 impl AnneeDeChomage {
-    /// L'allocation de l'annee telle qu'on la dit (`AllocationDuJour::apres_participation`).
+    /// L'allocation de l'annee telle qu'on la dit.
     pub fn apres_participation(&self) -> Montant {
         self.brute - self.participation
     }
@@ -241,18 +210,12 @@ fn chaque_jour(allocation: Montant) -> Par<Montant, Jours> {
     allocation.par(NonNul::une())
 }
 
-/// LE PLAFOND MENSUEL DE LA SECURITE SOCIALE QUE L'ANNEE `an` PREND (art. 30) : celui que le bareme livre a en vigueur
-/// a son 1er janvier (Léandre, 28/11/2026 : « on prend le dernier en date 2027 arrive bientôt »). Aucun : le bareme
-/// livre n'en porte pas a ce jour, ou n'a pas encore de valeur ce jour-la (`SansValeur`).
+/// LE PLAFOND MENSUEL DE LA SECURITE SOCIALE QUE L'ANNEE `an` PREND.
 pub fn plafond_mensuel_livre(an: Annee) -> R<Option<Montant>> {
     Ok(crate::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|s| s.plafond_securite_sociale.mensuel()))
 }
 
-/// LA PARTICIPATION RETRAITE D'UN JOUR (art. 19) sur l'allocation brute `allocation` de l'annexe `annexe` : le salaire
-/// journalier moyen (le salaire de reference `salaire` sur les jours de ses heures `heures`), la participation retenue
-/// (son taux de ce salaire, sans faire descendre l'allocation sous l'allocation minimale, ni plus que la brute), et
-/// l'allocation apres elle. C'est l'allocation d'un jour telle qu'on la dit (Léandre, 04/12/2026 : un seul montant par
-/// jour, apres la participation retraite), et la seule participation que retient un jour paye (`annee`).
+/// LA PARTICIPATION RETRAITE D'UN JOUR sur l'allocation brute `allocation` de l'annexe `annexe`.
 pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Montant, heures: Heures, allocation: Montant) -> R<(Par<Montant, Jours>, Montant, Montant)> {
     let a = t.activite(annexe);
     let jours = a.heures_par_jour.combien_font(heures).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
@@ -265,14 +228,12 @@ pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Mo
     Ok((sjm, allocation - apres, apres))
 }
 
-/// L'ALLOCATION D'UN JOUR PAYE (art. 19 ; circulaire Unedic 2026-06, fiche 2, § 7, exemple 20) : voir le module. La CSG
-/// puis la CRDS se comparent au plancher sur l'allocation brute, diminuee de ce qui est deja pris (exemple 20 : « Base
-/// d'exonération = 108,80 € », puis « Base d'exonération = ARE – CSG = 102,17 € »), et ne la font pas passer dessous.
+/// L'ALLOCATION D'UN JOUR PAYE.
 pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<AllocationDuJour> {
     let (sjm, participation, apres_participation) = participation_retraite(t, o.annexe, o.salaire_de_reference, o.heures, o.allocation)?;
     let c = &t.contributions;
     let assiette = (o.allocation - o.allocation.fois_taux(c.abattement)).au_centime();
-    // Ce qu'une contribution prend : son montant sur l'assiette, au plus ce qui depasse le plancher de la base.
+    // Ce qu'une contribution prend.
     let prise = |taux: Option<Taux>, base: Montant| -> Montant {
         match taux {
             Some(x) => assiette.fois_taux(x).au_centime().min((base - c.plancher).max(Montant::ZERO)),
@@ -296,13 +257,12 @@ pub fn allocation_du_jour(t: &Allocation, o: &OuvertureDesDroits) -> R<Allocatio
     })
 }
 
-/// LES JOURS DE TRAVAIL QUE FONT LES HEURES `heures` sous l'activite `a` (art. 30).
+/// LES JOURS DE TRAVAIL QUE FONT LES HEURES `heures` sous l'activite `a`.
 fn jours_de_travail(a: &ActiviteReprise, heures: Heures) -> R<Jours> {
     a.heures_par_jour.combien_font(heures).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))
 }
 
-/// UN MOIS DE `jours_du_mois` JOURS (la part que l'annee en couvre) OU L'ON TRAVAILLE `heures` (art. 30) : voir
-/// `ActiviteIndemnisee`.
+/// UN MOIS DE `jours_du_mois` JOURS OU L'ON TRAVAILLE `heures`.
 pub fn activite_du_mois(t: &Allocation, annexe: AnnexeChomage, jours_du_mois: Jours, heures: Heures) -> R<ActiviteIndemnisee> {
     let a = t.activite(annexe);
     let jt = jours_de_travail(a, heures)?;
@@ -315,17 +275,12 @@ pub fn activite_du_mois(t: &Allocation, annexe: AnnexeChomage, jours_du_mois: Jo
     Ok(ActiviteIndemnisee { heures, jours_de_travail: jt, retires, indemnisables })
 }
 
-/// LES JOURS TRAVAILLES D'UN MOIS QU'AUCUNE AEM NE DIT, ENVIRON (Léandre, 28/11/2026 : « si les gens mettent les bulletins
-/// on a tout sinon on fait approx ») : ses heures `heures` sous l'annexe `annexe`, a huit ou dix heures par jour, au
-/// nombre entier obtenu, comme le guide compte les jours travailles d'une periode qu'aucune AEM n'atteste (p. 14,
-/// legendes : « Pour l'annexe 8 : heures mensuelles travaillées de la période/8 », « Le résultat est arrondi au nombre
-/// entier obtenu »). Le guide le dit d'un projet de transition professionnelle et d'une periode attestee par un U1 : pour
-/// une autre periode, c'est une approximation, et l'appelant la dit telle.
+/// LES JOURS TRAVAILLES D'UN MOIS QU'AUCUNE AEM NE DIT, ENVIRON.
 pub fn jours_travailles_environ(t: &Allocation, annexe: AnnexeChomage, heures: Heures) -> R<Jours> {
     Ok(t.franchise_conges.arrondi.de(jours_de_travail(t.activite(annexe), heures)?))
 }
 
-/// LA FRANCHISE DE CONGES PAYES (art. 21 §1 a, art. 23 §2) pour `jours_travailles` jours de la periode.
+/// LA FRANCHISE DE CONGES PAYES pour `jours_travailles` jours de la periode.
 fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseComptee> {
     let f = &t.franchise_conges;
     let par_jour_travaille = NonNul::de(f.par_jours_travailles).map(|n| f.jours_de_conges.par(n)).ok_or_else(|| socle::fichiers::absent("par_jours_travailles"))?;
@@ -334,10 +289,7 @@ fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseCo
     Ok(FranchiseComptee { jours, par_mois })
 }
 
-/// LA FRANCHISE DE SALAIRES (art. 21 §1 b, art. 23 §2) : les salaires `salaires` de la periode, le salaire journalier
-/// moyen `sjm`, le SMIC horaire `smic` du dernier jour de la periode, sur `mois` mois civils d'indemnisation (le guide,
-/// p. 15 : « Franchise salaires totale / nombre de mois civils de la période d'indemnisation, limité à 8 mois ») ; une
-/// annee sans mois civil ne se reparti pas : l'absence remonte.
+/// LA FRANCHISE DE SALAIRES.
 fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: Par<Montant, Jours>, smic: Par<Montant, Heures>, mois: Duree<EnMois>) -> R<FranchiseDeSalairesComptee> {
     let f = &t.franchise_salaires;
     let par_semaine = f.heures_par_semaine;
@@ -352,8 +304,7 @@ fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: Par<Montant, Jo
     Ok(FranchiseDeSalairesComptee { franchise: FranchiseComptee { jours, par_mois }, smic_mensuel, smic_journalier: smic_journalier * Jours::UN })
 }
 
-/// CE QUE PREND UNE DEDUCTION de jours `du` sur les jours `j` qui restent au mois : au plus ce qu'il en reste ; `j` en
-/// est diminue.
+/// CE QUE PREND UNE DEDUCTION de jours `du` sur les jours `j` qui restent au mois.
 fn prendre(j: &mut Jours, du: Jours) -> Jours {
     let pris = (*j).min(du);
     *j -= pris;
@@ -364,9 +315,7 @@ pub fn date_anniversaire(fin: Jour) -> R<Jour> {
     fin.apres(crate::allocation::allocation()?.date_anniversaire.apres)
 }
 
-/// LE DEBUT DE L'ANNEE ET SON DELAI D'ATTENTE (art. 9, 22, 23 §1 ; guide, exemple 9 ; voir le module) : le lendemain de la
-/// fin de contrat, ou de la date anniversaire precedente quand elle vient apres ; le delai (aucun : il ne se tire pas des
-/// textes).
+/// LE DEBUT DE L'ANNEE ET SON DELAI D'ATTENTE.
 fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jours>)> {
     let lendemain_de_la_fin = o.fin.lendemain()?;
     Ok(match o.anniversaire {
@@ -379,10 +328,7 @@ fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jou
     })
 }
 
-/// L'ANNEE D'INDEMNISATION de l'ouverture `o` (voir le module) : de son debut au terme des douze mois qui suivent sa fin
-/// de contrat, avec le travail `travail` (vide : sans travail), mois par mois ; `pmss` dit le plafond mensuel de la
-/// Securite sociale qu'une annee prend (`plafond_mensuel_livre` ; aucun : le bareme livre n'en porte pas). Aucune
-/// annee : la date anniversaire precedente tombe au terme de ces douze mois, ou apres.
+/// L'ANNEE D'INDEMNISATION de l'ouverture `o`.
 pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], pmss: &dyn Fn(Annee) -> R<Option<Montant>>) -> R<Option<AnneeDeChomage>> {
     let (debut, delai_total) = debut_et_delai(t, o)?;
     let fin = date_anniversaire(o.fin)?;
@@ -414,7 +360,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
             None
         }
     };
-    // Ce qui reste de chaque deduction, et pour une franchise ce que les mois precedents n'ont pas pris (son reliquat).
+    // Ce qui reste de chaque deduction, et pour une franchise ce que les mois precedents n'ont pas pris.
     let mut delai = delai_total;
     let mut cp = conges.map(|f| (f.jours, Jours::ZERO));
     let mut fs = salaires.map(|f| (f.franchise.jours, Jours::ZERO));
@@ -427,11 +373,11 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         let du_mois: Vec<&TravailDuMois> = travail.iter().filter(|x| x.mois == *m).collect();
         let heures: Heures = du_mois.iter().map(|x| x.heures).sum();
         let salaire = du_mois.iter().try_fold(Montant::ZERO, |total, x| x.salaire.map(|s| total + s));
-        // Etapes 2 a 4 : l'activite, et l'allocation a verser.
+        // L'activite, et l'allocation a verser.
         let activite = activite_du_mois(t, o.annexe, Jours::du_compte(socle::compte::Compte::de(dans.jours())), heures)?;
         let mut jours = activite.indemnisables;
         let mut a_verser = (chaque_jour(jour.brute) * jours).au_centime();
-        // Etape 5 : le plafond du cumul.
+        // Le plafond du cumul.
         let cumul = match (heures.est_nul() || a_verser.est_nul(), salaire) {
             (true, _) => PlafondDuCumul::NeJouePas,
             (false, None) => {
@@ -459,8 +405,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
                 }
             },
         };
-        // Etape 6 : le delai d'attente, la franchise de conges du mois, celle de salaires du mois, puis le reliquat de
-        // l'une et de l'autre.
+        // Le delai d'attente, puis les franchises.
         let pris_delai = match &mut delai {
             Some(reste) => {
                 let pris = prendre(&mut jours, *reste);
@@ -484,7 +429,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
         };
         let cp_du_mois = prendre(&mut jours, part_cp);
         let fs_du_mois = prendre(&mut jours, part_fs);
-        // Une franchise qui ne se compte pas ne prend rien (elle est dans `manques`).
+        // Une franchise qui ne se compte pas ne prend rien.
         let cp_reliquat = match cp {
             Some((_, reliquat)) => prendre(&mut jours, reliquat),
             None => Jours::ZERO,

@@ -147,10 +147,10 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
     let conv = supplementaires_de_la_convention(idcc)?;
     let heures = match a_50 > heures && !paliers_conventionnels(idcc)? {
         true => {
-            let [_, second] = loi()?.paliers();
+            let loi = loi()?;
             r.avis.push(Avis::avertir(
-                dit!("Les heures au-delà de la huitième de la semaine dépassent les heures supplémentaires du mois : elles sont toutes payées. Revoyez les deux cases."),
-                second.majoration.selon(),
+                dit!("Les heures au-delà des {} premières de la semaine dépassent les heures supplémentaires du mois : elles sont toutes payées. Revoyez les deux cases.", socle::texte::virgule(loi.premieres.heures)),
+                Selon::from(&loi.par_semaine.source).avec(&loi.premieres.source).avec(&loi.suivantes.source),
             ));
             a_50
         }

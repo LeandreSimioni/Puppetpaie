@@ -77,7 +77,7 @@ impl Lecteur<'_> {
         let (absence, accident, maladie) = (n("absence"), n("accident"), n("maladie"));
         let textes = &t.droit.source;
         let sujets = [
-            LORSQUE, absence.clone(), n("incapacite"), maladie.clone(), accident.clone(), n("certificat_medical"), n("contre_visite"), n("indemnite_complementaire"), n("quotidienne"), n("allocation"), Lu::Regle(Regle::SousReserveQue), n("prise_en_charge"),
+            LORSQUE, absence.clone(), n("incapacite"), maladie.clone(), accident.clone(), n("certificat_medical"), n("contre_visite"), n("indemnite_complementaire"), n("allocation_journaliere"), Lu::Regle(Regle::SousReserveQue), n("prise_en_charge"),
             n("soigne"), n("territoire_francais"), n("union_europeenne"), n("espace_economique_europeen"),
         ];
         let droit = f.note(self.selon(textes, &sujets, formules, |x| {
@@ -107,9 +107,15 @@ impl Lecteur<'_> {
         let deuil = f.note(self.facon(&t.deuil_d_un_enfant.source, &sans_reduction, formules));
         let subroge = [n("maintien"), REMUNERATION, n("subrogation"), n("droits"), n("indemnite_journaliere")];
         let subrogation = f.note(self.facon(&t.subrogation_du_deuil.source, &subroge, formules));
+        // La loi en dit deux : la grammaire n'en lit pas d'autre.
+        let deux = f.note(match (t.tranches.iter().count(), textes.sources().first()) {
+            (2, _) => Ok(()),
+            (_, Some(s)) => Err(self.faute(s, "elle allonge un autre nombre de tranches que deux")),
+            (_, None) => Err(socle::fichiers::absent("le texte de la majoration du maintien")),
+        });
         let tranches: Option<Vec<_>> = tranches.into_iter().collect();
         f.sinon((|| {
-            (deuil?, subrogation?);
+            (deux?, deuil?, subrogation?);
             Some(MaintienDeLaLoi { droit: droit?, carence: carence?, tranches: tranches?, allongement: allongement? })
         })())
     }

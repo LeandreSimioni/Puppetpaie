@@ -587,7 +587,7 @@ pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<Pro
     let m = proprietes_du_motif(code, qui)?;
     if m.par_une_caisse {
         return Err(socle::refus!(
-            "Motif de suspension {} ({}) : il sert aux congés qu'une caisse de congés payés indemnise. Les congés payés que vous payez se saisissent dans le mois (« congés pris »).",
+            "Motif de suspension {} ({}) : il sert aux congés qu'une caisse de congés payés indemnise. Les congés payés que vous payez se saisissent dans le mois (« congés pris ») ; ceux qu'une caisse paie, le logiciel ne les déclare pas.",
             code, m.libelle
         )
         .selon(&m.source));

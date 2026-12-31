@@ -1551,7 +1551,7 @@ séparément : 0,590 % → 1,69 et 0,090 % → 0,26. Même mécanisme pour la
 cotisation prévoyance `059` de la DSN (0,420 + 0,810 ; « Cotisation individuelle Prévoyance-Assurance-Mutuelle », versée à Audiens Santé Prévoyance, P0983).
 
 **Un arrondi est une règle comme une autre** (`socle::arrondi::Arrondi`) : le texte le dit, ou ses exemples le montrent
-(`ArrondiMontre`), et il se lit dans `logiciel/donnees/`. Sans texte, une valeur garde ses décimales jusqu'à la somme payée, au
+(`Lecteur::arrondi_montre` : le seul sens qui rend tous ses exemples). Sans texte, une valeur garde ses décimales jusqu'à la somme payée, au
 centime. **Tous les arrondis au centime sont au demi supérieur** : `eur`
 (`socle/src/num.rs`) arrondit un `Decimal` au demi qui s'éloigne de zéro
 (`MidpointAwayFromZero`) ; un arrondi au pair se tromperait d'un centime régulièrement.

@@ -269,6 +269,8 @@ enum Regle {
     /// Une decision dit pour qui le logiciel est fait.
     FaitPour,
     ParTant,
+    /// « 50 ans et plus » : au moins ce qui le precede.
+    EtPlus,
     UnJour,
     UnMois,
     UneSemaine,
@@ -316,16 +318,16 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Pour, &["concerne les"]),
     (Regle::Si, &["si", "s'il", "s'il s'agit d'un", "s'il avait"]),
     (Regle::Depasse, &["dépasse", "dépassant"]),
-    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "dans la limite des", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale ou inférieure à"]),
+    (Regle::DansLaLimiteDe, &["dans la limite de", "dans la limite du", "dans la limite d'un", "dans la limite des", "n'excède pas", "n'excédant pas", "sans excéder", "dans la limite d'une", "n'excèdent pas", "au plus égale à", "limitée à la", "égale ou inférieure à", "≤", "limitée à", "limité à", "sans que le cumul des sommes n'excède"]),
     (Regle::EgaleAu, &["égale au"]),
-    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieur au", "supérieure au", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du"]),
-    (Regle::Non, &["non", "autres que les", "autres que ceux"]),
+    (Regle::AuDelaDe, &["excéder", "dépasser", "à plus de", "depuis plus de", "plus de", "supérieur à", "supérieur au", "supérieure au", "supérieure à la", "supérieure à", "au-delà de la", "au-delà de", "au-delà du", ">"]),
+    (Regle::Non, &["non", "autres que les", "autres que ceux", "autres que celles"]),
     (Regle::Entre, &["compris entre", "comprise entre"]),
     (Regle::EntreDeux, &["entre"]),
     (Regle::Et, &["et", "mais"]),
     (Regle::EtQue, &["et que"]),
     (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
-    (Regle::Fois, &["fois", "x"]),
+    (Regle::Fois, &["fois", "x", "multiplié par"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "égale au montant", "équivalent de", "équivalent à", "équivalentes à", "soit"]),
     (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
     (Regle::Au, &["au"]),
@@ -382,7 +384,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
     (Regle::AuMoins, &[">=", "d'au moins", "au moins", "supérieur ou égal à", "égale ou supérieure à"]),
-    (Regle::Lorsque, &["lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de"]),
+    (Regle::Lorsque, &["lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de", "en cas d'application de", "en cas d'application du"]),
     (Regle::Ou, &["ou", "et/ou"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
     (Regle::Contraint, &["contraint de prendre", "l'obligent à prendre", "le conduisent à prendre", "conduisent le salarié à prendre"]),
@@ -405,18 +407,18 @@ const REGLES: &[(Regle, &[&str])] = &[
         Regle::ToutLePersonnel,
         &["des personnels intermittents, techniciens et artistes, et des personnels permanents desdites entreprises", "aux personnels visés à l'article 1er des entreprises concernées", "perçus par les salariés des professions non agricoles et agricoles"],
     ),
-    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "pour ne rien", "afin de", "en vue de", "en vue d'", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
+    (Regle::LeBut, &["destinée au financement", "par l'intermédiaire de", "aux établissements destinataires", "pour les dépenses imputées", "pour permettre", "pour prendre en compte les frais liés", "pour ne rien", "afin de", "en vue de", "en vue d'", "notamment en raison de", "en particulier", "comme l'", "comme dans"]),
     (Regle::QuelQueSoit, &["indépendamment de", "quel que soit", "quelle que soit", "quelle qu'ait été"]),
-    (Regle::SousReserve, &["sous réserve des dispositions de"]),
-    (Regle::Nie, &["n'est pas", "n'est plus", "ne sont pas", "sans"]),
+    (Regle::SousReserve, &["sous réserve des dispositions de", "sous réserve de l'application des", "sous réserve de"]),
+    (Regle::Nie, &["pas d'application", "n'est pas", "n'est plus", "ne sont pas", "sans"]),
     (Regle::Ne, &["ne", "n'"]),
-    (Regle::AuProrata, &["au prorata de", "au prorata du", "proportionnellement au", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "soit proratisé", "selon le rapport entre"]),
+    (Regle::AuProrata, &["au prorata de", "au prorata du", "proportionnellement au", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "soit proratisé", "proratisée", "proratisées", "au prorata", "selon le rapport entre"]),
     (Regle::CompteTenuDe, &["compte tenu de"]),
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
-    (Regle::Divise, &["/"]),
+    (Regle::Divise, &["/", "÷"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
-    (Regle::InferieurA, &["en deçà de", "inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
-    (Regle::Maximale, &["maximale", "limite"]),
+    (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
+    (Regle::Maximale, &["maximale", "maximum", "limite"]),
     (Regle::Minimale, &["minimale", "durée minimale de"]),
     (Regle::SurUnePeriodeDe, &["sur une période de", "sur une période quelconque de"]),
     (Regle::Reserve, &["sauf", "hors cas de", "en cas de", "en cas d'", "quels que soient"]),
@@ -448,7 +450,8 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::FaitPour, &["le logiciel est fait pour des"]),
     (Regle::UneReglePropreA, &["quand un texte dit une règle propre à"]),
     (Regle::NeLAppliquePas, &["il la lit et ne l'applique pas"]),
-    (Regle::ParTant, &["à raison d'"]),
+    (Regle::ParTant, &["à raison d'", "à raison de"]),
+    (Regle::EtPlus, &["et plus"]),
     (Regle::UnJour, &["un jour"]),
     (Regle::UnMois, &["un mois"]),
     (Regle::UneSemaine, &["une semaine"]),
@@ -1421,6 +1424,12 @@ impl<'a> Lecteur<'a> {
                 lus.push((lu, debut.start..fin.end));
             }
         }
+        for i in 1..lus.len() {
+            if lus[i].0 == Lu::Regle(Regle::EtPlus) {
+                lus[i].0 = Lu::Regle(Regle::AuMoins);
+                lus.swap(i - 1, i);
+            }
+        }
         let Some(ecartes) = self.ecartes.get() else { return Ok(lus) };
         let ecarte = |l: &Lu| ecartes.contains(l);
         // « ni » un ecarte, « sauf » un ecarte : la proposition ne parle que de lui.
@@ -1459,7 +1468,9 @@ impl<'a> Lecteur<'a> {
             return self.apres_la_facon(lu, &reste[f.len()..]).map_err(str::to_string);
         }
         if est_un_paragraphe(reste) || reste.first().is_some_and(|m| est_un_numero_d_alinea(m)) {
-            return Ok((None, &reste[1..]));
+            // « 1 er », tel qu'un PDF le rend.
+            let dits = if reste.get(1).is_some_and(|m| m == "er") { 2 } else { 1 };
+            return Ok((None, &reste[dits..]));
         }
         un_nombre(reste).map(|(lu, suite)| (Some(lu), suite)).ok_or_else(|| format!("le mot « {} » n'est pas au dictionnaire", reste.iter().take(1).cloned().collect::<String>()))
     }
@@ -1523,7 +1534,7 @@ impl<'a> Lecteur<'a> {
         };
         match regle {
             Regle::SansEffet | Regle::ToutLePersonnel => Ok((None, reste)),
-            Regle::Renvoi => Ok(suivi(article_en_tete(reste).map(|(a, suite)| (Lu::Article(a), suite)), None, reste)),
+            Regle::Renvoi => Ok(suivi(article_en_tete(reste).map(|(a, suite)| (Lu::Article(a), les_autres_articles(suite))), None, reste)),
             Regle::PrevuPar => article_en_tete(reste).map(|(a, suite)| (Some(Lu::PrevuPar(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
             Regle::Au => Ok(suivi(jour_en_tete(reste).map(|(j, suite)| (Lu::Jour(j), suite)), None, reste)),
             // « à compter du premier jour d'absence ».
@@ -1571,7 +1582,7 @@ impl<'a> Lecteur<'a> {
             Regle::APartirDe => Ok((self.pose_une_valeur(reste).then_some(Lu::Regle(Regle::AuMoins)), reste)),
             Regle::LePremierJourQuiSuit => RangDit::en_tete(&en_mots("premier jour")).map(|(rang, _)| (Some(Lu::Rang(rang)), reste)).ok_or(JOUR),
             Regle::UnMois => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UN_MOIS))), reste)),
-            Regle::Excede => salaries_en_tete(reste).map(|(n, suite)| (Some(Lu::PlusDeSalaries(n)), suite)).ok_or("un effectif se compte en salariés"),
+            Regle::Excede => Ok(suivi(salaries_en_tete(reste).map(|(n, suite)| (Lu::PlusDeSalaries(n), suite)), Some(Lu::Regle(Regle::AuDelaDe)), reste)),
             Regle::MoisDe => {
                 let (nom, suite) = reste.split_first().ok_or(JOUR)?;
                 // « par mois de travail » : le mois qu'on compte.
@@ -2311,7 +2322,12 @@ fn est_un_numero_d_alinea(mot: &str) -> bool {
 fn est_un_paragraphe(mots: &[String]) -> bool {
     let romain = |m: &str| !m.is_empty() && m.chars().all(|c| matches!(c, 'i' | 'v' | 'x'));
     match mots {
-        [n, de, l, article, ..] if de == "de" && l == "l" && article == "article" => n.chars().all(|c| c.is_ascii_digit()),
+        // « §3 du présent article ».
+        [n, ..] if n.starts_with('§') => true,
+        [n, de, l, article, ..] if n != "1er" && de == "de" && l == "l" && article == "article" => n.chars().all(|c| c.is_ascii_digit()),
+        // « §1er », jamais « 1er janvier ».
+        [n, er, suite @ ..] if n == "1" && er == "er" => !suite.first().is_some_and(|m| mois_nomme(m).is_some()),
+        [n, suite @ ..] if n == "1er" => !suite.first().is_some_and(|m| mois_nomme(m).is_some()),
         [n, du, partie, ..] if du == "du" => n.chars().all(|c| c.is_ascii_digit()) && romain(partie),
         _ => false,
     }
@@ -2331,6 +2347,14 @@ fn code_cite(texte: &str, debut: usize) -> Option<(&str, &str, usize)> {
     let fin = dit.find(['"', '»', '”']).filter(|_| avant.trim_end().ends_with(['"', '«', '“'])).or_else(ligne)?;
     let (code, libelle) = dit[..fin].split_once(" - ")?;
     (code.len() == 3 && code.chars().all(|c| c.is_ascii_digit())).then(|| (code, libelle.trim(), debut + fin))
+}
+
+/// « articles 14 à 18 », « articles 3 et 4 » : les autres articles du meme renvoi.
+fn les_autres_articles(suite: &[String]) -> &[String] {
+    match suite {
+        [lie, n, apres @ ..] if ["et", "à"].contains(&lie.as_str()) && n.chars().all(|c| c.is_ascii_digit()) => les_autres_articles(apres),
+        _ => suite,
+    }
 }
 
 /// L'article nomme sans le mot (« L. 5212-11 »), et ce qui le suit.
@@ -2379,8 +2403,8 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
             } else {
                 mot.extend(c.to_lowercase());
             }
-            // « n°2 » : deux mots.
-            if mot == "n°" {
+            // « n°2 », « x3600 » : deux mots.
+            if mot == "n°" || mot == "x" && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit()) {
                 mots.push((std::mem::take(&mut mot), debut..i + c.len_utf8()));
             }
             continue;
@@ -2388,11 +2412,39 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         if !mot.is_empty() {
             mots.push((std::mem::take(&mut mot), debut..i));
         }
-        if ['%', '‰', '€'].contains(&c) || divise || (c == '<' && lettres.peek().is_none_or(|(_, c)| *c == ' ' || c.is_ascii_digit())) {
+        // « §3 », « § 3 » : un seul mot.
+        if c == '§' {
+            let blanc = lettres.next_if(|(_, c)| *c == ' ');
+            if lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit()) {
+                (mot, debut) = ("§".to_string(), i);
+                continue;
+            }
+            if blanc.is_some() {
+                continue;
+            }
+        }
+        // « (365-120) » : une soustraction ; « [8 000/(365 » et « ] : 5 000 » : une division.
+        let soustrait = c == '-' && mots.last().is_some_and(|(m, ou)| ou.end == i && m.chars().all(|c| c.is_ascii_digit()) && texte[..ou.start].ends_with('(')) && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit());
+        let divise = divise || c == '/' && texte[i + 1..].starts_with('(') || c == ':' && texte[..i].trim_end().ends_with(']');
+        if soustrait {
+            mots.push(("−".to_string(), i..i + 1));
+        }
+        // « 62 €8 » : l'appel d'une note.
+        if c == '€' {
+            while lettres.next_if(|(_, c)| c.is_ascii_digit()).is_some() {}
+        }
+        if divise {
+            mots.push(("/".to_string(), i..i + 1));
+        }
+        if ['%', '‰', '€', '÷', '≤', '−'].contains(&c) || (c == '=' && texte[i + 1..].chars().next().is_none_or(|c| c == ' ')) || (c == '<' && lettres.peek().is_none_or(|(_, c)| *c == ' ' || c.is_ascii_digit())) {
             mots.push((c.to_string(), i..i + c.len_utf8()));
         }
-        if c == '>' && lettres.next_if(|(_, c)| *c == '=').is_some() {
-            mots.push((">=".to_string(), i..i + 2));
+        if c == '>' {
+            match lettres.next_if(|(_, c)| *c == '=') {
+                Some(_) => mots.push((">=".to_string(), i..i + 2)),
+                None if texte[..i].is_empty() || texte[..i].ends_with(' ') => mots.push((">".to_string(), i..i + 1)),
+                None => {}
+            }
         }
     }
     if !mot.is_empty() {
@@ -2431,6 +2483,9 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
         if let Some(j) = jour.trim_end_matches("er").parse().ok().zip(mois_nomme(mois)).filter(|_| d_une_annee).and_then(|(j, m)| JourDUneAnnee::dit(j, m)) {
             return Some((Lu::JourDeLAnnee(j), suite));
         }
+    }
+    if let Some((jour, suite)) = jour_en_tete(mots).filter(|_| premier.ends_with("er")) {
+        return Some((Lu::Jour(jour), suite));
     }
     if let Some((mois, suite)) = mois_civil_en_tete(mots) {
         return Some((Lu::MoisCivil(mois), suite));

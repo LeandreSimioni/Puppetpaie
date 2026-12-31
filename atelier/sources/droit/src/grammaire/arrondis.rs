@@ -50,7 +50,7 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Decimales, &["décimales"]),
     (M::DeuxiemeDecimale, &["deuxième décimale"]),
     (M::Vers(Vers::LePlusProche), &["le plus proche", "la plus proche"]),
-    (M::Vers(Vers::LeBas), &["inférieur"]),
+    (M::Vers(Vers::LeBas), &["inférieur", "immédiatement inférieur"]),
     (M::SurSaLigne, &["sur sa ligne"]),
     (M::FractionDe, &["la fraction d'"]),
     (M::Demi, &["demi"]),
@@ -210,6 +210,29 @@ impl Lecteur<'_> {
         let suite = suite.strip_prefix(ou).ok_or_else(|| self.pas_a_sa_place(s))?;
         let vers = le_demi(unite, vers, suite).ok_or_else(|| self.pas_a_sa_place(s))?;
         Ok(ArrondiLu { arrondi: Arrondi::a(unite, vers), source: textes.clone() })
+    }
+
+    /// L'ARRONDI QUE CETTE PHRASE DIT, ou qu'elle le dise.
+    pub(super) fn arrondi_dit(&self, s: &Source) -> R<Arrondi> {
+        let lus = self.lire(s)?;
+        let suite = lus.iter().position(|l| *l == arrondi(M::Arrondi)).and_then(|i| lus.get(i + 1..)).ok_or_else(|| self.pas_a_sa_place(s))?;
+        let n = super::mesures::notion;
+        let (unite, vers) = match suite {
+            // Obtenir un nombre entier, c'est laisser ce qui le depasse.
+            [obtenu, ..] if *obtenu == n("nombre_entier_obtenu") => (Unite::Entier, Some(Vers::LeBas)),
+            [Lu::Regle(Regle::DesArrondis(M::A(unite))), haut, ..] if *haut == n("plus_eleve") => (*unite, Some(Vers::LeHaut)),
+            _ => unite_et_vers(suite).map(|(unite, vers, _)| (unite, vers)).ok_or_else(|| self.pas_a_sa_place(s))?,
+        };
+        Ok(Arrondi::a(unite, vers.ok_or_else(|| self.faute(s, "elle ne dit pas vers où s'arrondit ce qu'elle arrondit"))?))
+    }
+
+    /// L'ARRONDI QUE CES EXEMPLES MONTRENT : le seul qui donne a chacun ce que le texte ecrit.
+    pub(super) fn arrondi_montre<G: Grandeur + PartialEq>(&self, s: &Source, unite: Unite, exemples: &[(G, G)]) -> R<Arrondi> {
+        let tous = [Vers::LeBas, Vers::LePlusProche, Vers::LeHaut].map(|vers| Arrondi::a(unite, vers));
+        match tous.iter().filter(|a| exemples.iter().all(|(exact, ecrit)| a.de(*exact) == *ecrit)).collect::<Vec<_>>()[..] {
+            [seul] => Ok(*seul),
+            _ => Err(self.faute(s, "ses exemples ne montrent pas un arrondi, et un seul")),
+        }
     }
 
     fn pas_a_sa_place(&self, s: &Source) -> socle::echec::Echec {

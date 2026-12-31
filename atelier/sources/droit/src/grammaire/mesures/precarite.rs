@@ -50,7 +50,7 @@ impl Lecteur<'_> {
         let n = notion;
         let mut f = Fautes::default();
         let (fin, contrat, cdd) = (n("fin_de_contrat"), n("contrat_de_travail"), n("duree_determinee"));
-        let sujets = [Lu::Regle(Regle::CelleCi), REMUNERATION, n("brut"), n("s_ajouter"), contrat.clone(), n("dernier")];
+        let sujets = [Lu::Regle(Regle::CelleCi), REMUNERATION, n("brut"), n("s_ajouter"), n("apres"), contrat.clone(), n("dernier")];
         let textes = &t.indemnite.montant.source;
         let taux = f.note(self.selon(textes, &sujets, formules, |x| x.posee(Rapport::Vaut)));
         let sujets = [LORSQUE, contrat.clone(), cdd.clone(), NIE, n("se_poursuivre"), n("duree_indeterminee"), n("avoir_droit"), n("complement_de_salaire"), fin.clone(), n("compenser"), n("precarite")];

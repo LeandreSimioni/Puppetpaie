@@ -590,6 +590,11 @@ impl Cachets {
         Cachets(n.en_decimal())
     }
 
+    /// Ce nombre de cachets, s'il est entier.
+    pub fn du_nombre(n: Coefficient) -> Option<Cachets> {
+        n.0.is_integer().then_some(Cachets(n.0))
+    }
+
     pub fn au_centieme(self) -> Cachets {
         Cachets(self.0.round_dp_with_strategy(2, RoundingStrategy::MidpointAwayFromZero).normalize())
     }
