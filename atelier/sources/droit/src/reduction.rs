@@ -49,7 +49,8 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
                 let terme = crochet.puissance(puissance).ok_or_else(|| {
                     socle::refus!("la réduction générale ne se calcule pas : {} puissance {}", socle::grandeurs::ecrit::texte::dit(crochet), socle::grandeurs::ecrit::texte::dit(puissance))
                 })?;
-                f.tmin.valeur.nombre() + f.tdelta.de(pile.fnal).valeur.nombre() * terme
+                let valeurs = f.valeurs.de(pile.fnal);
+                valeurs.tmin + valeurs.tdelta * terme
             }
         };
     }

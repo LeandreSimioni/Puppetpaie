@@ -37,7 +37,7 @@ pub(super) const REGLES_DE_LA_TAXE: &[(MotDeLaTaxe, &[&str])] = &[
 ];
 
 /// UN TAUX QUI S'AJOUTE au taux normal, sur la fraction d'une remuneration annuelle qui depasse un montant.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, PartialEq)]
 pub struct TauxMajore {
     pub taux: Taux,
     pub au_dela: Montant,
@@ -46,7 +46,7 @@ pub struct TauxMajore {
 /// LES TAUX MAJORES A COMPTER D'UN JOUR.
 #[derive(Debug, Clone)]
 pub struct TauxMajores {
-    a_compter_du: Jour,
+    pub(super) a_compter_du: Jour,
     pub premier: TauxMajore,
     pub second: TauxMajore,
     pub source: Fondement,
@@ -58,6 +58,14 @@ impl TauxMajores {
         let (premier, second) = (self.premier.au_dela, self.second.au_dela);
         ((annuelle.min(second) - premier).max(Montant::ZERO), (annuelle - second).max(Montant::ZERO))
     }
+}
+
+/// L'ABATTEMENT DES ASSOCIATIONS A COMPTER D'UN JOUR.
+#[derive(Debug, Clone)]
+pub struct AbattementDesAssociations {
+    pub(super) a_compter_du: Jour,
+    pub montant: Montant,
+    pub source: Fondement,
 }
 
 /// CE QUE DEVIENT LA TAXE D'UNE ANNEE.
@@ -73,6 +81,7 @@ pub enum Allegement {
 pub struct TaxeSurLesSalaires {
     pub taux: Taux,
     majores: Vec<TauxMajores>,
+    abattements: Vec<AbattementDesAssociations>,
     pub franchise: Montant,
     pub limite_de_la_decote: Montant,
     pub part_de_la_decote: FractionDeTexte,
@@ -83,6 +92,10 @@ pub struct TaxeSurLesSalaires {
 impl TaxeSurLesSalaires {
     pub fn taux_majores(&self, jour: Jour) -> R<&TauxMajores> {
         self.majores.iter().rev().find(|m| m.a_compter_du <= jour).ok_or_else(|| socle::refus!("Les taux majorés de la taxe sur les salaires ne sont pas dans le logiciel pour le {}.", jour.jj_mm_aaaa()))
+    }
+
+    pub fn abattement(&self, jour: Jour) -> R<&AbattementDesAssociations> {
+        self.abattements.iter().rev().find(|a| a.a_compter_du <= jour).ok_or_else(|| socle::refus!("L'abattement des associations sur la taxe sur les salaires n'est pas dans le logiciel pour le {}.", jour.jj_mm_aaaa()))
     }
 
     /// Franchise, decote ou rien, pour ce montant annuel de la taxe.
@@ -117,6 +130,7 @@ impl Calculs {
                 euros(m.second.au_dela)
             )
         }));
+        dites.extend(t.abattements.iter().map(|a| format!("[abattement des associations] à compter du {} : {}", a.a_compter_du.jj_mm_aaaa(), euros(a.montant))));
         dites.push(format!("SI [taxe de l'année] jusqu'à {} ALORS [rien à payer]", euros(t.franchise)));
         dites.push(format!("SINON SI [taxe de l'année] jusqu'à {0} ALORS [décote] = {1} × ({0} − [taxe de l'année])", euros(t.limite_de_la_decote), t.part_de_la_decote));
         dites
@@ -135,8 +149,15 @@ impl Lecteur<'_> {
             majores.push(self.taux_majores(textes)?);
         }
         majores.sort_by_key(|m| m.a_compter_du);
+        let (taux, mut formules) = (self.taux_normal(&t.taux)?, Vec::new());
+        let mut tranches = Vec::new();
+        for textes in t.premieres_tranches.values() {
+            tranches.push(self.premiere_tranche(textes, &mut formules)?);
+        }
+        self.limites_relevees(&t.limites, &tranches, taux, &mut majores, &mut formules)?;
+        let abattements = self.abattements(&t.abattement, &tranches, &mut formules)?;
         let (franchise, limite_de_la_decote, part_de_la_decote) = self.allegements(&t.allegements)?;
-        Ok(TaxeSurLesSalaires { taux: self.taux_normal(&t.taux)?, majores, franchise, limite_de_la_decote, part_de_la_decote, du_taux: t.taux.clone(), des_allegements: t.allegements.clone() })
+        Ok(TaxeSurLesSalaires { taux, majores, abattements, franchise, limite_de_la_decote, part_de_la_decote, du_taux: t.taux.clone(), des_allegements: t.allegements.clone() })
     }
 
     fn d_une_phrase(&self, textes: &Fondement) -> R<Vec<Lu>> {

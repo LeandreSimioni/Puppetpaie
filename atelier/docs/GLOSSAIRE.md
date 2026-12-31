@@ -1371,7 +1371,10 @@ lisent au-dessus du type, dans le code.
 | effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
-| taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `droit::forme_bareme::AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs`, `droit/src/forme_bareme.rs` |
+| taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
+| la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
+| ce qu'un texte remplace dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
+| Tmin et Tdelta de la réduction générale, à un jour | `droit::grammaire::reduction_generale::ValeursDeLaReduction`, `Version` | `droit/src/grammaire/reduction_generale.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
 | formation d'un apprenti (année, diplôme préparé, minimum majoré ou non) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |

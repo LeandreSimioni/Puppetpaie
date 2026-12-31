@@ -711,15 +711,7 @@ regles! {
 regles! {
     pub struct TaxeSurLesSalaires {
         #[serde(deserialize_with = "datee::regle")]
-        pub abattement_des_associations: AbattementDesAssociations,
-        #[serde(deserialize_with = "datee::regle")]
         pub plafonds_franchise: PlafondsFranchise,
-    }
-}
-
-regle! {
-    pub struct AbattementDesAssociations {
-        pub montant: Montant,
     }
 }
 

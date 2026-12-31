@@ -1640,10 +1640,10 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     }
     let regles = droit::regles::regles()?;
     let regle = &regles.taxe_sur_les_salaires;
-    let ts = &bar.taxe_sur_les_salaires;
     let calculs = droit::grammaire::calculs()?;
     let taxe_lue = &calculs.taxe_sur_les_salaires;
     let majores = taxe_lue.taux_majores(annee.premier_jour())?;
+    let abattement = taxe_lue.abattement(annee.premier_jour())?;
     let zero = Montant::ZERO;
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
@@ -1777,9 +1777,9 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             Allegement::Aucun => net = due,
         }
         if regime.association && net > zero {
-            let reste = net - ts.abattement_des_associations.montant;
+            let reste = net - abattement.montant;
             let reste = if reste > zero { reste } else { zero };
-            etapes.push(format!("abattement des associations : {}, reste {}", euros(ts.abattement_des_associations.montant), euros(reste)));
+            etapes.push(format!("abattement des associations : {}, reste {}", euros(abattement.montant), euros(reste)));
             net = reste;
         }
         etapes.push(format!("taxe nette due : {}", euros(net)));
@@ -1828,7 +1828,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         .selon(&regle.rapport_reduit.source)
         .selon(&droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires.source)
         .selon(&textes.abattement_des_associations);
-    for source in taxe_lue.sources().chain([&majores.source, &ts.abattement_des_associations.source]) {
+    for source in taxe_lue.sources().chain([&majores.source, &abattement.source]) {
         t.sources = t.sources.selon(source);
     }
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;

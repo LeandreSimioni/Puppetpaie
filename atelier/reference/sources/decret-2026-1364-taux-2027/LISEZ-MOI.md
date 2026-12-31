@@ -5,8 +5,9 @@ Le texte sur Légifrance : https://www.legifrance.gouv.fr/eli/decret/2026/12/30/
 
 Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 
-**Où le moteur s'en sert.** Nulle part encore : la cotisation maladie de l'employeur et la réduction générale entrent avec
-les articles D. 242-3 et D. 241-7 dans leur version de 2027.
+**Où le moteur s'en sert.** `logiciel/donnees/vocabulaire.json` : l'art. 1er, V (la cotisation maladie de l'employeur),
+l'art. 1er, III, 4° (Tdelta de la réduction générale) et l'art. 4 (leur jour), que la grammaire lit comme ce qui remplace
+les valeurs des articles D. 242-3 et D. 241-7 (`droit/src/grammaire/remplacements.rs`).
 
 ## Empreintes
 

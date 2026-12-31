@@ -1,18 +1,18 @@
 {
   "choix_de_sens": {
-    "article": ["chacune", "la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "chacun", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul", "certains", "présente"],
+    "article": ["chacune", "la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "chacun", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul", "certains", "présente", "exclusivement"],
     "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "chez", "contre"],
     "celui_qu_on_a_dit": ["ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous", "lui", "vos", "FCT", "desdites"],
     "qui": ["auquel", "qui", "que", "qu'", "dont", "laquelle", "lesquelles", "où", "duquel"],
     "soi": ["y", "s'", "se"],
     "avoir": ["justifierait", "ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait", "justifie", "justifier", "justification", "justifient", "ouvrent"],
     "etre": ["soient", "constitue", "constituent", "est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront", "étant", "était", "analyse", "caractère", "confère"],
-    "fixer": ["figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion", "composé"],
-    "calculer": ["décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer"],
+    "fixer": ["figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion", "composé", "constitués"],
+    "calculer": ["décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer", "obtenus"],
     "devoir": ["offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant", "faites", "présentée", "requises", "acquittée", "régler"],
     "percevoir": ["reçoit", "bénéficié", "titulaires", "perçu", "perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise", "subi", "percevoir"],
     "comprendre": ["entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés", "appartenant"],
-    "renvoyer": ["stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée", "associée", "associées", "issus", "précités", "auxquels", "auxdits", "désignées"],
+    "renvoyer": ["stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée", "associée", "associées", "issus", "précités", "auxquels", "auxdits", "désignées", "régies"],
     "ce_qui_suit": ["spécifique", "suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant", "quelconque"],
     "parler_de": ["concerné", "agissant", "considérés", "concernées", "événements", "rapportent", "mêmes"],
     "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet", "décide", "permis", "Audiens", "compétent", "statuant", "cour", "appel", "violé", "texte", "susvisé", "textes", "susvisés", "donner", "obligeant", "mesure", "commodité", "reste", "dispose", "émettre"],
@@ -37,8 +37,8 @@
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
-  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "dispositions législatives et réglementaires faisant référence à", "différente de celles mentionnées", "Dans tous les cas", "valeur obtenue", "au sein d'un", "Par exemple", "voir la rubrique", "à un niveau", "simultanément", "en outre", "Tableau -"],
-  "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII", "cf. section 1", "présente sous-section", "décret précité", "série France-entière"],
+  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "dispositions législatives et réglementaires faisant référence à", "différente de celles mentionnées", "Dans tous les cas", "valeur obtenue", "au sein d'un", "Par exemple", "voir la rubrique", "à un niveau", "simultanément", "en outre", "Tableau -", "en faveur des", "périodes d'emploi courant"],
+  "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII", "cf. section 1", "présente sous-section", "décret précité", "série France-entière", "loi du 1er juillet 1901", "article 239 quater D", "titre III du livre Ier de la deuxième partie du code du travail", "titre III du livre 1er de la deuxième partie du code du travail", "livre III", "code de la mutualité", "avant-dernier alinéa", "première phrase", "fin du deuxième alinéa", "fin du même troisième alinéa", "fin des deux derniers alinéas", "fin de la première phrase du deuxième alinéa", "fin du troisième alinéa", "a du 4", "code de la construction et de l'habitat", "sixième alinéa"],
   "duree_legale": {
     "par_semaine": 35,
     "source": {
@@ -707,8 +707,7 @@
   "repas": {
     "facons": [
       "repas",
-      "restauration"
-    ],
+      "restauration", "frais de repas"],
     "source": {
       "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/articles-20261103.md",
       "emetteur": "loi",
@@ -720,8 +719,7 @@
   "logement": {
     "facons": [
       "logement et du petit déjeuner",
-      "logement et de petit déjeuner"
-    ],
+      "logement et de petit déjeuner", "logement et petit déjeuner", "le logement"],
     "source": {
       "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
       "emetteur": "boss",
@@ -732,8 +730,7 @@
   },
   "hebergement_provisoire": {
     "facons": [
-      "hébergement provisoire et les frais supplémentaires de nourriture"
-    ],
+      "hébergement provisoire et les frais supplémentaires de nourriture", "hébergement provisoire", "hébergement et frais de nourriture"],
     "source": {
       "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
       "emetteur": "boss",
@@ -756,8 +753,7 @@
   },
   "lieu_de_travail": {
     "facons": [
-      "sur son lieu effectif de travail"
-    ],
+      "sur son lieu effectif de travail", "sur le lieu de travail"],
     "source": {
       "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
       "emetteur": "boss",
@@ -769,8 +765,7 @@
   "deplacement": {
     "facons": [
       "en déplacement professionnel",
-      "en déplacement", "déplacement"
-    ],
+      "en déplacement", "déplacement", "en situation de déplacement"],
     "source": {
       "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20261030.txt",
       "emetteur": "urssaf",
@@ -820,8 +815,7 @@
   "a_paris": {
     "facons": [
       "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis, du Val-de-Marne",
-      "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne"
-    ],
+      "à Paris et dans les départements des Hauts-de-Seine, de Seine-Saint-Denis et du Val-de-Marne", "Paris et départements des Hauts-de-Seine (92), Seine-Saint-Denis (93) et Val-de-Marne (94)"],
     "source": {
       "sources": [
         {
@@ -843,8 +837,7 @@
   },
   "autres_departements": {
     "facons": [
-      "dans les autres départements de la France métropolitaine"
-    ],
+      "dans les autres départements de la France métropolitaine", "autres départements"],
     "source": {
       "fichier": "atelier/reference/sources/boss/boss-frais-professionnels-20261013.txt",
       "emetteur": "boss",
@@ -854,7 +847,7 @@
     }
   },
   "frais_professionnels": {
-    "facons": ["charges de caractère spécial inhérentes à l'emploi", "frais engagés", "frais professionnels"],
+    "facons": ["charges de caractère spécial inhérentes à l'emploi", "frais engagés", "frais professionnels", "frais professionnels justifiés"],
     "source": {
       "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
       "emetteur": "loi",
@@ -865,8 +858,7 @@
   },
   "mobilite_professionnelle": {
     "facons": [
-      "mobilité professionnelle"
-    ],
+      "mobilité professionnelle", "mobilité"],
     "source": {
       "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
       "emetteur": "loi",
@@ -1032,6 +1024,96 @@
         "article": "BOSS, Frais professionnels, § 1580",
         "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/frais-professionnels.html",
         "phrases": ["Les indemnités destinées à compenser les dépenses d'hébergement provisoire et les frais supplémentaires de nourriture dans l'attente d'un logement définitif sont exclues de l’assiette des cotisations dans la limite de 85,10"]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, repas",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Les frais professionnels justifiés",
+          "Indemnité de frais de repas - Montants pour 2027",
+          "Salarié contraint de prendre son repas sur le lieu"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, repas",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Les frais professionnels justifiés",
+          "Indemnité de frais de repas - Montants pour 2027",
+          "Salarié en situation de déplacement contraint"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, repas",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Les frais professionnels justifiés",
+          "Indemnité de frais de repas - Montants pour 2027",
+          "Salarié en situation de déplacement non contraint"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, grand déplacement, repas",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Les frais professionnels justifiés",
+          "Grand déplacement",
+          "Indemnité pour le repas et le logement lors de déplacement",
+          "Repas",
+          "Pour les 3 premiers mois | 21,80 €"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, grand déplacement, logement à Paris",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Les frais professionnels justifiés",
+          "Grand déplacement",
+          "Indemnité pour le repas et le logement lors de déplacement",
+          "Logement et petit déjeuner - Paris",
+          "Pour les 3 premiers mois | 77,90 €"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, grand déplacement, logement dans les autres départements",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Les frais professionnels justifiés",
+          "Grand déplacement",
+          "Indemnité pour le repas et le logement lors de déplacement",
+          "Logement et petit déjeuner – autres",
+          "Pour les 3 premiers mois | 57,80 €"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/urssaf-frais-professionnels/urssaf-frais-professionnels-20270101.txt",
+        "emetteur": "urssaf",
+        "article": "Urssaf, frais professionnels, mobilité, hébergement provisoire",
+        "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
+        "annee": 2027,
+        "phrases": [
+          "Pour être exonérées, les indemnités doivent",
+          "Mobilité - Hébergement provisoire - Montants",
+          "Hébergement et frais de nourriture"
+        ]
       }
     ]
   },
@@ -1290,6 +1372,40 @@
       ]
     }
   },
+  "valeurs_de_la_reduction": {
+    "sources": [
+      {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20261111.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "D241-7"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174",
+        "phrases": [
+          "III. - Pour les revenus d'activité dus"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/decret-2026-1364-taux-2027/dila-jorf-decret-2026-1364-20261231.txt",
+        "emetteur": "loi",
+        "article": "décret n° 2026-1364 du 30 décembre 2026, art. 1er, III, 4°",
+        "lien": "https://www.legifrance.gouv.fr/eli/decret/2026/12/30/CPPS2634306D/jo/texte",
+        "phrases": [
+          "4° Au III"
+        ]
+      },
+      {
+        "fichier": "atelier/reference/sources/decret-2026-1364-taux-2027/dila-jorf-decret-2026-1364-20261231.txt",
+        "emetteur": "loi",
+        "article": "décret n° 2026-1364 du 30 décembre 2026, art. 4",
+        "lien": "https://www.legifrance.gouv.fr/eli/decret/2026/12/30/CPPS2634306D/jo/texte",
+        "phrases": [
+          "Les dispositions du présent décret"
+        ]
+      }
+    ]
+  },
   "taxe_sur_les_salaires": {
     "taux": {
       "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
@@ -1312,6 +1428,126 @@
         "article": "notice 2501-SD 2026, II",
         "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
         "phrases": ["Le barème applicable", "Le 1er taux majoré (4,25 %)", "Le 2ème taux majoré (9,35 %)"]
+      }
+    },
+    "limites": {
+      "montant": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "impots",
+          "article": "231"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
+        "phrases": [
+          "Le taux de la taxe sur les salaires prévue"
+        ]
+      },
+      "proportion": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "impots",
+          "article": "231"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
+        "phrases": [
+          "Ces limites sont relevées"
+        ]
+      },
+      "arrondi": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "impots",
+          "article": "231"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
+        "phrases": [
+          "Les montants obtenus"
+        ]
+      }
+    },
+    "abattement": {
+      "de_l_annee": {
+        "de_2025": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
+          "emetteur": "dgfip",
+          "article": "notice 2501-SD 2025, III (abattement)",
+          "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+          "phrases": [
+            "L'abattement prévu à"
+          ]
+        },
+        "de_2026": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
+          "emetteur": "dgfip",
+          "article": "notice 2501-SD 2026, III (abattement)",
+          "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
+          "phrases": [
+            "L'abattement prévu à"
+          ]
+        }
+      },
+      "releve": {
+        "montant": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679_A.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "impots",
+            "article": "1679 A"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373070",
+          "phrases": [
+            "La taxe sur les salaires due"
+          ]
+        },
+        "proportion": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679_A.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "impots",
+            "article": "1679 A"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373070",
+          "phrases": [
+            "Ce montant est relevé"
+          ]
+        },
+        "arrondi": {
+          "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679_A.xml",
+          "emetteur": "loi",
+          "legifrance": {
+            "code": "impots",
+            "article": "1679 A"
+          },
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373070",
+          "phrases": [
+            "Le résultat obtenu est"
+          ]
+        }
+      }
+    },
+    "premieres_tranches": {
+      "de_2027": {
+        "loi": {
+          "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, H",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+          "phrases": [
+            "LOI n° 2026-1330 du"
+          ]
+        },
+        "bareme": {
+          "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, H",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+          "phrases": [
+            "H. - Le I de"
+          ]
+        }
       }
     },
     "allegements": {
@@ -1995,7 +2231,21 @@
     "cddu_derogatoire": {"facons": ["CDDUD"]},
     "cinema_spectacle": {"facons": ["cinéma spectacle"]},
     "historique": {"facons": ["cet historique"]},
-    "attestation_employeur": {"facons": ["attestation employeur"]}
+    "attestation_employeur": {"facons": ["attestation employeur"]},
+    "releve_chaque_annee": {"facons": ["relevé chaque année", "relevées chaque année"]},
+    "meme_proportion": {"facons": ["même proportion"]},
+    "limite_superieure": {"facons": ["limite supérieure"]},
+    "premiere_tranche": {"facons": ["première tranche"]},
+    "remplace": {"facons": ["remplacé", "remplacée"]},
+    "modifie": {"facons": ["modifié"]},
+    "union": {"facons": ["unions"]},
+    "mutuelle": {"facons": ["mutuelles"]},
+    "centre_de_lutte_contre_le_cancer": {"facons": ["centres de lutte contre le cancer"]},
+    "present_texte": {"facons": ["présent décret"]},
+    "cotisations_et_contributions": {"facons": ["cotisations et contributions dues"]},
+    "individuel": {"facons": ["individuelles"]},
+    "tmin": {"facons": ["Tmin"]},
+    "tdelta": {"facons": ["Tdelta"]}
   },
   "mesures": {
     "duree_du_travail": {
@@ -3429,14 +3679,38 @@
       ],
       "taux": {
         "plein": {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-3.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "securite-sociale",
-            "article": "D242-3"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615",
-          "phrases": ["Le taux de la cotisation des assurances sociales affectée"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D242-3.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "D242-3"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615",
+              "phrases": [
+                "Le taux de la cotisation des assurances sociales affectée"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/decret-2026-1364-taux-2027/dila-jorf-decret-2026-1364-20261231.txt",
+              "emetteur": "loi",
+              "article": "décret n° 2026-1364 du 30 décembre 2026, art. 1er, V",
+              "lien": "https://www.legifrance.gouv.fr/eli/decret/2026/12/30/CPPS2634306D/jo/texte",
+              "phrases": [
+                "V. - Au premier alinéa de l'article D. 242-3"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/decret-2026-1364-taux-2027/dila-jorf-decret-2026-1364-20261231.txt",
+              "emetteur": "loi",
+              "article": "décret n° 2026-1364 du 30 décembre 2026, art. 4",
+              "lien": "https://www.legifrance.gouv.fr/eli/decret/2026/12/30/CPPS2634306D/jo/texte",
+              "phrases": [
+                "Les dispositions du présent décret"
+              ]
+            }
+          ]
         },
         "reduction": {
           "sources": [

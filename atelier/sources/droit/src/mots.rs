@@ -84,6 +84,7 @@ regles! {
         pub mesures: TextesDesMesures,
         pub arrondis: TextesDesArrondis,
         pub taxe_sur_les_salaires: TextesDeLaTaxe,
+        pub valeurs_de_la_reduction: Fondement,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
         pub tableaux_de_la_retraite: BTreeMap<NomDeTableau, Fondement>,
@@ -263,7 +264,34 @@ regles! {
     pub struct TextesDeLaTaxe {
         pub taux: Fondement,
         pub taux_majores: BTreeMap<NomDeDefinition, Fondement>,
+        pub limites: TextesDUnReleve,
         pub allegements: Fondement,
+        pub abattement: TextesDeLAbattement,
+        pub premieres_tranches: BTreeMap<NomDeDefinition, TextesDUneTranche>,
+    }
+}
+
+regles! {
+    /// UN MONTANT QUI SE RELEVE CHAQUE ANNEE : le montant, la proportion et l'arrondi.
+    pub struct TextesDUnReleve {
+        pub montant: Fondement,
+        pub proportion: Fondement,
+        pub arrondi: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLAbattement {
+        pub de_l_annee: BTreeMap<NomDeDefinition, Fondement>,
+        pub releve: TextesDUnReleve,
+    }
+}
+
+regles! {
+    /// LA PREMIERE TRANCHE DE L'IMPOT, telle qu'une loi de finances la releve.
+    pub struct TextesDUneTranche {
+        pub loi: Fondement,
+        pub bareme: Fondement,
     }
 }
 

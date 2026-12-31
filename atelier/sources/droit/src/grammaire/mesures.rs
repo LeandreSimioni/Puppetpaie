@@ -60,6 +60,7 @@ mod allocation;
 mod trop_percu;
 mod indemnites_des_intermittents;
 mod delais;
+mod relevements;
 mod operations;
 pub use operations::*;
 

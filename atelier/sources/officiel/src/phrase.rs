@@ -421,6 +421,10 @@ impl Texte {
         let mut ici = fin;
         while let Some(suite) = (ici + 1..=self.mots.len()).find(|k| self.mots.is_char_boundary(*k) && self.finit(*k) && !self.mots[ici..*k].trim().is_empty()) {
             ici = suite;
+            // « I. - » finit la liste que « H. - » annonce.
+            if self.ouvre_une_partie(debut) && !self.ouvre_une_partie(fin) && self.ouvre_une_partie(ici) {
+                break;
+            }
             let marque = self.marque(ici);
             // Un element peut avoir plusieurs phrases.
             let continue_l_element = !self.bords.contains(&ici) && !self.bords.contains(&(self.mots.len() - self.mots[ici..].trim_start().len()));
@@ -468,9 +472,12 @@ impl Texte {
         std::iter::successors(self.rangee_suivante((debut, fin)), |p| self.rangee_suivante(*p)).collect()
     }
 
-    /// « II. », « III. – » : une autre partie du texte.
+    /// « II. », « III. – », « H. - » : une autre partie du texte.
     fn ouvre_une_partie(&self, i: usize) -> bool {
-        self.mots[i..].split_whitespace().next().is_some_and(|m| m.split_once('.').is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| "ivx".contains(c))))
+        let mut mots = self.mots[i..].split_whitespace();
+        let premier = mots.next().and_then(|m| m.split_once('.'));
+        let lettre = |n: &str, suit: &str| suit.is_empty() && n.len() == 1 && n.starts_with(|c: char| c.is_ascii_lowercase());
+        premier.is_some_and(|(n, suit)| !n.is_empty() && n.chars().all(|c| "ivx".contains(c)) || lettre(n, suit) && mots.next().is_some_and(|m| TIRETS.iter().any(|t| m.strip_prefix(*t) == Some(""))))
     }
 
     /// Ce passage ; une rangee, avec toutes ses cases.

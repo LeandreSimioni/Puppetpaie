@@ -127,6 +127,12 @@ domaine `revenu_imposable` du texte `impots` suit ces deux articles) n'a pas pu 
 **Où le moteur s'en sert** : le `fondement` de la rubrique `indemnite_trajet` (`logiciel/donnees/rubriques-base.json`),
 qui la dit imposable.
 
+## La taxe sur les salaires : 231 à 231 bis V (envoyés par Léandre le 31/12/2026)
+
+`legifrance/legifrance-cgi-articles-231-a-231-bis-V-20261231.pdf` : la page de Légifrance « Section II : Taxe sur les salaires »,
+imprimée ; sa transcription porte le même nom. Le moteur lit l'article 231 dans `xml/` ; le relèvement de 2027 vient
+de la loi de finances (`../loi-de-finances-2027/`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
@@ -153,6 +159,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `formulaires/impots-2502-sd-2025-notice.txt` : `a94dfe761e611c731a998cb6b29fb3990b6bd5195db763ae9e88bb18b4444551`
 - `legifrance/legifrance-cgi-article-256-20261230.pdf` : `5c0c3b93d308dae1ce501d74189d4cecb799c642965d9acf0c2494274ca4d93f`
 - `legifrance/legifrance-cgi-article-256-20261230.txt` : `350c86b1aa252e83c944edc7f3c893ffc57f4ba60224e2377ae9ae850a14009f`
+- `legifrance/legifrance-cgi-articles-231-a-231-bis-V-20261231.pdf` : `2cbf79e51a7851bda2ddce3448131b5bbb3ffab4ccc26117058ad1f7c693bb0b`
+- `legifrance/legifrance-cgi-articles-231-a-231-bis-V-20261231.txt` : `00c0642daa2142422eb2dbefca412a1d61725d72defcba7a828aa76f8291f50a`
 - `legifrance/legifrance-cgi-articles-79-a-90-20261204.pdf` : `c2fd39ad4bd2c0d985bad9a4c5c6fd7229f03ef76dff36b0c8afcd7416076b8c`
 - `legifrance/legifrance-cgi-articles-79-a-90-20261204.txt` : `40d66dc96808fdb5e33cfc8f897f260f2f84644d54773d0ec1224f4d9c608c3e`
 - `releve.json` : `acd35ae08bd147c6d45ca37af0f9c15d04b311222df76bbe77e02170baadbb57`

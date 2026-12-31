@@ -1,5 +1,6 @@
 use super::{datee, Pile, TauxDeCotisation};
 use crate::grammaire::calculs;
+use crate::grammaire::reduction_generale::ValeursDeLaReduction;
 use crate::mots::{NomDeCotisation, NomDeDefinition};
 use crate::source::{regle, regles, Fondement};
 use socle::echec::R;
@@ -84,6 +85,37 @@ regles! {
     }
 }
 
+/// Tmin ET Tdelta QUE LA GRAMMAIRE LIT, au jour du bareme.
+fn valeurs_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ValeursDeLaReduction, D::Error> {
+    #[derive(serde::Deserialize)]
+    #[serde(deny_unknown_fields)]
+    struct Ecrite {
+        /// Le numero du taux de la contribution au logement.
+        taux_du: Coefficient,
+    }
+    let e = <Ecrite as serde::Deserialize>::deserialize(d)?;
+    let jour = datee::jour_lu::<D::Error>()?;
+    calculs().and_then(|c| c.valeurs_de_la_reduction(e.taux_du, jour).cloned()).map_err(serde::de::Error::custom)
+}
+
+regles! {
+    pub struct ValeursSelonLeFnal {
+        #[serde(deserialize_with = "valeurs_lues")]
+        pub plafonnee: ValeursDeLaReduction,
+        #[serde(deserialize_with = "valeurs_lues")]
+        pub deplafonnee: ValeursDeLaReduction,
+    }
+}
+
+impl ValeursSelonLeFnal {
+    pub fn de(&self, fnal: AssietteDuFnal) -> &ValeursDeLaReduction {
+        match fnal {
+            AssietteDuFnal::Plafonnee => &self.plafonnee,
+            AssietteDuFnal::Deplafonnee => &self.deplafonnee,
+        }
+    }
+}
+
 impl SelonLeFnal {
     pub fn de(&self, fnal: AssietteDuFnal) -> &NombreDeLaFormule {
         match fnal {
@@ -118,8 +150,7 @@ regle! {
 regles! {
     pub struct FormuleParTdelta {
         pub calcul: CalculParTdelta,
-        pub tmin: NombreDeLaFormule,
-        pub tdelta: SelonLeFnal,
+        pub valeurs: ValeursSelonLeFnal,
         pub puissance: NombreDeLaFormule,
     }
 }
@@ -183,14 +214,14 @@ impl ReductionDuBareme {
     pub fn coefficient_maximal(&self, fnal: AssietteDuFnal) -> Coefficient {
         match &self.formule {
             FormuleDeLaReduction::ParT(f) => f.t.de(fnal).valeur.nombre(),
-            FormuleDeLaReduction::ParTdelta(f) => f.tmin.valeur.nombre() + f.tdelta.de(fnal).valeur.nombre(),
+            FormuleDeLaReduction::ParTdelta(f) => f.valeurs.de(fnal).ensemble(),
         }
     }
 
     pub fn textes(&self, fnal: AssietteDuFnal, caisse: bool) -> Option<Fondement> {
         let mut textes = match &self.formule {
             FormuleDeLaReduction::ParT(f) => vec![&f.calcul.source, &f.t.de(fnal).source],
-            FormuleDeLaReduction::ParTdelta(f) => vec![&f.calcul.source, &f.tmin.source, &f.tdelta.de(fnal).source, &f.puissance.source],
+            FormuleDeLaReduction::ParTdelta(f) => vec![&f.calcul.source, &f.valeurs.de(fnal).source, &f.puissance.source],
         };
         textes.push(&self.smic.source);
         if caisse {

@@ -3,6 +3,8 @@
 
 pub mod arrondis;
 pub mod mesures;
+pub mod reduction_generale;
+mod remplacements;
 pub mod taxe_sur_les_salaires;
 mod faits;
 mod frais;
@@ -241,6 +243,7 @@ enum Regle {
     RapporteA,
     Divise,
     ACompterDeLAnnee,
+    DeLAnnee,
     /// Avec « que si » : a cette seule condition.
     NEst,
     QueSi,
@@ -412,12 +415,12 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::TellesQue, &["telles que"]),
     (Regle::CelleCi, &["cette indemnité", "cette dernière", "ces indemnités", "elles"]),
     (Regle::SAgissantDe, &["s'agissant des", "concernant les"]),
-    (Regle::LeMontantPrevu, &["le montant prévu au"]),
+    (Regle::LeMontantPrevu, &["le montant prévu au", "au taux prévu au"]),
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
     (Regle::Renvoi, &["article", "articles", "cet article", "art"]),
-    (Regle::TexteNumerote, &["décret n°"]),
+    (Regle::TexteNumerote, &["décret n°", "loi n°"]),
     (Regle::PrevuPar, &["prévu à l'article", "prévue à l'article", "prévu par l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
     (
         Regle::ToutLePersonnel,
@@ -433,6 +436,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/", "÷", "divisée par"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
+    (Regle::DeLAnnee, &["année", "de finances pour", "montants pour"]),
     (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieures au", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
     (Regle::Maximale, &["maximale", "maximal", "maximum", "limite", "inférieures ou égales à"]),
     (Regle::Minimale, &["minimale", "minimal", "durée minimale de"]),
@@ -522,8 +526,8 @@ enum Lu {
     PlafondsDe(Annee),
     /// Le montant que cet article laisse au decret.
     LaisseAuDecret(String),
-    /// Le montant que dit cet alinea de l'article nomme ensuite.
-    MontantDeLAlinea(Coefficient),
+    /// Ce que dit cet alinea de l'article nomme ensuite.
+    DeLAlinea(Coefficient),
     /// Ce dont un texte dit la mesure.
     Notion(crate::mots::NomDeNotion),
     Temps(TempsDit),
@@ -906,6 +910,7 @@ pub struct Calculs {
     pub arrondis: arrondis::Arrondis,
     pub mesures: mesures::Mesures,
     pub taxe_sur_les_salaires: taxe_sur_les_salaires::TaxeSurLesSalaires,
+    valeurs_de_la_reduction: Vec<reduction_generale::Version>,
     /// Les buts que ses phrases disent, lus et laisses de cote.
     pub buts: BTreeSet<String>,
 }
@@ -1047,6 +1052,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
         arrondis: l.arrondis()?,
         mesures,
         taxe_sur_les_salaires: l.taxe_sur_les_salaires()?,
+        valeurs_de_la_reduction: l.valeurs_de_la_reduction()?,
         buts: BTreeSet::new(),
     };
     l.chaque_facon_sert()?;
@@ -1228,8 +1234,9 @@ impl<'a> Lecteur<'a> {
 
     /// LA COTISATION `nom` : ses textes la disent ensemble, ceux qui ont un jour a compter de lui.
     fn cotisation(&self, nom: &NomDeCotisation, c: &UneCotisation, textes: &Fondement) -> R<Cotisation> {
-        let mut dites = Vec::new();
-        for s in textes.sources() {
+        let textes = self.rediges(textes)?;
+        let mut dites: Vec<(Vec<&Source>, CotisationDite)> = Vec::new();
+        for s in &textes.dits {
             for mut d in self.phrase(s)?.cotisation(nom, c)? {
                 if d.quand == Quand::Toujours {
                     d.quand = de_l_annee(s);
@@ -1237,19 +1244,38 @@ impl<'a> Lecteur<'a> {
                 if d.les_autres {
                     d.cas = self.les_autres_que(nom, c, s)?;
                 }
-                dites.push((s, d));
+                dites.push((vec![s], d));
             }
+        }
+        for (remplacement, jour, [s, effet]) in &textes.remplaces {
+            let mut neuves = Vec::new();
+            for (sources, d) in dites.iter_mut().filter(|(sources, _)| sources.iter().any(|s| est_de_l_article(s, &remplacement.article))) {
+                if let Some(mut neuve) = d.remplacee(remplacement) {
+                    neuve.quand = Quand::ACompterDu(*jour);
+                    if d.quand == Quand::Toujours {
+                        d.quand = Quand::Avant;
+                    }
+                    neuves.push(([&sources[..], &[*s, *effet]].concat(), neuve));
+                }
+            }
+            if neuves.is_empty() {
+                return Err(self.faute(s, "aucun texte ne dit le taux qu'elle remplace"));
+            }
+            dites.append(&mut neuves);
         }
         let points = dites.iter().any(|(_, d)| d.points);
         let versions = jours(dites.iter().map(|(_, d)| d.quand)).into_iter().map(|a_compter_du| {
             let siennes: Vec<_> = dites.iter().filter(|(_, d)| d.quand.vaut_a_compter_du(a_compter_du)).collect();
             let mut ensemble = CotisationDite::default();
-            for (s, d) in &siennes {
-                ensemble.joindre(d).ok_or_else(|| self.faute(s, "deux textes du même mot disent deux calculs"))?;
+            for (sources, d) in &siennes {
+                ensemble.joindre(d).ok_or_else(|| match sources[..] {
+                    [s, ..] => self.faute(s, "deux textes du même mot disent deux calculs"),
+                    [] => socle::fichiers::absent("le texte d'une cotisation"),
+                })?;
             }
             ensemble.selon_le_decret().ok_or_else(|| socle::refus!("Le décret ne fixe pas le montant que la loi lui laisse ({}).", nom))?;
             let mut sources: Vec<Source> = Vec::new();
-            for (s, _) in &siennes {
+            for s in siennes.iter().flat_map(|(s, _)| s) {
                 if !sources.contains(s) {
                     sources.push((*s).clone());
                 }
@@ -1577,6 +1603,7 @@ impl<'a> Lecteur<'a> {
             },
             Regle::Ne => Ok((Some(Lu::Regle(if restreint(reste) { Regle::Seulement } else { Regle::Nie })), reste)),
             Regle::ACompterDeLAnnee => annee_en_tete(reste).map(|(a, suite)| (Some(Lu::Annee(a)), suite)).ok_or(JOUR),
+            Regle::DeLAnnee => Ok(suivi(annee_en_tete(reste).map(|(a, suite)| (Lu::Annee(a), suite)), None, reste)),
             Regle::UnJour => Ok((Some(Lu::Temps(TempsDit::Jours(Duree::UN_JOUR))), reste)),
             Regle::UneSemaine => Ok((Some(Lu::Temps(TempsDit::Jours(Duree::UNE_SEMAINE))), reste)),
             Regle::UneAnnee => Ok((Some(Lu::Temps(TempsDit::Mois(Duree::UNE_ANNEE))), reste)),
@@ -1641,7 +1668,7 @@ impl<'a> Lecteur<'a> {
             Regle::LeMontantPrevu => {
                 let (alinea, suite) = reste.split_first().filter(|(a, _)| est_un_numero_d_alinea(a)).ok_or("elle renvoie à un alinéa qui ne se lit pas")?;
                 let (alinea, _) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(alinea).ok_or("elle renvoie à un alinéa qui ne se lit pas")?;
-                Ok((Some(Lu::MontantDeLAlinea(alinea)), suite))
+                Ok((Some(Lu::DeLAlinea(alinea)), suite))
             }
             Regle::Numero => match un_nombre(reste) {
                 Some((Lu::Nombre(_), suite)) => Ok((None, suite)),
@@ -1703,10 +1730,14 @@ impl<'a> Lecteur<'a> {
 
 /// Cet article est-il l'un de ces textes ?
 fn dit_l_article(textes: &Fondement, article: &str) -> bool {
-    textes.sources().iter().any(|s| match &s.legifrance {
+    textes.sources().iter().any(|s| est_de_l_article(s, article))
+}
+
+fn est_de_l_article(s: &Source, article: &str) -> bool {
+    match &s.legifrance {
         Some(l) => l.article.texte() == article,
         None => s.article_dit().is_some_and(|a| a == article),
-    })
+    }
 }
 
 /// QUAND UN TEXTE VAUT.
@@ -1782,6 +1813,19 @@ struct CotisationDite {
 }
 
 impl CotisationDite {
+    /// La meme, au taux que ce texte met a la place du sien ; aucune quand il n'en parle pas.
+    fn remplacee(&self, remplacement: &remplacements::Remplacement) -> Option<CotisationDite> {
+        let mut neuve = self.clone();
+        let mut change = false;
+        for taux in &mut neuve.taux {
+            if let Some(Lu::Taux(apres)) = remplacement.de(&Lu::Taux(*taux)) {
+                *taux = *apres;
+                change = true;
+            }
+        }
+        change.then_some(neuve)
+    }
+
     /// Ce que ce texte ajoute ; aucun quand il dit autre chose.
     fn joindre(&mut self, autre: &CotisationDite) -> Option<()> {
         fn un<T: Clone + PartialEq>(a: &mut Vec<T>, b: &[T]) -> Option<()> {

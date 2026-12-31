@@ -81,7 +81,7 @@ fn comment_se_lit(args: &[socle::ligne::Argument]) -> ExitCode {
 fn phrases() -> ExitCode {
     let refus = match droit::grammaire::calculs() {
         Ok(c) => {
-            c.formules_des_frais().iter().chain(&c.formules_des_cotisations()).chain(c.formules_des_seuils()).chain(&c.formules_des_arrondis()).chain(c.formules_des_mesures()).chain(&c.formules_de_la_taxe_sur_les_salaires()).for_each(|f| println!("{}", f));
+            c.formules_des_frais().iter().chain(&c.formules_des_cotisations()).chain(c.formules_des_seuils()).chain(&c.formules_des_arrondis()).chain(c.formules_des_mesures()).chain(&c.formules_de_la_taxe_sur_les_salaires()).chain(&c.formules_de_la_reduction()).for_each(|f| println!("{}", f));
             c.buts.iter().for_each(|b| println!("But laissé de côté : {}", b));
             droit::forme_bareme::ce_que_refuse_le_bareme()
         }
