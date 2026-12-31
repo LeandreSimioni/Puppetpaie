@@ -4870,6 +4870,20 @@
       },
       "regime": "rupture_conventionnelle_d_un_retraitable_au_dela"
     },
+    "indemnite_mise_a_la_retraite_soumise": {
+      "libelle": "Indemnité de mise à la retraite, soumise",
+      "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "003",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
+        "emetteur": "boss",
+        "article": "Indemnités de rupture, § 1650",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
+        "phrases": ["Les indemnités de mise à la retraite sont exonérées de CSG"]
+      },
+      "regime": "fin_de_contrat_au_dela"
+    },
     "indemnite_rupture_conventionnelle_soumise": {
       "libelle": "Indemnité spécifique de rupture conventionnelle, soumise",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],

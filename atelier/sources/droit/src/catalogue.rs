@@ -925,12 +925,14 @@ pub enum RubriqueDuMois {
     IndemniteAuDelaImposable,
     /// Avant huit mois d'anciennete, la part de l'indemnite de rupture conventionnelle due que rien n'exonere.
     RuptureConventionnelleSoumise,
+    /// La part due d'une mise a la retraite que rien n'exonere.
+    MiseALaRetraiteSoumise,
     /// L'indemnite d'activite partielle, que la compagnie verse par heure chomee (C. trav. L5122-1, II).
     ActivitePartielle,
 }
 
 impl RubriqueDuMois {
-    pub const TOUTES: [RubriqueDuMois; 15] = [
+    pub const TOUTES: [RubriqueDuMois; 16] = [
         RubriqueDuMois::IndemniteCongesPayes,
         RubriqueDuMois::IjssNettes,
         RubriqueDuMois::GratificationDeStage,
@@ -945,6 +947,7 @@ impl RubriqueDuMois {
         RubriqueDuMois::IndemniteDueSoumise,
         RubriqueDuMois::IndemniteAuDelaImposable,
         RubriqueDuMois::RuptureConventionnelleSoumise,
+        RubriqueDuMois::MiseALaRetraiteSoumise,
         RubriqueDuMois::ActivitePartielle,
     ];
 
@@ -961,7 +964,7 @@ impl RubriqueDuMois {
     /// Le code `code` est-il celui de ce qu'une indemnite de rupture verse sans qu'un texte le doive ?
     pub fn au_dela_du_du(code: &CodeDeRubrique) -> R<bool> {
         Ok(RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::IndemniteSansCsgImposable.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)?
-                && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds, RubriqueDuMois::IndemniteDueSoumise].iter().any(|r| r.nomme(code))))
+                && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::MiseALaRetraiteSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds, RubriqueDuMois::IndemniteDueSoumise].iter().any(|r| r.nomme(code))))
     }
 
     pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<bool> {
@@ -985,6 +988,7 @@ impl RubriqueDuMois {
             RubriqueDuMois::IndemniteDueAuDelaDesPlafonds => const { CodeDeRubrique::du_moteur("indemnite_rupture_due_au_dela_des_plafonds") },
             RubriqueDuMois::IndemniteAuDelaImposable => const { CodeDeRubrique::du_moteur("indemnite_rupture_au_dela_imposable") },
             RubriqueDuMois::RuptureConventionnelleSoumise => const { CodeDeRubrique::du_moteur("indemnite_rupture_conventionnelle_soumise") },
+            RubriqueDuMois::MiseALaRetraiteSoumise => const { CodeDeRubrique::du_moteur("indemnite_mise_a_la_retraite_soumise") },
             RubriqueDuMois::ActivitePartielle => const { CodeDeRubrique::du_moteur("activite_partielle") },
         }
     }

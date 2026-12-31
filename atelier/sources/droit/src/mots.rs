@@ -84,6 +84,8 @@ regles! {
         pub mesures: TextesDesMesures,
         pub arrondis: TextesDesArrondis,
         pub taxe_sur_les_salaires: TextesDeLaTaxe,
+        pub premieres_tranches: BTreeMap<NomDeDefinition, TextesDUneTranche>,
+        pub retenue_des_non_residents: TextesDeLaRetenue,
         pub valeurs_de_la_reduction: Fondement,
         pub revenus_de_remplacement: TextesDesRevenusDeRemplacement,
         pub tarif_des_artistes: Fondement,
@@ -276,7 +278,6 @@ regles! {
         pub limites: TextesDUnReleve,
         pub allegements: Fondement,
         pub abattement: TextesDeLAbattement,
-        pub premieres_tranches: BTreeMap<NomDeDefinition, TextesDUneTranche>,
     }
 }
 
@@ -301,6 +302,24 @@ regles! {
     pub struct TextesDUneTranche {
         pub loi: Fondement,
         pub bareme: Fondement,
+    }
+}
+
+regles! {
+    /// LES TEXTES DU TARIF DE LA RETENUE A LA SOURCE d'un salarie domicilie hors de France.
+    pub struct TextesDeLaRetenue {
+        pub tarif: TextesDUnReleve,
+        pub par_mois: Fondement,
+        pub de_l_annee: BTreeMap<NomDeDefinition, TextesDUnTarif>,
+    }
+}
+
+regles! {
+    /// LE TARIF D'UNE ANNEE, publie : depuis quand, et ses limites d'un an et d'un mois.
+    pub struct TextesDUnTarif {
+        pub a_compter_du: Fondement,
+        pub d_un_an: Fondement,
+        pub d_un_mois: Fondement,
     }
 }
 

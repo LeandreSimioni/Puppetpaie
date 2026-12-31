@@ -485,8 +485,6 @@ ligne! {
         /// La contribution de l'employeur sur les indemnites de rupture.
         #[serde(deserialize_with = "datee::regle")]
         pub contribution_de_rupture: ContributionDeRupture,
-        #[serde(deserialize_with = "datee::regle_facultative")]
-        pub tranches_de_la_retenue: Option<TranchesDeLaRetenue>,
         pub retraite_t1_repartition: RetraiteT1Repartition,
         pub formation_des_permanents: FormationDesPermanents,
         pub tarifs_conventionnels: Option<Tarifs>,
@@ -1946,32 +1944,6 @@ regle! {
 regle! {
     pub struct SansRetenue {
         pub par_mois: Borne<Montant>,
-    }
-}
-
-regles! {
-    pub struct TranchesDeLaRetenue {
-        pub tarif: TarifDeLaRetenue,
-        pub tranches: Vec<TrancheDeLaRetenue>,
-    }
-}
-
-regle! {
-    pub struct TarifDeLaRetenue {
-        pub annee: Annee,
-    }
-}
-
-regle! {
-    pub struct TrancheDeLaRetenue {
-        pub jusqu_a: Option<Montant>,
-        pub taux: Taux,
-    }
-}
-
-impl Pile {
-    pub fn tranches_du_non_resident(&self) -> Option<&TranchesDeLaRetenue> {
-        self.tranches_de_la_retenue.as_ref().filter(|t| t.tarif.annee == self.annee)
     }
 }
 

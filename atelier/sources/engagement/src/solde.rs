@@ -1173,7 +1173,7 @@ fn convention_inconnue() -> R<Avis> {
 }
 
 /// Le jour ou se verse le solde du mois : celui de la carte, sinon celui que la compagnie a choisi (`Engagement::versement_dit`).
-fn verse_le(ctx: &Contexte, e: &Carte, mois: Mois, fin: &Jour, nat: &Nature) -> R<Jour> {
+pub(crate) fn verse_le(ctx: &Contexte, e: &Carte, mois: Mois, fin: &Jour, nat: &Nature) -> R<Jour> {
     match e.date_paiement {
         Some(jour) => Ok(jour),
         None => droit::versement::Versement::de_la_fiche(&ctx.entreprise_au(&mois.dernier_jour()), nat)?.jour(mois, *fin),
@@ -1317,15 +1317,15 @@ fn partager(
     let impose_nomme = verse_du(&rubriques.imposee, du_impose, stc)?;
     let soumis_nomme = verse_du(&rubriques.soumise, du_soumis, stc)?;
     let sans_csg = libre - du_libre.1;
-    let mise = matches!(v.impot, Exoneration::DansLaLimite { alinea: Alinea::MiseALaRetraite, .. });
-    let due_et_soumise = if mise { Montant::ZERO } else { du_soumis.1 - du_soumis.0 - soumis_nomme };
+    let due_et_soumise = du_soumis.1 - du_soumis.0 - soumis_nomme;
     // Ce que la loi ou la convention doit se declare sous le code de l'indemnite due, meme quand il cotise (fiche net-entreprises
     // 2698, exemple 2 : 97 333 € dus, entiers en 007, 008 et 021).
-    let due_et_cotise = if mise { Montant::ZERO } else { plus_petit(cotise_sans_s_imposer, plus_grand(Montant::ZERO, v.du - hors_cotisations)) };
+    let due_et_cotise = plus_petit(cotise_sans_s_imposer, plus_grand(Montant::ZERO, v.du - hors_cotisations));
     let au_dela = if v.imposable { RubriqueDuMois::IndemniteAuDelaImposable } else { RubriqueDuMois::IndemniteAuDelaDuDu };
     let due = match v.impot {
         Exoneration::DansLaLimite { alinea: Alinea::RuptureConventionnelle, .. } => RubriqueDuMois::RuptureConventionnelleSoumise,
-        _ => RubriqueDuMois::IndemniteDueSoumise,
+        Exoneration::DansLaLimite { alinea: Alinea::MiseALaRetraite, .. } => RubriqueDuMois::MiseALaRetraiteSoumise,
+        Exoneration::DansLaLimite { alinea: Alinea::Licenciement, .. } | Exoneration::LeDu | Exoneration::Rien => RubriqueDuMois::IndemniteDueSoumise,
     };
     for (rubrique, montant) in [
         (RubriqueDuMois::IndemniteSansCsg, sans_csg),

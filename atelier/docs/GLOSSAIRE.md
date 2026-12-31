@@ -1198,7 +1198,7 @@ lisent au-dessus du type, dans le code.
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
 | contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
 | la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::grammaire::mesures::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
-| tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
+| tarif d’un mois de la retenue à la source sur les salaires d’un non-résident, et ses tranches | `droit::grammaire::mesures::RetenueDesNonResidents`, `TarifDeLaRetenue`, `TrancheDeLaRetenue`, `droit::mots::TextesDeLaRetenue`, `TextesDUnTarif` | `droit/src/grammaire/mesures/relevements.rs` |
 | grille du prélèvement par défaut selon le domicile du salarié, ses tranches, l'abattement d'un contrat court | `GrillesDuPas`, `GrillePas`, `TranchePas`, `ZoneDuPas`, `AbattementDUnContratCourt` | `droit/src/forme_bareme.rs`, `droit/src/pas.rs` |
 | plafonds de la franchise en base de TVA, dits par l'article 293 B, puis L233-9 en 2027 | `droit::forme_bareme::PlafondsFranchise` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |

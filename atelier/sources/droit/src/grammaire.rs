@@ -438,7 +438,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::AuProrata, &["au prorata de", "au prorata du", "proportionnellement au", "à due proportion", "réduits à due proportion", "proportionnelle à", "à proportion du", "à proportion de", "soit proratisé", "proratisée", "proratisées", "au prorata", "proratisation", "selon le rapport entre"]),
     (Regle::CompteTenuDe, &["compte tenu de"]),
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
-    (Regle::Divise, &["/", "÷", "divisée par"]),
+    (Regle::Divise, &["/", "÷", "divisée par", "divisées"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
     (Regle::DeLAnnee, &["année", "de finances pour", "montants pour"]),
     (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieures au", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
@@ -914,6 +914,7 @@ pub struct Calculs {
     pub arrondis: arrondis::Arrondis,
     pub mesures: mesures::Mesures,
     pub taxe_sur_les_salaires: taxe_sur_les_salaires::TaxeSurLesSalaires,
+    pub retenue_des_non_residents: mesures::RetenueDesNonResidents,
     valeurs_de_la_reduction: Vec<reduction_generale::Version>,
     revenus_de_remplacement: RevenusDeRemplacement,
     /// Les buts que ses phrases disent, lus et laisses de cote.
@@ -1038,6 +1039,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
     if par_manquant.depuis != effectifs.travailleurs_handicapes.effectif.nombre() {
         return Err(socle::refus!("La contribution des travailleurs handicapés se chiffre dès {} salariés, et elle se doit dès {}.", socle::texte::virgule(par_manquant.depuis), socle::texte::virgule(effectifs.travailleurs_handicapes.effectif.nombre())));
     }
+    let premieres_tranches = l.premieres_tranches(&mots.premieres_tranches)?;
     let c = Calculs {
         tranche_1,
         tranche_2,
@@ -1056,7 +1058,8 @@ pub fn calculs() -> R<Arc<Calculs>> {
         effectifs,
         arrondis: l.arrondis()?,
         mesures,
-        taxe_sur_les_salaires: l.taxe_sur_les_salaires()?,
+        taxe_sur_les_salaires: l.taxe_sur_les_salaires(&premieres_tranches)?,
+        retenue_des_non_residents: l.retenue_des_non_residents(&mots.retenue_des_non_residents, &premieres_tranches)?,
         valeurs_de_la_reduction: l.valeurs_de_la_reduction()?,
         revenus_de_remplacement: l.revenus_de_remplacement(&mots.revenus_de_remplacement)?,
         buts: BTreeSet::new(),

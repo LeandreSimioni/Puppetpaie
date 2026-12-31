@@ -62,6 +62,11 @@ du 22 janvier 2025 »). La page de l'année 2027 n'est pas publiée au 26/12/202
 (ci-dessus : avant la « MEP P27 », la norme P26 seule ; après, P26 et P27 toutes deux, jusqu'au 31/01/2027), c'est ce qui fonde la
 version d'un signalement de janvier 2027. Où le moteur s'en sert : `logiciel/donnees/norme-dsn-base.json`, `signalements`.
 
+## `net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.html` — le barème de la retenue à la source des non-résidents de 2026
+
+Où le moteur s'en sert : `retenue_des_non_residents` de `logiciel/donnees/vocabulaire.json`, le tarif de 2026, que la loi relève
+ensuite chaque année (CGI 182 A, IV ; `droit/src/grammaire/mesures/relevements.rs`).
+
 ## Empreintes
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).

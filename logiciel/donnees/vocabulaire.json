@@ -21,7 +21,7 @@
     "contribution": ["risques", "cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation", "risque", "assurances"],
     "personne": ["agents", "intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "établissements", "personnes", "intéressés", "allocataire", "allocataires", "jeunes", "assurée", "débiteur"],
     "travail": ["accomplies", "employant", "exécution", "service", "emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe", "accompli", "pratiqués", "existence", "dispensées", "activités", "exercées", "professionnelles", "spectacle", "emploient", "professionnelle", "formations", "organisent", "occupé", "relève", "occupés"],
-    "ecrit": ["informations", "nature", "type", "PASRAU", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne", "contenu", "rédigé"],
+    "ecrit": ["informations", "nature", "type", "PASRAU", "bareme", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne", "contenu", "rédigé"],
     "jour_d_un_ecrit": ["date", "signature", "an", "référence", "émis", "annuellement", "dates"],
     "raison": ["résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs", "émane", "expirerait", "normalement"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
@@ -37,7 +37,7 @@
     "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
-  "locutions": ["d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "dispositions législatives et réglementaires faisant référence à", "différente de celles mentionnées", "Dans tous les cas", "valeur obtenue", "au sein d'un", "Par exemple", "voir la rubrique", "à un niveau", "simultanément", "en outre", "Tableau -", "en faveur des", "périodes d'emploi courant", "prenant effet", "à plusieurs titres"],
+  "locutions": ["nous vous prions donc de trouver ci-dessous", "d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "dispositions législatives et réglementaires faisant référence à", "différente de celles mentionnées", "Dans tous les cas", "valeur obtenue", "au sein d'un", "Par exemple", "voir la rubrique", "à un niveau", "simultanément", "en outre", "Tableau -", "en faveur des", "périodes d'emploi courant", "prenant effet", "à plusieurs titres"],
   "noms_des_textes": ["sixième partie du même code", "cinquième alinéa", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII", "cf. section 1", "présente sous-section", "décret précité", "série France-entière", "loi du 1er juillet 1901", "article 239 quater D", "titre III du livre Ier de la deuxième partie du code du travail", "titre III du livre 1er de la deuxième partie du code du travail", "livre III", "code de la mutualité", "avant-dernier alinéa", "première phrase", "fin du deuxième alinéa", "fin du même troisième alinéa", "fin des deux derniers alinéas", "fin de la première phrase du deuxième alinéa", "fin du troisième alinéa", "a du 4", "code de la construction et de l'habitat", "sixième alinéa"],
   "duree_legale": {
     "par_semaine": 35,
@@ -1607,28 +1607,6 @@
         }
       }
     },
-    "premieres_tranches": {
-      "de_2027": {
-        "loi": {
-          "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
-          "emetteur": "loi",
-          "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, H",
-          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
-          "phrases": [
-            "LOI n° 2026-1330 du"
-          ]
-        },
-        "bareme": {
-          "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
-          "emetteur": "loi",
-          "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, H",
-          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
-          "phrases": [
-            "H. - Le I de"
-          ]
-        }
-      }
-    },
     "allegements": {
       "fichier": "atelier/reference/sources/code-general-des-impots/xml/1679.xml",
       "emetteur": "loi",
@@ -1637,7 +1615,115 @@
       "phrases": ["La taxe n'est pas", "Lorsque ce montant"]
     }
   },
+  "premieres_tranches": {
+    "de_2027": {
+      "loi": {
+        "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, H",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+        "phrases": [
+          "LOI n° 2026-1330 du"
+        ]
+      },
+      "bareme": {
+        "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, H",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+        "phrases": [
+          "H. - Le I de"
+        ]
+      }
+    }
+  },
+  "retenue_des_non_residents": {
+    "tarif": {
+      "montant": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "impots",
+          "article": "182 A"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628",
+        "phrases": [
+          "- La retenue est"
+        ]
+      },
+      "proportion": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "impots",
+          "article": "182 A"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628",
+        "phrases": [
+          "Chacune des limites"
+        ]
+      },
+      "arrondi": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "impots",
+          "article": "182 A"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628",
+        "phrases": [
+          "Les montants obtenus"
+        ]
+      }
+    },
+    "par_mois": {
+      "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A.xml",
+      "emetteur": "loi",
+      "legifrance": {
+        "code": "impots",
+        "article": "182 A"
+      },
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628",
+      "phrases": [
+        "Lorsque les sommes"
+      ]
+    },
+    "de_l_annee": {
+      "de_2026": {
+        "a_compter_du": {
+          "fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt",
+          "emetteur": "net_entreprises",
+          "article": "barème de la retenue à la source 2026",
+          "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/",
+          "phrases": [
+            "Nous vous prions"
+          ]
+        },
+        "d_un_an": {
+          "fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt",
+          "emetteur": "net_entreprises",
+          "article": "barème de la retenue à la source 2026",
+          "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/",
+          "phrases": [
+            "17 275 € à 50 112 €"
+          ]
+        },
+        "d_un_mois": {
+          "fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt",
+          "emetteur": "net_entreprises",
+          "article": "barème de la retenue à la source 2026",
+          "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/",
+          "phrases": [
+            "1 440 € à 4 176 €"
+          ]
+        }
+      }
+    }
+  },
   "notions": {
+    "non_resident": {"facons": ["non-résidents fiscaux"]},
+    "trimestre": {"facons": ["trimestre"]},
+    "tarif": {"facons": ["tarif"]},
     "quotidienne": {"facons": ["quotidienne", "journalier", "quotidien", "journalière"]},
     "hebdomadaire": {"facons": ["hebdomadaire", "semaine", "hebdomadaires"]},
     "travail_effectif": {"facons": ["travail effectif", "travail effectivement accompli", "temps de travail effectif", "durée de travail effectif", "périodes de travail effectif", "jours de travail effectifs"]},
@@ -2000,7 +2086,7 @@
     "ignorer": {"facons": ["ignore"]},
     "connaitre": {"facons": ["connaît"]},
     "affection_de_longue_duree": {"facons": ["affection de longue durée", "affections de longue durée"]},
-    "retenue_a_la_source": {"facons": ["retenue à la source"]},
+    "retenue_a_la_source": {"facons": ["retenue à la source", "retenue a la source"]},
     "de_date_a_date": {"facons": ["de date à date"]},
     "invalidite": {"facons": ["invalidité"]},
     "deces": {"facons": ["décès"]},
@@ -2094,7 +2180,7 @@
     "epuiser": {"facons": ["épuisée", "jusqu'à épuisement"]},
     "forfait": {"facons": ["forfait", "forfaits"]},
     "nombre_entier_obtenu": {"facons": ["nombre entier obtenu"]},
-    "appliquer": {"facons": ["appliqué"]},
+    "appliquer": {"facons": ["appliqué", "appliquant"]},
     "smic_journalier": {"facons": ["salaire journalier minimum interprofessionnel de croissance", "SMIC journalier"]},
     "smic_mensuel": {"facons": ["SMIC mensuel"]},
     "repartir": {"facons": ["réparti sur"]},
@@ -2310,7 +2396,7 @@
     "cinema_spectacle": {"facons": ["cinéma spectacle"]},
     "historique": {"facons": ["cet historique"]},
     "attestation_employeur": {"facons": ["attestation employeur"]},
-    "releve_chaque_annee": {"facons": ["relevé chaque année", "relevées chaque année"]},
+    "releve_chaque_annee": {"facons": ["relevé chaque année", "relevées chaque année", "révisée chaque année"]},
     "meme_proportion": {"facons": ["même proportion"]},
     "limite_superieure": {"facons": ["limite supérieure"]},
     "premiere_tranche": {"facons": ["première tranche"]},

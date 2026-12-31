@@ -1,5 +1,6 @@
 //! LA TAXE SUR LES SALAIRES : son taux, ses taux majores, sa franchise et sa decote.
 
+use super::mesures::PremiereTranche;
 use super::seuils::Effet;
 use super::{Calculs, Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::source::Fondement;
@@ -142,7 +143,7 @@ fn mot(m: MotDeLaTaxe) -> Lu {
 }
 
 impl Lecteur<'_> {
-    pub(super) fn taxe_sur_les_salaires(&self) -> R<TaxeSurLesSalaires> {
+    pub(super) fn taxe_sur_les_salaires(&self, tranches: &[PremiereTranche]) -> R<TaxeSurLesSalaires> {
         let t = &self.mots.taxe_sur_les_salaires;
         let mut majores = Vec::new();
         for textes in t.taux_majores.values() {
@@ -150,12 +151,8 @@ impl Lecteur<'_> {
         }
         majores.sort_by_key(|m| m.a_compter_du);
         let (taux, mut formules) = (self.taux_normal(&t.taux)?, Vec::new());
-        let mut tranches = Vec::new();
-        for textes in t.premieres_tranches.values() {
-            tranches.push(self.premiere_tranche(textes, &mut formules)?);
-        }
-        self.limites_relevees(&t.limites, &tranches, taux, &mut majores, &mut formules)?;
-        let abattements = self.abattements(&t.abattement, &tranches, &mut formules)?;
+        self.limites_relevees(&t.limites, tranches, taux, &mut majores, &mut formules)?;
+        let abattements = self.abattements(&t.abattement, tranches, &mut formules)?;
         let (franchise, limite_de_la_decote, part_de_la_decote) = self.allegements(&t.allegements)?;
         Ok(TaxeSurLesSalaires { taux, majores, abattements, franchise, limite_de_la_decote, part_de_la_decote, du_taux: t.taux.clone(), des_allegements: t.allegements.clone() })
     }

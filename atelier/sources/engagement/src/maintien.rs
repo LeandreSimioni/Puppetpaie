@@ -433,7 +433,7 @@ fn retenues_de_la_suite(m: &crate::imprevus::MoisDuContrat, periodes: &[crate::i
 }
 
 #[allow(clippy::too_many_arguments)]
-pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], out: &mut DuMois) -> R<()> {
+pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &ArretSaisi, nat: &Nature, mois: Mois, m: &crate::imprevus::MoisDuContrat, periodes: &[crate::imprevus::MoisDuContrat], verse_le: &dyn Fn() -> R<Jour>, out: &mut DuMois) -> R<()> {
     let Some(dr) = droits(ctx, compagnie, imp, nat)? else { return Ok(()) };
     out.avis.extend(dr.sur_l_anciennete.iter().cloned());
     let arret = crate::imprevus::absence_d_arret(imp)?;
@@ -525,7 +525,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                         Origine::Maladie if rang(&arret, &j) <= pas_jours => imposable,
                         Origine::Maladie => nulle(),
                         Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant => imposable,
-                        Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => pas_accident.de(imposable, j),
+                        Origine::AccidentDuTravail | Origine::MaladieProfessionnelle | Origine::Trajet => pas_accident.de(imposable, verse_le()?),
                     };
                 }
             }

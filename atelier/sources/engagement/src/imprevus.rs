@@ -1027,6 +1027,7 @@ pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let mut reduits = std::collections::BTreeMap::new();
     // Les sommes du mois, a zero avant le premier arret.
     let mut maintien = crate::maintien::DuMois::vide();
+    let verse_le = || crate::solde::verse_le(ctx, e, mois, &periodes.last().map_or_else(|| m.presence.fin(), |p| p.presence.fin()), &nat);
     let heures_du_mois = m.heures_du_mois();
     let taux_horaire = m.taux_de_l_heure();
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
@@ -1097,7 +1098,7 @@ nomme cette absence. Rien n'est calculé.",
                     .en_detail(detail!("{}. La DSN de chaque mois qu'il traverse le déclare.", au_reel)),
             );
             if motif.as_ref().is_some_and(|m| m.origine.is_some()) {
-                crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, m, periodes, &mut maintien)?;
+                crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, m, periodes, &verse_le, &mut maintien)?;
             }
         } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
@@ -1147,7 +1148,7 @@ nomme cette absence. Rien n'est calculé.",
             for imp in &imprevus {
                 let Imprevu::Arret(arret) = imp else { continue };
                 if droit::arrets::motif_d_arret(arret.motif)?.is_some_and(|x| x.origine.is_some()) {
-                    crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, p, periodes, &mut sien)?;
+                    crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, p, periodes, &verse_le, &mut sien)?;
                 }
             }
             du_mois.push(sien);

@@ -463,9 +463,8 @@ pub fn retenue_du_mois(bar: &Pile, base: BaseDeLaRetenue) -> R<Montant> {
     let mut retenue = Montant::ZERO;
     let salaires = abattu(base.salaires, nr.abattement_des_salaires.taux.taux()).au_centime();
     if salaires > Montant::ZERO {
-        let Some(tarif) = bar.tranches_du_non_resident() else {
-            return Err(socle::refus!(socle::du_logiciel!("Le barème du mois ne porte pas les tranches de la retenue à la source des salariés domiciliés hors de France, que la loi de finances revoit chaque année.")));
-        };
+        let calculs = crate::grammaire::calculs()?;
+        let tarif = calculs.retenue_des_non_residents.tarif(bar.annee.premier_jour())?;
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {
             // La derniere tranche n'a pas de limite : elle va jusqu'au salaire.
