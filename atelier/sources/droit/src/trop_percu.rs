@@ -14,6 +14,7 @@ regles! {
         pub la_plus_petite: Fondement,
         pub avance: Fondement,
         pub indu: Fondement,
+        pub par_mois: Fondement,
         pub baremes: Vec<TextesDUnBareme>,
         pub toujours_laisse: Vec<TextesDeLaSommeLaissee>,
     }
@@ -43,8 +44,16 @@ pub struct LimitesDuTropPercu {
     pub dixieme: FractionDeTexte,
     /// Pourquoi la plus petite des deux limites.
     pub la_plus_petite: Fondement,
+    /// Les mois de salaire que les tranches d'un bareme mesurent.
+    pub mois: MoisDUnBareme,
     pub baremes: Vec<BaremeSaisissable>,
     pub toujours_laisse: Vec<SommeLaissee>,
+}
+
+#[derive(Debug, Clone)]
+pub struct MoisDUnBareme {
+    pub mois: NombreDeMois,
+    pub source: Fondement,
 }
 
 #[derive(Debug, Clone)]
@@ -116,7 +125,7 @@ pub fn a_verifier(jour: Jour) -> R<Option<Avis>> {
 
 pub fn textes(jour: Jour) -> R<crate::avis::Selon> {
     let l = limites()?;
-    Ok(crate::avis::Selon::from(&l.la_plus_petite).avec(&l.bareme(jour)?.source).avec(&l.laissee(jour)?.source))
+    Ok(crate::avis::Selon::from(&l.la_plus_petite).avec(&l.bareme(jour)?.source).avec(&l.mois.source).avec(&l.laissee(jour)?.source))
 }
 
 /// LA SOMME QUE LA LOI LAISSE TOUJOURS A LA PERSONNE, au `jour` (`SommeLaissee`) : une paie qui ne la depasse pas ne retient rien.
@@ -133,11 +142,11 @@ pub fn plafond(net: Montant, jour: Jour, a_charge: socle::compte::Compte) -> R<M
         return Ok(Montant::ZERO);
     }
     let dixieme = l.dixieme.de(net);
-    let annuel = net.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
+    let sur_ses_mois = net.par(NonNul::<NombreDeMois>::une()) * l.mois.mois;
     let mut saisissable = Montant::ZERO;
     let mut bas = Montant::ZERO;
     for t in &bareme.tranches {
-        let haut = t.borne.reportee(|seuil| seuil + bareme.par_personne_a_charge * Effectif::du_compte(a_charge)).haut_de_la_tranche(annuel);
+        let haut = t.borne.reportee(|seuil| seuil + bareme.par_personne_a_charge * Effectif::du_compte(a_charge)).haut_de_la_tranche(sur_ses_mois);
         if haut > bas {
             saisissable += t.part.de(haut - bas);
             bas = haut;

@@ -1230,6 +1230,8 @@ lisent au-dessus du type, dans le code.
 | ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » | `CoutDuTravailDit`, `PointDuCout` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que les textes disent de l'indemnité de maternité d'une intermittente | `Maternite` | `droit/src/maternite.rs` |
 | le jour dont un seuil d'ouverture prend le SMIC | `JourDuSmic` | `droit/src/maternite.rs` |
+| ce qui se saisit d'un salaire, par tranche d'une année et par personne à charge | `BaremeSaisissable` | `droit/src/trop_percu.rs` |
+| les mois de salaire que mesurent les tranches d'un barème | `MoisDUnBareme` | `droit/src/trop_percu.rs` |
 | indemnité de maternité d'une intermittente, estimée pour un congé | `IndemniteDeMaternite` | `droit/src/maternite.rs` |
 | des indemnités journalières qu'un texte compte (« fixé à 360 ») : chacune paie un jour | `IndemnitesJournalieres` | `socle/src/valeur_de_texte.rs` |
 | les jours qui divisent le gain d'une indemnité journalière, maladie ou maternité | `JoursDuGain` | `droit/src/maternite.rs` |

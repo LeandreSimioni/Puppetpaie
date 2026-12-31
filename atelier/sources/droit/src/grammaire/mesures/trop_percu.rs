@@ -10,7 +10,7 @@ use crate::source::Fondement;
 use crate::trop_percu::*;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Effectif, Montant, NonNul};
+use socle::grandeurs::{Effectif, Montant, NombreDeMois, NonNul};
 use socle::mois::MoisDeLAnnee;
 use socle::valeur_de_texte::{Borne, FractionDeTexte, Revision};
 
@@ -85,6 +85,12 @@ impl Lecteur<'_> {
         for b in &t.baremes {
             baremes.push(self.saisissable(b, &mut fautes, formules));
         }
+        let mut p = paquet!(&t.par_mois);
+        let sujets = [n("saisissable"), n("tranche"), n("ressources_mensuelles"), n("augmente"), n("personne_a_charge")];
+        let d_un_mois = p.dit(&sujets, |x| x.posee::<Montant>(Rapport::Vaut));
+        let d_une_annee = |b: &BaremeSaisissable, m: Montant| b.par_personne_a_charge * NonNul::<Effectif>::une().grandeur() == m.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
+        p.accord(d_un_mois.is_none_or(|m| baremes.iter().flatten().any(|b| d_une_annee(b, m))), "aucun barème n'est celui de douze de ses mois");
+        let mois = p.source().map(|source| MoisDUnBareme { mois: NombreDeMois::D_UNE_ANNEE, source });
         let mut toujours_laisse = Vec::new();
         for s in &t.toujours_laisse {
             toujours_laisse.push(self.toujours_laisse(s, &mut fautes, formules));
@@ -94,6 +100,7 @@ impl Lecteur<'_> {
             Some(LimitesDuTropPercu {
                 dixieme,
                 la_plus_petite: Fondement::reunis([&decision?, &de_l_avance, &indu?].to_vec())?,
+                mois: mois?,
                 baremes: baremes.into_iter().collect::<Option<_>>()?,
                 toujours_laisse: toujours_laisse.into_iter().collect::<Option<_>>()?,
             })

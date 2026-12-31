@@ -40,6 +40,13 @@
       "Qu'en statuant ainsi,"
     ]
   },
+  "par_mois": {
+    "fichier": "atelier/reference/sources/trop-percu/service-public-saisie-sur-salaire-20260401.txt",
+    "emetteur": "service_public",
+    "article": "Service-Public, F115",
+    "lien": "https://www.service-public.gouv.fr/particuliers/vosdroits/F115",
+    "phrases": ["Tableau - Montant maximum", "Le montant des tranches"]
+  },
   "baremes": [
     {
       "entree_en_vigueur": {
