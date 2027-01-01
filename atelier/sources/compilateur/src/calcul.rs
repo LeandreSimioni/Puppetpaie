@@ -120,7 +120,7 @@ fn manque(a: &Arbre) -> String {
 impl Marche<'_> {
     /// La valeur d'un nom : ce que la derniere phrase qui s'applique en dit, sinon ce que la paie donne. L'ordre des phrases
     /// ne compte qu'entre celles du meme nom : « X est reduit de » part de ce que les precedentes ont dit de X.
-    fn nom(&self, nom: &Arbre, en_cours: EnCours<'_>) -> Result<Fraction, Faute> {
+    fn nom(&self, nom: &Arbre, en_cours: EnCours<'_>, en: Option<&'static str>) -> Result<Fraction, Faute> {
         let fin = match en_cours.iter().rev().find(|(n, _)| *n == nom) {
             Some((_, i)) => *i,
             None => self.dites.len(),
@@ -130,6 +130,10 @@ impl Marche<'_> {
             if d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && self.vrai(c, &dedans)?))? {
                 return self.valeur(d.vaut, &dedans);
             }
+        }
+        if let Some(u) = en {
+            let demande = format!("{}, en {}", nom, u);
+            return Ok(Fraction(self.connu.valeur(&demande).ok_or_else(|| Faute::Manque(format!("il manque « {} »", demande)))?, Decimal::ONE, duree(u)));
         }
         let compte = match (nom, nom.sorte()) {
             (Arbre::Fait(Operation::Nombre, _), _) => nom.compte().and_then(duree),
@@ -146,7 +150,7 @@ impl Marche<'_> {
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE, None)),
             Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne | O::Total) => (*o, p),
-            nom => return self.nom(nom, en_cours),
+            nom => return self.nom(nom, en_cours, None),
         };
         if let (O::Mesure, [n, unite]) = (o, &p[..]) {
             let Fraction(h, b, _) = self.valeur(n, en_cours)?;
@@ -169,10 +173,12 @@ impl Marche<'_> {
         if o == O::Selon {
             return if self.vrai(x, en_cours)? { self.valeur(y, en_cours) } else { Err(Faute::AutreCas(format!("aucun cas n'est celui de la paie : « {} »", a))) };
         }
-        let (x, y) = (self.valeur(x, en_cours)?, self.valeur(y, en_cours)?);
+        let (x, y) = self.deux(x, y, en_cours)?;
         let (x, y) = if matches!(o, O::Fois | O::Divise) { (x, y) } else { x.ensemble(y)? };
+        // « 10 euros par jour » : le produit n'est plus une duree.
+        let compte = |u: Option<(&'static str, u8)>| u.filter(|_| a.sorte().is_some_and(|s| matches!(s, Sorte::Valeur(u) if u.est_une_duree())));
         let (Fraction(a1, b1, m), Fraction(a2, b2, n)) = (x, y);
-        let m = m.or(n);
+        let m = compte(m.or(n));
         let fois = |a: Decimal, b: Decimal| a.checked_mul(b).ok_or_else(trop);
         Ok(match o {
             O::Fois => Fraction(fois(a1, a2)?, fois(b1, b2)?, m),
@@ -258,6 +264,39 @@ impl Marche<'_> {
         }
     }
 
+    /// Deux valeurs face a face : « l'anciennete est d'au moins deux mois » demande l'anciennete en mois.
+    fn deux(&self, x: &Arbre, y: &Arbre, en_cours: EnCours<'_>) -> Result<(Fraction, Fraction), Faute> {
+        let toute = |a: &Arbre| a.sorte().is_some_and(|s| matches!(s, Sorte::Valeur(u) if u.est_toute_duree()));
+        match (toute(x), toute(y)) {
+            (true, false) => {
+                let y = self.valeur(y, en_cours)?;
+                Ok((self.en(x, y.2, en_cours)?, y))
+            }
+            (false, true) => {
+                let x = self.valeur(x, en_cours)?;
+                Ok((x, self.en(y, x.2, en_cours)?))
+            }
+            _ => Ok((self.valeur(x, en_cours)?, self.valeur(y, en_cours)?)),
+        }
+    }
+
+    /// Cette duree, comptee comme celle qui lui fait face.
+    fn en(&self, a: &Arbre, compte: Option<(&'static str, u8)>, en_cours: EnCours<'_>) -> Result<Fraction, Faute> {
+        let Some((u, _)) = compte else { return self.valeur(a, en_cours) };
+        match a {
+            Arbre::Fait(Operation::Fois, p) => match &p[..] {
+                [n @ Arbre::Nombre(_), d] | [d, n @ Arbre::Nombre(_)] => {
+                    let (Fraction(h, b, c), Fraction(k, l, _)) = (self.en(d, compte, en_cours)?, self.valeur(n, en_cours)?);
+                    let fois = |a: Decimal, b: Decimal| a.checked_mul(b).ok_or_else(|| Faute::Refus(format!("« {} » ne se calcule pas", a)));
+                    Ok(Fraction(fois(h, k)?, fois(b, l)?, c))
+                }
+                _ => self.valeur(a, en_cours),
+            },
+            Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce, _) | Arbre::Mot(..) => self.nom(a, en_cours, Some(u)),
+            _ => self.valeur(a, en_cours),
+        }
+    }
+
     fn nombre(&self, a: &Arbre, en_cours: EnCours<'_>) -> Result<Decimal, Faute> {
         let Fraction(h, b, _) = self.valeur(a, en_cours)?;
         Ok(h / b)
@@ -283,7 +322,7 @@ impl Marche<'_> {
                 if *o == O::Depuis { self.au_plus(d, le, &trop) } else { self.au_plus(le, d, &trop) }
             }
             (_, [x, y]) => {
-                let (x, y) = (self.valeur(x, en_cours).map_err(Faute::dite)?, self.valeur(y, en_cours).map_err(Faute::dite)?);
+                let (x, y) = self.deux(x, y, en_cours).map_err(Faute::dite)?;
                 let (x, y) = x.ensemble(y)?;
                 let (xy, yx) = (self.au_plus(x, y, &trop)?, self.au_plus(y, x, &trop)?);
                 match o {

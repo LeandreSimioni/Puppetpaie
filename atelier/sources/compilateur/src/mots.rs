@@ -1,8 +1,9 @@
 //! LES MOTS D'UNE PHRASE : le decoupage, et l'accord d'un mot avec celui du vocabulaire.
 
-/// Une duree en jours ou en mois : une semaine en a sept, une annee douze. Un mois ne se compte pas en jours : c'est un texte qui le dit.
+/// Une duree en heures, en jours ou en mois : une semaine en a sept, une annee douze. Un mois ne se compte pas en jours : c'est un texte qui le dit.
 pub fn duree(mot: &str) -> Option<(&'static str, u8)> {
     match mot {
+        "heure" => Some(("heure", 1)),
         "jour" => Some(("jour", 1)),
         "semaine" => Some(("jour", 7)),
         "mois" => Some(("mois", 1)),

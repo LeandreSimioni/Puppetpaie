@@ -134,12 +134,19 @@ impl Unite {
         let mots = |t: &str| t.split(' ').filter(|m| !m.is_empty()).map(str::to_string).collect();
         Unite::range(mots(h), mots(b))
     }
-    /// Des jours, des semaines, des mois, des annees.
-    fn est_une_duree(&self) -> bool {
-        matches!(&self.haut[..], [u] if self.bas.is_empty() && crate::mots::duree(u).is_some())
+    /// « l'anciennete », « la duree » : des jours, des mois ou des heures, comme la phrase les compte.
+    pub(crate) fn est_toute_duree(&self) -> bool {
+        matches!(&self.haut[..], [u] if self.bas.is_empty() && u == "durée")
+    }
+    /// Des heures, des jours, des semaines, des mois, des annees.
+    pub(crate) fn est_une_duree(&self) -> bool {
+        self.est_toute_duree() || matches!(&self.haut[..], [u] if self.bas.is_empty() && crate::mots::duree(u).is_some())
     }
     /// Deux valeurs se comparent : autant d'euros des deux cotes, et pas des jours contre des heures.
     fn se_compare(&self, a: &Unite) -> bool {
+        if (self.est_toute_duree() || a.est_toute_duree()) && self.est_une_duree() && a.est_une_duree() {
+            return true;
+        }
         // « une duree d'au plus deux semaines », dite en jours.
         if let ([u], [v], true) = (&self.haut[..], &a.haut[..], self.bas.is_empty() && a.bas.is_empty()) {
             if let (Some((u, _)), Some((v, _))) = (crate::mots::duree(u), crate::mots::duree(v)) {
@@ -171,6 +178,7 @@ pub const IL: &str = "il";
 pub const ELLE: &str = "elle";
 pub const CELUI: &str = "celui";
 pub const SON: &str = "son";
+pub const MONTANT: &str = "montant";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Arbre {
@@ -209,7 +217,8 @@ impl Arbre {
             (O::Fois, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(b))),
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
             (O::Plus | O::Moins | O::PlusPetit | O::PlusGrand, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
-            (O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            // « arrondi a deux decimales » : le pas est un nombre nu, la valeur garde sa mesure.
+            (O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, [Valeur(a), Valeur(b)]) if *b == Unite::AUCUNE || a.se_compare(b) => Some(Valeur(a.clone())),
             (O::Puissance, [Valeur(a), Valeur(b)]) => (*b == Unite::AUCUNE).then(|| Valeur(a.clone())),
             (O::Selon, [Fait, Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Autrement, [Regle, Regle]) => (!pieces[0].cas().is_empty()).then_some(Regle),
@@ -234,6 +243,8 @@ impl Arbre {
             (O::Egal, [Valeur(_), Chose]) if pieces[1].coeur() == Some(CELUI) => Some(Regle),
             // « le taux est fixe a 50 % » : un chiffre dit d'une valeur est un calcul, ou ne se lit pas.
             (O::Est, [Valeur(a), _]) if pieces[1].chiffre().is_some_and(|u| a.se_compare(&u)) => None,
+            // « est superieur a 46 heures » : une comparaison qui ne tient pas ne devient pas un simple mot.
+            (O::Est, [_, _]) if matches!(&pieces[1], Arbre::Fait(O::De | O::Avec, p) if ["supérieur", "inférieur", "égal"].contains(&p[0].to_string().as_str()) && p[1].chiffre().is_some()) => None,
             (O::Est, [Valeur(_) | Chose, _]) => Some(Fait),
             (O::Et | O::Ou, [Fait, Fait]) => Some(Fait),
             (O::Et, [Regle, Regle]) => Some(Regle),
@@ -250,6 +261,7 @@ impl Arbre {
             (O::Mesure, [Valeur(a), Chose]) if *a == Unite::AUCUNE => Some(Valeur(Unite::lue(pieces[1].coeur()?))),
             (O::Date, [Valeur(_), Valeur(_), Valeur(_)]) => Some(Valeur(Unite::lue("date"))),
             // « a compter du 1er janvier », « a compter du quatrieme jour de l'arret ».
+            (O::Depuis | O::Jusque, [Chose]) => Some(Fait),
             (O::Depuis | O::Jusque, [Valeur(a)]) => ["date", "jour", "mois", "an"].iter().any(|u| *a == Unite::lue(u)).then_some(Fait),
             (O::Pour, [Chose | Valeur(_)]) => Some(Fait),
             (O::Apropos, [Valeur(_) | Chose, Regle]) => Some(Regle),
@@ -504,7 +516,7 @@ impl Arbre {
         let (o, p) = match self {
             Arbre::Mot(m, u) if m == IL || m == ELLE => {
                 // Le plus proche qui s'accorde, et lui seul ; « il » sans mesure prend celle du nom qu'il reprend.
-                let trouve = connus.iter().find(|s| convient(s, Some(m == ELLE))).filter(|s| u.is_none() || s.sorte() == self.sorte());
+                let trouve = connus.iter().filter(|s| s.coeur().is_some()).find(|s| convient(s, Some(m == ELLE))).filter(|s| u.is_none() || s.sorte() == self.sorte());
                 return Ok(match trouve {
                     Some(s) => (*s).clone(),
                     None => self.clone(),
@@ -523,11 +535,17 @@ impl Arbre {
             Arbre::Fait(o, p) => (*o, p),
         };
         match (o, &p[..]) {
+            // « ce montant », « son montant » : la somme dont on vient de parler.
+            (O::Ce, [Arbre::Mot(m, _)]) | (O::Avec, [Arbre::Mot(m, _), Arbre::Mot(_, _)]) if m == MONTANT && (o == O::Ce || p[1].to_string() == SON) && connus.iter().any(|s| s.sorte() == self.sorte() && s.coeur().is_some()) => {
+                Ok(connus.iter().find(|s| s.sorte() == self.sorte() && s.coeur().is_some()).map_or_else(|| self.clone(), |s| (*s).clone()))
+            }
             (O::Ce, [nom]) => {
                 for s in connus {
                     let mut noms = Vec::new();
                     s.nommes(&mut noms);
-                    match &noms.iter().filter(|n| n.coeur() == nom.coeur()).collect::<Vec<_>>()[..] {
+                    // « ce plafond » : le plafond annuel de la securite sociale.
+                    let meme = |n: &Arbre| matches!((n.coeur(), nom.coeur()), (Some(a), Some(b)) if a == b || a.strip_prefix(b).is_some_and(|s| s.starts_with(' ')));
+                    match &noms.iter().filter(|n| meme(n)).collect::<Vec<_>>()[..] {
                         [] => {}
                         [seul] => return Ok((**seul).clone()),
                         _ => return Err(format!("« ce {} » : plusieurs le nomment", nom)),
@@ -551,8 +569,11 @@ impl Arbre {
                 Ok(Arbre::Fait(o, vec![nom, fait]))
             }
             (O::Si, [condition, regle]) => {
-                let deja = regle.sujet().filter(|s| !connus.contains(s));
-                let condition = de(condition, &deja.into_iter().collect::<Vec<_>>())?;
+                let mut dits = Vec::new();
+                regle.sujets(&mut dits);
+                let deja = regle.sujet().into_iter().chain(dits).filter(|s| !connus.contains(s));
+                // « deux fois le plafond annuel, sauf si elle excede dix fois ce plafond » : la regle a deja nomme le plafond.
+                let condition = de(condition, &deja.chain([regle]).collect::<Vec<_>>())?;
                 let mut lus = Vec::new();
                 condition.sujets(&mut lus);
                 Ok(Arbre::Fait(o, vec![condition.clone(), de(regle, &lus)?]))
