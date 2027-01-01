@@ -229,7 +229,7 @@ pub fn registre_du_personnel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     avert.extend(lecture.avertissements());
     avert.push(format!(
         "Registre unique du personnel : il porte des données personnelles et se conserve {} ans après le départ de chaque salarié. Il se tient à la disposition du comité social et économique, de l'inspection du travail et des agents de la sécurité sociale.",
-        socle::date::Anciennete::from(droit::regles::regles()?.conservation_du_registre.pendant).ans_revolus_dits()
+        socle::date::Anciennete::from(droit::grammaire::calculs()?.mesures.conservation_du_registre.pendant).ans_revolus_dits()
     ));
     let mut t = Tableau::nouveau(EtatDExport::RegistreDuPersonnel, "Registre unique du personnel", p.libelle.clone());
     t.mois = p.mois.clone();

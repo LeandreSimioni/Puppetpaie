@@ -80,7 +80,7 @@ pub fn total_du_stage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p: &Pa
 /// plafond horaire de l'annee de `jour`.
 pub(crate) fn gratification_minimale(ctx: &Contexte, jour: &Jour) -> R<Par<Montant, Heures>> {
     let plafond = ctx.plafond_securite_sociale(jour.annee())?.horaire();
-    Ok(droit::stage::regles()?.franchise_horaire(plafond).au_centime())
+    Ok(droit::grammaire::calculs()?.mesures.stage.franchise_horaire(plafond).au_centime())
 }
 
 /// LES JOURS OU LE STAGIAIRE EST PRESENT dans `periode` : les jours que sa fiche programme, sans les feries que la compagnie
@@ -124,7 +124,8 @@ pub(crate) fn lignes_du_mois(
     let taux = e.gratification_horaire.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::GratificationHoraire))?;
     let presence = crate::contrat_dans_le_mois(&contrat, mois, &qui)?;
     let programme = droit::conges::JoursTravailles::de_la_fiche(&ctx.fiche_de(salarie_de(e)?)?, au)?;
-    let regles = droit::stage::regles()?;
+    let calculs = droit::grammaire::calculs()?;
+    let regles = &calculs.mesures.stage;
     let mut avis = Vec::new();
     let jours = match e.jours {
         Some(j) => j,

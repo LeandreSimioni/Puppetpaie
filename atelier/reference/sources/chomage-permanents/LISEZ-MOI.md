@@ -32,6 +32,8 @@ DILA (455 livraisons sur 455, aucune nouvelle ce jour-là).
   rémunérations mentionnées au premier alinéa sont comprises dans l'assiette des contributions dans la limite d'un
   plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale. »
 - Art. 50-1 § 1er (p. 35) : le taux de la contribution employeur, 4 %.
+- Art. 24 : les allocations se paient « mensuellement à terme échu » ; le moteur y lit le mois où une allocation se verse, dont
+  dépend sa CSG (`logiciel/donnees/allocation-intermittents.json`, `paiement`).
 
 ### Unédic, déjà déposés (`../plafond-intermittents/`)
 

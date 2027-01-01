@@ -44,7 +44,7 @@ pub fn par_defaut(nat: &Nature) -> bool {
 }
 
 pub fn emploi_continu(contrat: &Periode) -> R<bool> {
-    let duree = crate::regles::regles()?.conges_a_la_caisse.emploi_continu;
+    let duree = crate::grammaire::calculs()?.mesures.conges_a_la_caisse.emploi_continu;
     Ok(contrat.fin().lendemain()? >= contrat.debut().apres(duree)?)
 }
 
@@ -121,9 +121,7 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     if !nat.mensuelle() {
         return Ok(permanent_en_usage(nat, sal)?.is_none());
     }
-    crate::regles::regles()?.decisions.personnel_du_spectacle.metier.fait(|c| match c {
-        crate::decisions::MetierDuPersonnel::DeLaNomenclature => Ok(metier_du_spectacle(sal)?.is_some()),
-    })
+    Ok(crate::grammaire::calculs()?.mesures.decisions.personnel_du_spectacle.y_est(metier_du_spectacle(sal)?))
 }
 
 pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<Option<(emplois::Metier, crate::fiche::Idcc)>> {
@@ -200,8 +198,8 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
         Some(p) => p,
         None if !nat.mensuelle() => return Ok(true),
         None => {
-            let regles = crate::regles::regles()?;
-            let regle = &regles.conges_a_la_caisse;
+            let calculs = crate::grammaire::calculs()?;
+            let regle = &calculs.mesures.conges_a_la_caisse;
             return Err(socle::refus!(
                 "{} d'un artiste ou d'un technicien du spectacle commencé le {} : dites sa date de fin. Un contrat de moins de \
 {} se déclare à la caisse des Congés Spectacles.",

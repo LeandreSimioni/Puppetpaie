@@ -3614,7 +3614,7 @@ impl<'a> Moteur<'a> {
 
     fn groupes_dsn_de(&mut self, le_mois: Mois, nic: Option<&Nic>) -> R<Groupe> {
         let echeance = declarations::echeance_dsn::de_la_compagnie(self.ctx, le_mois)?;
-        let au_depot = echeance_dsn(echeance.limite()?, &droit::regles::regles()?.depot_de_la_dsn.source);
+        let au_depot = echeance_dsn(echeance.limite()?, &droit::grammaire::calculs()?.mesures.depot_de_la_dsn.source);
         let fenetre = echeance.fenetre(&self.ctx.aujourdhui)?;
         let dernier = echeance.dernier_depot()?;
         let trop_tard = |quoi: &str| Groupe::de(EtatCase::TropTard, String::new(), format!("{}, trop tard : c'était jusqu'au {}", quoi, dernier.jj_mm_aaaa()), None, Some(voir_les_dsn(le_mois)));
@@ -3675,7 +3675,7 @@ impl<'a> Moteur<'a> {
                 etat,
                 String::new(),
                 format!("à corriger dans la DSN {}", socle::texte::de(&suivant.libelle(Graphie::Accentuee))),
-                Some(echeance_dsn(e2.limite()?, &droit::regles::regles()?.depot_de_la_dsn.source)),
+                Some(echeance_dsn(e2.limite()?, &droit::grammaire::calculs()?.mesures.depot_de_la_dsn.source)),
                 Some(a),
             ));
         }
@@ -4210,7 +4210,7 @@ fn choix_dpae(p: &Vue, mois: Mois, aujourdhui: Jour) -> R<Choix> {
         let etat = EtatCase::de_la_dpae(p.echeances.as_ref(), aujourdhui)?;
         let phrase = match (etat, p.echeances.as_ref()) {
             (EtatCase::EnRetard, _) => "à déclarer, en retard".into(),
-            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, {} avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa(), droit::regles::regles()?.declaration_avant_l_embauche.au_plus_tot),
+            (EtatCase::AVenir, Some(e)) => format!("à déclarer à partir du {}, {} avant l'embauche", droit::echeances::dpae_au_plus_tot(&e.dpae.jour())?.jj_mm_aaaa(), droit::grammaire::calculs()?.mesures.declaration_avant_l_embauche.au_plus_tot),
             _ => "à déclarer".into(),
         };
         // Trop tot pour la loi (R. 1221-4) : elle se coche a la main, pas d'avance.

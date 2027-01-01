@@ -1726,7 +1726,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.donnees_personnelles = coord;
     t.sections = sections_de(lignes, |l| l.mois(C::Mois), section_du_mois, Some(&|l| cle_tri(l, &[C::Salarie, C::Contrat])))?;
     let textes = droit::avis::textes()?;
-    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&droit::regles::regles()?.contrat_court.source);
+    t.sources = SourcesDeLEtat::de(detail!("Les prélèvements écrits sur les bulletins.")).selon(&textes.prelevement_a_la_source).selon(&textes.taux_du_prelevement).selon(&droit::grammaire::calculs()?.mesures.contrat_court.source);
     finir(ctx, &mut t, Some(&p), "prelevement-a-la-source", d.format,d.ecrire)?;
     Ok(t)
 }
@@ -1858,6 +1858,7 @@ fn titre_de_l_assiette(a: Assiette) -> &'static str {
         Assiette::HeuresEnPlus => "Heures en plus",
         Assiette::HeuresEnPlusHeures => "Heures en plus (nombre)",
         Assiette::HeuresEnPlusExonere => "Heures en plus, net exonéré",
+        Assiette::CsgDesHeuresExonerees => "Heures en plus exonérées, assiette CSG",
         Assiette::ApprentiExonere => "Apprenti, part exonérée",
         Assiette::ApprentiNonImposable => "Apprenti, net non imposable",
         Assiette::ApprentiSansTaxes => "Apprenti, brut hors taxes sur les salaires et d'apprentissage",

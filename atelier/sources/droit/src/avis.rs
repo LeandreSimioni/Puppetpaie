@@ -148,6 +148,10 @@ impl Selon {
         Some(self.detail.clone()).into_iter().filter(|d| !d.is_empty()).chain(self.sources.iter().map(Source::recopie)).collect::<Vec<_>>().join("\n")
     }
 
+    pub(crate) fn sources(&self) -> &[Source] {
+        &self.sources
+    }
+
     pub fn citations(&self) -> Vec<&str> {
         self.sources.iter().map(|s| &*s.citation).collect()
     }
@@ -473,7 +477,6 @@ socle::donnee_livree! {
         pub stage_en_jours: TexteDAvis,
         pub heures_a_temps_partiel: TexteDAvis,
         pub mois_incomplet: TexteDAvis,
-        pub mois_incomplet_d_un_artiste_1285: TexteDAvis,
         pub feries_payes: TexteDAvis,
         pub jours_feries: TexteDAvis,
         pub conges_pendant_un_arret: TexteDAvis,
@@ -502,6 +505,7 @@ socle::donnee_livree! {
         pub conges_par_la_caisse: TexteDAvis,
         pub preavis_et_fin_du_contrat: TexteDAvis,
         pub mise_a_la_retraite_sans_l_age: TexteDAvis,
+        pub age_de_la_mise_a_la_retraite: TexteDAvis,
         pub indemnite_speciale_d_inaptitude: TexteDAvis,
         pub type_de_preavis: TexteDAvis,
         pub csg_d_une_rupture_conventionnelle: TexteDAvis,

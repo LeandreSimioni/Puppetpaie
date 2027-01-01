@@ -1,317 +1,208 @@
 {
   "quoi": "LE CONTRAT D'APPRENTISSAGE : ce que l'apprenti ne cotise pas, son salaire minimum, ce que sa paie n'impose pas. Lu par sa forme (`droit::contrat_d_apprentissage`).",
   "exoneration": {
-    "quoi": "Aucune cotisation salariale jusqu'à 50 % du SMIC, CSG et CRDS au-delà seulement.",
-    "part_du_smic": 50,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6243-5",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051400212",
-          "phrases": ["Le plafond mentionné"]
-        },
-        {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
-          "emetteur": "boss",
-          "article": "Exonération contrat d'apprentissage, § 110",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-          "phrases": ["Par ailleurs, la"]
-        }
+    "plafond": {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6243-5",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051400212",
+      "phrases": [
+        "Le plafond mentionné"
+      ]
+    },
+    "csg": {
+      "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+      "emetteur": "boss",
+      "article": "Exonération contrat d'apprentissage, § 110",
+      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
+      "phrases": [
+        "Par ailleurs, la"
       ]
     }
   },
   "plafond_d_un_mois_commence": {
-    "quoi": "Le plafond de l'exonération, le mois de l'embauche ou de la fin du contrat.",
-    "reduit": "au_prorata",
-    "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
-      "emetteur": "boss",
-      "article": "Exonération contrat d'apprentissage, § 120",
-      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-      "phrases": ["La proratisation du", "SMIC mensuel x"]
-    }
+    "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+    "emetteur": "boss",
+    "article": "Exonération contrat d'apprentissage, § 120",
+    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
+    "phrases": [
+      "La proratisation du",
+      "SMIC mensuel x"
+    ]
   },
   "heures_en_plus": {
-    "quoi": "Ses heures en plus : leur part de ce qui dépasse le plafond de l'exonération.",
-    "reduites": "au_prorata",
-    "source": {
-      "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
-      "emetteur": "boss",
-      "article": "Exonération contrat d'apprentissage, § 140",
-      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-      "phrases": ["Pour les apprentis dont"]
-    }
+    "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+    "emetteur": "boss",
+    "article": "Exonération contrat d'apprentissage, § 140",
+    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
+    "phrases": [
+      "Pour les apprentis dont"
+    ]
   },
   "exoneration_ancienne": {
-    "quoi": "Aucune cotisation salariale jusqu'à 79 % du SMIC, ni CSG ni CRDS sur rien.",
-    "contrat_commence_avant": "2025-03-01",
-    "part_du_smic": 79,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
-          "emetteur": "boss",
-          "article": "Exonération contrat d'apprentissage, § 110",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-          "phrases": ["Pour les apprentis ayant", "Une exonération de", "La totalité de"]
-        },
-        {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
-          "emetteur": "boss",
-          "article": "Exonération contrat d'apprentissage, § 110",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-          "phrases": ["Une exonération de"]
-        },
-        {
-          "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
-          "emetteur": "boss",
-          "article": "Exonération contrat d'apprentissage, § 110",
-          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
-          "phrases": ["La totalité de"]
-        }
-      ]
-    }
+    "fichier": "atelier/reference/sources/apprentissage-et-stages/boss-exoneration-contrat-d-apprentissage-20261201.txt",
+    "emetteur": "boss",
+    "article": "Exonération contrat d'apprentissage, § 110",
+    "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/exonerations/exoneration-contrat-dapprentissa.html",
+    "phrases": [
+      "Pour les apprentis ayant"
+    ]
   },
   "minimums": [
     {
-      "ages": {
-        "ages": {
-          "de": 16,
-          "a": 17
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6222-26",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-          "phrases": ["Le salaire minimum", "1° Pour les jeunes", "a) A 27 % du salaire", "b) A 39 % du salaire", "c) A 55 % du salaire"]
-        }
-      },
-      "annees": [
-        {
-          "annee": "1",
-          "part_du_smic": 27,
-          "ou_le_minimum_conventionnel": false,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "1° Pour les jeunes", "a) A 27 % du salaire"]
-          }
-        },
-        {
-          "annee": "2",
-          "part_du_smic": 39,
-          "ou_le_minimum_conventionnel": false,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "1° Pour les jeunes", "b) A 39 % du salaire"]
-          }
-        },
-        {
-          "annee": "3",
-          "part_du_smic": 55,
-          "ou_le_minimum_conventionnel": false,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "1° Pour les jeunes", "c) A 55 % du salaire"]
-          }
-        }
-      ]
-    },
-    {
-      "ages": {
-        "ages": {
-          "de": 18,
-          "a": 20
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6222-26",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-          "phrases": ["Le salaire minimum", "2° Pour les jeunes", "a) A 43 % du salaire", "b) A 51 % du salaire", "c) A 67 % du salaire"]
-        }
-      },
-      "annees": [
-        {
-          "annee": "1",
-          "part_du_smic": 43,
-          "ou_le_minimum_conventionnel": false,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "2° Pour les jeunes", "a) A 43 % du salaire"]
-          }
-        },
-        {
-          "annee": "2",
-          "part_du_smic": 51,
-          "ou_le_minimum_conventionnel": false,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "2° Pour les jeunes", "b) A 51 % du salaire"]
-          }
-        },
-        {
-          "annee": "3",
-          "part_du_smic": 67,
-          "ou_le_minimum_conventionnel": false,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "2° Pour les jeunes", "c) A 67 % du salaire"]
-          }
-        }
-      ]
-    },
-    {
-      "ages": {
-        "ages": {
-          "de": 21,
-          "a": 25
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6222-26",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-          "phrases": ["Le salaire minimum", "3° Pour les jeunes", "a) A 53 % du salaire", "b) A 61 % du salaire", "c) A 78 % du salaire"]
-        }
-      },
-      "annees": [
-        {
-          "annee": "1",
-          "part_du_smic": 53,
-          "ou_le_minimum_conventionnel": true,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "3° Pour les jeunes", "a) A 53 % du salaire"]
-          }
-        },
-        {
-          "annee": "2",
-          "part_du_smic": 61,
-          "ou_le_minimum_conventionnel": true,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "3° Pour les jeunes", "b) A 61 % du salaire"]
-          }
-        },
-        {
-          "annee": "3",
-          "part_du_smic": 78,
-          "ou_le_minimum_conventionnel": true,
-          "source": {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6222-26",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-            "phrases": ["Le salaire minimum", "3° Pour les jeunes", "c) A 78 % du salaire"]
-          }
-        }
-      ]
-    }
-  ],
-  "avant_la_premiere_tranche": {
-    "age": {
-      "inferieur_a": {
-        "ans": 16
-      }
-    },
-    "comme": {
-      "de": 16,
-      "a": 17
-    },
-    "source": {
-      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-      "emetteur": "loi",
-      "article": "D6222-27",
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018524106",
-      "phrases": ["Les jeunes apprentis"]
-    }
-  },
-  "apres_la_derniere_tranche": {
-    "age": {
-      "au_moins": {
-        "ans": 26
-      }
-    },
-    "part_du_smic": 100,
-    "ou_le_minimum_conventionnel": true,
-    "source": {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
       "article": "D6222-26",
       "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
-      "phrases": ["Le salaire minimum", "4° Pour les jeunes"]
-    }
-  },
-  "deja_un_diplome": {
-    "quoi": "Quinze points de plus pour un apprenti qui a déjà un diplôme du même niveau, en rapport direct, quand son contrat dure un an au plus.",
-    "duree": {
-      "au_plus": {
-        "ans": 1
-      }
-    },
-    "points": 15,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6222-30",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
-          "phrases": ["Lorsqu'un contrat d'apprentissage"]
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6222-30",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
-          "phrases": ["Dans ce cas, les"]
-        }
+      "phrases": [
+        "Le salaire minimum",
+        "1° Pour les jeunes",
+        "a) A 27 % du salaire"
       ]
-    }
-  },
-  "plafond_des_majorations": {
-    "part_du_smic": 100,
-    "source": {
+    },
+    {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
-      "article": "D6222-31",
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770354",
-      "phrases": ["Sous réserve de"]
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "1° Pour les jeunes",
+        "b) A 39 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "1° Pour les jeunes",
+        "c) A 55 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "2° Pour les jeunes",
+        "a) A 43 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "2° Pour les jeunes",
+        "b) A 51 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "2° Pour les jeunes",
+        "c) A 67 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "3° Pour les jeunes",
+        "a) A 53 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "3° Pour les jeunes",
+        "b) A 61 % du salaire"
+      ]
+    },
+    {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+      "emetteur": "loi",
+      "article": "D6222-26",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+      "phrases": [
+        "Le salaire minimum",
+        "3° Pour les jeunes",
+        "c) A 78 % du salaire"
+      ]
     }
+  ],
+  "avant_la_premiere_tranche": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6222-27",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018524106",
+    "phrases": [
+      "Les jeunes apprentis"
+    ]
+  },
+  "apres_la_derniere_tranche": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6222-26",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038033238",
+    "phrases": [
+      "Le salaire minimum",
+      "4° Pour les jeunes"
+    ]
+  },
+  "deja_un_diplome": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6222-30",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
+    "phrases": [
+      "Lorsqu'un contrat d'apprentissage"
+    ]
+  },
+  "venu_d_une_autre_formation": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6222-30",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770358",
+    "phrases": [
+      "Dans ce cas, les"
+    ]
+  },
+  "plafond_des_majorations": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6222-31",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041770354",
+    "phrases": [
+      "Sous réserve de"
+    ]
   },
   "impot": {
     "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
     "emetteur": "loi",
     "article": "81 bis",
     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029236245",
-    "phrases": ["Les salaires versés"]
+    "phrases": [
+      "Les salaires versés"
+    ]
   },
   "moins_de_onze": {
     "sources": [
@@ -320,14 +211,18 @@
         "emetteur": "loi",
         "article": "L6331-1",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927",
-        "phrases": ["Les rémunérations versées"]
+        "phrases": [
+          "Les rémunérations versées"
+        ]
       },
       {
         "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
         "emetteur": "loi",
         "article": "L6241-1-1",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
-        "phrases": ["Toutefois, les rémunérations"]
+        "phrases": [
+          "Toutefois, les rémunérations"
+        ]
       }
     ]
   }

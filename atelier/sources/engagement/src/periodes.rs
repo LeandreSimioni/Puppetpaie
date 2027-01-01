@@ -280,7 +280,7 @@ changement du premier jour d'un mois, sur sa fiche ({}).",
             statut_dit(statut_du_mois),
             droit::page!(Salaries)
         )
-        .selon(&droit::regles::regles()?.plafond_d_un_artiste.source));
+        .selon(&droit::grammaire::calculs()?.mesures.plafond_d_un_artiste.source));
     }
     // Sous deduction forfaitaire specifique, la reduction se calcule sur le brut abattu et se borne a 130 % de
     // celle du brut entier, et le plafond de 7 600 EUR se suit contrat par contrat : le partage d'un tel mois entre
@@ -310,15 +310,11 @@ n'est calculé.",
     }
     let pile = pile_de_la_paie(ctx, derniere)?;
     let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, caisse)?;
-    let partage = droit::regles::regles()?.manieres.reduction_d_un_mois_coupe.coefficient;
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
             Some(m) if base > Montant::ZERO => {
-                let coefficient = partage.fait(|c| match c {
-                    droit::manieres::CoefficientDuMois::CeluiDuContrat => m.coefficient,
-                });
-                let mut r = reduction_au_coefficient(&*pile_de_la_paie(ctx, p)?, coefficient, base, p.heures_de_la_reduction)?;
+                let mut r = reduction_au_coefficient(&*pile_de_la_paie(ctx, p)?, m.coefficient, base, p.heures_de_la_reduction)?;
                 // Celles qu'une absence corrige se disent au centieme, comme dans une paie d'un seul tenant (`calcul::reduction`).
                 if p.bases.contains_key(&Assiette::RemunerationPercueHorsEna) {
                     r.heures = r.heures.a_deux_decimales();

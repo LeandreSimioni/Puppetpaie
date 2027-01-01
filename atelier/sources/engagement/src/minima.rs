@@ -486,7 +486,8 @@ impl<'a> Cx<'a> {
         let semaine = semaine.montant;
         let jours = jours_du_contrat(&self.paie.engagement);
         let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
-        let (grille, court, au_mois) = (&regle.grille, &regle.court, &regle.au_mois);
+        let grille = &regle.grille;
+        let droit::grammaire::mesures::CdduAudiovisuel { court, au_mois } = &droit::grammaire::calculs()?.mesures.cddu_audiovisuel_2642;
         let long = match self.paie.engagement.contrat().fermee() {
             Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
             None => false,
@@ -611,7 +612,7 @@ impl<'a> Cx<'a> {
                 };
                 (&tableau.en_tete_journee, &tableau.en_tete_semaine, role, format!("acteur de complément ({}), long-métrage", reference.as_str().replace('_', " ")))
             };
-            let semaine = &droit::regles::regles()?.artiste_a_la_semaine_3097;
+            let semaine = &droit::grammaire::calculs()?.mesures.manieres.artiste_a_la_semaine_3097;
             let a_la_semaine = self.nb_cachets >= semaine.semaine_courte.grandeur() && jours_du_contrat(&self.paie.engagement).is_none_or(|d| semaine.engagement.retient(d));
             let (montant, regle) = if a_la_semaine {
                 let par_cachet = |s: Par<Montant, Semaines>, n: NonNul<Cachets>| (s * Semaines::UNE).par(n);
@@ -761,7 +762,7 @@ impl<'a> Cx<'a> {
         };
         let jour = jour_de_paie(self.paie)?;
         let mut e = 1;
-        for seuil in &droit::regles::regles()?.echelons_3090.depuis {
+        for seuil in &droit::grammaire::calculs()?.mesures.echelons_3090.depuis {
             if seuil.retient_depuis(depuis, &jour)? {
                 e += 1;
             }

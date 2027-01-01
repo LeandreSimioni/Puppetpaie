@@ -26,7 +26,8 @@ use socle::echec::{erreur, Classe, R};
 /// Ce qu'il faut savoir du reçu et du certificat en les remettant.
 pub fn avis_de_remise() -> R<Vec<Avis>> {
     let textes = droit::avis::textes()?;
-    let recu = &droit::regles::regles()?.recu_pour_solde_de_tout_compte;
+    let calculs = droit::grammaire::calculs()?;
+    let recu = &calculs.mesures.recu_pour_solde_de_tout_compte;
     Ok(vec![
         Avis::info(dit!("Le reçu s'établit en double : un exemplaire pour le salarié, un pour la compagnie."), &textes.double_du_recu)
             .en_detail(detail!("Il se signe de la main du salarié, avec la mention « pour solde de tout compte ».")),
@@ -110,7 +111,7 @@ fait). Rien n'est écrit.",
     let dite: String = maintien.iter().map(|m| mention(m, &nom, &fin)).collect::<R<_>>()?;
     valeurs_cert.insert(Marqueur::CertificatPortabilite, dite);
     valeurs.insert(Marqueur::SoldeInventaire, inventaire(p));
-    valeurs.insert(Marqueur::SoldeNet, chiffres_en_euros(p.net_a_payer));
+    valeurs.insert(Marqueur::SoldeNet, chiffres_en_euros(p.net_a_payer_verse()));
     let lu_recu = ModeleLu::du_fichier(&disque::fichiers::modele_de(&const { socle::fichiers::NomDeFichier::du_moteur("recu-solde-de-tout-compte.modele") }, Some(&ent.gabarits), &poste))?;
     ecrire_papier(&lu_cert, valeurs_cert, &certificat, &ent, true)?;
     if let Err(e) = ecrire_papier(&lu_recu, valeurs, &recu, &ent, false) {
@@ -177,17 +178,16 @@ fn marqueurs_communs(date: &Jour, p: &Paie, numero: &engagement::numeros::Numero
     Ok(m)
 }
 
-/// Le détail des sommes, ligne à ligne -- pas un total.
+/// Le détail des sommes, ligne à ligne -- pas un total -- : celles du mois, puis celles de chaque rappel versé avec elles.
 fn inventaire(p: &Paie) -> String {
     let mut lignes = Vec::new();
-    for l in &p.remuneration {
-        lignes.push(format!("{} : {}", l.libelle, socle::texte::euros(l.montant)));
-    }
-    for l in &p.lignes {
-        let m = l.montant_sal.au_centime();
-        if !m.est_nul() {
-            lignes.push(format!("{} : -{}", l.libelle, socle::texte::euros(m)));
-        }
+    let mut inscrire = |remuneration: &[engagement::calcul::LigneBrut], cotisations: &[engagement::calcul::LigneCotisation], au_titre: &str| {
+        lignes.extend(remuneration.iter().map(|l| format!("{}{} : {}", l.libelle, au_titre, socle::texte::euros(l.montant))));
+        lignes.extend(cotisations.iter().map(|l| (l, l.montant_sal.au_centime())).filter(|(_, m)| !m.est_nul()).map(|(l, m)| format!("{}{} : -{}", l.libelle, au_titre, socle::texte::euros(m))));
+    };
+    inscrire(&p.remuneration, &p.lignes, "");
+    for r in &p.rappels {
+        inscrire(&r.remuneration, &r.lignes, &format!(" (au titre {})", socle::texte::de(&r.mois_rappele.libelle(socle::mois::Graphie::Accentuee))));
     }
     lignes.join("\n")
 }

@@ -73,6 +73,10 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   ne répond, la question va à Léandre, et sa décision passe par les deux mêmes lecteurs. **Une rubrique à la fois** : son vocabulaire et sa
   grammaire, puis on la branche, et l'ancien nombre disparaît dans le même commit. « La porte est fermée » se dit quand le compilateur n'en
   trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
+- **On regarde d'abord comment une phrase se lit déjà** (Léandre, 31/12/2026 : « Comment tu fais pour écrire quelque chose si tu sais pas déjà
+  comment c'est lu ? »), et cela dans cet ordre : 1. faire lire les phrases du paquet au lecteur tel qu'il est (`textes comment-se-lit "<phrase>"`) ;
+  2. comparer avec ce que chaque phrase veut dire : le mot lu **de travers** d'abord, le mot inconnu ensuite ; 3. corriger, puis n'ajouter que ce qui
+  manque ; 4. faire relire, ces phrases et toutes les autres. Aucun mot ni aucune règle ne s'écrit avant la première étape.
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
   existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
   façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque
@@ -105,6 +109,7 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   cherche sur toutes (une chose abîmée à la fois, et tout ce qui n'est pas elle répond encore). Une liste (un mois, les DPAE, les
   rappels) montre celles qui se lisent, et met de côté celle qui ne se lit pas, avec son refus, qui dit quoi corriger. Ce qui manque se demande, sur la chose à qui il manque. Seul refuse le calcul ou l'acte qui a besoin de la valeur, pour lui seul : la case d'un salarié
   ne ferme pas le mois des autres. Un effectif inconnu compte sous le seuil, et ne bloque rien (`EffectifsParAnnee::atteint`).
+  **Un taux qui n'est plus à jour continue de valoir**, et le logiciel le dit, tant que le nouveau n'est pas arrivé (décision D18).
 - **LE LOGICIEL NE CHOISIT JAMAIS À LA PLACE DE LA PERSONNE** (Léandre, 25/12/2026 : « Il peut déclarer ses limites mais
   jamais bloquer l'utilisateur sciemment », « même pour la DPAE, même pour les paies ») : ce qu'il voit d'anormal, il le dit
   **avant** le clic, à côté du bouton, et le bouton agit. Aucun garde-fou ne refuse un acte que le logiciel sait faire.

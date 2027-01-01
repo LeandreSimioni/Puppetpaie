@@ -1,26 +1,27 @@
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte::dit;
-use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{nulle, Coefficient, Heures, Jours, Montant, NonNul, Par};
 use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Pss {
-    mois: Par<Montant, NombreDeMois>,
+    mensuel: Montant,
+    annuel: Montant,
     horaire: Par<Montant, Heures>,
 }
 
 impl Pss {
-    pub fn de(mois: Par<Montant, NombreDeMois>, horaire: Par<Montant, Heures>) -> Pss {
-        Pss { mois, horaire }
+    pub fn de(mensuel: Montant, autres: &crate::grammaire::mesures::AutresPlafonds) -> Pss {
+        Pss { mensuel, annuel: autres.d_une_annee(mensuel), horaire: autres.d_une_heure(mensuel) }
     }
 
     pub fn mensuel(self) -> Montant {
-        self.mois * NombreDeMois::UN
+        self.mensuel
     }
 
     pub fn annuel(self) -> Montant {
-        self.mois * NombreDeMois::D_UNE_ANNEE
+        self.annuel
     }
 
     pub fn horaire(self) -> Par<Montant, Heures> {
@@ -35,12 +36,12 @@ pub fn engagement_court(contrat: &Periode, artiste: bool) -> R<bool> {
 }
 
 fn duree_courte(duree: Duree<EnJours>) -> R<bool> {
-    Ok(crate::regles::regles()?.plafond_d_un_artiste.engagement.retient(duree))
+    Ok(crate::grammaire::calculs()?.mesures.plafond_d_un_artiste.engagement.retient(duree))
 }
 
 pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
     let journees: BTreeSet<Jour> = dates.iter().copied().collect();
-    let fois = crate::regles::regles()?.plafond_d_un_artiste.fois_le_plafond_horaire;
+    let fois = crate::grammaire::calculs()?.mesures.plafond_d_un_artiste.fois_le_plafond_horaire;
     let mut total: Montant = nulle();
     for j in journees {
         total += fois.le_prix(pss(j.annee())?.horaire);
@@ -50,8 +51,8 @@ pub fn plafond_journees(dates: &[Jour], pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
 
 #[track_caller]
 fn journees_illisibles(contrat: &Periode, dites: Jours, datees: socle::compte::Compte) -> R<socle::echec::Echec> {
-    let regles = crate::regles::regles()?;
-    let regle = &regles.plafond_d_un_artiste;
+    let calculs = crate::grammaire::calculs()?;
+    let regle = &calculs.mesures.plafond_d_un_artiste;
     Ok(socle::refus!(
         "Contrat du {} au {} : le plafond d'un artiste engagé moins de {} se compte par journée de travail, \
          répétitions comprises, et la saisie dit {} jour(s) \
@@ -82,17 +83,17 @@ pub fn plafond_de_la_periode(
             let Some(entiere) = NonNul::de(reference).filter(|_| reference > Heures::ZERO) else {
                 return Err(socle::refus!("durée de référence du temps partiel nulle ou négative : {}", dit(reference)));
             };
-            Ok(crate::regles::regles()?.plafond_d_un_temps_partiel.corrige.de(prorata, contrat, entiere).au_centime())
+            Ok(crate::grammaire::calculs()?.mesures.proratas.plafond_d_un_temps_partiel.prorata.de(prorata, contrat, entiere).au_centime())
         }
         _ => Ok(prorata.au_centime()),
     }
 }
 
 fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemuneration, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Montant> {
-    let regles = crate::regles::regles()?;
+    let proratas = &crate::grammaire::calculs()?.mesures.proratas;
     let reduit = match sans_remuneration.jours.is_empty() {
-        true => regles.plafond_d_un_mois_commence.reduit,
-        false => regles.plafond_d_une_absence.reduit,
+        true => proratas.plafond_d_un_mois_commence.prorata,
+        false => proratas.plafond_d_une_absence.prorata,
     };
     let mut prorata: Montant = nulle();
     for mois in periode.mois() {
@@ -101,7 +102,7 @@ fn prorata_calendaire(periode: &Periode, sans_remuneration: &JoursSansRemunerati
         let (mensuel, du_mois) = (pss(mois.annee())?.mensuel(), Jours::d_un_mois(mois));
         prorata += reduit.de(mensuel, Jours::du_compte(socle::compte::Compte::de(entiers)), du_mois);
         for (_, part) in sans_remuneration.reduits.iter().filter(|(j, _)| commun.contient(j) && !sans_remuneration.jours.contains(j)) {
-            prorata += regles.plafond_d_une_activite_partielle.reduit.de(mensuel, Jours::UN, du_mois) * *part;
+            prorata += proratas.plafond_d_une_activite_partielle.prorata.de(mensuel, Jours::UN, du_mois) * *part;
         }
     }
     Ok(prorata)
@@ -272,9 +273,7 @@ pub fn se_regularise(artiste: bool) -> R<bool> {
     if !artiste {
         return Ok(true);
     }
-    Ok(crate::regles::regles()?.decisions.artiste_et_technicien.paies.fait(|c| match c {
-        crate::decisions::PaiesDUnArtiste::APart => false,
-    }))
+    Ok(crate::grammaire::calculs()?.mesures.decisions.artiste_et_technicien.se_regularise)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -308,17 +307,11 @@ impl CumulDeLaPrevoyance {
     }
 }
 
-pub fn limite_de_la_prevoyance(limite: &crate::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant, remunerations: Montant) -> Montant {
-    let fixe = limite.arrondi.de(plafond_annuel.fois_taux(limite.du_plafond));
-    let maximum = limite.arrondi.de(plafond_annuel.fois_taux(limite.au_plus_du_plafond));
-    (fixe + remunerations.fois_taux(limite.de_la_remuneration)).min(maximum)
-}
-
 pub fn prevoyance_a_reintegrer(
-    limite: &crate::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant, avant: &CumulDeLaPrevoyance, contributions: Montant, remuneration: Montant,
-) -> Montant {
-    let a_ce_jour = limite_de_la_prevoyance(limite, plafond_annuel, avant.remunerations + remuneration);
-    Montant::ZERO.max(avant.contributions + contributions - a_ce_jour) - avant.reintegree
+    plafond_annuel: Montant, avant: &CumulDeLaPrevoyance, contributions: Montant, remuneration: Montant,
+) -> R<Montant> {
+    let a_ce_jour = crate::grammaire::calculs()?.mesures.limite_de_la_prevoyance.de(plafond_annuel, avant.remunerations + remuneration);
+    Ok(Montant::ZERO.max(avant.contributions + contributions - a_ce_jour) - avant.reintegree)
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -384,7 +377,7 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Mont
             let couverts = Jours::du_compte(socle::compte::Compte::de(couverte.jours()));
             let entier = prorata_calendaire(&couverte, &JoursSansRemuneration::aucun(), pss)?;
             let tous = NonNul::de(couverts).ok_or_else(|| socle::fichiers::absent("les jours du contrat"))?;
-            return Ok(crate::regles::regles()?.plafond_des_jours_payes.reduit.de(entier, e.jours.min(couverts), tous).au_centime());
+            return Ok(crate::grammaire::calculs()?.mesures.proratas.plafond_des_jours_payes.prorata.de(entier, e.jours.min(couverts), tous).au_centime());
         }
         return plafond_de_la_periode(&couverte, &JoursSansRemuneration::aucun(), None, pss);
     }

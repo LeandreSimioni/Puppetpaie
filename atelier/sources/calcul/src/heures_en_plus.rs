@@ -3,7 +3,7 @@
 
 use alloc::format;
 use alloc::vec::Vec;
-use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND, CSG_DED, MUTUELLE, VIEIL_DEPLAF, VIEIL_PLAF};
+use droit::forme_bareme::{IdDeCotisation, CSG_DED, VIEIL_DEPLAF, VIEIL_PLAF};
 use droit::avis::Avis;
 use droit::{detail, dit};
 use socle::echec::R;
@@ -27,6 +27,8 @@ pub struct Suites {
     pub remuneration: Montant,
     pub heures: Heures,
     pub exonere: Montant,
+    /// L'assiette de la CSG de ce qui est exonere.
+    pub csg_exoneree: Montant,
     pub avis: Vec<Avis>,
 }
 
@@ -51,7 +53,7 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut))?),
         None => (remuneration, de_base),
     };
-    let reduction = cotisee.fois_taux(taux).au_centime().min(de_base).max(Montant::ZERO);
+    let reduction = droit::regles::cotisation(cotisee, taux)?.min(de_base).max(Montant::ZERO);
     let genre = if supplementaires.est_nul() { "complémentaires" } else { "supplémentaires" };
     let mut out = Vec::new();
     let de_la_reduction = LigneCotisation {
@@ -96,7 +98,8 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         .take(1)
         .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
-    let abattue = a.brut_csg - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(a.abattue);
+    let calculs = droit::grammaire::calculs()?;
+    let abattue = a.brut_csg - calculs.abattement_de_la_csg.de_la_part(a.abattue);
     let assiette_csg = match apprenti {
         Some(e) if !e.csg_due(a.brut) => Montant::ZERO,
         Some(_) => abattue.par(entier) * remuneration,
@@ -105,19 +108,22 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
             None => remuneration,
         },
     };
-    let csg_deductible = assiette_csg.fois_taux(taux_csg).au_centime();
-    let autres = sal(&|l| !(l.est(&CSG_DED) || l.est(&CSG_CRDS_ND) || l.est(&MUTUELLE)));
-    let leurs_cotisations = (autres.par(entier) * remuneration).au_centime();
-    let net = (remuneration - csg_deductible - (leurs_cotisations - reduction).max(Montant::ZERO)).max(Montant::ZERO);
+    let csg_deductible = droit::regles::cotisation(assiette_csg, taux_csg)?;
+    let loi = &calculs.mesures.heures_en_plus;
+    let net = loi.net_exonere.de(remuneration, csg_deductible).max(Montant::ZERO);
     let deja = h.deja;
     let (limite, texte) = droit::heures_en_plus::limite_de_l_exoneration()?;
     let reste = (limite - deja).max(Montant::ZERO);
     let exonere = net.min(reste);
+    let csg_exoneree = match NonNul::de(net) {
+        Some(entier) => loi.csg_des_heures_exonerees.assiette(assiette_csg, exonere, entier),
+        None => Montant::ZERO,
+    };
     if exonere < net {
         avis.push(
             Avis::avertir(dit!("Heures en plus : {} imposables, la limite de l'année est atteinte.", euros(net - exonere)), &texte)
                 .en_detail(detail!("{} au plus par an sans impôt ; {} avant ce mois, {} ce mois.", euros(limite), euros(deja), euros(exonere))),
         );
     }
-    Ok(Suites { lignes: out, reduction, deduction, remuneration, heures, exonere, avis })
+    Ok(Suites { lignes: out, reduction, deduction, remuneration, heures, exonere, csg_exoneree, avis })
 }

@@ -68,7 +68,7 @@ pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, 
     let Some(brut) = brut else { return Ok(None) };
     let Some(base) = base_csg else { return Ok(Some(brut)) };
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
-    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.pss().mensuel());
+    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.mensuel());
     Ok(Some((base + abattement.de_la_part(abattue)).au_centime()))
 }
 
@@ -156,7 +156,7 @@ doit pas la taxe sur les salaires ; en dessous, elle la doit sur une part de ses
             if hors_de_la_taxe.part.retient(part) {
                 return Ok(non_due(
                     &[CaseDeLaTaxe::SousFranchise, CaseDeLaTaxe::Association1679a],
-                    detail!("Elle est assujettie à la TVA sur {} % de ses recettes, {} % ou plus. La DSN de décembre le déclare.", virgule(part), seuil),
+                    detail!("Elle est assujettie à la TVA sur {} % de ses recettes, {} % ou plus. La DSN qui déclare les taxes de l'année le dit.", virgule(part), seuil),
                     due_par(),
                 ));
             }
@@ -190,9 +190,12 @@ paies ne se fait pas."
         Some(true) => {
             return Ok(non_due(
                 &[],
-                detail!("Ses recettes de l'an dernier sont restées sous {}. La DSN de décembre le déclare.", les_plafonds),
+                detail!("Ses recettes de l'an dernier sont restées sous {}. La DSN qui déclare les taxes de l'année le dit.", les_plafonds),
                 Selon::from(&textes.franchise_de_tva).avec(&hors_de_la_taxe.source),
             ))
+        }
+        Some(false) if fiche.is_some_and(|f| f.exempte_par_la_loi.oui()) => {
+            return Ok(non_due(&[CaseDeLaTaxe::Association1679a], detail!("La loi en exempte cet organisme. La DSN qui déclare les taxes de l'année le dit."), due_par()))
         }
         Some(false) => {}
         _ => {
@@ -209,7 +212,7 @@ paies ne se fait pas."
     }
     let association = fiche.is_some_and(|f| f.association_1679a.oui());
     let consequence = Avis::info(dit!("La compagnie doit la taxe sur les salaires, {}.", sur), due_sur()).en_detail(detail!(
-        "Chaque DSN déclare la base de chaque salarié au taux normal, celle de décembre les assiettes de l'année ; l'état \
+        "Chaque DSN déclare la base de chaque salarié au taux normal, et une fois par an les assiettes de l'année ; l'état \
 « Taxe sur les salaires », dans les Exports, calcule ce qui reste à payer après la franchise et la décote{}.",
         if association { ", puis l'abattement des associations" } else { "" }
     ));

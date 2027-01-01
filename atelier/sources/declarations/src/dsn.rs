@@ -362,12 +362,8 @@ pub fn contrats_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois
 
 pub fn emplois_multiples(p: &Paie, autres: &[&Paie]) -> R<&'static str> {
     let cle = cle_salarie(p);
-    let mut emplois: BTreeSet<(Option<String>, Option<String>, Option<String>)> = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).collect();
-    emplois.insert(emploi_declare(p));
-    let plusieurs = droit::regles::regles()?.decisions.emplois_du_mois.compte.fait(|c| match c {
-        droit::decisions::CeQuEstUnEmploi::UnMetier => emplois.len() > 1,
-    });
-    Ok(match plusieurs {
+    let metiers = autres.iter().filter(|q| cle_salarie(q) == cle).map(|q| emploi_declare(q)).chain([emploi_declare(p)]);
+    Ok(match droit::grammaire::calculs()?.mesures.decisions.emplois_du_mois.compte(metiers) > 1 {
         true => "02",
         false => "01",
     })
@@ -1137,7 +1133,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
                 l.composants79 = vec![(composant.genre, b)];
             }
             l.taux = Some(taux.taux());
-            l.montant = Some(taux.montant(b));
+            l.montant = Some(taux.montant(b)?);
         }
         // Une cotisation qui porte un montant se declare sous son code (81.001) : le bareme le dit.
         if l.montant.is_some() && l.code81.is_none() {
@@ -1165,7 +1161,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
             .iter()
             .rposition(|c| c.bloc78 == regle.bloc78 && c.code81 == Some(CodeCotisation81::AssuranceMaladie))
             .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
-        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(assiette.fois_taux(regle.taux_pat).au_centime()), ..out[rang].clone() };
+        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(droit::regles::cotisation(assiette, regle.taux_pat)?), ..out[rang].clone() };
         out.insert(rang + 1, l);
     }
     // La part patronale de la CET, sous l'assiette deplafonnee du 131 de la tranche 2 : « En 2027, le montant de CET est
@@ -1279,7 +1275,7 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
     // `net-entreprises-fiche1265-combinaisons-78-79-81-p27v01-20260630.txt`.
     if !exonere.est_nul() {
         let urssaf = org_de(&bar, CodeCotisation81::AssuranceMaladie, "l'exonération d'un apprenti (001, 002), à l'Urssaf")?;
-        let code = droit::contrat_d_apprentissage::code_de_l_exoneration(onze_au_debut);
+        let code = droit::regles::regles()?.dispositif_d_un_apprenti.codes(onze_au_debut).exoneration;
         let sous = |bloc78: BaseAssujettie| out.iter().find(|c| c.bloc78 == bloc78 && c.adhesion.is_none()).map(|c| c.base78).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"));
         let (plafonnee, deplafonnee) = (sous(BaseAssujettie::BrutePlafonnee)?, sous(BaseAssujettie::BruteDeplafonnee)?);
         for (bloc78, base78, code, org) in [
@@ -1363,11 +1359,11 @@ duquel le 142 que l'Urssaf attend sous le même versement (SIG-18) se déclare. 
         }
     }
     if !du_remplacement.est_nul() {
-        let csg = &bar.activite_partielle.csg;
-        for (code, taux) in [(CodeCotisation81::Csg, csg.taux), (CodeCotisation81::Crds, csg.crds)] {
+        let csg = p.engagement.retenues_du_remplacement()?;
+        for (code, taux) in [(CodeCotisation81::Csg, csg.csg), (CodeCotisation81::Crds, csg.crds)] {
             let rang = out.iter().rposition(|c| c.bloc78 == BaseAssujettie::Csg).ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
             let du_salaire = out.iter().find(|c| c.code81 == Some(code)).cloned().ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
-            out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(du_remplacement.fois_taux(taux).au_centime()), ..du_salaire });
+            out.insert(rang + 1, Cotisation { base81: Some(du_remplacement), taux: Some(taux), montant: Some(droit::regles::cotisation(du_remplacement, taux)?), ..du_salaire });
         }
     }
     // La base 31 d'une affiliation que le salarie n'a pas ce mois-la (`rattachements`) ne se declare pas : elle citerait
@@ -1451,8 +1447,8 @@ fn sans_la_cet(p: &Paie, l: &engagement::calcul::LigneCotisation, r: &Rubrique) 
         return Err(refus!("La ligne « {} » du bulletin a une base en heures : sa part de la CET ne se sépare pas. Rien n'est écrit.", l.id));
     };
     let taux = r.taux_pat.as_ref().ok_or_else(|| socle::fichiers::absent("taux_pat"))?;
-    let sans = taux.montant(base);
-    if taux.plus(&cet.pat).montant(base) != l.montant_pat {
+    let sans = taux.montant(base)?;
+    if taux.plus(&cet.pat).montant(base)? != l.montant_pat {
         return Err(refus!(
             "La ligne « {} » du bulletin ({} de part patronale sur {}) ne se refait pas, CET comprise, à partir de \
 ses taux : la part de la CET (146 en 2026, 148 en 2027) ne s'en sépare pas sans deviner. Rien n'est écrit.",
@@ -2426,7 +2422,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
     f.add_case(droit::rubrique!("S21.G00.40.006"), &s.emploi, &s, droit::fiche::CaseSalarie::Emploi)?;
     f.add_opt(droit::rubrique!("S21.G00.40.007"), nat.code(droit::rubrique!("S21.G00.40.007")))?;
     match e.alternance_en_cours()? {
-        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze_a_l_embauche(e.contrat().debut())?))?,
+        Some(a) => f.ecrire_code(a.dispositif(compagnie.effectifs.onze_a_l_embauche(e.contrat().debut())?)?)?,
         None => f.add_opt(droit::rubrique!("S21.G00.40.008"), nat.code(droit::rubrique!("S21.G00.40.008")))?,
     }
     f.add_opt(droit::rubrique!("S21.G00.40.009"), e.numero.clone())?;
@@ -2554,12 +2550,7 @@ déclaré en S21.G00.40.043 ; il ne se devine pas.",
         if let Some(m) = maintien {
             f.add(droit::rubrique!("S21.G00.62.016"), m);
         }
-        // 62.017 d'un CDDU : 01 (circuit derogatoire) pour le 031 d'un contrat infra DSN mensuelle, 02 sinon -- un contrat
-        // qu'une DSN precedente a declare suit le droit commun (CCH-12, `Nature::codes_fin`). Il se decide au calendrier
-        // (`ConnuDeLaDsn::du_contrat`, sur le debut du contrat et le mois de l'engagement) : la correction d'une fin deja
-        // declaree redit donc ce que la DSN de son mois avait ecrit, le choix « précédemment transmis » (fiche 1902,
-        // `net-entreprises-base-connaissances/net-entreprises-fiche1902-circuit-derogatoire-cddu-d-20250512.txt`).
-        for (rub, val) in nat.codes_fin(Some(motif), droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois)) {
+        for (rub, val) in nat.codes_fin(Some(motif), p.connu_de_la_dsn()?) {
             f.add(rub, val);
         }
     }
@@ -3058,7 +3049,7 @@ pub fn autre_revenu(f: &mut Fichier, p: &Paie, bar: &BaremeDuMois, periode: &Per
             // Le taux couvre la prevoyance du statut ; une garantie qu'une couche range avec elle (la tranche B d'un
             // cadre technicien de la CCNEAC, XII.2.2.2) est aussi « incluse dans la base CSG » : sa part patronale s'ajoute.
             CotisationSupplementaire::SurUneBase(t) => {
-                let sur_la_base = t.taux_sur_la_base.montant(base(&bases(p)?, t.base)?);
+                let sur_la_base = t.taux_sur_la_base.montant(base(&bases(p)?, t.base)?)?;
                 if type_54 == AutreElementDeRevenuBrut::CotisationPrevoyanceRetraiteSupplementaire {
                     let ajoutees: Vec<IdDeCotisation> = bp.garanties_de_prevoyance().into_iter().filter(|g| *g != PREVOYANCE).collect();
                     sur_la_base + somme_lignes(p, &ajoutees, true)
@@ -3137,7 +3128,7 @@ fn elements_en_net(f: &Fichier, p: &Paie) -> R<Vec<(&'static str, Montant)>> {
     }
     // Les rappels de salaire verses avec la paie y comptent : leur net social se declare au mois du versement
     // (`engagement::rappel::RappelCotise`).
-    out.push((NET_SOCIAL, p.net_social + engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
+    out.push((NET_SOCIAL, p.net_social_verse()));
     // Les indemnites journalieres que la compagnie subrogee reverse, comptees dans le montant net social : « 10 - IJSS
     // subrogees prises en compte dans le calcul du MNS » (S21.G00.58.003, `norme-dsn/texte/bloc-S21.G00.60.txt`, p. 265).
     if let Some(ij) = base_de_la_paie(p, Assiette::IjSubrogeesNettes)?.filter(|m| !m.est_nul()) {
@@ -3459,16 +3450,14 @@ fn bloc_versement(
     // « Date à laquelle le débiteur effectue le versement » (`bloc-S21.G00.50.txt`, l. 50-55 ; CCH-13, l. 61-62 : au plus
     // tard le dernier jour du mois suivant) : le jour ou se fait la retenue, celui du taux de PAS de la paie.
     f.add(droit::rubrique!("S21.G00.50.001"), e.date_du_versement()?.jjmmaaaa());
-    // Les rappels de salaire verses avec la paie sont de ce versement (BOI-IR-PAS-30-10-50, § 1 : `engagement::rappel`).
-    let rappels = &p.rappels;
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(remuneration_nette_fiscale(p.net_imposable_verse(), p.non_imposable_verse())));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse()? + rappels.iter().map(engagement::rappel::RappelCotise::net_verse).sum::<Montant>()));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse_avec_les_rappels()?));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
         Some(v) => v.clone(),
-        None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, fin, court(p, fin)?)?,
+        None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, e.date_du_versement()?, court(p, fin)?)?,
         None => {
             return Err(socle::echec::cle(socle::mots!(
                 "La paie de {} pour {} ne porte pas de prélèvement à la source. Revalider l'engagement.",
@@ -4946,9 +4935,9 @@ impl Seuils {
     /// La ligne `ctp` du fichier des organismes s'ecrit-elle a l'effectif de ce mois ? Un effectif inconnu compte sous le
     /// seuil (`EffectifsParAnnee::atteint`).
     fn retient(&self, ctp: &Ctp) -> R<bool> {
-        let regles = droit::regles::regles()?;
-        let atteint = |seuil: droit::regles::SeuilNomme| self.effectif.atteint(seuil.regle(&regles).effectif, self.an);
-        Ok(ctp.au_dela_de.map(atteint).transpose()?.is_none_or(|a| a) && ctp.sous.map(atteint).transpose()?.is_none_or(|a| !a))
+        let calculs = droit::grammaire::calculs()?;
+        let atteint = |cotisation: &droit::mots::NomDeCotisation| self.effectif.atteint(calculs.seuil_d_effectif(cotisation)?.effectif, self.an);
+        Ok(ctp.au_dela_de.as_ref().map(atteint).transpose()?.is_none_or(|a| a) && ctp.sous.as_ref().map(atteint).transpose()?.is_none_or(|a| !a))
     }
 }
 
@@ -4961,7 +4950,7 @@ fn taxe_apprentissage_non_due_du_mois(ent: &ChampsEntreprise, m: Mois) -> R<bool
 /// le 992 de la taxe d'apprentissage) ne concerne pas un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son
 /// bordereau ne l'ecrit pas, pas meme a zero.
 fn lignes_bordereau(
-    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, nic: &Nic, bar: &BaremeDuMois, solde_ta: Option<&SoldeTa>,
+    paies: &[&Paie], orgs: &Organismes, ent: &ChampsEntreprise, nic: &Nic, bar: &BaremeDuMois, soldes_ta: &[SoldeTa],
     doeth: Option<&crate::oeth::Declaration>, csa: Option<&crate::csa::Csa>, mois: Mois, effectif: &Seuils,
 ) -> R<Vec<LigneBordereau>> {
     let en_zone = bareme::etablissement_en_alsace_moselle(ent, Some(nic));
@@ -5005,9 +4994,10 @@ contrairement à celle d'un intermittent. Aucune saisie de la compagnie ne le co
         mobilites.dus(p, bar)?;
     }
     lignes.extend(mobilites.lignes()?);
-    if let Some(s) = solde_ta {
-        let code = droit::regles::regles()?.codes_du_bordereau.solde_de_la_taxe_d_apprentissage.code.clone();
-        lignes.push(ligne(code, QualifiantDAssiette::AutreAssiette, None, Some(s.assiette), None, None));
+    if !soldes_ta.is_empty() {
+        let assiette = soldes_ta.iter().fold(Montant::ZERO, |n, s| n + s.assiette);
+        let code = droit::grammaire::calculs()?.mesures.codes_du_bordereau.solde_de_la_taxe_d_apprentissage.code.clone();
+        lignes.push(ligne(code, QualifiantDAssiette::AutreAssiette, None, Some(assiette), None, None));
     }
     if let Some(d) = doeth {
         if let Some((ctp, montant)) = d.bordereau()? {
@@ -5145,7 +5135,7 @@ fn lignes_regularisees(
                         "forfait_social",
                     )
                 })?;
-                let montant = (-v).fois_taux(fs.taux_pat).au_centime();
+                let montant = droit::regles::cotisation(-v, fs.taux_pat)?;
                 lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
                 continue;
             }
@@ -5382,7 +5372,7 @@ pas. Ce contrat doit figurer, avec sa référence, dans ", droit::page!(Organism
 
 /// Ce que les composants de versement d'un organisme complementaire font verser (S21.G00.20.005) : leur somme, ou zero et
 /// le credit quand elle est negative (`bordereau::a_verser`). Le bloc 20 et l'ordre le lisent ici.
-fn a_verser_aux_composants(composants: &[&Composant]) -> bordereau::AVerser {
+fn a_verser_aux_composants(composants: &[&Composant]) -> R<bordereau::AVerser> {
     bordereau::a_verser(composants.iter().fold(Montant::ZERO, |s, c| s + c.montant))
 }
 
@@ -5394,7 +5384,7 @@ fn versement_complementaire(
         return Ok(Vec::new());
     }
     // « sauf si cette somme fait ressortir un montant negatif. Auquel cas un montant nul doit etre renseigne » (p. 157).
-    let montant = a_verser_aux_composants(composants).montant;
+    let montant = a_verser_aux_composants(composants)?.montant;
     let mut f = Fichier::nouveau();
     f.add(droit::rubrique!("S21.G00.20.001"), identifiant);
     if let Some(r) = reference_versement(v, ent)? {
@@ -5463,7 +5453,7 @@ pub fn pas_retenu(lignes: &[(RubriqueDeLaNorme, String)]) -> R<Montant> {
 }
 
 fn a_verser_a_la_dgfip(du: Montant) -> R<Montant> {
-    Ok(bordereau::a_verser(droit::regles::due_au_fisc(du)?.au_centime()).montant)
+    Ok(bordereau::a_verser(droit::regles::due_au_fisc(du)?.au_centime())?.montant)
 }
 
 /// Le bloc 20 de la DGFiP, ou rien. `du` : le PAS retenu par le fichier ; `remplace` : la DSN est un annule et
@@ -5512,7 +5502,7 @@ pas pu être relue (le fichier du dernier dépôt accepté) : on ne devine pas. 
     Ok(f.lignes)
 }
 
-/// Le solde de la taxe d'apprentissage d'avril.
+/// Le solde de la taxe d'apprentissage d'une annee.
 pub struct SoldeTa {
     pub annee: Annee,
     pub assiette: Montant,
@@ -5557,7 +5547,7 @@ fn assiettes_des_ctp(ctx: &Contexte, paies: &[Paie], mois: Mois, nic: &Nic, code
     let orgs = mur::organismes(ctx)?;
     let bar = bar_du(ctx, &orgs, nic, mois, exoneres)?;
     let refs: Vec<&Paie> = paies.iter().flat_map(|p| p.elementaires()).collect();
-    let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, None, None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes = lignes_bordereau(&refs, &orgs, ent, nic, &bar, &[], None, None, mois, &Seuils::du_mois(ctx, mois)?)?;
     Ok(codes.iter().map(|c| lignes.iter().filter(|l| l.code == *c).filter_map(|l| l.assiette).fold(Montant::ZERO, |a, m| a + m)).collect())
 }
 
@@ -5648,7 +5638,7 @@ pub fn assiettes_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
         }
         if !assiettes.is_empty() {
             let ent = ctx.du_mois(mois)?.entreprise;
-            let [hors_zone, zone] = &droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+            let [hors_zone, zone] = &droit::grammaire::calculs()?.mesures.codes_du_bordereau.de_la_taxe_d_apprentissage();
             let ctp = if bareme::etablissement_en_alsace_moselle(&ent, Some(nic)) { zone } else { hors_zone };
             for a in assiettes {
                 for (t, _) in total.iter_mut().zip(codes).filter(|(_, c)| *c == ctp) {
@@ -5708,15 +5698,23 @@ contrat : {}. Rien n'est écrit.",
     Ok((assiette * majoration).au_centime())
 }
 
-fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
-    if mois.de_l_annee() != droit::regles::regles()?.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois {
-        return Ok(None);
+/// Les soldes que la DSN de `mois` declare : celui de l'annee d'avant, et celui de l'annee ou la compagnie cesse.
+fn soldes_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Vec<SoldeTa>> {
+    let en_avril = droit::grammaire::calculs()?.mesures.declarations_de_l_annee.solde_de_la_taxe_d_apprentissage.mois;
+    let mut soldes = Vec::new();
+    for annee in [mois.annee().precedente()?, mois.annee()] {
+        if crate::echeance_dsn::mois_de_l_annee_declaree(ctx, annee.suivante()?.mois(en_avril))? == mois {
+            soldes.extend(solde_taxe_apprentissage(ctx, compagnie, annee, orgs, bar, nic, departs)?);
+        }
     }
-    let de_la_taxe = droit::regles::regles()?.codes_du_bordereau.taxe_d_apprentissage.code.clone();
+    Ok(soldes)
+}
+
+fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, annee: Annee, orgs: &Organismes, bar: &Pile, nic: &Nic, departs: &engagement::departs::Departs) -> R<Option<SoldeTa>> {
+    let de_la_taxe = droit::grammaire::calculs()?.mesures.codes_du_bordereau.taxe_d_apprentissage.code.clone();
     if !orgs.ctp_urssaf().iter().any(|c| c.code == de_la_taxe) {
         return Ok(None);
     }
-    let annee = mois.annee().precedente()?;
     // Pas de solde d'une taxe que la fiche dit non due pour l'annee (R12, `assujettissement::taxe_apprentissage_non_due`).
     if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, annee)? {
         return Ok(None);
@@ -5725,7 +5723,7 @@ fn solde_taxe_apprentissage(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     if assiette.est_nul() {
         return Ok(None);
     }
-    let montant = bar.solde_taxe_apprentissage.montant(assiette);
+    let montant = bar.solde_taxe_apprentissage.montant(assiette)?;
     Ok(Some(SoldeTa { annee, assiette, montant }))
 }
 
@@ -6517,8 +6515,8 @@ certificat de conformité du dépôt précédent.",
         f.add(droit::rubrique!("S21.G00.15.005"), &a.reference);
     }
 
-    let solde_ta = solde_taxe_apprentissage(ctx, compagnie, mois, &orgs, &bar, &nic, departs)?;
-    if let Some(s) = &solde_ta {
+    let soldes_ta = soldes_taxe_apprentissage(ctx, compagnie, mois, &orgs, &bar, &nic, departs)?;
+    for s in &soldes_ta {
         f.add(droit::rubrique!("S21.G00.82.001"), norme::montant(s.montant));
         f.ecrire_code(droit::cotisation_etablissement::CotisationDEtablissement::SoldeTaxeDApprentissage)?;
         f.add(droit::rubrique!("S21.G00.82.003"), format!("0101{}", s.annee));
@@ -6606,7 +6604,7 @@ certificat de conformité du dépôt précédent.",
     let echeances: HashMap<OrganismeDeLaDsn, Jour> = std::iter::once((versements_dits.france_travail.organisme.clone(), echeance_mois_suivant(mois, echeance_dsn)))
         .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.organisme.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
         .collect();
-    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, solde_ta.as_ref(), doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
+    let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, &soldes_ta, doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
     let mut montants_o = Vec::new();
     for &m in &origines {
@@ -6620,7 +6618,7 @@ certificat de conformité du dépôt précédent.",
     // limite de son bordereau ; le reste demeure a l'Urssaf (`bordereau::reprise_urssaf`, guide Urssaf § 6.4).
     let credit = -montants_o.iter().filter(|(_, m)| *m < Montant::ZERO).fold(Montant::ZERO, |s, (_, m)| s + *m);
     let mt_urssaf = bordereau::montant(&lignes_23, &debut_mois)?;
-    let (verse_urssaf, deduit_urssaf) = bordereau::reprise_urssaf(mt_urssaf, credit);
+    let (verse_urssaf, deduit_urssaf) = bordereau::reprise_urssaf(mt_urssaf, credit)?;
     let banque = banque_du_prelevement(&ent)?;
     // Le versement DGFiP s'ecrit ici, en tete des blocs 20, quand les individus ont dit ce qu'ils retiennent.
     let place_dgfip = f.lignes.len();
@@ -6653,10 +6651,8 @@ certificat de conformité du dépôt précédent.",
             }
             // Une correction a la baisse peut faire la somme negative : le versement est alors a zero, le credit reste
             // declare dans les cotisations individuelles (`bordereau::a_verser`).
-            let a = bordereau::a_verser(m);
-            droit::regles::regles()?.manieres.credit_d_un_organisme.versement.fait(|c| match c {
-                droit::manieres::VersementEnCredit::Zero => (a.montant, Destinataire::Autre, a.credit, Montant::ZERO),
-            })
+            let a = bordereau::a_verser(m)?;
+            (a.montant, Destinataire::Autre, a.credit, Montant::ZERO)
         };
         ordres.push(Some(OrdreDePaiement {
             organisme: siret.clone(),
@@ -6722,7 +6718,7 @@ certificat de conformité du dépôt précédent.",
         ecrire_lignes_23(&mut f, lignes)?;
         bordereaux.push(BordereauEcrit { periode: Periode::du_mois(*mois_o), total: *montant, lignes: lignes.clone() });
     }
-    // L'assujettissement fiscal : une fois l'an, dans la DSN de decembre, apres les bordereaux et avant les
+    // L'assujettissement fiscal : une fois l'an, apres les bordereaux et avant les
     // individus (arborescence de la norme, p. 118, `chapitre-8-arborescences.txt` : 20, 55, 22, 23, 44, 30) ;
     // `assujettissement.rs` dit d'ou vient chaque code.
     for b in crate::assujettissement::blocs(ctx, compagnie, ent0, &ent_e, &orgs, &bar, &nic, mois, paies, departs)? {
@@ -6954,7 +6950,7 @@ bloc S21.G00.20 qui les paie ne se devine pas. Si ce code d'organisme a été sa
         let siens: Vec<&Composant> = composants.iter().filter(|c| c.organisme == siret).collect();
         let bloc = versement_complementaire(v, &siret, &ent, banque, &siens, &periode_du_mois, echeances.get(&v.organisme).copied())?;
         if !bloc.is_empty() {
-            let a = a_verser_aux_composants(&siens);
+            let a = a_verser_aux_composants(&siens)?;
             if let Some((_, i)) = places_ordres_oc.iter().find(|(s, _)| *s == siret) {
                 ordres[*i] = Some(OrdreDePaiement {
                     organisme: siret.clone(),

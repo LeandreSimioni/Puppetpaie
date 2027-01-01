@@ -537,7 +537,7 @@ impl Lecture<'_> {
         };
         let pat = l.montant_employeur().map(Montant::au_centime).ok_or_else(|| socle::echec::paie_illisible("montant_pat"))?;
         let mut parts: Vec<PartEncaissee> = Vec::new();
-        for (c, montant) in composants.iter().zip(montants_des_composants(composants, base, pat)) {
+        for (c, montant) in composants.iter().zip(montants_des_composants(composants, base, pat)?) {
             let organisme = Encaisseur::Organisme(c.organisme.clone());
             match parts.iter_mut().find(|p| p.organisme == organisme) {
                 Some(p) => {
@@ -562,13 +562,13 @@ fn taux_des_composants(composants: &[ComposantAUnOrganisme]) -> Taux {
 /// CE QUE FAIT CHAQUE COMPOSANT D'UNE LIGNE de base `base` et de montant `ligne` : son taux sur la base, au centime. La
 /// ligne s'arrondit une fois, chaque composant aussi : le premier prend l'ecart de ces arrondis, pour que leur somme soit
 /// la ligne.
-fn montants_des_composants(composants: &[ComposantAUnOrganisme], base: Montant, ligne: Montant) -> Vec<Montant> {
-    let mut montants: Vec<Montant> = composants.iter().map(|c| c.taux.montant(base)).collect();
+fn montants_des_composants(composants: &[ComposantAUnOrganisme], base: Montant, ligne: Montant) -> R<Vec<Montant>> {
+    let mut montants: Vec<Montant> = composants.iter().map(|c| c.taux.montant(base)).collect::<R<_>>()?;
     let des_autres: Montant = montants.iter().skip(1).copied().sum();
     if let Some(premier) = montants.first_mut() {
         *premier = ligne - des_autres;
     }
-    montants
+    Ok(montants)
 }
 
 /// UNE CONTRIBUTION QU'UNE LIGNE DU BULLETIN REGROUPE (`Rubrique::composants_encaisses`) : son nom, son taux, le texte
@@ -601,7 +601,7 @@ pub fn contributions_de_la_ligne(pile: &Pile, l: &crate::calcul::LigneCotisation
     let base = l.base.en_euros(r.base.ok_or_else(|| socle::fichiers::absent("rubriques_bulletin.base"))?)?;
     Ok(composants
         .iter()
-        .zip(montants_des_composants(composants, base, l.montant_pat.au_centime()))
+        .zip(montants_des_composants(composants, base, l.montant_pat.au_centime())?)
         .map(|(c, montant)| ContributionDeLaLigne { libelle: c.libelle.to_string(), taux: c.taux.taux(), source: c.taux.dit_par(), montant })
         .collect())
 }

@@ -2335,7 +2335,7 @@ impl HeuresDeLaValeur {
     pub fn du_mois(&self) -> R<Option<Par<Heures, NombreDeMois>>> {
         Ok(match self {
             HeuresDeLaValeur::DuMois(h) => Some(h.heures),
-            HeuresDeLaValeur::DuMoisParSemaine(h) => Some(h.heures * crate::regles::regles()?.mensualisation.semaines_par_mois.par()),
+            HeuresDeLaValeur::DuMoisParSemaine(h) => Some(h.heures * crate::grammaire::calculs()?.mesures.mensualisation.semaines_par_mois.par()),
             HeuresDeLaValeur::DeLUnite(_) => None,
         })
     }

@@ -1,3 +1,4 @@
+use droit::fiche::Lue;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
@@ -26,11 +27,11 @@ pub enum FenetreDeDepot {
 
 pub fn reporter(nominale: Jour) -> R<Echeance> {
     let (jour, sautes) = socle::date::JoursOuvres::premier_a_partir_de(nominale, droit::feries::feries)?;
-    Ok(Echeance { nominale, jour, heure: droit::regles::regles()?.depot_de_la_dsn.heure_limite, sautes })
+    Ok(Echeance { nominale, jour, heure: droit::grammaire::calculs()?.mesures.depot_de_la_dsn.heure_limite, sautes })
 }
 
 pub fn selon_le_jour_et_l_heure() -> R<droit::avis::Selon> {
-    Ok(droit::avis::Selon::from(&droit::regles::regles()?.effectifs.echeance_de_la_dsn.source).avec(&droit::avis::textes()?.heure_de_la_dsn))
+    Ok(droit::avis::Selon::from(&droit::grammaire::calculs()?.effectifs.echeance_de_la_dsn.source).avec(&droit::avis::textes()?.heure_de_la_dsn))
 }
 
 /// L'echeance de la DSN du mois `mois` : le `jour_du_mois` (5 ou 15, `Contexte::echeance_dsn`) du mois suivant, reporte
@@ -44,6 +45,25 @@ pub fn du_mois(mois: Mois, jour_du_mois: u32) -> R<Echeance> {
 /// L'echeance de la DSN du mois `mois` pour cette compagnie (son effectif choisit le 5 ou le 15).
 pub fn de_la_compagnie(ctx: &droit::contexte::Contexte, mois: Mois) -> R<Echeance> {
     du_mois(mois, ctx.echeance_dsn()?)
+}
+
+/// LE MOIS DONT LA DSN DECLARE CE QUI SE DECLARE UNE FOIS L'AN : `ordinaire`, ou plus tot si la compagnie a cesse son
+/// activite ; alors la derniere DSN dont l'echeance tient dans le delai, des le premier jour de ce mois-la.
+pub fn mois_de_l_annee_declaree(ctx: &droit::contexte::Contexte, ordinaire: Mois) -> R<Mois> {
+    let Some(fin) = ctx.entreprise.fin_d_activite.dite() else { return Ok(ordinaire) };
+    let cesse = fin.mois_civil();
+    let limite = cesse.premier_jour().apres(droit::grammaire::calculs()?.mesures.cessation_d_activite.delai)?;
+    if cesse >= ordinaire {
+        return Ok(ordinaire);
+    }
+    let mut mois = cesse;
+    if de_la_compagnie(ctx, mois)?.jour > limite {
+        return Err(socle::refus!("Aucune DSN ne se dépose dans le délai qui suit la fin d'activité du {}.", fin.jj_mm_aaaa()).selon(&droit::grammaire::calculs()?.mesures.cessation_d_activite.source));
+    }
+    while mois < ordinaire && de_la_compagnie(ctx, mois.suivant())?.jour <= limite {
+        mois = mois.suivant();
+    }
+    Ok(mois)
 }
 
 fn lisible(j: &Jour) -> String {
@@ -66,11 +86,11 @@ impl Echeance {
     }
 
     pub fn premier_depot(&self) -> R<Jour> {
-        self.jour.avant(droit::regles::regles()?.depot_de_la_dsn.avance)
+        self.jour.avant(droit::grammaire::calculs()?.mesures.depot_de_la_dsn.avance)
     }
 
     pub fn dernier_depot(&self) -> R<Jour> {
-        self.nominale.apres(droit::regles::regles()?.depot_de_la_dsn.retard)
+        self.nominale.apres(droit::grammaire::calculs()?.mesures.depot_de_la_dsn.retard)
     }
 
     /// OU EN EST LE DEPOT INITIAL DE CETTE DSN AU JOUR `aujourdhui` : la seule lecture de ses trois dates (le premier

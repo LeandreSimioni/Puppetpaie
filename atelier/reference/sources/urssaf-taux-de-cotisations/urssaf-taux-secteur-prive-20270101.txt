@@ -1,0 +1,57 @@
+Le taux de cotisations applicable est fonction du secteur d’activité (secteur public ou privé) et de la nature du
+risque couvert (maladie, vieillesse, accident du travail…). En multipliant ce taux à la base de calcul, vous
+déterminez le montant de la cotisation due pour chaque risque.
+Taux de cotisations - Secteur privé
+Mis à jour le 01 janvier 2027
+
+
+Taux de cotisations employeur
+
+| Cotisations et contributions | Taux |
+| Assurance maladie, maternité, invalidité, décès | Taux réduit à 6,93 % Taux plein à 12,93 % |
+| Contribution solidarité autonomie (CSA) | 0,30 % |
+| Assurance vieillesse | 2,11 % sur la totalité et 8,55 % dans la limite du plafond |
+| Allocations familiales | Taux réduit à 3,45 % Taux plein à 5,25 % |
+| Contribution au dialogue social | 0,016 % |
+| Contribution assurance chômage | 4,00 % dans la limite de 195 600 € en 2027 |
+| Cotisation AGS | Dans la limite de 195 600 € en 2027 : 0,25 % 0,03 % pour les entreprises de travail temporaire |
+| Fnal (effectif de moins de 50 salariés) | 0,10 % dans la limite du plafond |
+| Fnal (effectif de 50 salariés et plus) | 0,50 % |
+| Contribution formation professionnelle et taxe d'apprentissage | Pour une entreprise de moins de 11 salariés : 0,55 % Pour une entreprise de 11 salariés et plus : 1 % |
+| Contribution CPF-CDD | 1 % |
+
+
+
+| Cotisations et contributions | Taux |
+| Taxe d'apprentissage | Part principale à 0,59 % Solde à 0,09 % |
+| Taxe d'apprentissage spécifique aux établissements situés dans les départements du Haut-Rhin, Bas-Rhin et de la Moselle | Part principale à 0,44 % Solde - Néant |
+| Accident du travail | Taux notifié par la Carsat |
+| Versement mobilité (effectif de 11 salariés et plus) | Outil de recherche versement mobilité /accueil/outils-documentation/outils/recherche-versement- |
+| Versement mobilité (effectif de 11 salariés et plus) | Outil de recherche versement mobilité /accueil/outils-documentation/outils/recherche-versement- |
+| Versement mobilité (effectif de 11 salariés et plus) |  |
+
+Taux de cotisations salarié
+
+| Cotisations et contributions | Taux |
+| Assurance vieillesse | 0,40 % sur la totalité et 6,90 % dans la limite du plafond |
+| CSG imposable | 2,40 % sur 98,25 % du salaire brut dans la limite de 195 600 € en 2027 |
+| CSG non imposable | 6,80 % sur 98,25 % du salaire brut dans la limite de 195 600 € en 2027 |
+| CRDS | 0,50 % sur 98,25 % du salaire brut dans la limite de 195 600 € en 2027 |
+| Cotisation salariale maladie supplémentaire pour les départements du Haut-Rhin, Bas-Rhin et de la Moselle | 1,30 % |
+
+D’autres cotisations ou contributions patronales peuvent être appelées comme le forfait social
+ou la contribution annuelle pour l’obligation d'emploi des travailleurs
+handicapés (OETH)
+ou la contribution
+supplémentaire à l’apprentissage
+.
+Pour en savoir plus, consultez la page dédiée aux cotisations
+.
+mobilite.html
+Lien vers
+/accueil/employeur/cotisations/liste-cotisations/forfait-social.html
+Lien vers /accueil/employeur/cotisations/liste-cotisations/contribution-annuelle-oeth.html
+Lien vers /accueil/employeur/cotisations/liste-cotisations/taxe-apprentissage-csa.html
+Lien vers /accueil/employeur/cotisations.html
+
+

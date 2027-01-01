@@ -511,8 +511,8 @@ regle! {
         /// La population : `intermittent` ou `permanent` (`ParNature`).
         #[serde(rename = "nature", default, deserialize_with = "crate::natures::population::option::deserialize")]
         pub population: Option<crate::natures::Paie>,
-        pub au_dela_de: Option<crate::regles::SeuilNomme>,
-        pub sous: Option<crate::regles::SeuilNomme>,
+        pub au_dela_de: Option<crate::mots::NomDeCotisation>,
+        pub sous: Option<crate::mots::NomDeCotisation>,
     }
 }
 

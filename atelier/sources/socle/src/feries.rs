@@ -9,7 +9,7 @@
 use crate::date::Jour;
 use crate::echec::{refus, R};
 use crate::mois::Annee;
-use crate::valeur_de_texte::{mots_dits_dans, JourDUneAnnee, ValeurDeTexte};
+use crate::valeur_de_texte::JourDUneAnnee;
 
 /// La date et le nom de chaque jour, une date une fois, dans l'ordre ou elle vient.
 pub type Jours = Vec<(Jour, String)>;
@@ -40,8 +40,7 @@ impl FeteDuCalendrier {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Deserialize)]
-#[serde(untagged)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuandDUneFete {
     Datee(JourDUneAnnee),
     Nommee(FeteDuCalendrier),
@@ -52,19 +51,6 @@ impl QuandDUneFete {
         match self {
             QuandDUneFete::Datee(j) => j.de(annee),
             QuandDUneFete::Nommee(f) => f.jour_en(annee),
-        }
-    }
-}
-
-impl ValeurDeTexte for QuandDUneFete {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<QuandDUneFete, D::Error> {
-        <QuandDUneFete as serde::Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        match self {
-            QuandDUneFete::Datee(j) => j.se_lit_dans(texte),
-            QuandDUneFete::Nommee(f) => mots_dits_dans(texte, f.nom()),
         }
     }
 }

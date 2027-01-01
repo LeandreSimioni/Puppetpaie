@@ -19,13 +19,13 @@ pub fn garanties_collectives(bar: &Pile) -> Vec<droit::forme_bareme::IdDeCotisat
     ids
 }
 
-pub fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties: &[droit::forme_bareme::IdDeCotisation]) -> Montant {
+pub fn contributions_aux_garanties(lignes: &[LigneCotisation], garanties: &[droit::forme_bareme::IdDeCotisation]) -> R<Montant> {
     let de = |l: &LigneCotisation| match (l.base.montant(), l.taux_pat) {
-        (Some(b), Some(t)) if l.est(&MUTUELLE) => b.fois_taux(t).au_centime(),
-        (Some(b), Some(t)) => b.fois_taux(t),
-        _ => l.montant_pat,
+        (Some(b), Some(t)) if l.est(&MUTUELLE) => droit::regles::cotisation(b, t),
+        (Some(b), Some(t)) => Ok(b.fois_taux(t)),
+        _ => Ok(l.montant_pat),
     };
-    lignes.iter().filter(|l| garanties.iter().any(|g| l.est(g))).fold(Montant::ZERO, |a, l| a + de(l))
+    lignes.iter().filter(|l| garanties.iter().any(|g| l.est(g))).try_fold(Montant::ZERO, |a, l| Ok(a + de(l)?))
 }
 
 fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
@@ -35,16 +35,16 @@ fn ligne_de_garantie(r: &Rubrique, base: Montant) -> R<LigneCotisation> {
             r.id.as_str()
         ));
     }
-    let montant = |t: &Option<droit::forme_bareme::TauxDeCotisation>| t.iter().map(|t| t.montant(base)).sum();
+    let montant = |t: &Option<droit::forme_bareme::TauxDeCotisation>| t.iter().map(|t| t.montant(base)).sum::<R<Montant>>();
     Ok(LigneCotisation {
         id: r.id.clone(),
         famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,
         libelle: r.libelle.clone().ok_or_else(|| socle::fichiers::absent("libelle"))?.to_string(),
         base: BaseDeCotisation::Montant(base),
         taux_pat: part_patronale(r),
-        montant_pat: montant(&r.taux_pat),
+        montant_pat: montant(&r.taux_pat)?,
         taux_sal: r.taux_sal.as_ref().map(|t| t.taux()),
-        montant_sal: montant(&r.taux_sal),
+        montant_sal: montant(&r.taux_sal)?,
         masquer_base_et_taux: r.masquer_base_et_taux == Some(true),
     })
 }
@@ -113,6 +113,6 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
         lignes_des_garanties.push(ligne_de_garantie(r, pss)?);
     }
     let garanties = garanties_collectives(bar);
-    let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties);
+    let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties)?;
     Ok(Garanties { lignes: lignes_des_garanties, contributions })
 }

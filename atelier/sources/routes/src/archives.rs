@@ -1803,8 +1803,8 @@ pub(crate) fn comptes_de_la_position(a: &droit::allocation::Affiliation) -> R<(V
                 false => format!(" (limite {})", precisions.join(", ")),
             };
             let sauf = match m.employeurs {
-                droit::cumul::EmployeursDuMois::NonDits => format!(", sauf jusqu'à {} h s'il y a eu plusieurs employeurs ce mois-là", dh(m.limite_heures_plusieurs_employeurs)),
-                droit::cumul::EmployeursDuMois::Un | droit::cumul::EmployeursDuMois::Plusieurs => String::new(),
+                droit::cumul::EmployeursDuMois::NonDits => format!(", sauf jusqu'à {} h s'il y a eu plusieurs employeurs ce mois-là, ou {} h sur dérogation de la DREETS", dh(m.limite_heures_plusieurs_employeurs), dh(m.limite_heures_sur_derogation)),
+                droit::cumul::EmployeursDuMois::Un | droit::cumul::EmployeursDuMois::Plusieurs => format!(", sauf jusqu'à {} h sur dérogation de la DREETS", dh(m.limite_heures_sur_derogation)),
             };
             notes.push(format!(
                 "En {}, {} h de travail : {} h au-delà des {} h du mois{}, travaillées, payées et déclarées, mais sans effet sur les droits{}.",

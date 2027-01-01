@@ -2534,6 +2534,9 @@ pub enum Piece {
     /// L'exemption de la CASC-SVP : seule une compagnie d'au moins cinquante salaries dotee d'un comite l'ouvre
     /// (`ExemptionCasc`).
     Casc,
+    /// L'exoneration du versement mobilite du siege : seule une compagnie qui le doit par son effectif l'ouvre
+    /// (`contexte::DoitLeVersementMobilite`).
+    Mobilite,
     /// Les cumuls de l'annee qu'un ancien logiciel avait faits : seule une paie que la compagnie a reprise de lui
     /// l'ouvre (`RepriseDesCumuls`).
     Reprise,
@@ -3249,6 +3252,7 @@ impl CaseEntreprise {
             | C::CotiserSurLesFrais
             | C::PlafondArtisteJoursPayes
             | C::PremiereEmbauche
+            | C::FinDActivite
             | C::TaxeSurLesSalaires
             | C::TaxeApprentissageMotifNonAssujettissement
             | C::TauxAtmp
@@ -4280,6 +4284,7 @@ cases! {
 const CASES_DE_LA_TAXE: &[CaseOuverte] = &[
     (CaseDeLaTaxe::PartTva.case(), CaseDeLaTaxe::Tva.case(), &[Tva::Assujettie.as_str()]),
     (CaseDeLaTaxe::SousFranchise.case(), CaseDeLaTaxe::Tva.case(), REMPLIE),
+    (CaseDeLaTaxe::ExempteParLaLoi.case(), CaseDeLaTaxe::SousFranchise.case(), &["false"]),
     (CaseDeLaTaxe::Association1679a.case(), CaseDeLaTaxe::SousFranchise.case(), &["false"]),
 ];
 
@@ -4294,6 +4299,7 @@ cases! {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         PartTva(Taux) = "part_tva" => part_tva,
         SousFranchise(bool) = "sous_franchise" => sous_franchise,
+        ExempteParLaLoi(bool) = "exempte_par_la_loi" => exempte_par_la_loi,
         Association1679a(bool) = "association_1679a" => association_1679a,
     }
 }
@@ -4365,6 +4371,8 @@ cases! {
         /// Moins de onze salaries dans la zone de sa commune : il n'y paie pas le versement mobilite (CGCT, L. 2333-64, I :
         /// « l'effectif salarie employe dans chacune des zones »).
         MoinsDeOnzeSalaries(bool) = "moins_de_onze_salaries" => moins_de_onze_salaries,
+        /// L'autorite de la mobilite de sa zone l'a exonere.
+        VersementMobiliteExonere(bool) = "versement_mobilite_exonere" => versement_mobilite_exonere,
         VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
     }
 }
@@ -4593,6 +4601,7 @@ fiche! {
         CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
         PlafondArtisteJoursPayes(bool) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
+        FinDActivite(Jour) = "fin_d_activite" => fin_d_activite,
         TaxeSurLesSalaires(AssujettissementALaTaxe) = "taxe_sur_les_salaires" => taxe_sur_les_salaires,
         TaxeApprentissageMotifNonAssujettissement(MotifNonAssujettissement) = "taxe_apprentissage_motif_non_assujettissement" => taxe_apprentissage_motif_non_assujettissement,
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
@@ -4638,6 +4647,10 @@ fiche! {
         /// comite l'ouvre (`ChampsEntreprise::exemption_casc`).
         casc: Casc, CasesDeLaCasc, ExemptionCasc {
             CascSvpExemptee(bool) = "casc_svp_exemptee" => casc_svp_exemptee,
+        }
+        /// L'EXONERATION DU VERSEMENT MOBILITE DU SIEGE : seule une compagnie qui le doit par son effectif l'ouvre.
+        mobilite: Mobilite, CasesDeLaMobilite, crate::contexte::DoitLeVersementMobilite {
+            SiegeExonereDuVersementMobilite(bool) = "siege_exonere_du_versement_mobilite" => siege_exonere_du_versement_mobilite,
         }
     }
     notes {

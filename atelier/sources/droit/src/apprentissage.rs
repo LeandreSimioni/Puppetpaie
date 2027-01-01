@@ -80,15 +80,20 @@ de la DSN (S21.G00.44.004 : {}). {}. Rien n'est écrit.",
     }
 }
 
+/// La compagnie a cesse son activite cette annee-la.
+pub fn activite_cessee_en(ent: &crate::fiche::ChampsEntreprise, an: Annee) -> bool {
+    ent.fin_d_activite.dite().is_some_and(|j| j.annee() == an)
+}
+
 pub fn taxe_apprentissage_non_due(ent: &ChampsEntreprise, an: Annee) -> R<bool> {
     let regles = crate::regles::regles()?;
     let asso = &regles.taxe_d_apprentissage_des_associations;
-    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == asso.motif && an >= asso.depuis.annee())))
+    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(asso.motifs.contains(&code) && an >= asso.depuis.annee())))
 }
 
 pub fn taxe_apprentissage_non_due_au_mois(ent: &ChampsEntreprise, mois: Mois) -> R<bool> {
     let regles = crate::regles::regles()?;
     let asso = &regles.taxe_d_apprentissage_des_associations;
-    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(code == asso.motif && mois >= asso.depuis)))
+    Ok(motif_de_la_fiche(ent)?.is_some_and(|(code, _)| !(asso.motifs.contains(&code) && mois >= asso.depuis)))
 }
 

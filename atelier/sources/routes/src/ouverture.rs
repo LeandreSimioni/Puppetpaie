@@ -104,37 +104,37 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
     use engagement::saisie::Champ;
     &[
         (Champ::GratificationHoraire, |_| {
-            let r = droit::stage::regles()?;
-            let part = socle::texte::virgule(r.gratification.part_du_plafond_horaire);
-            Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de {} de stage, et alors au moins {} % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise.", r.obligatoire.duree.nombre(), part), r.textes_de_la_gratification()))
+            let r = &droit::grammaire::calculs()?.mesures.stage;
+            let part = socle::texte::virgule(r.franchise.part_du_plafond_horaire);
+            Ok(CeQueDitLeI::regle(detail!("Obligatoire au-delà de {} de stage, et alors au moins {} % du plafond horaire de la Sécurité sociale. Jusque-là elle ne cotise pas ; ce qui dépasse cotise.", r.gratification.au_dela.nombre(), part), r.textes_de_la_gratification()))
         }),
         (Champ::Niveau, |_| Ok(CeQueDitLeI::comment(detail!("Le niveau de ce métier dans la grille de la convention : la DSN en déclare le cadre et le classement ; la prime d'ancienneté et le minimum de l'aide en dépendent.")))),
         (Champ::AnneeDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("L'année de sa formation au premier jour du contrat ; elle avance seule chaque année. Pour une licence professionnelle, choisir la 2e."), &t.apprentissage_en_un_an))),
         (Champ::FinDApprentissage, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par un apprentissage : son dernier jour. Jusque-là il est payé en apprenti, ensuite comme tout CDI. Le contrat est le Cerfa FA13, à envoyer à votre Opco."), &t.apprentissage_en_cdi))),
         (Champ::FinDeProfessionnalisation, |t| Ok(CeQueDitLeI::regle(detail!("Pour un CDI qui commence par une professionnalisation : son dernier jour. Le contrat est un Cerfa, à envoyer à votre Opco."), &t.professionnalisation_en_cdi))),
-        (Champ::SuiteDuCdd, |_| Ok(CeQueDitLeI::regle(detail!("Cochée d'elle-même quand le CDI commence peu après le CDD. L'indemnité et les congés que la dernière paie du CDD a déjà payés restent payés. La durée du CDD se déduit de la période d'essai."), &droit::regles::regles()?.suite_d_un_cdd.source))),
+        (Champ::SuiteDuCdd, |_| Ok(CeQueDitLeI::regle(detail!("Cochée d'elle-même quand le CDI commence peu après le CDD. L'indemnité et les congés que la dernière paie du CDD a déjà payés restent payés. La durée du CDD se déduit de la période d'essai."), &droit::grammaire::calculs()?.mesures.suite_d_un_cdd.source))),
         (Champ::PrimeAnciennete, |_| Ok(CeQueDitLeI::regle(detail!("La présence est le temps passé sous contrat : ses contrats s'ajoutent, et les périodes sans contrat ne comptent pas. Elle se calcule à proportion de ses heures du mois. Décochée, elle revient au contrat suivant."), droit::clauses::texte_de_la_prime()?))),
         (Champ::BacPro, |_| {
-            let r = droit::alternance::regles()?;
-            let [avant, ensuite] = r.jeunes.as_slice() else { return Err(socle::fichiers::absent("jeunes")) };
-            let ans = |b: &droit::alternance::AgeDUnContrat| socle::date::Anciennete::from(b.nombre()).ans_revolus_dits();
+            let r = &droit::grammaire::calculs()?.mesures.professionnalisation;
+            let (avant, ensuite) = (r.jeunes.part_avant, r.jeunes.part_ensuite);
+            let ans = |b: &socle::valeur_de_texte::Borne<socle::date::Duree<socle::date::EnMois>>| socle::date::Anciennete::from(b.nombre()).ans_revolus_dits();
             let p = socle::texte::virgule::<socle::grandeurs::Taux>;
             Ok(CeQueDitLeI::regle(
-                detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.part_du_smic), ans(&avant.age), p(ensuite.part_du_smic), p(avant.part_du_smic_au_bac_pro), p(ensuite.part_du_smic_au_bac_pro)),
+                detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.sans), ans(&r.jeunes.avant), p(ensuite.sans), p(avant.au_bac_pro), p(ensuite.au_bac_pro)),
                 droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?,
             ))
         }),
         (Champ::DejaCeNiveau, |_| {
-            let r = droit::contrat_d_apprentissage::regles()?;
+            let r = &droit::grammaire::calculs()?.mesures.apprentissage;
             let plus = &r.deja_un_diplome;
             Ok(CeQueDitLeI::regle(
                 detail!("À cocher si son contrat est conclu pour {} an au plus : {} points de plus que le minimum de son âge et de son année, sans dépasser le Smic. S'il a eu ce diplôme autrement qu'en apprentissage, ses années d'études comptent dans l'année d'apprentissage.", socle::date::Anciennete::from(plus.duree.nombre()).ans_revolus_dits(), socle::texte::virgule(plus.points)),
-                droit::avis::Selon::from(&plus.source).avec(&r.plafond_des_majorations.source),
+                droit::avis::Selon::from(&plus.source).avec(&r.venu_d_une_autre_formation.source).avec(&r.plafond_des_majorations.source),
             ))
         }),
         (Champ::DiplomePrepare, |t| Ok(CeQueDitLeI::regle(detail!("Le niveau du diplôme qu'il prépare : la DSN le déclare. Le contrat lui-même est le Cerfa FA13, à remplir et à envoyer à votre Opco."), &t.contrat_d_apprentissage_transmis))),
         (Champ::RepartitionHoraire, |t| Ok(CeQueDitLeI::regle(detail!("À temps partiel, le contrat dit la répartition des heures entre les jours de la semaine ou les semaines du mois : par exemple, lundi, mardi et jeudi, de 9 h à 17 h."), &t.contrat_a_temps_partiel))),
-        (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), &droit::permanents::regles()?.regime_des_indemnites_de_rupture.rupture_conventionnelle.source))),
+        (Champ::EnDroitALaRetraite, |_| Ok(CeQueDitLeI::regle(detail!("L'indemnité d'une rupture conventionnelle n'est exonérée d'impôt, dans ses limites, que si le salarié n'est pas encore en droit de toucher une retraite d'un régime obligatoire."), &droit::permanents::regles()?.regime_des_indemnites_de_rupture.impot_de_la_rupture_conventionnelle.source))),
         (Champ::SalaireReconstitue, |t| Ok(CeQueDitLeI::regle(detail!("Le salaire mensuel qu'il aurait reçu s'il avait continué à travailler à son poste, primes comprises. Vide, c'est le salaire du contrat : ajoutez-y ses primes."), &t.indemnite_speciale_d_inaptitude))),
         (Champ::CongeParentalPartiel, |t| Ok(CeQueDitLeI::regle(detail!("Le premier jour du congé parental à temps partiel en cours au licenciement, pour un salarié engagé à temps plein : l'indemnité se calcule sur son salaire à temps complet."), &t.conge_parental_a_temps_partiel))),
         (Champ::MotifRupture, |t| Ok(CeQueDitLeI::regle(detail!("Un contrat à durée déterminée que l'employeur rompt avant son terme, hors faute grave, force majeure ou inaptitude, ouvre droit pour le salarié à des dommages et intérêts : au moins ce qu'il aurait gagné jusqu'au terme."), &t.cdd_rompu_avant_terme))),
@@ -626,7 +626,7 @@ pub(crate) fn choix_d_etablissement(ctx: &Contexte) -> R<Option<Vec<ChoixEtablis
 }
 
 pub(crate) fn versement_mobilite_des_etablissements(ctx: &Contexte) -> R<bool> {
-    ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())
+    Ok(ctx.effectif()?.doit_le_versement_mobilite(ctx.aujourdhui.annee())?.is_some())
 }
 
 /// La racine des donnees du poste (`contexte.RACINE`) : `PUPPETPAIE_DONNEES`,

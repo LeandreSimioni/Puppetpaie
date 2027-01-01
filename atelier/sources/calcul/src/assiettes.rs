@@ -67,23 +67,18 @@ pub(crate) fn reintegrer_la_prevoyance(e: &Entrees, a: &Assiettes, abattue: &mut
         Montant::ZERO
     } else {
         let avant = e.prevoyance_d_avant.clone()?;
-        droit::plafond::prevoyance_a_reintegrer(&bar.limite_prevoyance, bar.plafond_securite_sociale.annuel(), &avant, contribue, remuneration_soumise)
+        droit::plafond::prevoyance_a_reintegrer(bar.plafond_securite_sociale.annuel()?, &avant, contribue, remuneration_soumise)?
     };
     let cotise = brut + montant;
-    let regle = &droit::regles::regles()?.manieres.prevoyance_reintegree;
     if let Some(x) = abattue {
-        x.brut += regle.deduction.fait(|c| match c {
-            droit::manieres::AssietteDeLaDeduction::CeQuiEstAcquisAuSalarie => montant,
-        });
+        x.brut = droit::grammaire::calculs()?.mesures.manieres.deduction_de_la_prevoyance_reintegree.dans(x.brut, montant);
     }
     let plafonnees = if montant.est_nul() { deja } else { plafonnees(e, cotise, a.brut_csg)? };
     Ok(Reintegree { contribue, montant, cotise, plafonnees })
 }
 
 pub(crate) fn majoree(assiette: Montant, taux: Coefficient) -> R<Montant> {
-    Ok(droit::regles::regles()?.manieres.prevoyance_reintegree.majoration.fait(|c| match c {
-        droit::manieres::AssietteDeLaMajoration::TouteEntiere => (assiette * taux).au_centime(),
-    }))
+    Ok(droit::grammaire::calculs()?.mesures.manieres.majoration_de_la_prevoyance_reintegree.de(assiette, taux))
 }
 
 pub fn retraite_sur_l_annee(bar: &droit::forme_bareme::Pile) -> bool {

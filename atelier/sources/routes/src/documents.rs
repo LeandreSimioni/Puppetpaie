@@ -476,7 +476,7 @@ fn apercu(ctx: &Contexte, c: &crate::etapes::ChargeDuSalarieDuMois, pdf: &Path, 
 /// base, ce qu'elle est (`engagement::base_dite`). `impot` :
 /// l'impot sur le revenu de la paie (aucun : elle se dit avant l'impot) ; `titre` : la partie qui le titre, a plusieurs
 /// paies. La boite d'un bulletin (`apercu-du-bulletin`) et le simulateur (`simuler-une-paie`) le montrent.
-pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, impot: Option<documents::bulletin::ImpotDuBulletin>, titre: Option<String>) -> R<socle::ecran::TableauRendu> {
+pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, impot: Option<documents::bulletin::ImpotDuBulletin>, cumul: Option<engagement::cumul_du_bulletin::DitALImpot>, titre: Option<String>) -> R<socle::ecran::TableauRendu> {
     use documents::bulletin::{RangeeDuBulletin, RangeeDuDetail, SorteDeMontantDuBulletin};
     use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
     use socle::grandeurs::Montant;
@@ -520,7 +520,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
     };
     let textes = droit::avis::textes()?;
     let mut rangees: Vec<RangeeRendue> = titre.into_iter().map(|t| RangeeRendue::de(SorteDeRangee::Partie, vec![Some(t)])).collect();
-    for r in documents::bulletin::en_clair(ctx, p, impot)? {
+    for r in documents::bulletin::en_clair(ctx, p, impot, cumul)? {
         rangees.push(match r {
             RangeeDuBulletin::Detail(RangeeDuDetail::Partie(t)) | RangeeDuBulletin::Detail(RangeeDuDetail::Groupe(t)) => RangeeRendue::de(SorteDeRangee::Partie, vec![Some(t)]),
             RangeeDuBulletin::Detail(RangeeDuDetail::Cotisation(l)) => {
@@ -568,7 +568,6 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                 let dit = Some(socle::texte::euros(montant));
                 let rangee = match sorte {
                     SorteDeMontantDuBulletin::MisEnValeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, dit]),
-                    SorteDeMontantDuBulletin::Dit => RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(libelle), None, None, dit]),
                     // Ce que l'employeur verse en tout, dans sa colonne.
                     SorteDeMontantDuBulletin::VerseParLEmployeur => RangeeRendue::de(SorteDeRangee::TotalGeneral, vec![Some(libelle), None, None, None, None, dit]),
                 };
@@ -577,10 +576,18 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
                     None => rangee,
                 }
             }
-            RangeeDuBulletin::Impot(i) => {
+            RangeeDuBulletin::Imposition { libelle, cumul } => RangeeRendue::de(SorteDeRangee::Partie, vec![Some(libelle), None, None, None, None, cumul]),
+            RangeeDuBulletin::Imposable { libelle, montant, compose, cumul } => {
+                let rangee = RangeeRendue::de(SorteDeRangee::Ligne, vec![Some(libelle), None, None, Some(socle::texte::euros(montant)), None, cumul]);
+                match compose {
+                    Some(de) => rangee.avec_le_i(0, de.to_string()),
+                    None => rangee,
+                }
+            }
+            RangeeDuBulletin::Impot(i, cumul) => {
                 let rangee = RangeeRendue::de(
                     SorteDeRangee::Ligne,
-                    vec![Some(i.libelle.to_string()), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant))],
+                    vec![Some(i.libelle), i.base.map(socle::texte::euros), i.taux.map(|t| taux(t.taux())), Some(socle::texte::euros(i.montant)), None, cumul],
                 );
                 fondee_par(
                     rangee,
@@ -873,7 +880,7 @@ fn dues_a_part(paies: &[engagement::calcul::Paie]) -> R<HashMap<IdSalarie, Vec<&
         if documents::aer::due(p)? && !siennes.contains(&"aer") {
             siennes.push("aer");
         }
-        if documents::aer::attestation_fctu(&p.engagement)? && !siennes.contains(&"attestation_fctu") {
+        if documents::aer::attestation_fctu(p)? && !siennes.contains(&"attestation_fctu") {
             siennes.push("attestation_fctu");
         }
     }

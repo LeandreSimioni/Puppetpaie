@@ -34,6 +34,7 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
     let rg = &pile.reduction_generale;
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
     let plafond = rg.plafond().le_montant(smic_ref);
+    let arrondi = &crate::grammaire::calculs()?.arrondis.reduction_generale;
     let mut coefficient = Coefficient::ZERO;
     if brut < plafond {
         let rapport = plafond.par(remuneration).en_coefficient() - Coefficient::UN;
@@ -41,28 +42,30 @@ pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_con
             FormuleDeLaReduction::ParT(f) => {
                 let t = f.t.de(pile.fnal).valeur.nombre();
                 let x = t.par(f.calcul.diviseur.nombre()) * rapport;
-                socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(t.min(x)), 4)
+                arrondi.en_toutes_decimales(t.min(x))
             }
             FormuleDeLaReduction::ParTdelta(f) => {
                 let (crochet, puissance) = (Coefficient::UN.min(f.calcul.fraction.de(rapport)), f.puissance.valeur.nombre());
                 let terme = crochet.puissance(puissance).ok_or_else(|| {
                     socle::refus!("la réduction générale ne se calcule pas : {} puissance {}", socle::grandeurs::ecrit::texte::dit(crochet), socle::grandeurs::ecrit::texte::dit(puissance))
                 })?;
-                f.tmin.valeur.nombre() + f.tdelta.de(pile.fnal).valeur.nombre() * terme
+                let valeurs = f.valeurs.de(pile.fnal);
+                valeurs.tmin + valeurs.tdelta * terme
             }
         };
     }
     if caisse_conges && !coefficient.est_nul() {
         coefficient = rg.majoration_des_caisses.fraction.de(coefficient);
     }
-    let coefficient = if coefficient.est_nul() { coefficient } else { socle::grandeurs::decimales_ecrites(rg.arrondi.a.de(coefficient), 4) };
+    let coefficient = if coefficient.est_nul() { coefficient } else { arrondi.en_toutes_decimales(coefficient) };
     reduction_au_coefficient(pile, coefficient, brut, heures).map(Some)
 }
 
 /// La reduction d'un coefficient deja fixe (celui de la regularisation annuelle d'un permanent).
 pub fn reduction_au_coefficient(pile: &Pile, coefficient: Coefficient, brut: Montant, heures: Heures) -> R<ReductionGenerale> {
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
-    repartir_la_reduction(pile, coefficient, (brut * coefficient).au_centime(), smic_ref, heures)
+    let produit = &crate::grammaire::calculs()?.mesures.manieres.reduction_d_un_mois_coupe;
+    repartir_la_reduction(pile, coefficient, produit.de(brut, coefficient), smic_ref, heures)
 }
 
 fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant, smic_ref: Montant, heures: Heures) -> R<ReductionGenerale> {
@@ -120,5 +123,5 @@ pub fn au_dela_du_seuil(
         Some(d) => remuneration - d,
         None => remuneration,
     };
-    Ok(revenus > pile.seuil_de_smic(seuil)?.le_montant((heures * smic).au_centime()))
+    Ok(revenus > (heures * smic).au_centime() * pile.seuil_de_smic(seuil)?)
 }

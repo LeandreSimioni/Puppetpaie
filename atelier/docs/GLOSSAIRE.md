@@ -50,12 +50,18 @@ lisent au-dessus du type, dans le code.
 | semaine d'un calendrier | `Semaine` | `socle/src/date.rs` |
 | délai en jours ouvrés, en jours ouvrables | `JoursOuvres`, `DelaiEnJoursOuvrables` | `socle/src/date.rs` |
 | jour que la loi rend chômé | `JourChomeDeDroit` | `droit/src/feries.rs` |
+| fête légale, le jour que son texte dit | `Fete` | `droit/src/feries.rs` |
+| les délais des obligations, tels que leurs textes les disent | `DelaisDesObligations` | `droit/src/obligations.rs` |
 | jour d'une fête dans l'année | `QuandDUneFete` | `socle/src/feries.rs` |
 | heure du jour | `HeureDuJour` | `socle/src/paris.rs` |
 | délai en heures, dimanches et jours fériés non compris | `DelaiEnHeures` | `socle/src/paris.rs` |
 | délai d'une obligation | `droit::obligations::Delai`, `droit::obligations::AvecLaMensuelle` | `droit/src/obligations.rs` |
-| délai d'un signalement en DSN | `droit::obligations::DelaiDUnSignalement` | `droit/src/obligations.rs` |
-| report d'un délai au premier jour ouvrable | `droit::obligations::ReportDuDelai`, `droit::obligations::JourDuReport` | `droit/src/obligations.rs` |
+| report d'un délai au premier jour ouvrable | `droit::obligations::JourDuReport` | `droit/src/obligations.rs` |
+| les textes des obligations d'un arrêt et d'une fin de contrat, et les mots d'un délai | `droit::obligations::TextesDesObligations`, `droit::obligations::DuDelai` | `droit/src/obligations.rs` |
+| les textes des jours fériés | `droit::feries::TextesDesFetes` | `droit/src/feries.rs` |
+| les échéances de l'année et leur dernier jour | `droit::echeancier::Echeancier`, `droit::echeancier::TextesDeLEcheancier`, `droit::echeancier::Annuelle`, `droit::echeancier::Limite` | `droit/src/echeancier.rs` |
+| la somme que la loi laisse toujours à la personne | `droit::trop_percu::SommeLaissee` | `droit/src/trop_percu.rs` |
+| ce qui ouvre les indemnités de maternité : un salaire, des heures ou des cachets | `droit::maternite::SeuilsDOuverture` | `droit/src/maternite.rs` |
 | ancienneté, âge | `Anciennete` | `socle/src/date.rs` |
 | durée mesurée | `std::time::Duration` | la bibliothèque standard |
 | ce qu'un geste compte | `socle::compteurs::Compteur`, `socle::compteurs::Etape`, `socle::compteurs::Compteurs`, `socle::compteurs::CalculDUnePaie`, `socle::compteurs::GesteEntier` | `socle/src/compteurs.rs` |
@@ -72,7 +78,7 @@ lisent au-dessus du type, dans le code.
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |
 | quantité | `Heures`, `Cachets`, `Jours`, `JoursOuvrables`, `NombreDeMois`, `Services`, `Semaines`, `Repas`, `Kilometres`, `Unites` | `socle/src/grandeurs.rs` |
 | « par », le mot des textes : de l'un pour chaque autre, qui ne se multiplie que par cet autre | `Par<A, B>` | `socle/src/grandeurs/par.rs` |
-| la durée qu'un texte compte pour un mois | `VautUnMois` | `socle/src/valeur_de_texte.rs` |
+| la durée qu'un texte compte pour un mois | `droit::grammaire::mesures::EquivalentDUnMois` | `droit/src/grammaire/mesures/conges.rs` |
 | heures par unité | `HeuresParUnite` | `socle/src/grandeurs.rs` |
 | heures du mois | `Heures` | `socle/src/grandeurs.rs` |
 | grandeur non nulle | `NonNul<G>` | `socle/src/grandeurs.rs` |
@@ -98,7 +104,7 @@ lisent au-dessus du type, dans le code.
 | quotité d'un contrat | `QuotiteDuContrat` | `droit/src/natures.rs` |
 | durée du travail imprimée | `Heures` | `socle/src/grandeurs.rs` |
 | quotité et son plafond | `QuotitePlafonnee` | `droit/src/natures.rs` |
-| plafond d'une quotité dans son unité, que la norme DSN dit | `PlafondDUneUnite` | `droit/src/natures.rs` |
+| plafond d'une quotité dans ses unités, que la norme DSN dit | `PlafondDUneUnite` | `droit/src/natures.rs` |
 | paiement d'une ligne de paie | `PaiementDeLigne` | `engagement/src/ligne.rs` |
 | décompte de la part du mois | `DecompteDuMois` | `droit/src/periodes.rs` |
 | coefficient | `Coefficient` | `socle/src/grandeurs.rs` |
@@ -277,7 +283,7 @@ lisent au-dessus du type, dans le code.
 | numéro d'un article de code | `ArticleDeCode` | `officiel/src/dila.rs` |
 | code de loi dont une source cite un article, sous le nom de l'entrepôt LEGI | `CodeDeLoi` | `officiel/src/dila.rs` |
 | livraison de la DILA | `LivraisonDila` | `textes/src/releve/entrepot_dila.rs` |
-| taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/permanents.rs` |
+| taux qui rend un salaire net pour une indemnité journalière (accident du travail, maternité) | `TauxForfaitaire` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
 | ce qui arrive à un article de loi relevé : il change, se corrige, s'abroge | `SortDUnArticle` | `textes/src/releve/codes/sonnerie.rs` |
 | articles de loi suivis : ceux que garde le relevé et ceux que cite une donnée | `ArticlesSuivis`, `ArticleDeLoi` | `textes/src/releve/codes.rs` |
 | ce qu'une personne sait d'un texte cité : quand le relire, ou pourquoi il ne changera plus | `Relecture` | `textes/src/veille.rs` |
@@ -452,6 +458,8 @@ lisent au-dessus du type, dans le code.
 | boîte des documents à envoyer | `routes::documents::ChargeEnvoiApercu` | `routes/src/documents.rs` |
 | bulletin ou certificat d'une paie validée, regardé sans rien envoyer | `routes::documents::ApercuDUnPapier` | `routes/src/documents.rs` |
 | bulletin en clair d'une paie | `documents::bulletin::RangeeDuBulletin` | `documents/src/bulletin.rs` |
+| le net imposable d'une paie et l'impôt qu'elle retient | `engagement::annee::Impose` | `engagement/src/annee.rs` |
+| ce que les bulletins de l'année disent à l'impôt, leur cumul annuel | `engagement::cumul_du_bulletin::DitALImpot` | `engagement/src/cumul_du_bulletin.rs` |
 | détail des cotisations d'une paie, celui de l'annexe du modèle complet et du bulletin en clair | `documents::bulletin::RangeeDuDetail` | `documents/src/bulletin.rs` |
 | papier qui partirait, regardé avant l'envoi | `routes::contrats::ChargePapier` | `routes/src/contrats.rs` |
 | état des papiers à signer d'un engagement | `engagement::etats::EtatDesPapiers` | `engagement/src/etats.rs` |
@@ -494,7 +502,7 @@ lisent au-dessus du type, dans le code.
 | le texte qui fonde un refus | `socle::echec::TexteDuRefus` | `socle/src/echec.rs` |
 | faute d'une case saisie, avec son texte s'il y en a un | `declarations::champs::Faute` | `declarations/src/champs.rs` |
 | d'où viennent les chiffres d'un état exporté | `SourcesDeLEtat` | `documents/src/tableaux_export.rs` |
-| ce qu'une heure d'activité partielle donne, son moins, ce que l'État en rembourse, la CSG de son indemnité | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat`, `CsgDUnRevenuDeRemplacement` | `droit/src/forme_bareme.rs` |
+| ce qu'une heure d'activité partielle donne, son moins, ce que l'État en rembourse | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat` | `droit/src/forme_bareme.rs` |
 | spectacle annulé d'un contrat d'usage, payé en entier | `SpectacleAnnule` | `droit/src/forme_bareme.rs` |
 | ce qu'une convention demande au moins pour la santé d'un salarié | `MinimumDeSante` | `droit/src/bareme/prevoyance.rs` |
 | une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
@@ -510,7 +518,7 @@ lisent au-dessus du type, dans le code.
 | ce que compte une unité d'un frais à limite, et sa limite, que son texte dit « par » la même chose | `engagement::UniteDUnFrais`, `engagement::ParSonUnite` | `engagement/src/lib.rs` |
 | case cochée, d'une ligne | `engagement::ligne::CaseCochee`, `CaseCocheeEcrite` | `engagement/src/ligne.rs` |
 | majoration des heures d'une journée de grande amplitude qu'une annexe fixe, une par annexe avec son texte | `droit::clauses::AmplitudeJournaliere` | `droit/src/clauses.rs` |
-| pause qu'une journée de travail impose | `droit::permanents::PauseDuJour` | `droit/src/permanents.rs` |
+| pause qu'une journée de travail impose | `droit::grammaire::mesures::PauseDuJour` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
 | heures supplémentaires de la semaine civile qu'une annexe fixe à ses techniciens, quel que soit leur contrat, une par annexe avec son texte | `droit::clauses::HeuresSupplementairesDeLaSemaine` | `droit/src/clauses.rs` |
 | délai de l'avenant écrit qu'une convention fixe après l'accord des parties | `droit::clauses::AvenantEcrit` | `droit/src/clauses.rs` |
 | ce qui peut couper le mois d'un contrat payé au mois | `engagement::periodes::CeQuiCoupe` | `engagement/src/periodes.rs` |
@@ -523,23 +531,36 @@ lisent au-dessus du type, dans le code.
 | primes qui paient le travail, dans le prix d'une heure en plus | `droit::heures_en_plus::PrimesDuTravail` | `droit/src/heures_en_plus.rs` |
 | le vocabulaire : chaque mot d'une règle, défini une fois, avec sa source | `droit::mots::Vocabulaire`, `droit::mots::Definition` | `droit/src/mots.rs` |
 | mot du vocabulaire et les façons dont les textes le disent | `droit::mots::UnMot`, `droit::mots::Facons` | `droit/src/mots.rs` |
+| notion : ce dont un texte dit la mesure, par les façons dont les textes la disent | `droit::mots::NomDeNotion`, `droit::mots::UneNotion` | `droit/src/mots.rs` |
+| mesure : ce qu'un texte dit durer, ne pas dépasser, ou valoir en part d'autre chose, lu dans sa phrase | `droit::grammaire::mesures::Mesures` | `droit/src/grammaire/mesures.rs` |
+| rang qu'un texte dit : « deuxième mois », « 1re semaine » | `socle::valeur_de_texte::RangDit` | `socle/src/valeur_de_texte.rs` |
+| temps qu'un texte dit, dans l'unité qu'il emploie | `socle::valeur_de_texte::TempsDit` | `socle/src/valeur_de_texte.rs` |
+| un mot courant que le logiciel lit sans qu'il change le calcul, seul et rangé par son sens : le choix qu'il en fait, visible | `droit::mots::MotsSeuls`, `droit::mots::SensDUnMot` | `droit/src/mots.rs` |
+| sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une part, ou rien de dit | `droit::grammaire::AssietteLue` | `droit/src/grammaire.rs` |
 | la tranche 2, qui a deux définitions : retraite complémentaire, prévoyance | `droit::mots::LaTranche2` | `droit/src/mots.rs` |
 | les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
 | le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
 | mot que la paie donne ; mot qu'une phrase calcule | `droit::grammaire::MotDeLaPaie`, `droit::grammaire::MotCalcule` | `droit/src/grammaire.rs` |
+| un public dont les textes parlent à part (employeur agricole, docker, allocation chômage…), et la décision qui dit lesquels le logiciel écarte | `droit::mots::NomDePublic`, `droit::mots::Vocabulaire::publics_ecartes` | `droit/src/mots.rs` |
 | une cotisation au dictionnaire : ses façons, son assiette, les phrases de ses taux | `droit::mots::UneCotisation`, `droit::mots::QuelleTranche2` | `droit/src/mots.rs` |
 | le nom, au dictionnaire, d'une cotisation, d'une de ses phrases, d'un tableau | `droit::mots::NomDeCotisation`, `droit::mots::NomDeDefinition`, `droit::mots::NomDeTableau` | `droit/src/mots.rs` |
 | une cotisation lue : ses taux, qui la paie, pour qui, sur quelle tranche | `droit::grammaire::Cotisation`, `droit::grammaire::Qui`, `droit::grammaire::Pour`, `droit::grammaire::Sur`, `droit::grammaire::ColonneDeTaux` | `droit/src/grammaire.rs` |
 | la part d'une cotisation qu'une ligne prend, et le taux que la phrase en dit | `droit::grammaire::PartDesignee`, `droit::grammaire::TauxLu` | `droit/src/grammaire.rs` |
+| un montant que la loi borne et qu'un décret fixe, en nombre de SMIC ; une part de la rémunération qu'un texte laisse hors de son calcul | `droit::grammaire::Bornes`, `droit::grammaire::Smics`, `droit::grammaire::PartDeLaRemuneration` | `droit/src/grammaire.rs` |
 | la limite d'un frais, lue dans sa phrase, selon comment le repas est pris ou quel est le logement | `droit::grammaire::LimiteDUnFrais`, `droit::grammaire::RepasPris`, `droit::grammaire::LogementPris` | `droit/src/grammaire/frais.rs` |
+| seuils d'effectif et leurs conséquences, lus dans leurs phrases | `droit::grammaire::seuils::Effectifs`, `droit::grammaire::seuils::Franchissement`, `droit::grammaire::seuils::ComiteSocialEtEconomique`, `droit::grammaire::seuils::EcheanceDeLaDsn` | `droit/src/grammaire/seuils.rs` |
+| une condition que dit la phrase d'une cotisation (moins de tant de salariés, contrat à durée déterminée, métier, cadre, adhésion) ; les conditions d'une phrase, vraies ou non | `droit::grammaire::Cas`, `droit::grammaire::faits::Faits` | `droit/src/grammaire.rs`, `droit/src/grammaire/faits.rs` |
 | valeur et tous les textes qui l'ont faite | `droit::fonde::Fonde` | `droit/src/fonde.rs` |
-| façon de faire qu'un texte dit en mots, et que le calcul suit | `droit::manieres::Manieres` | `droit/src/manieres.rs` |
+| phrase sans nombre, lue entière | `droit::grammaire::mesures::FaconDeFaire` | `droit/src/grammaire/mesures/manieres.rs` |
+| mot qui nomme des rubriques | `droit::mots::MotDeRubriques` | `droit/src/mots.rs` |
+| ce qu'une ligne est (une indemnité, un salaire à part), quand sa rubrique ne le dit pas | `droit::mots::SorteDeLigne` | `droit/src/mots.rs` |
+| les primes qui ne paient pas le temps de travail, par sorte et par rubrique | `droit::mots::PrimesHorsDuTemps` | `droit/src/mots.rs` |
 | contrat d'une carte borné à un mois : son salaire, ses jours, son horaire, et les termes de chacune de ses périodes | `engagement::conges::MoisAuContrat` | `engagement/src/conges.rs` |
 | absence pendant laquelle le contrat change : ses heures avant ce jour, et depuis | `engagement::imprevus::AbsenceCoupee` | `engagement/src/imprevus.rs` |
 | ce que la déduction forfaitaire spécifique ôte d'une paie, et ce qui l'a bornée | `calcul::deduction::Retenue` | `calcul/src/deduction.rs` |
 | chiffres que la compagnie dit d'une paie reprise dont les pièces les taisent : son brut, ses bases | `engagement::importe::ChiffresDits` | `engagement/src/importe.rs` |
 | repli d'un écran, et ce qui l'ouvre de lui-même : ce que la personne y a dit, ce que le logiciel y a mis | `routes::ouverture::SousUnRepli` | `routes/src/ouverture.rs` |
-| choix que l'éditeur a signé, et que le calcul suit | `droit::regles::Decisions` | `droit/src/decisions.rs`, `droit/src/regles.rs` |
+| choix que l'éditeur a signé, lu dans sa phrase | `droit::grammaire::mesures::Decisions` | `droit/src/grammaire/mesures/decisions.rs` |
 | choix qu'une phrase dit en mots | `Choisi`, `ChoixDit` | `socle/src/valeur_de_texte.rs` |
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | ce qu'un mois commencé coûte de mutuelle à un salarié au mois : sa part des jours du contrat, ou le mois entier, comme l'organisme le demande | `droit::fiche::MutuelleDUnMoisCommence` | `droit/src/fiche.rs` |
@@ -667,7 +688,7 @@ lisent au-dessus du type, dans le code.
 | tant d'A par B, qu'un texte dit d'une fraction (« 52/12 » : des semaines par mois) | `FractionPar` | `socle/src/valeur_de_texte.rs` |
 | part de l'employeur dans une cotisation de prévoyance : une fraction, ou un taux à lui | `PartDeLEmployeur` | `droit/src/bareme/prevoyance.rs` |
 | coût d'une fiche sur une année, tel que l'en-tête de la fiche le lit | `CoutDUneFiche` | `routes/src/fiches.rs` |
-| coût employeur visé : celui que la carte garde, et que le calcul fait tomber pile en posant les centimes de l'arrondi | `droit::decisions::CoutVise`, `Carte::cout_vise` | `droit/src/decisions.rs` |
+| coût employeur visé : celui que la carte garde, et que le calcul fait tomber pile en posant les centimes de l'arrondi | `droit::grammaire::arrondis::CentimeDuCoutVise`, `Carte::cout_vise` | `droit/src/grammaire/arrondis.rs` |
 | ce que la suppression de la compagnie dit et demande, tel que l'en-tête de la fiche Employeur le met dans son geste | `CeQuOnSupprime` | `routes/src/accueil/suppression.rs` |
 | pré-remplissage d'une carte | `routes::mois::Prerempli` | `routes/src/mois.rs` |
 | ce qu'une ligne neuve d'une rubrique prend | `routes::mois::LignePreremplie`, `routes::mois::LignesPreremplies` | `routes/src/mois.rs` |
@@ -904,7 +925,7 @@ lisent au-dessus du type, dans le code.
 | ce qu'une année d'ancienneté donne d'un mois de salaire, tel que le texte l'écrit | `PartDUnMois` | `droit/src/mois_de_salaire.rs` |
 | salaire qu'un arrêt fait perdre à un contrat d'usage, et ce que la caisse des Congés Spectacles en compte | `engagement::imprevus::SalairePerdu`, `Carte::salaire_perdu` | `engagement/src/imprevus.rs` |
 | ce qu'un texte garantit du salaire pendant un arrêt : une part, ou tout | `PartMaintenue` | `droit/src/maintien.rs` |
-| ancienneté qui ouvre un droit | `droit::permanents::AncienneteRequise` | `droit/src/permanents.rs` |
+| ancienneté qui ouvre un droit | `droit::clauses::AncienneteRequise` | `droit/src/clauses.rs` |
 | âge auquel la clause de retraite d'une convention vaut | `droit::clauses::AgeRequis` | `droit/src/clauses.rs` |
 | durée légale de la semaine, au-delà de laquelle une heure est supplémentaire | `droit::mots::DureeLegale` | `droit/src/mots.rs` |
 | fins de contrat pour motif économique qu'une convention distingue des autres licenciements | `droit::clauses::MotifsEconomiques` | `droit/src/clauses.rs` |
@@ -925,7 +946,7 @@ lisent au-dessus du type, dans le code.
 | nombre de paies qu'une moyenne prend (« les trois dernières paies ») | `DernieresPaies` | `socle/src/valeur_de_texte.rs` |
 | arrondi qu'un texte dit (« à l'euro le plus proche ») | `Arrondi` | `socle/src/arrondi.rs` |
 | arrondi qu'un texte ne montre que par ses exemples chiffrés | `ArrondiMontre` | `socle/src/arrondi.rs` |
-| arrondi que la loi dit, hors d'un calcul (ce qui se déclare, ce qui se doit au fisc) | `droit::regles::Arrondis` | `droit/src/regles.rs` |
+| les arrondis, lus dans leurs phrases : une cotisation, ce qui se déclare, ce qui se doit au fisc, un effectif, un taux réduit d'artiste… ; à quelle unité, et vers où | `droit::grammaire::arrondis::{Arrondis, ArrondiLu}` ; `socle::arrondi::{Unite, Vers}` | `droit/src/grammaire/arrondis.rs` |
 | compte d'une boucle ou d'une liste, qui ne se confond pas avec une valeur d'un texte | `Compte` | `socle/src/compte.rs` |
 | règle qu'un texte fixe, ses valeurs dites par sa citation | `droit::regles::Regles` et ses règles (`regle!`) | `droit/src/regles.rs`, `droit/src/source.rs` |
 | ce qu'une donnée livrée peut contenir : des règles et ce qu'elles désignent ; un nombre seul n'y compile pas | `Regle` (`regles!`, `donnee_livree!`, `table_relevee!`), exigé par `forme::livree` | `socle/src/valeur_de_texte.rs`, `droit/src/source.rs` |
@@ -939,7 +960,7 @@ lisent au-dessus du type, dans le code.
 | en-tête d'un tableau de salaires, qui dit de quoi ses montants sont le prix (« Salaire minimum hebdomadaire ») | `EnTete`, `EnTeteDUneGrille`, `TableauDeSalaires` | `droit/src/minima.rs` |
 | tableau des artistes de la 3097, ses deux en-têtes (la journée, la semaine) et ses lignes | `droit::minima::TableauDesArtistes` | `droit/src/minima.rs` |
 | le mot de cet en-tête (le mois, la semaine, le cachet) | `PrixDe` | `socle/src/valeur_de_texte.rs` |
-| ce que compte une ligne de paie dont l'unité ne le dit pas entier (des jours ouvrables, des heures supplémentaires), avec le texte qui le dit | `CompteDe`, `droit::regles::CeQueComptentLesLignes` | `socle/src/valeur_de_texte.rs`, `droit/src/regles.rs` |
+| ce que compte une ligne de paie dont l'unité ne le dit pas entier, avec son texte | `CompteDe`, `droit::grammaire::mesures::LigneDeConges`, `droit::grammaire::mesures::LigneDHeuresSupplementaires` | `socle/src/valeur_de_texte.rs`, `droit/src/grammaire/mesures/manieres.rs` |
 | tous les combien un texte révise sa valeur | `Revision` | `socle/src/valeur_de_texte.rs` |
 | contribution annuelle, payée hors DSN une fois l'an | `droit::echeancier::ContributionAnnuelle` | `droit/src/echeancier.rs` |
 | clé d'échéance | `CleDEcheance` | `routes/src/rappels.rs` |
@@ -1007,17 +1028,86 @@ lisent au-dessus du type, dans le code.
 | marqueur par lequel le contrat d'une nature porte une mention | `MentionDuContrat` | `droit/src/natures.rs` |
 | mention que le contrat d'une nature doit porter | `MentionExigee` | `droit/src/natures.rs` |
 | phrase que le contrat imprime pour renvoyer à la loi, et les articles qu'elle résume | `PhraseDeRenvoi` | `droit/src/natures.rs` |
-| codes types de personnel que le moteur nomme au bordereau de l'Urssaf | `CodesDuBordereau` | `droit/src/regles.rs` |
-| code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/regles.rs` |
+| codes types de personnel que le moteur nomme au bordereau de l'Urssaf | `CodesDuBordereau` | `droit/src/grammaire/mesures/bordereau.rs` |
+| code type de personnel, par le libellé que l'Urssaf lui donne | `CodeDuBordereau` | `droit/src/grammaire/mesures/bordereau.rs` |
 | listes d'États dont se déduit la nationalité que la DSN déclare | `Nationalites` | `droit/src/regles.rs` |
 | liste d'États qu'un texte nomme | `ListeDEtats` | `droit/src/regles.rs` |
-| temps que la plate-forme de la DSN garde un retour | `RetoursGardes` | `droit/src/regles.rs` |
-| combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/regles.rs` |
+| textes livrés des règles générales, avant leur lecture | `TextesDesRegles`, `TextesDesContratsExclus` | `droit/src/regles.rs` |
+| effectif à partir duquel la norme donne un autre code au contrat d'apprentissage | `DispositifDUnApprenti`, `CodesDUnApprenti` | `droit/src/regles.rs` |
+| temps que la plate-forme de la DSN garde un retour | `droit::grammaire::mesures::RetoursGardes` | `droit/src/grammaire/mesures.rs` |
+| combien de temps après un CDD un CDI le continue, quand sa carte ne le dit pas (« Suite du CDD ») | `droit::grammaire::mesures::SuiteDUnCdd`, `engagement::solde::suite_d_un_cdd` | `droit/src/grammaire/mesures/loi.rs` |
+| ce qu'un texte compte au prorata, de jours, d'heures ou de salaire | `droit::grammaire::mesures::Proratisation` | `droit/src/grammaire/mesures/proratas.rs` |
+| une somme rapportée à des heures | `droit::grammaire::mesures::Rapportee` | `droit/src/grammaire/mesures/operations.rs` |
+| le produit d'une rémunération et d'un coefficient | `droit::grammaire::mesures::Produit` | `droit/src/grammaire/mesures/operations.rs` |
+| le lieu habituel de travail, jamais celui d'un déplacement | `droit::grammaire::mesures::LieuHabituel` | `droit/src/grammaire/mesures/operations.rs` |
+| un contrat du spectacle, dont les DSN précédentes disent l'historique | `droit::grammaire::mesures::HistoriqueReconstitue` | `droit/src/grammaire/mesures/operations.rs` |
+| une fin de contrat qui se signale, sauf quand une seule DSN le porte en entier | `droit::grammaire::mesures::FinSignalee` | `droit/src/grammaire/mesures/operations.rs` |
+| une somme comprise dans le montant global | `droit::grammaire::mesures::Comprise` | `droit/src/grammaire/mesures/operations.rs` |
+| une majoration sur les heures faites au-delà | `droit::grammaire::mesures::SurLesHeuresFaites` | `droit/src/grammaire/mesures/operations.rs` |
+| une assiette multipliée par son coefficient majoré | `droit::grammaire::mesures::AssietteMajoree` | `droit/src/grammaire/mesures/operations.rs` |
+| ce que la limite du mois laisse encore | `droit::grammaire::mesures::DansLaLimite` | `droit/src/grammaire/mesures/operations.rs` |
+| plusieurs contrats du même métier, comptés une fois | `droit::grammaire::mesures::UnSeul` | `droit/src/grammaire/mesures/operations.rs` |
+| le taux officiel du jour de la mission | `droit::grammaire::mesures::AuTauxDuJour` | `droit/src/grammaire/mesures/operations.rs` |
+| un taux reçu le jour du paiement | `droit::grammaire::mesures::RecuAuPaiement` | `droit/src/grammaire/mesures/operations.rs` |
+| ce qui n'est plus à jour vaut encore, et se dit | `droit::grammaire::mesures::ContinueDeValoir` | `droit/src/grammaire/mesures/operations.rs` |
+| la dernière tranche, pour tout ce qui suit | `droit::grammaire::mesures::PourLesSuivantes` | `droit/src/grammaire/mesures/operations.rs` |
+| être dans la liste officielle | `droit::grammaire::mesures::DansLaListe` | `droit/src/grammaire/mesures/operations.rs` |
+| le pays de rattachement d'un territoire | `droit::grammaire::mesures::AuPaysDeRattachement` | `droit/src/grammaire/mesures/operations.rs` |
+| ce qu'une délibération institue, et rien sans elle | `droit::grammaire::mesures::ParDeliberation` | `droit/src/grammaire/mesures/operations.rs` |
+| une somme négative, qui s'écrit zéro et laisse un crédit | `droit::grammaire::mesures::NulSiNegatif` | `droit/src/grammaire/mesures/operations.rs` |
+| un nombre porté à l'entier du dessus | `droit::grammaire::mesures::AuSuperieur` | `droit/src/grammaire/mesures/operations.rs` |
+| un préavis de la loi, et l'ancienneté qui le donne | `droit::grammaire::mesures::PreavisDeLaLoi` | `droit/src/grammaire/mesures/preavis.rs` |
+| le délai de prévenance d'une fin d'essai, selon la présence | `droit::grammaire::mesures::DelaisDePrevenance`, `droit::grammaire::mesures::DelaiDUnePresence`, `droit::grammaire::mesures::Presence` | `droit/src/grammaire/mesures/preavis.rs` |
+| ce qu'une fin de contrat fait du préavis, et du préavis non effectué | `droit::grammaire::mesures::Preavis`, `droit::grammaire::mesures::EffetSurLePreavis`, `droit::grammaire::mesures::EffetSurLIndemnite`, `droit::grammaire::mesures::ParFin` | `droit/src/grammaire/mesures/preavis.rs` |
+| ce que la loi doit à la fin d'un contrat, et ce que l'indemnité paie | `droit::grammaire::mesures::FinDeContrat`, `droit::grammaire::mesures::Regime` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce que la caisse paie d'un arrêt, dès quand et combien, lu dans la loi | `droit::grammaire::mesures::IndemnitesDeLaCaisse` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| ce qui remplace un salaire (chômage, maladie…), et la CSG et la CRDS qui s'en retiennent un jour donné | `droit::grammaire::mesures::RevenuDeRemplacement`, `RevenusDeRemplacement`, `RetenuesDUnRevenuDeRemplacement` | `droit/src/grammaire/mesures/revenus_de_remplacement.rs` |
+| ce qui se retient des indemnités d'un arrêt, chaque jour à son taux | `RetenuesDUnArret` | `engagement/src/maintien.rs` |
+| quand un mois d'allocation de chômage se paie : une fois fini | `droit::allocation::PaiementDeLAllocation`, `TermeEchu` | `droit/src/allocation.rs` |
+| les congés qu'un mois de travail donne, et le plus qu'une année en donne | `droit::grammaire::mesures::AcquisitionDesConges` | `droit/src/grammaire/mesures/conges.rs` |
+| ce que la loi dit des congés payés : l'acquisition, la période, ce qu'ils paient | `droit::grammaire::mesures::CongesDeLaLoi`, `droit::grammaire::mesures::PeriodeDeReference`, `droit::grammaire::mesures::IndemniteDeConges` | `droit/src/grammaire/mesures/conges.rs` |
+| une indemnité jamais sous ce que le salarié aurait gagné en travaillant | `droit::grammaire::mesures::AuMoinsLeMaintien` | `droit/src/grammaire/mesures/operations.rs` |
+| ce que la loi dit des heures supplémentaires et de leurs majorations | `droit::grammaire::mesures::HeuresEnPlusDeLaLoi`, `droit::grammaire::mesures::PremieresHeuresSupplementaires`, `droit::grammaire::mesures::HeuresSuivantes` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
+| ce que la loi dit des heures complémentaires : leur plafond, leurs majorations | `droit::grammaire::mesures::PlafondSansAccord`, `droit::grammaire::mesures::PalierComplementaire` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
+| ce que les heures en plus retirent des cotisations et de l'impôt | `droit::grammaire::mesures::ReductionSalariale`, `droit::grammaire::mesures::DeductionParHeure`, `droit::grammaire::mesures::ExonerationDeLImpot` | `droit/src/grammaire/mesures/heures_en_plus.rs` |
+| le maintien de salaire de la loi : dès quand, combien, combien de temps | `droit::grammaire::mesures::MaintienDeLaLoi`, `droit::grammaire::mesures::AncienneteDuMaintien`, `droit::grammaire::mesures::CarenceDeLaLoi`, `droit::grammaire::mesures::TrancheDeLaLoi` | `droit/src/grammaire/mesures/maintien.rs` |
+| ce que l'ancienneté ajoute à chaque tranche du maintien | `droit::grammaire::mesures::Allongement` | `droit/src/grammaire/mesures/maintien.rs` |
+| l'indemnité de fin d'un CDD, et ce qui n'y a pas droit | `droit::grammaire::mesures::PrecariteDeLaLoi`, `droit::grammaire::mesures::IndemniteDePrecarite` | `droit/src/grammaire/mesures/precarite.rs` |
+| l'indemnité qui vaut deux fois celle de la loi | `droit::grammaire::mesures::LeDouble` | `droit/src/grammaire/mesures/operations.rs` |
+| le jour dès lequel une convention indemnise un arrêt | `DebutDIndemnisation` | `droit/src/clauses.rs` |
+| l'ancienneté qui ouvre l'indemnité de licenciement, et la fin qui ne l'ouvre pas | `droit::grammaire::mesures::IndemniteDeLicenciement`, `droit::grammaire::mesures::DroitALIndemnite`, `droit::grammaire::mesures::SansIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| les derniers mois dont se fait un salaire de référence | `droit::grammaire::mesures::MoisDeReference` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| un code d'indemnité du bloc 52, et les motifs de rupture qu'il admet | `droit::grammaire::mesures::CodeDIndemnite` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce que l'impôt exonère d'une indemnité de fin de contrat | `droit::grammaire::mesures::LimitesDeLImpot` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce qu'une rupture exonère dans la limite du plafond annuel, à compter de 2027 | `droit::grammaire::mesures::RegimeAuPlafond` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| le jour dès lequel un texte s'applique | `droit::grammaire::mesures::ACompterDu` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| la limite d'un plafond, ce qui s'impose au-delà, le lendemain d'une publication | `droit::grammaire::mesures::JusquAuPlafond`, `droit::grammaire::mesures::ImposeeAuDelaDuPlafond`, `droit::grammaire::mesures::LendemainDeLaPublication` | `droit/src/grammaire/mesures/operations.rs` |
+| la part d'une indemnité d'accident qui s'impose, et jusqu'à quand | `droit::grammaire::mesures::PartAuPas` | `droit/src/grammaire/mesures/indemnites_journalieres.rs` |
+| une loi : sa publication et le texte qui la fait entrer en vigueur | `droit::permanents::TextesDUneLoi` | `droit/src/permanents.rs` |
+| les textes des ruptures dans la limite du plafond | `droit::permanents::TextesDuRegimeAuPlafond` | `droit/src/permanents.rs` |
+| le taux d'une colonne de l'annexe 1 de l'arrêté AT/MP | `droit::bareme::TauxDeColonne` | `droit/src/bareme.rs` |
+| une limite, un seuil, en plafonds annuels | `droit::grammaire::mesures::LimiteEnPlafonds`, `droit::grammaire::mesures::SeuilEnPlafonds` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| ce que la CSG laisse d'une indemnité sans l'ancienneté | `droit::grammaire::mesures::PartQueLaCsgLaisse` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| le plancher d'une rupture conventionnelle, au prorata avant une année | `droit::grammaire::mesures::PlancherConventionnel`, `droit::grammaire::mesures::PlancherAuProrata` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| l'indemnité d'un départ à la retraite, ses paliers | `droit::grammaire::mesures::IndemniteDeDepart` | `droit/src/grammaire/mesures/fin_de_contrat.rs` |
+| de deux formules, la plus avantageuse | `droit::grammaire::mesures::LaPlusAvantageuse` | `droit/src/grammaire/mesures/operations.rs` |
+| une année incomplète, une prime annuelle, à due proportion | `droit::grammaire::mesures::ParMoisComplets`, `droit::grammaire::mesures::PrimeAuProrata` | `droit/src/grammaire/mesures/operations.rs` |
+| une indemnité jamais sous celle du licenciement | `droit::grammaire::mesures::AuMoinsCelleDuLicenciement` | `droit/src/grammaire/mesures/operations.rs` |
+| une indemnité sans CSG jusqu'au dû, imposée comme un salaire, ou exonérée de cotisations | `droit::grammaire::mesures::JusquAuDu`, `droit::grammaire::mesures::ImposeeCommeUnSalaire`, `droit::grammaire::mesures::ExonereeDeCotisations` | `droit/src/grammaire/mesures/operations.rs` |
+| de la loi et de la convention, ce qui est le plus favorable | `droit::grammaire::mesures::LePlusFavorable` | `droit/src/grammaire/mesures/operations.rs` |
+| tous les calculs au prorata : mois commencé, absence, temps partiel | `droit::grammaire::mesures::Proratas` | `droit/src/grammaire/mesures/proratas.rs` |
+| le délai qu'une compagnie qui cesse son activité a pour déclarer et payer | `droit::grammaire::mesures::CessationDActivite` | `droit/src/grammaire/mesures/loi.rs` |
+| un morceau de phrase, et ce que le lecteur en comprend | `droit::grammaire::MorceauLu` | `droit/src/grammaire.rs` |
+| la limite d'un grand déplacement qui dure au même endroit, et quand elle baisse | `droit::grammaire::mesures::AffectationSurUnLieu` | `droit/src/grammaire/mesures/loi.rs` |
+| le salaire minimum d'un CDDU court ou long de l'audiovisuel (2642) | `droit::grammaire::mesures::CdduAudiovisuel` | `droit/src/grammaire/mesures/loi.rs` |
+| le mois d'une déclaration qui se fait une fois l'an | `droit::grammaire::mesures::DeclarationsDeLAnnee` | `droit/src/grammaire/mesures/loi.rs` |
+| la durée des CDD d'usage dont le chômage est majoré | `droit::grammaire::mesures::MajorationDuChomage` | `droit/src/grammaire/mesures/loi.rs` |
 | ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
 | fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |
 | types de la DSN de ce qu'une indemnité de rupture verse au-delà du dû | `IndemniteAuDelaDuDu` | `droit/src/regles.rs` |
 | lignes du bulletin qui réunissent plusieurs cotisations | `LignesDuBulletin` | `droit/src/regles.rs` |
+| modèle du bulletin : ses rangées, leurs libellés et les lignes de la paie que chacune porte, lus dans l'arrêté | `ModeleDuBulletin`, `RangeeDuModele`, `PartieDuBulletin`, `LibellesDuBulletin` | `droit/src/bulletins.rs` |
 | une ligne du bulletin et les cotisations qu'elle réunit | `LigneDuBulletin` | `droit/src/regles.rs` |
 | unité d'une rubrique | `Unite` | `socle/src/grandeurs/par.rs` |
 | le prix d'une unité d'une ligne ou d'un minimum, qui dit de laquelle | `ParUnite` | `socle/src/grandeurs/par.rs` |
@@ -1067,7 +1157,8 @@ lisent au-dessus du type, dans le code.
 | ce que le travail qu'une ligne paie fait du spectacle | `TravailDuSpectacle` | `droit/src/catalogue.rs` |
 | cotisation du bulletin | `IdDeCotisation` | `droit/src/forme_bareme.rs` |
 | famille d'une cotisation | `FamilleDeCotisation` | `droit/src/forme_bareme.rs` |
-| regroupement de la comparaison | `RegroupementDeComparaison`, `TotalDuBulletin` | `droit/src/bulletins.rs` |
+| regroupement de la comparaison | `RegroupementDeComparaison` | `droit/src/bulletins.rs` |
+| total de la paie que le bulletin imprime (brut, nets, impôt, coût employeur) | `droit::bulletins::TotalDuBulletin` | `droit/src/bulletins.rs` |
 | taux AT/MP | `droit::fiche::TauxAtmp` | `droit/src/fiche.rs` |
 | ce que dit la case du taux AT/MP du siège sur la fiche Employeur | `routes::atmp::DitDeLaCase` | `routes/src/atmp.rs` |
 | origine du taux AT/MP comparé | `OrigineDuTauxAtmp` | `engagement/src/ecarts.rs` |
@@ -1089,7 +1180,7 @@ lisent au-dessus du type, dans le code.
 | ce qui change d'un contrat signé, la liste que tout avenant lit | `Changements`, `Changement`, `CeQuiChange` | `engagement/src/convenu.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
-| assiette | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
+| assiette du calcul, et la part de la rémunération qu'elle prend (`prise_sur`), celle que le texte de chaque taux dit | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème d'une compagnie pour une année, par époques | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
 | variables du barème d'une compagnie pour une année | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |
@@ -1106,8 +1197,8 @@ lisent au-dessus du type, dans le code.
 | ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
 | contribution de l'employeur sur l'indemnité d'une rupture conventionnelle ou d'une mise à la retraite, au barème | `droit::forme_bareme::ContributionDeRupture` | `droit/src/forme_bareme.rs` |
-| la limite d'exclusion de l'assiette des contributions de l'employeur à la prévoyance et à la santé | `droit::forme_bareme::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/forme_bareme.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
-| tranches mensuelles de la retenue à la source sur les salaires d'un non-résident | `droit::forme_bareme::TranchesDeLaRetenue`, `TrancheDeLaRetenue` | `droit/src/forme_bareme.rs` |
+| la limite d'exonération de la prévoyance et de la santé payées par l'employeur | `droit::grammaire::mesures::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
+| tarif d’un mois de la retenue à la source sur les salaires d’un non-résident, et ses tranches | `droit::grammaire::mesures::RetenueDesNonResidents`, `TarifDeLaRetenue`, `TrancheDeLaRetenue`, `droit::mots::TextesDeLaRetenue`, `TextesDUnTarif` | `droit/src/grammaire/mesures/relevements.rs`, `droit/src/mots.rs` |
 | grille du prélèvement par défaut selon le domicile du salarié, ses tranches, l'abattement d'un contrat court | `GrillesDuPas`, `GrillePas`, `TranchePas`, `ZoneDuPas`, `AbattementDUnContratCourt` | `droit/src/forme_bareme.rs`, `droit/src/pas.rs` |
 | plafonds de la franchise en base de TVA, dits par l'article 293 B, puis L233-9 en 2027 | `droit::forme_bareme::PlafondsFranchise` | `droit/src/forme_bareme.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
@@ -1137,7 +1228,8 @@ lisent au-dessus du type, dans le code.
 | période indemnisée par la Sécurité sociale hors d'un contrat, dans le compte des droits d'un intermittent | `NatureDeLaPeriode` | `droit/src/cumul.rs`, `droit/src/catalogue.rs` |
 | salaire annuel de référence | `SalaireAnnuel` | `droit/src/allocation.rs` |
 | période saisie sur la page des droits | `PeriodeDite` | `routes/src/accueil/droits_des_pieces.rs` |
-| table livrée de l'allocation des intermittents, entière | `Allocation` | `droit/src/allocation.rs` |
+| l'allocation des intermittents, telle que la grammaire la lit | `Allocation` | `droit/src/allocation.rs` |
+| les textes de cette allocation, livrés sans aucun nombre | `TextesDeLAllocation`, `TextesDesActivites` | `droit/src/allocation.rs` |
 | allocation journalière minimale des annexes VIII et X | `AjMinimale` | `droit/src/allocation.rs` |
 | formule d'une annexe | `Formule` | `droit/src/allocation.rs` |
 | plafond de l'allocation | `PlafondDeLAllocation` | `droit/src/allocation.rs` |
@@ -1150,11 +1242,14 @@ lisent au-dessus du type, dans le code.
 | ce que coûte une paie d'un intermittent, lu sur son bulletin | `CoutDUnePaie` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce qu'une estimation de l'allocation garde pour se refaire à un autre salaire | `SalaireEstime` | `routes/src/accueil/droits_des_pieces.rs` |
 | ce que coûte le travail à l'employeur, tel que l'écran de `droits-des-pieces` le dit sous « Avancé » | `CoutDuTravailDit`, `PointDuCout` | `routes/src/accueil/droits_des_pieces.rs` |
-| table livrée de l'indemnité de maternité d'une intermittente, entière | `Maternite` | `droit/src/maternite.rs` |
+| ce que les textes disent de l'indemnité de maternité d'une intermittente | `Maternite` | `droit/src/maternite.rs` |
+| le jour dont un seuil d'ouverture prend le SMIC | `JourDuSmic` | `droit/src/maternite.rs` |
+| ce qui se saisit d'un salaire, par tranche d'une année et par personne à charge | `BaremeSaisissable` | `droit/src/trop_percu.rs` |
+| les mois de salaire que mesurent les tranches d'un barème | `MoisDUnBareme` | `droit/src/trop_percu.rs` |
 | indemnité de maternité d'une intermittente, estimée pour un congé | `IndemniteDeMaternite` | `droit/src/maternite.rs` |
 | des indemnités journalières qu'un texte compte (« fixé à 360 ») : chacune paie un jour | `IndemnitesJournalieres` | `socle/src/valeur_de_texte.rs` |
 | les jours qui divisent le gain d'une indemnité journalière, maladie ou maternité | `JoursDuGain` | `droit/src/maternite.rs` |
-| bornes livrées de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
+| ce que ses textes disent de l'indemnité de maladie d'un intermittent | `Maladie` | `droit/src/maladie.rs` |
 | indemnité de maladie d'un intermittent, estimée pour un arrêt : son gain, les jours payés et ce qui les borne | `IndemniteDeMaladie`, `GainDeMaladie`, `JoursDeLArret`, `BorneDesJours` | `droit/src/maladie.rs` |
 | ce qu'on vient chercher sur la page des droits : le chômage, ou l'indemnité d'un arrêt ou d'un congé | `CeQuOnCherche` | `routes/src/accueil/droits_des_pieces.rs` |
 | l'arrêt ou le congé dont on cherche l'indemnité, tel que l'écran de `droits-des-pieces` le demande | `ArretDit` | `routes/src/accueil/droits_des_pieces.rs` |
@@ -1260,6 +1355,7 @@ lisent au-dessus du type, dans le code.
 | commune d'un code postal dans la base officielle de La Poste | `droit::communes::CommuneDeLaPoste` | `droit/src/communes.rs` |
 | nom daté d'une commune | `droit::communes_de_naissance::CoupleDeCommune` | `droit/src/communes_de_naissance.rs` |
 | les taux du versement mobilité d'une commune un jour donné | `droit::mobilite::TauxDeLaCommune` | `droit/src/mobilite.rs` |
+| la clé du versement mobilité, que donne l'effectif | `droit::contexte::DoitLeVersementMobilite` | `droit/src/contexte.rs` |
 | sorte d'un versement mobilité | `droit::bareme::SorteDeMobilite` | `droit/src/bareme.rs` |
 | un versement mobilité qu'une paie doit | `droit::bareme::VersementDeMobilite` | `droit/src/bareme.rs` |
 | ce que le barème porte au-delà d'un seuil d'effectif | `droit::forme_bareme::AuDelaDuSeuil` | `droit/src/forme_bareme.rs` |
@@ -1288,7 +1384,10 @@ lisent au-dessus du type, dans le code.
 | effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
-| taxe sur les salaires, et ses parts : le taux de tout le salaire, une majoration, la franchise, la limite de la décote, l'abattement des associations | `droit::forme_bareme::TaxeSurLesSalaires`, `TauxDeLaTaxe`, `MajorationDeLaTaxe`, `FranchiseDeLaTaxe`, `LimiteDeLaDecote`, `AbattementDesAssociations` | `droit/src/forme_bareme.rs` |
+| taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
+| la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
+| ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `ModificationDUnTexte`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
+| Tmin et Tdelta de la réduction générale, à un jour | `droit::grammaire::reduction_generale::ValeursDeLaReduction`, `Version` | `droit/src/grammaire/reduction_generale.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
 | formation d'un apprenti (année, diplôme préparé, minimum majoré ou non) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |
@@ -1296,7 +1395,12 @@ lisent au-dessus du type, dans le code.
 | exonération d'un apprenti sur une paie | `droit::contrat_d_apprentissage::Exoneration` | `droit/src/contrat_d_apprentissage.rs` |
 | salaire minimum d'un salarié en alternance | `droit::alternance::Minimum` | `droit/src/alternance.rs` |
 | alternance que dit une carte (contrat, fin de sa période dans un CDI) | `droit::alternance::Alternance` | `droit/src/alternance.rs` |
-| règles d'un stage : franchise, présence, durée | `droit::stage::ReglesDuStage` | `droit/src/stage.rs` |
+| ce que la loi dit de l'apprentissage : exonération, salaire minimum, majoration | `droit::grammaire::mesures::ApprentissageDeLaLoi` | `droit/src/grammaire/mesures/alternance.rs` |
+| minimum d'un apprenti : à un âge et dans une année, avant le premier âge, à partir du dernier | `droit::grammaire::mesures::MinimumDUnApprenti`, `droit::grammaire::mesures::MinimumDesPlusJeunes`, `droit::grammaire::mesures::MinimumDesPlusAges` | `droit/src/grammaire/mesures/alternance.rs` |
+| part du SMIC qu'un salaire atteint au moins, et si elle vaut aussi du minimum de la convention | `droit::grammaire::mesures::PartDuMinimum` | `droit/src/grammaire/mesures/alternance.rs` |
+| ce que la loi dit du salaire minimum en contrat de professionnalisation | `droit::grammaire::mesures::ProfessionnalisationDeLaLoi`, `droit::grammaire::mesures::PartSelonLeDiplome` | `droit/src/grammaire/mesures/alternance.rs` |
+| ce que la loi dit d'un stage : franchise, gratification, durée, présence | `droit::grammaire::mesures::StageDeLaLoi` | `droit/src/grammaire/mesures/alternance.rs` |
+| ce que l'Agence du service civique dit de la prestation d'un volontaire | `droit::grammaire::mesures::ServiceCiviqueDeLAgence` | `droit/src/grammaire/mesures/alternance.rs` |
 | formulaire qui atteste un emploi (AEM, AER, feuillet du GUSO) | `import::aem_lu::Formulaire` | `import/src/aem_lu.rs` |
 | volontaire en service civique : son nom, ses dates, son IBAN | `droit::fiche::ServiceCivique` | `droit/src/fiche.rs` |
 | ce que la compagnie lui verse pour un mois | `droit::service_civique::PrestationDuMois` | `droit/src/service_civique.rs` |
@@ -1307,7 +1411,7 @@ lisent au-dessus du type, dans le code.
 | taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
 | plafond d'un jour travaillé d'un intermittent cadre | `droit::forme_bareme::PlafondJournalier` | `droit/src/forme_bareme.rs` |
-| plafond de la sécurité sociale : celui d'un mois, et les heures de l'année qui le divisent | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `HeuresDUneAnnee` | `droit/src/forme_bareme.rs` |
+| plafond de la sécurité sociale : celui d'un mois, puis d'une année et d'une heure | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `droit::grammaire::mesures::AutresPlafonds` | `droit/src/forme_bareme.rs`, `droit/src/grammaire/mesures/plafond.rs` |
 | limite des tranches journalières d'un intermittent | `droit::forme_bareme::LimiteDuPlafondJournalier`, `droit::forme_bareme::PlafondQuiLimite` | `droit/src/forme_bareme.rs` |
 | jours sans rémunération d'une paie, ou réduits par l'activité partielle | `droit::plafond::JoursSansRemuneration` | `droit/src/plafond.rs` |
 | assiettes plafonnées d'une paie | `droit::plafond::AssiettesPlafonnees`, `droit::plafond::Regularisees` | `droit/src/plafond.rs` |
@@ -1336,7 +1440,7 @@ en cours (62.008), `TransactionEnCours`, le mois de rattachement d'un FCTU (50.0
 `permanents-base.json`. L'arrêt (bloc 60) : son motif (60.001), `MotifDArret`, le motif de la reprise (60.011),
 `MotifDeReprise`, la subrogation (60.004), `SubrogationDeLArret` (`droit/src/arrets.rs`, `arrets-base.json` en dit
 les propriétés ; la case « subrogation » d'un permanent, `fiche::Subrogation`, et la subrogation qu'une convention donne, `clauses::Subrogation` (une pièce du maintien de salaire), sont deux autres notions). Le motif d'une
-suspension (65.001), `MotifDeSuspension` (`droit/src/permanents.rs`, ses propriétés : `ProprietesDeSuspension`). Le
+suspension (65.001), `MotifDeSuspension` (`droit/src/permanents.rs`, ses propriétés : `ProprietesDeSuspension`, `droit/src/grammaire/mesures/suspensions.rs`). Le
 contrat et son activité (`droit/src/natures.rs`, `contrats-base.json` dit celles de chaque nature) : l'unité de la
 quotité (40.011), `UniteDeQuotite` ; la modalité de déclaration de la fin (62.017, le circuit dérogatoire),
 `ModaliteDeDeclarationDeFin` ; le type d'une activité (53.001), `TypeDActivite`, et son unité de mesure (53.003),

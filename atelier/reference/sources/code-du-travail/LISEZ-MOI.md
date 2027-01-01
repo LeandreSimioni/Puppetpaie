@@ -26,7 +26,7 @@ sujet, ce qu'on en lit et où le moteur s'en sert.
   peut le rompre avant le terme, avec un préavis d'« un jour par semaine », deux semaines au plus. Ce préavis-là est celui d'une
   **rupture anticipée à l'initiative du salarié** (motif de rupture 037 de la DSN, `bloc-S21.G00.62.txt` l. 265 ; le 036 est celui de l'employeur) ; le moteur ne le calcule pas.
 
-**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.motifs_sans_preavis["031"]` (fin de CDD arrivé à
+**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.par_motif["031"]` (fin de CDD arrivé à
 son terme : aucun préavis, cite L1243-5) ; `atelier/sources/droit/src/permanents.rs` (`preavis_mois`, `raison_sans_preavis`) ;
 la phrase de `routes/src/imprevus.rs` (`ce_qui_manque`) et `engagement/src/solde.rs` (`duree_du_preavis` : un préavis
 déclaré non effectué sur un motif sans préavis). Le bloc S21.G00.63 d'un signalement de fin de CDD se
@@ -58,7 +58,7 @@ indemnité ou des dommages et intérêts, que le moteur ne calcule pas. 037 (sal
 CDI, un jour par semaine de la durée totale du contrat, deux semaines au plus, sauf accord ; le moteur ne sait ni le CDI ni le
 terme d'origine (un CDD rompu porte sa date de rupture en `fin`) : il dit la règle et demande la durée.
 
-**Où le moteur s'en sert** : `permanents-base.json`, `preavis.rupture_anticipee_cdd` (`motifs_sans_preavis`, `motifs_a_dire`),
+**Où le moteur s'en sert** : `permanents-base.json`, `preavis.rupture_anticipee_cdd`,
 lue pour un contrat à durée déterminée seulement (083 finit aussi un CDI) ; `droit/src/permanents.rs` (`preavis_mois`,
 `regle_du_preavis`, `raison_sans_preavis`, qui prennent `cdd`) ; `engagement/src/solde.rs` (`duree_du_preavis` : ni la loi du
 licenciement ni la convention pour 037) ; `routes/src/imprevus.rs` (`ce_qui_manque`). Aucun test propre à la rupture d'un CDD
@@ -143,8 +143,8 @@ salarié démissionnaire **dispensé par l'employeur** n'est pas un texte du dé
 ligne se saisit à la main. Pour 038, 058, 065 et 083, aucun texte déposé ne tranche dans un sens ni dans l'autre : le moteur ne
 change pas ce qu'il faisait, et son avertissement le dit.
 
-**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.indemnite_compensatrice` (`motifs_sans_indemnite`,
-`motifs_par_un_autre_article`, `motifs_a_trancher`) et `preavis.motifs_sans_preavis["034"]`, `["035"]` ;
+**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.indemnite_compensatrice`
+(`par_motif`) et `preavis.par_motif["034"]`, `["035"]` ;
 `atelier/sources/droit/src/permanents.rs` (`indemnite_de_preavis`, `IndemniteDePreavis`, et `rubrique_de_l_indemnite_de_preavis` : la rubrique, donc le
 code du bloc 52, selon le motif, `preavis.indemnite_compensatrice.rubrique_par_motif`) ; `engagement/src/solde.rs`
 (`solde_de_tout_compte`, « le préavis non effectué »). Tests : `moteur/tests/dsn/preavis.rs`
@@ -168,9 +168,9 @@ quatorze ; un mois : jusqu'au même quantième du mois suivant) ; la part du dé
 mensuel, chaque jour au prorata de son mois. Les « avantages » et les congés payés de ces jours ne sont pas ajoutés (le moteur
 le dit). À confirmer par l'orchestrateur ou Léandre : une circulaire ou une jurisprudence sur le décompte n'est pas déposée.
 
-**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.delai_de_prevenance` (`tranches`,
-`cdd_essai_minimum_jours`, `motif_rupture`, `rubrique`, `dsn_bloc52`) ; `rubriques-base.json`, `indemnite_delai_prevenance` ;
-`droit/src/permanents.rs` (`regle_du_delai_de_prevenance`, `delai_de_prevenance`) ; `engagement/src/solde.rs`
+**Où le moteur s'en sert** : `logiciel/donnees/permanents-base.json`, `preavis.delai_de_prevenance` (`motif_rupture`,
+`rubrique`) ; `rubriques-base.json`, `indemnite_delai_prevenance` ;
+`droit/src/permanents.rs` (`indemnite_du_delai_de_prevenance`, `delai_de_prevenance`) ; `engagement/src/solde.rs`
 (`delai_de_prevenance`). Test : `droit/tests/droit/permanents.rs` (`chaque_indemnite_a_le_code_et_le_regime_de_sa_rubrique`, la
 rubrique du délai et son code du bloc 52).
 
@@ -1310,6 +1310,8 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 - `xml-versions/R3243-6-20080501.xml` : `3c404dc02d36decb3d39fbb77dcd6d32076f82d5361f7d24bd1cfd22f352de6c`
 - `xml-versions/R3252-2-20250101.xml` : `8e17f758690842b9cc5e770dc480e782a82a85f6a0dbe04fee20c0d73ea1f881`
 - `xml-versions/R3252-2-20260101.xml` : `2971f128f30d46fe500fc3f9a17155edd50929d465efebf494d54eed349f4a75`
+- `xml-versions/R3252-2-20270101.xml` : `51eb9f8da570132900cd1bf1fecde1a7460435e209cb7f9078302e2bc1445623`
+- `xml-versions/R3252-3-20270101.xml` : `5470bdf23f1ac120d3862ce708242649aa3735b3a7d75c3af5bb3fbc83be65c6`
 - `xml-versions/R3261-1-20090101.xml` : `906ae050bb8980e3267ac54147b815bd1dd9945d03bb22e0064b570102b9a0e3`
 - `xml-versions/R3261-10-20090101.xml` : `a769056e978caea0d7e901ab50dcd7f9bb601daeb8d7790108451f3aabc05ab3`
 - `xml-versions/R3261-11-20200511.xml` : `36308e5a4509ce251e8998a9a22b9daae430117381d007158ae42cee5822085a`

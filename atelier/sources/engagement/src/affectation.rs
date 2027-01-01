@@ -127,12 +127,8 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
 /// (`Carte::mensuelle`), dont le lieu est celui ou il travaille d'habitude et pas celui d'un deplacement
 /// (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
 fn lieu_du_contrat(carte: &Carte) -> R<Option<String>> {
-    Ok(match carte.mensuelle()? {
-        true => droit::regles::regles()?.manieres.lieu_d_un_permanent.lieu.fait(|c| match c {
-            droit::manieres::LieuDuContratAuMois::HabituelDeTravail => None,
-        }),
-        false => carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some()),
-    })
+    let ecrit = carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some());
+    Ok(droit::grammaire::calculs()?.mesures.manieres.lieu_d_un_permanent.d_un_deplacement(carte.mensuelle()?, ecrit))
 }
 
 /// LE LIEU ECRIT AU CONTRAT POUR `jour`, comme `Engagement::lieu_de` le lit : celui des lignes de travail ce jour-la
@@ -274,7 +270,7 @@ fn limite_dite(palier: PalierDAffectation, base: Option<MontantUnitaire>) -> R<S
 /// la ligne en a une, puis le palier de ses jours : celui que la ligne choisit (`choisi`), sinon chaque palier
 /// (`paliers`) depuis son premier jour (`None` : la ligne ne dit pas ses jours).
 pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool, base: Option<MontantUnitaire>) -> R<String> {
-    let regle = &droit::regles::regles()?.affectation_sur_un_lieu;
+    let regle = &droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu;
     let (a, b, c) = (regle.premiere_baisse.depuis.nombre(), regle.seconde_baisse.depuis.nombre(), regle.seconde_baisse.jusqu_au);
     let (premiere, deuxieme) = (Rang::apres(a), Rang::apres(b));
     let dites = match base {
@@ -317,9 +313,9 @@ pub(crate) fn aide(paliers: &[(Option<Jour>, PalierDAffectation)], choisi: bool,
 }
 
 pub fn quand_le_compte_repart() -> R<String> {
-    let regles = droit::regles::regles()?;
-    let absence = regles.decisions.absence_du_lieu.absence.nombre();
-    let baisse = regles.affectation_sur_un_lieu.premiere_baisse.depuis.nombre();
+    let mesures = &droit::grammaire::calculs()?.mesures;
+    let absence = mesures.decisions.absence_du_lieu.absence.nombre();
+    let baisse = mesures.affectation_sur_un_lieu.premiere_baisse.depuis.nombre();
     Ok(format!(
         "Au même endroit, le compte repart de zéro après plus de {} sans y revenir. Les textes baissent le forfait quand un déplacement se prolonge au-delà de {} au même endroit, ou quand « la mission se poursuit ». Dans le spectacle vivant, chaque contrat d'usage est le plus souvent une nouvelle mission : un autre spectacle, d'autres dates. Aucun texte ne dit quand on repart de zéro : nous avons choisi {}. Si votre situation est différente, choisissez vous-même la durée ici.",
         absence, baisse, absence
@@ -351,7 +347,7 @@ fn palier_du_jour(par_lieu: &BTreeMap<String, BTreeSet<Jour>>, lieu: &str, jour:
 /// `a` puis `b` sont separes de plus de trois mois quand l'absence, du lendemain de `a` a la veille de `b`, depasse trois
 /// mois de date a date : `b` vient apres le jour qui est trois mois apres le lendemain de `a`.
 fn debut_de_l_affectation(jours: &[Jour]) -> R<usize> {
-    let absence = droit::regles::regles()?.decisions.absence_du_lieu.absence;
+    let absence = droit::grammaire::calculs()?.mesures.decisions.absence_du_lieu.absence;
     let mut premier = jours.len().saturating_sub(1);
     while premier > 0 {
         let (a, b) = (jours[premier - 1], jours[premier]);

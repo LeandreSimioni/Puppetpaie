@@ -103,7 +103,7 @@ qu'à la dernière DSN du trimestre (FAQ DSN des organismes complémentaires, `.
 - `audiens-conges-spectacles-certificat-d-emploi-modele-202304.txt` : les mentions imprimées du certificat d'emploi Congés Spectacles, recopiées le 28/12/2026 d'un certificat
   d'avril 2023 (la pièce est au privé, `reference-privee/exemples/import-certificats-aem/`), sans ce qu'une compagnie y a
   écrit. Aucune page publique connue. Où le moteur s'en sert : l'arrondi de la base congé et du salaire brut
-  (`arrondis.certificat_conges_spectacles` de `logiciel/donnees/regles-base.json`).
+  (`arrondis.certificat_conges_spectacles` de `logiciel/donnees/vocabulaire.json`).
 
 ## Empreintes
 

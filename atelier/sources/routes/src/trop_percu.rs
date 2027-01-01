@@ -193,7 +193,7 @@ fn avec_des_personnes_a_charge(p: &Paie, retenue: Montant) -> R<String> {
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct TropPercuDeLaCarte {
     phrase: String,
-    /// Pourquoi cette paie ne peut rien en retenir, avec son texte ; aucun : elle le peut.
+    /// Pourquoi cette paie ne peut rien en retenir, ou que la limite de la retenue est a verifier, avec son texte.
     #[serde(skip_serializing_if = "Option::is_none")]
     avis: Option<crate::mois::AvisVu>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -260,6 +260,7 @@ fn de_la_carte(
     // Un net que la loi laisse entier : rien ne s'en retient.
     let avis = match (&limite, au_plus) {
         (Ok(m), None) if retenu.est_nul() && !versee && m.est_nul() => Some(crate::mois::AvisVu::de(&engagement::trop_percu::pourquoi_rien(p)?)),
+        (Ok(_), Some(_)) if retenu.est_nul() => droit::trop_percu::a_verifier(p.engagement.date_du_versement()?)?.as_ref().map(crate::mois::AvisVu::de),
         _ => None,
     };
     let phrase = match (retenu.est_nul(), apres < Montant::ZERO) {
@@ -405,7 +406,7 @@ fn deja_versee(
 /// Ce que la paie `p` verse, son prelevement a la source retire.
 fn net_a_payer(p: &Paie) -> Montant {
     match &p.pas {
-        Some(v) => p.net_a_payer_verse() - v.impot_retenu(),
+        Some(v) => p.net_paye(v),
         None => p.net_a_payer_verse(),
     }
 }

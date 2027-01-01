@@ -2345,9 +2345,8 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
     let pres = if ecart.est_nul() {
         " au centime près".to_string()
     } else {
-        // Aucun taux au dix-millieme n'atteint le montant au centime (un centime de brut fait bouger les cotisations de
-        // plusieurs centimes) : la visee rend le plus proche.
-        format!(" ({}{} : au plus près)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
+        // Aucun taux au dix-millieme n'atteint le montant : la visee rend le plus proche.
+        format!(" ({}{} : aucun salaire ne donne ce montant exact, voici le plus proche)", if ecart > Montant::ZERO { "+" } else { "" }, socle::texte::euros(ecart))
     };
     // La ligne se nomme par sa rubrique (« ligne Cachet ») ; son rang n'est que celui de la charge.
     let de_la_ligne = match c.ligne {
@@ -2371,7 +2370,7 @@ fn ajuster(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: ChargeAjuster)
                 .iter()
                 .map(|l| engagement::carte::Changement::Ligne(engagement::carte::GesteDeLigne::Taux { ligne: l.rang, taux: l.taux }))
                 .chain(change.salaire_mensuel.map(engagement::carte::Changement::SalaireMensuel))
-                .chain(apres.cout_vise.map(|c| engagement::carte::Changement::CoutVise(Some(c))))
+                .chain((apres.cout_vise.is_some() || avant.cout_vise.is_some()).then_some(engagement::carte::Changement::CoutVise(apres.cout_vise)))
                 .collect(),
             engagements: [change],
         }),
@@ -2791,11 +2790,11 @@ impl FinDuContrat {
 /// (S21.G00.62.002, CCH-11 : `Nature::motifs_rupture`), ou un contrat aux cachets qui n'en dit pas et dont ce mois n'est
 /// pas le dernier joue (`dernier_joue` : `se_rompt_ce_mois`). `brut` : sa carte du mois. Les motifs et ce que chacun
 /// demande viennent de `natures`.
-fn rupture_de(e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
+fn rupture_de(ctx: &Contexte, e: &engagement::Engagement, brut: &SaisieCarte, nat: &droit::natures::Nature, dernier_joue: bool) -> R<Option<Rupture>> {
     if !nat.se_rompt() {
         return Ok(None);
     }
-    let connu = droit::natures::ConnuDeLaDsn::du_contrat(e.contrat().debut(), e.mois);
+    let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, brut, nat, e.contrat().debut(), e.mois)?;
     // Un contrat paye au mois (CDI, CDD) dit sa fin dans sa case : elle se tape, le mois ou elle a lieu.
     if nat.duree_indeterminee || nat.mensuelle() {
         return Ok(Some(rupture_pour(nat, connu, e.contrat().fin())));
@@ -2834,7 +2833,7 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
     if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
         return Ok(None);
     }
-    let connu = droit::natures::ConnuDeLaDsn::du_contrat(debut, mois);
+    let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, e, &nat, debut, mois)?;
     let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
     Ok(Some(rupture_pour(&nat, connu, fin)))
 }
@@ -5162,7 +5161,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
     // encore validee n'en a pas (`Paie::pas`) : son net paye n'est pas encore connu.
     // Les rappels de salaire verses avec la paie y comptent (`engagement::rappel::RappelCotise`), comme au bulletin : ses
     // nets, son brut et son cout employeur.
-    let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
+    let net_a_payer = p.net_a_payer_verse();
     let chiffres = Chiffres::de(p)?;
     // LA LIGNE DU CONTRAT, SOUS SES LIGNES DE PAIE, la seule ou la carte dit ce qu'elle a compris : ses bornes et ses
     // jours travailles (`bornes_dites`), la periode payee d'un contrat a cheval, ce que le mois paye, en total
@@ -5216,7 +5215,7 @@ pub(crate) fn vue_paie(ctx: &Contexte, p: &Paie, rang: RangDansLeMois, id: &Adre
         }
         t
     };
-    let rupture = se_rompt_ce_mois(ctx, data.mois, brut, id).and_then(|dernier_joue| rupture_de(e, brut, &nat, dernier_joue));
+    let rupture = se_rompt_ce_mois(ctx, data.mois, brut, id).and_then(|dernier_joue| rupture_de(ctx, e, brut, &nat, dernier_joue));
     let temps = || -> R<Option<droit::natures::ModaliteDuTempsDeTravail>> {
         if !nat.mensuelle() {
             return Ok(None);
@@ -5378,7 +5377,7 @@ fn vue_du_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mo
     if p.sans_paie() {
         contrat_dit.push_str(&format!(" · {}", SANS_CACHET_DIT));
     }
-    let net_a_payer = (p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels)).au_centime();
+    let net_a_payer = p.net_a_payer_verse().au_centime();
     let chiffres = Chiffres::de(&p)?;
     let fermee = PaieFermee {
         quand: socle::ecran::QuandDeLaCarte::des_jours(&[], mois)?,
@@ -5508,13 +5507,12 @@ struct Chiffres {
 
 impl Chiffres {
     fn de(p: &Paie) -> R<Chiffres> {
-        let net_a_payer = p.net_a_payer + engagement::rappel::RappelCotise::net_a_payer_de(&p.rappels);
         Ok(Chiffres {
             salarie: salarie_vu(&p.salarie)?,
             nom: super::nom_a_l_ecran(&p.salarie, &p.salarie.id),
-            brut: (p.brut + p.rappels.iter().map(|r| r.brut).sum::<Montant>()).au_centime(),
-            net_paye: p.pas.as_ref().map(|v| (net_a_payer - v.impot_retenu()).au_centime()),
-            cout_employeur: (p.cout_employeur + p.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()).au_centime(),
+            brut: p.brut_verse().au_centime(),
+            net_paye: p.pas.as_ref().map(|v| p.net_paye(v).au_centime()),
+            cout_employeur: p.cout_employeur_verse().au_centime(),
         })
     }
 }

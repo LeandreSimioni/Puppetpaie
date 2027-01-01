@@ -17,7 +17,7 @@ use crate::calcul::{assiette_de_la_ligne, statut_de, Paie, ALLEGEMENTS};
 pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::IdDeCotisation) -> R<Option<droit::source::Fondement>> {
     let [reduction_generale, reduction, deduction, apprenti] = &ALLEGEMENTS;
     if [&CSG_DED_REMPLACEMENT, &CSG_CRDS_ND_REMPLACEMENT].contains(&id) {
-        return Ok(Some(pile.activite_partielle.csg.source.clone()));
+        return Ok(Some(p.engagement.retenues_du_remplacement()?.source));
     }
     if id == reduction_generale {
         let caisse = match p.bases.get(&Assiette::BrutCs) {
@@ -26,12 +26,15 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
         };
         return Ok(pile.reduction_generale.textes(pile.fnal, caisse));
     }
-    let heures = &droit::permanents::regles()?.heures_en_plus;
+    let heures = droit::grammaire::calculs()?.mesures.heures_en_plus.clone();
     if id == reduction {
         return Ok(Some(heures.reduction_salariale.source.clone()));
     }
     if id == deduction {
-        return Ok(Some(heures.deduction_patronale.texte()));
+        return Ok(Some(heures.textes_de_la_deduction()));
+    }
+    if *id == droit::forme_bareme::CSG_DES_HEURES_EXONEREES {
+        return Ok(Some(heures.csg_des_heures_exonerees.source.clone()));
     }
     if id == apprenti {
         return Ok(Some(droit::contrat_d_apprentissage::texte_de_l_exoneration(p.engagement.contrat().debut())?));
@@ -102,7 +105,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         Assiette::BrutCs => "Le brut que compte la caisse des Congés Spectacles".to_string(),
         Assiette::CsgRemplacement => format!("L'indemnité d'activité partielle, moins {} %", virgule(t.abattement_de_la_csg.taux)),
         Assiette::Csg => format!(
-            "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}",
+            "{} moins {} % pour frais professionnels{}, plus ce que l'employeur paie pour la prévoyance et la santé{}{}",
             // La CSG d'un apprenti ne porte que sur ce qui depasse son exoneration.
             match a_la_base(Assiette::ApprentiExonere) {
                 true => "Le brut au-delà de l'exonération de l'apprenti,",
@@ -114,6 +117,10 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
             match crate::calcul::sans_abattement(&p.remuneration, |_| true)?.est_nul() {
                 false => " ; l'indemnité de rupture au-delà du dû y entre sans cet abattement",
                 true => "",
+            },
+            match p.bases.get(&Assiette::CsgDesHeuresExonerees).is_some_and(|b| !b.est_nulle()) {
+                true => ", hors les heures en plus exonérées d'impôt",
+                false => "",
             }
         ),
         Assiette::PssPeriode => "Le plafond de la Sécurité sociale de la période".to_string(),
@@ -125,6 +132,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         | Assiette::HeuresEnPlus
         | Assiette::HeuresEnPlusHeures
         | Assiette::HeuresEnPlusExonere
+        | Assiette::CsgDesHeuresExonerees
         | Assiette::ApprentiExonere
         | Assiette::ApprentiNonImposable
         | Assiette::ApprentiSansTaxes

@@ -180,16 +180,20 @@ impl DecompteDuMois {
                 ),
                 crate::avis::Selon::from(&textes.mois_incomplet),
             ),
-            RegleDuMoisIncomplet::Ccneac1285Artiste => (
-                crate::detail!("Les jours ouvrés du contrat dans le mois ({}), payés chacun 1/21 du salaire mensuel.", self.jours_travailles.en_mots()),
-                crate::avis::Selon::from(&textes.mois_incomplet_d_un_artiste_1285),
-            ),
+            RegleDuMoisIncomplet::Ccneac1285Artiste => {
+                let calculs = crate::grammaire::calculs()?;
+                let regle = &calculs.mesures.mois_incomplet_d_un_artiste_1285;
+                (
+                    crate::detail!("Les jours ouvrés du contrat dans le mois ({}), payés chacun {} du salaire mensuel.", self.jours_travailles.en_mots(), regle.par_jour),
+                    crate::avis::Selon::from(&regle.source),
+                )
+            }
         };
         if self.regle == RegleDuMoisIncomplet::Ccneac1285Artiste && self.fraction.passe_un_mois() {
             detail = crate::detail!("{} C'est plus que le salaire mensuel : la convention ne borne pas le mois incomplet, le logiciel non plus.", detail);
         }
         if !self.feries_non_payes.is_empty() {
-            detail = crate::detail!("{} Le férié chômé du {} n'est pas payé : moins de {} d'ancienneté ce jour-là.", detail, dates_en_mots(&self.feries_non_payes), crate::regles::regles()?.ferie_chome.anciennete.nombre());
+            detail = crate::detail!("{} Le férié chômé du {} n'est pas payé : moins de {} d'ancienneté ce jour-là.", detail, dates_en_mots(&self.feries_non_payes), crate::grammaire::calculs()?.mesures.ferie_chome.anciennete.nombre());
             selon = selon.avec(&textes.feries_payes);
         }
         Ok(crate::avis::Raison::de(dite, selon).en_detail(detail))
@@ -218,7 +222,7 @@ pub fn part_du_mois(periode: &Periode, mois: Mois, regle: RegleDuMoisIncomplet, 
     let du_mois = horaire.jours.jours_entre(&le_mois);
     let entier = periode.croise(&le_mois) == Some(le_mois) && feries_non_payes.is_empty();
     let jours_du_mois = match regle {
-        RegleDuMoisIncomplet::Ccneac1285Artiste if !entier => crate::regles::regles()?.mois_incomplet_d_un_artiste_1285.par_jour.le_tout(Jours::UN),
+        RegleDuMoisIncomplet::Ccneac1285Artiste if !entier => crate::grammaire::calculs()?.mesures.mois_incomplet_d_un_artiste_1285.par_jour.le_tout(Jours::UN),
         _ => du_mois,
     };
     let fraction = match entier {

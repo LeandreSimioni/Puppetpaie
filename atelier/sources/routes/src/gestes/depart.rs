@@ -552,8 +552,7 @@ fn hors_de_sa_fenetre(ctx: &Contexte, mois: Mois) -> R<Option<Avis>> {
     use declarations::echeance_dsn::FenetreDeDepot;
     let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, mois)?;
     let du_mois = socle::texte::de(&mois.libelle(Graphie::Accentuee));
-    let regles = droit::regles::regles()?;
-    let depot = &regles.depot_de_la_dsn;
+    let depot = &droit::grammaire::calculs()?.mesures.depot_de_la_dsn;
     let phrase = match echeance.fenetre(&ctx.aujourdhui)? {
         FenetreDeDepot::Ouverte | FenetreDeDepot::EnRetard => return Ok(None),
         FenetreDeDepot::PasEncore => dit!("La DSN {} se dépose à partir du {} : au plus {} à l'avance.", du_mois, echeance.premier_depot()?.jj_mm_aaaa(), depot.avance),
@@ -1279,14 +1278,15 @@ pub(crate) fn bulletin_a_part(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let description = documents::bulletin::jeux_et_description(ctx, compagnie, &paies, &numeros, &ent, mois, None, false, &HashMap::new(), &departs, &passe)?;
     let f = ecrire_l_apercu(ctx, documents::PieceDuMois::Bulletin, salarie, mois, &description)?;
     let pas = documents::prelevement::des_paies(ctx, compagnie, &paies, &departs)?;
+    let cumuls = engagement::cumul_du_bulletin::cumuls(ctx, compagnie, &paies, &pas, &paies)?;
     let plusieurs = paies.len() > 1;
     let mut en_clair = Vec::new();
-    for (p, pas) in paies.iter().zip(&pas) {
+    for ((p, pas), cumul) in paies.iter().zip(&pas).zip(cumuls) {
         // Une paie qui n'est pas un mois sans paie porte son prelevement (`prelevement::des_paies`), comme au PDF.
         let pas = pas.as_ref().ok_or_else(|| socle::refus!("{} : la paie de {} n'a pas de prélèvement à la source.", salarie, p.engagement.mois))?;
         let periode = p.engagement.periode_payee()?;
         let titre = plusieurs.then(|| format!("Du {} au {}", periode.debut().jj_mm_aaaa(), periode.fin().jj_mm_aaaa()));
-        en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)), titre)?);
+        en_clair.push(crate::documents::bulletin_en_clair(ctx, p, Some(documents::bulletin::ImpotDuBulletin::du_versement(pas)?), Some(cumul), titre)?);
     }
     Ok((f, en_clair))
 }

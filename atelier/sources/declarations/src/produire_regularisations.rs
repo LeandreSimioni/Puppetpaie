@@ -312,9 +312,9 @@ pub fn resume_regularisations(ctx: &Contexte, regs: &[Reg]) -> R<Vec<String>> {
             numero,
             r.mois.libelle(socle::mois::Graphie::Accentuee),
             euros(r.declare.brut),
-            euros(r.apres.brut),
+            euros(r.apres.brut_verse()),
             euros(r.net_deja_verse),
-            euros(r.apres.net_a_payer),
+            euros(r.apres.net_a_payer_verse()),
         ));
     }
     Ok(out)

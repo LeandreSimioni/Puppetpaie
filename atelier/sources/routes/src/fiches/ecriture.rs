@@ -1094,9 +1094,10 @@ fn avait_une_valeur(avant: Option<&ValeurDeCase>, des: &CasesDesStructures) -> b
 /// declare : `norme-dsn/texte-2027/bloc-S21.G00.86.txt`, l. 91-95). De meme une date prevue, la premiere representation
 /// d'un spectacle (le texte qui la demande : la `note` de sa case dans `champs-base.json`, qui le cite) : la changer la corrige, et la carte (lue au jour de la route) comme le contrat (lu a la fin de sa periode) disent la
 /// meme. De meme les services civiques, dont chaque ligne dit son debut et sa fin. Elles s'ecrivent sans date d'effet.
-fn faits_sans_date() -> [(NomDeFiche, CaseDeFiche); 4] {
+fn faits_sans_date() -> [(NomDeFiche, CaseDeFiche); 5] {
     [
         (NomDeFiche::Entreprise, CaseEntreprise::PremiereEmbauche.into()),
+        (NomDeFiche::Entreprise, CaseEntreprise::FinDActivite.into()),
         (NomDeFiche::Entreprise, CaseEntreprise::ServicesCiviques.into()),
         (NomDeFiche::Salarie, droit::fiche::CaseSalarie::DateAnciennete.into()),
         (NomDeFiche::Spectacle, droit::fiche::CaseSpectacle::PremiereRepresentation.into()),

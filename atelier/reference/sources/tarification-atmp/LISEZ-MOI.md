@@ -7,6 +7,7 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 | fichier | ce que c'est | URL | SHA-256 |
 |---|---|---|---|
+| `dila-jorf-arrete-tarification-atmp-2027.txt` et ses `.xml` | Arrêté du 30 décembre 2026 relatif à la tarification des risques AT/MP pour l'année 2027 (NOR SFHS2634648A, JORF n° 0305 du 31/12/2026), relevé dans la base JORF de la DILA le 31/12/2026 ; quatre de ses taux, colonne nationale, sont dans `bareme.json`, `risques_atmp` ; il n'a plus d'annexe 3 : la colonne « Alsace-Moselle » de l'annexe 1 donne les taux de ces trois départements, pas encore dans les données | https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte | en bas |
 | `legifrance-arrete-tarification-atmp-2026-complet-20261029.pdf` | Arrêté du 30 décembre 2025 relatif à la tarification des risques AT/MP pour l'année 2026 (NOR SFHS2536273A, JORF n°0306 du 31/12/2025), version initiale, ses trois annexes dépliées | https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte | `a22476fa…7c03fe` |
 | `legifrance-arrete-tarification-atmp-2026-complet-20261029.txt` | Sa transcription (`textes lire-pdf`, ses tableaux en rangées) | — | `9ad8ea91…19ee9ba` |
 | `legifrance-arrete-tarification-atmp-2025-complet-20261029.pdf` | Arrêté du 29 avril 2025 relatif à la tarification des risques AT/MP pour l'année 2025 (NOR TSSS2510229A, JORF n°0102 du 30/04/2025), version initiale, ses trois annexes dépliées | https://www.legifrance.gouv.fr/eli/arrete/2025/4/29/TSSS2510229A/jo/texte | `89f20200…c09f8d` |
@@ -40,8 +41,10 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
     naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs ».
 - **Annexe 3** (Alsace-Moselle), par groupes (2026, l. 1495-1600 ; 2025, l. 1379-1484) : 91.3EA et 92.1CC au **groupe 1**
   (1,23 % en 2026, 1,00 % en 2025) ; 92.3AD et 92.7CC au **groupe 3** (3,34 % en 2026, 3,42 % en 2025). L'annexe 3 ne porte
-  pas de lettres TC. L'article D. 242-35, auquel l'article 4 renvoie, **n'est pas relevé** : ce qu'il dit de l'effectif en
-  Alsace-Moselle n'est pas établi ; le moteur ne pose donc pas ces taux de lui-même (il les dit, et le taux se saisit).
+  pas de lettres TC : le moteur ne pose pas ces taux de lui-même (le taux se saisit).
+- **2027 : l'annexe 1 porte une colonne « Alsace-Moselle »** (3,30 % en 92.3AD et 92.7CC, 1,31 % en 92.1CC et 91.3EA) sur la
+  même rangée que le taux national et les lettres TC ; l'article 1 dit que ce sont les taux nets collectifs de D. 242-35. Le
+  moteur la lit, et inscrit le taux d'un risque TC comme ailleurs.
 - **D. 242-6-14, I** (`../code-de-la-securite-sociale/xml/D242-6-14.xml`) : « Les établissements exerçant une activité dont
   la liste est fixée par arrêté du ministre chargé de la sécurité sociale conservent un taux de cotisation collectif quel
   que soit leur effectif de salariés ». Avec l'article 5 : **le taux d'un risque « TC » est le taux collectif de l'annexe 1,
@@ -61,11 +64,11 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/bareme.json` (2025 et 2026), `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
+- `logiciel/donnees/bareme.json` (2025 à 2027), `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
   999ZZ), leur libellé tel que l'annexe 1 l'écrit, leur taux, leur « TC » et leur groupe de l'annexe 3 ; `_source` cite ce
   dossier.
 - `droit::bareme::risques_atmp`, `droit::bareme::taux_de_l_arrete` : la lecture de cette table ; le taux d'un risque TC
-  (et celui d'un autre établissement nouvellement créé, D. 242-6-17) ; rien en Alsace-Moselle.
+  (et celui d'un autre établissement nouvellement créé, D. 242-6-17) ; en Alsace-Moselle, le taux de sa colonne à partir de 2027, rien avant.
 - Le code risque et le taux du siège et de chaque autre établissement sont une case de la configuration, datée
   (`taux_atmp` : code, taux, `depuis`, `provenance` ; `routes::atmp`) : chaque ligne vaut à partir de sa date,
   écrite par l'import, la notification reçue, la saisie, et le taux collectif de l'annexe 1 de l'arrêté pour un risque
@@ -101,6 +104,17 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes`).
 
+- `dila-jorf-arrete-tarification-atmp-2027-article-1.xml` : `73cac75979c138c7b107c83e236eef123f17881c643a1057687e32650122d707`
+- `dila-jorf-arrete-tarification-atmp-2027-article-2.xml` : `7cbc7346c8deea373ee22de0ebf27df53ff6cd1f059e2a951810f2d1cd21e6cd`
+- `dila-jorf-arrete-tarification-atmp-2027-article-3.xml` : `cb02deaca06f92ca637b6ccbef4b9a5f66bbd2d8bfb01db2fe18e549f58b57b5`
+- `dila-jorf-arrete-tarification-atmp-2027-article-4.xml` : `0ce63b1fa5d2945a653dc86afc63be696f89844bf36fc9660f716dce6466c569`
+- `dila-jorf-arrete-tarification-atmp-2027-article-5.xml` : `fcffef149ef30575323c44e10075c3bb31a4261d26d3788225c3837df07c85ab`
+- `dila-jorf-arrete-tarification-atmp-2027-article-6.xml` : `78c09fb168e31e8c050cc3afa11dad54afff1343b54ba411cde899bd525419e4`
+- `dila-jorf-arrete-tarification-atmp-2027-article-7.xml` : `eff3ead2b59cba0f3323998468a9b9fc937359539dddaaa76c2c899778b42df9`
+- `dila-jorf-arrete-tarification-atmp-2027-article-annexe-1.xml` : `e921f1b95011ff884263e00dbc02d7ced9312d24b5a18a5f68ea22af6eeb1e70`
+- `dila-jorf-arrete-tarification-atmp-2027-article-annexe-2.xml` : `bb1e03015357662a897a12f0980cec6c6e41569e2c374646025fe423200264f3`
+- `dila-jorf-arrete-tarification-atmp-2027-texte.xml` : `8620d2f02ac580bc2ddaa88f688d6590492e10c3bc18d9e1c93b9997f1cf0415`
+- `dila-jorf-arrete-tarification-atmp-2027.txt` : `0a0b8bb1cf51c62791106768144ba41586ed3f5c176d8a8e2e1dcaca5739dfa9`
 - `legifrance-arrete-tarification-atmp-1995-20261029.pdf` : `21a84c1e93833b1e3c5bce2e7b68c41a29026456953a33f0cdaa36b51ea20499`
 - `legifrance-arrete-tarification-atmp-1995-20261029.txt` : `8820081a262013f106344733cc535b537db5bc9bfeb15459f2fce349c9c57e33`
 - `legifrance-arrete-tarification-atmp-2025-complet-20261029.pdf` : `89f20200f2805c58954e3b025edf0e90e90d84ffe15bed8ee2aa5e8e1bc09f8d`

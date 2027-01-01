@@ -1,85 +1,39 @@
 {
   "quoi": "LE CONTRAT DE PROFESSIONNALISATION : son salaire minimum. Lu par sa forme (`droit::alternance`).",
-  "jeunes": [
-    {
-      "age": {
-        "inferieur_a": {
-          "ans": 21
-        }
-      },
-      "part_du_smic": 55,
-      "part_du_smic_au_bac_pro": 65,
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6325-15",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
-            "phrases": ["Le salaire ne peut"]
-          },
-          {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6325-15",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
-            "phrases": ["Ces rémunérations ne"]
-          }
-        ]
-      }
-    },
-    {
-      "age": {
-        "au_moins": {
-          "ans": 21
-        }
-      },
-      "part_du_smic": 70,
-      "part_du_smic_au_bac_pro": 80,
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6325-15",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
-            "phrases": ["Le salaire ne peut"]
-          },
-          {
-            "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-            "emetteur": "loi",
-            "article": "D6325-15",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
-            "phrases": ["Ces rémunérations ne"]
-          }
-        ]
-      }
-    }
-  ],
+  "jeunes": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6325-15",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
+    "phrases": [
+      "Le salaire ne peut"
+    ]
+  },
+  "jeunes_au_bac_pro": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6325-15",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522997",
+    "phrases": [
+      "Ces rémunérations ne"
+    ]
+  },
   "adultes": {
-    "age": {
-      "au_moins": {
-        "ans": 26
-      }
-    },
-    "part_du_conventionnel": 85,
-    "source": {
-      "sources": [
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "L6325-9",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006904261",
-          "phrases": ["Le titulaire d'un"]
-        },
-        {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D6325-18",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522991",
-          "phrases": ["La rémunération du"]
-        }
-      ]
-    }
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "L6325-9",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006904261",
+    "phrases": [
+      "Le titulaire d'un"
+    ]
+  },
+  "adultes_et_la_convention": {
+    "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+    "emetteur": "loi",
+    "article": "D6325-18",
+    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018522991",
+    "phrases": [
+      "La rémunération du"
+    ]
   }
 }

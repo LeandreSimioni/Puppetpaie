@@ -8,6 +8,13 @@ d'urssaf.fr, « mis à jour le 30 octobre 2026 », imprimée en PDF.
 | `urssaf-frais-professionnels-20261030.pdf` | la page, imprimée | `80d60c58…49ecb2bd` |
 | `urssaf-frais-professionnels-20261030.txt` | sa transcription (`pdftotext -layout`) | `c56bf4dd…edb54d79` |
 
+## La page de 2027
+
+`urssaf-frais-professionnels-20270101.pdf`, relevée par Léandre le 31/12/2026, « mis à jour le 01 janvier 2027 » ; sa transcription
+(`textes lire-pdf`, tableaux en rangées) porte le même nom. La grammaire y lit les limites de 2027 (`vocabulaire.json`,
+`limites_des_frais`) : repas, grand déplacement en métropole, hébergement provisoire. Lu, sans lecteur dans le moteur : le petit
+déplacement (encore ceux de 2026), l'installation dans un nouveau logement, le télétravail, les mobilités durables.
+
 ## Ce qu'on en lit
 
 L'arrêté du 4 septembre 2025 (`../dfs/arrete-2025-frais-professionnels/`) fixe les montants en vigueur le 07/09/2025 et
@@ -48,3 +55,5 @@ Le SHA-256 de chaque fichier de ce dossier, tel que déposé (`textes empreintes
 
 - `urssaf-frais-professionnels-20261030.pdf` : `80d60c58343f964cd708e100e5fc9336a15f3868b288b4ec167d1e3e49ecb2bd`
 - `urssaf-frais-professionnels-20261030.txt` : `c56bf4dd1b8a15fb606caa70facae08e8dfa1aa7b47d2c08bbce2222edb54d79`
+- `urssaf-frais-professionnels-20270101.pdf` : `40e3c257de2cb270a27f9252ce6579e66773ccd744771f9db0bc14a027717aef`
+- `urssaf-frais-professionnels-20270101.txt` : `92a81fd22897a984b3060d20bd7a5f7e5784470b284f25f0179aa68c23de13e9`

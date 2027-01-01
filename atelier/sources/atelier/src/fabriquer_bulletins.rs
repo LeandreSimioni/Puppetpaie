@@ -40,7 +40,7 @@ use fabrique_pdf::forme::Mesure;
 use import::bulletin_lu::{jetons, Table};
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, NombreDeMois, Par, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
 // Un montant tel que le bulletin l'imprime, « 1 234,56 » : l'ecriture du socle.
 use socle::texte::chiffres_en_euros as fr;
 
@@ -158,7 +158,7 @@ fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R
     Ok((brut - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(plafonnees.regularisees.abattue_csg)).au_centime())
 }
 
-/// La table des parametres du BOSS deposee : elle porte le PSS de 2021 a 2026 (codes PSS_M_METROP et PSS_H_METROP),
+/// La table des parametres du BOSS deposee : elle porte le PSS de 2021 a 2026 (code PSS_M_METROP),
 /// les annees qu'aucun bareme livre n'a (2024).
 fn table_boss() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("../../reference/boss-table-parametres-2026.csv")
@@ -169,9 +169,8 @@ fn table_boss() -> std::path::PathBuf {
 /// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
-    let entier = droit::plafond::Pss::de;
     if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        return Ok(pile.plafond_securite_sociale.pss());
+        return pile.plafond_securite_sociale.pss();
     }
     let chemin = table_boss();
     let octets = std::fs::read(&chemin).map_err(|e| refus!("{} : {}", chemin.display(), e))?;
@@ -183,11 +182,9 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
         };
         socle::grandeurs::lu::texte(c[2]).map(Some).ok_or_else(|| refus!("{} : {} au {} : {} ne se lit pas en nombre", chemin.display(), code, effet, c[2]))
     }
-    let mensuel = valeur::<Par<Montant, NombreDeMois>>(&texte, &chemin, &effet, "PSS_M_METROP")?;
-    let horaire = valeur::<Par<Montant, Heures>>(&texte, &chemin, &effet, "PSS_H_METROP")?;
-    match (mensuel, horaire) {
-        (Some(m), Some(h)) => Ok(entier(m, h)),
-        _ => Err(refus!(
+    match valeur::<Montant>(&texte, &chemin, &effet, "PSS_M_METROP")? {
+        Some(mensuel) => Ok(droit::plafond::Pss::de(mensuel, &droit::grammaire::calculs()?.mesures.autres_plafonds)),
+        None => Err(refus!(
             "pas de plafond de la Sécurité sociale pour {} : ni barème livré (logiciel/donnees/bareme.json) ni ligne \
              PSS_M_METROP/PSS_H_METROP au 01/01/{} dans {} -- déposez le texte qui le donne",
             annee,

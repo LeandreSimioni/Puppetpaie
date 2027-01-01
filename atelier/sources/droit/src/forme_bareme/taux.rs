@@ -22,10 +22,11 @@ regle! {
     }
 }
 
-/// UN TAUX QUE LE BAREME NOMME, et le texte qui le dit.
+/// UN TAUX QUE LE BAREME NOMME, sur quoi il porte, et le texte qui le dit.
 #[derive(Debug, Clone)]
 pub struct TauxNomme {
     pub taux: Taux,
+    pub sur: Sur,
     pub source: Fondement,
 }
 
@@ -50,7 +51,7 @@ impl<'de> Deserialize<'de> for TauxNommes {
         let mut d_un_artiste = Vec::new();
         for (nom, ecrit) in ecrits {
             let taux = match ecrit {
-                TauxEcrit::DUnTexte(t) => t.map(|t| TauxNomme { taux: t.taux.taux(), source: t.source }),
+                TauxEcrit::DUnTexte(t) => t.map(|t| TauxNomme { taux: t.taux.taux(), sur: Sur::NonDite, source: t.source }),
                 TauxEcrit::DUneCotisation(c) => c.lu_et_vu(jour).map_err(|e| D::Error::custom(e.phrase))?,
                 TauxEcrit::DUnArtiste(plein) => {
                     d_un_artiste.push((nom, plein));
@@ -81,7 +82,7 @@ impl TauxNomme {
     fn au_tarif_d_un_artiste(&self) -> R<TauxNomme> {
         let (taux, tarif) = crate::regles::regles()?.au_tarif_d_un_artiste(self.taux)?;
         let source = Fondement::reunis(vec![&self.source, &tarif]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
-        Ok(TauxNomme { taux, source })
+        Ok(TauxNomme { taux, sur: self.sur, source })
     }
 }
 
@@ -149,9 +150,9 @@ impl PartDUneCotisation {
                 avant = apres;
             }
         }
+        datee::vues(jours);
         LECTURE.with(|l| {
             if let Some(l) = l.borrow_mut().as_mut() {
-                l.vues.extend(jours);
                 l.annonces.extend(annonces);
             }
         });
@@ -160,9 +161,9 @@ impl PartDUneCotisation {
 
     fn lu(&self, jour: socle::date::Jour) -> R<Option<TauxNomme>> {
         let c = calculs()?;
-        let reunis = |taux, textes: Vec<&Fondement>| -> R<Option<TauxNomme>> {
+        let reunis = |taux, sur, textes: Vec<&Fondement>| -> R<Option<TauxNomme>> {
             let source = Fondement::reunis(textes).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
-            Ok(Some(TauxNomme { taux, source }))
+            Ok(Some(TauxNomme { taux, sur, source }))
         };
         match &self.dite {
             Dite::DansUneDefinition { definition, moins } => {
@@ -170,14 +171,14 @@ impl PartDUneCotisation {
                     return Ok(None);
                 };
                 let Some(moins) = moins else {
-                    return Ok(Some(TauxNomme { taux: lu.taux(), source: lu.source().clone() }));
+                    return Ok(Some(TauxNomme { taux: lu.taux(), sur: lu.sur(), source: lu.source().clone() }));
                 };
                 if !c.dit_des_points(&self.cotisation, moins) {
                     return Err(socle::refus!("Une cotisation ne se réduit que des points qu'un texte dit ({}).", self.cotisation));
                 }
-                let points = c.taux(&self.cotisation, moins, PartDesignee { pour: None, colonne: None, sur: None, qui: None }, jour)?;
+                let points = c.taux(&self.cotisation, moins, PartDesignee { pour: None, colonne: None, sur: None, qui: None, prelevee_au: None }, jour)?;
                 let points = points.ok_or_else(|| socle::fichiers::absent("la réduction d'une cotisation"))?;
-                reunis(lu.taux() - points.taux(), vec![lu.source(), points.source()])
+                reunis(lu.taux() - points.taux(), lu.sur(), vec![lu.source(), points.source()])
             }
             Dite::DansDesTableaux(tableaux) => {
                 let dits = tableaux.iter().filter_map(|t| c.taux_du_tableau(t, &self.cotisation, self.part, jour).transpose()).collect::<R<Vec<TauxLu>>>()?;
@@ -187,7 +188,7 @@ impl PartDUneCotisation {
                 if dits.iter().any(|d| d.taux() != premier.taux()) {
                     return Err(socle::refus!("Deux tableaux disent deux taux de la même cotisation ({}).", self.cotisation));
                 }
-                reunis(premier.taux(), dits.iter().map(TauxLu::source).collect())
+                reunis(premier.taux(), Sur::ensemble(dits.iter().map(TauxLu::sur))?, dits.iter().map(TauxLu::source).collect())
             }
         }
     }
@@ -209,7 +210,7 @@ impl<'de> Deserialize<'de> for TauxEcrit {
 
             fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<TauxEcrit, A::Error> {
                 let t = TauxDesigne::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
-                let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui };
+                let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui, prelevee_au: None };
                 let (cotisation, dite) = match (t.cotisation, t.definition, t.tarif_d_un_artiste) {
                     (Some(c), Some(definition), None) if t.tableaux.is_empty() => (c, Dite::DansUneDefinition { definition, moins: t.moins }),
                     (Some(c), None, None) if !t.tableaux.is_empty() && t.moins.is_none() => (c, Dite::DansDesTableaux(t.tableaux)),
@@ -254,6 +255,7 @@ pub struct TauxDeCotisation {
 #[derive(Debug, Clone)]
 struct PartDuTaux {
     taux: Taux,
+    sur: Sur,
     dit_par: Option<Fondement>,
 }
 
@@ -275,7 +277,16 @@ impl ValeurDeTexte for TauxDeCotisation {
 
 impl TauxDeCotisation {
     pub fn de(taux: Taux, dit_par: Option<Fondement>) -> TauxDeCotisation {
-        TauxDeCotisation { parts: vec![PartDuTaux { taux: courte(taux), dit_par }] }
+        TauxDeCotisation::sur(taux, Sur::NonDite, dit_par)
+    }
+
+    fn sur(taux: Taux, sur: Sur, dit_par: Option<Fondement>) -> TauxDeCotisation {
+        TauxDeCotisation { parts: vec![PartDuTaux { taux: courte(taux), sur, dit_par }] }
+    }
+
+    /// SUR QUOI IL PORTE, tel que ses textes le disent.
+    pub fn porte_sur(&self) -> socle::echec::R<Sur> {
+        Sur::ensemble(self.parts.iter().map(|p| p.sur))
     }
 
     pub fn taux(&self) -> Taux {
@@ -291,8 +302,8 @@ impl TauxDeCotisation {
         Fondement::reunis(textes?)
     }
 
-    pub fn montant(&self, assiette: Montant) -> Montant {
-        self.parts().map(|t| assiette.fois_taux(t).au_centime()).sum()
+    pub fn montant(&self, assiette: Montant) -> socle::echec::R<Montant> {
+        self.parts().map(|t| crate::regles::cotisation(assiette, t)).sum()
     }
 
     pub fn plus(&self, autre: &TauxDeCotisation) -> TauxDeCotisation {
@@ -373,7 +384,7 @@ struct TarifDUnArtiste {
 
 fn au_tarif_d_un_artiste<E: Error>(nom: &NomDeTaux) -> Result<TauxDeCotisation, E> {
     let t = nomme::<E>(nom)?.au_tarif_d_un_artiste().map_err(|e| E::custom(e.phrase))?;
-    Ok(TauxDeCotisation::de(t.taux, Some(t.source)))
+    Ok(TauxDeCotisation::sur(t.taux, t.sur, Some(t.source)))
 }
 
 impl<'de> Deserialize<'de> for TauxDeCotisation {
@@ -396,7 +407,8 @@ impl<'de> Deserialize<'de> for TauxDeCotisation {
                 Noms::Somme(_) => return Err(D::Error::custom("une somme de taux en nomme au moins deux")),
             };
             let dits = noms.iter().map(nomme).collect::<Result<Vec<TauxNomme>, D::Error>>()?;
-            Ok(PartDuTaux { taux: courte(dits.iter().map(|t| t.taux).sum()), dit_par: Fondement::reunis(dits.iter().map(|t| &t.source).collect()) })
+            let sur = Sur::ensemble(dits.iter().map(|t| t.sur)).map_err(|e| D::Error::custom(e.phrase))?;
+            Ok(PartDuTaux { taux: courte(dits.iter().map(|t| t.taux).sum()), sur, dit_par: Fondement::reunis(dits.iter().map(|t| &t.source).collect()) })
         });
         Ok(TauxDeCotisation { parts: parts.collect::<Result<_, D::Error>>()? })
     }
@@ -421,7 +433,7 @@ pub(crate) fn d_une_couche(taux: Option<TauxDeCotisation>, composants: Option<Co
         Some(c) => c.0,
         None => taux?.parts().collect(),
     };
-    Some(TauxDeCotisation { parts: taux.into_iter().map(|taux| PartDuTaux { taux, dit_par: source.cloned() }).collect() })
+    Some(TauxDeCotisation { parts: taux.into_iter().map(|taux| PartDuTaux { taux, sur: Sur::NonDite, dit_par: source.cloned() }).collect() })
 }
 
 pub(crate) fn hors_des_taux(source: Option<Fondement>, un_taux: bool) -> Option<Fondement> {

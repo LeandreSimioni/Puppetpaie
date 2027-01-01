@@ -119,7 +119,15 @@ fn coupe_une_date(avant: &str, l: &str) -> bool {
 /// LE TEXTE D'UNE PAGE A L'AUTRE, sans le numero ni l'en-tete qui les separent.
 fn sans_sauts_de_page(t: &str) -> Vec<&str> {
     let numero = |l: &str| l.split_once(" / ").is_some_and(|(n, sur)| [n, sur].iter().all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit())));
-    let pied = |l: &str| numero(l) || l.starts_with("Exporté le : ") || l.starts_with("Identifiant juridique : ") || l.starts_with("Date de publication : ") || l.strip_prefix("Page ").and_then(|l| l.split_whitespace().next()).is_some_and(|n| n.contains('/'));
+    // Ce qu'un navigateur imprime en bas et en haut de chaque page : son adresse et le numero, le jour et l'heure.
+    let imprime = |l: &str| {
+        let mots: Vec<&str> = l.split_whitespace().collect();
+        let [premier, second, ..] = mots[..] else { return false };
+        let dernier = mots[mots.len() - 1];
+        let chiffres = |m: &str, signe: char, n: usize| m.split(signe).count() == n && m.split(signe).all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_digit()));
+        premier.starts_with("https://") && chiffres(dernier, '/', 2) || chiffres(premier, '/', 3) && chiffres(second, ':', 2)
+    };
+    let pied = |l: &str| numero(l) || imprime(l) || l.starts_with("Exporté le : ") || l.starts_with("Identifiant juridique : ") || l.starts_with("Date de publication : ") || l.strip_prefix("Page ").and_then(|l| l.split_whitespace().next()).is_some_and(|n| n.contains('/'));
     let mut lignes: Vec<&str> = Vec::new();
     let (mut saute, mut en_tete) = (false, false);
     for l in t.lines() {
@@ -305,6 +313,12 @@ pub(crate) fn page_ecrite(brut: &str) -> String {
     page
 }
 
+/// « § 2 - La prise en charge », jamais « § 2 de l'article ».
+fn ouvre_un_paragraphe(l: &str) -> bool {
+    let apres = l.strip_prefix('§').map(|l| l.trim_start().trim_start_matches(|c: char| c.is_ascii_digit()));
+    apres.is_some_and(|l| l.trim_start_matches("er").trim_start().starts_with(TIRETS))
+}
+
 /// Les lignes d'un texte, chaque paragraphe a son bord.
 pub(crate) fn paragraphes(t: &str) -> String {
     let mut s = String::with_capacity(t.len());
@@ -325,7 +339,8 @@ pub(crate) fn paragraphes(t: &str) -> String {
             && (pleines[n - 1] || l.starts_with(['"', '«', '“']) || laisse_ouvert(avant) && !ouvre_un_element(l) || avant.rfind('«') > avant.rfind('»'))
             && ![avant, l.trim_end()].iter().any(|l| l.contains("   "))
             && !avant.trim_end_matches(['"', '»', '”', ')', ' ']).ends_with(['.', ';', ':', '!', '?', '|'])
-            && (!ouvre_un_element(l) || laisse_ouvert(avant));
+            && (!ouvre_un_element(l) || laisse_ouvert(avant))
+            && !ouvre_un_paragraphe(l);
         // La puce d'un PDF s'ecrit « x » ou « o ».
         let puce = l.strip_prefix("x ").or(l.strip_prefix("o ")).filter(|l| l.starts_with(char::is_alphabetic));
         let l = match puce {
@@ -337,7 +352,7 @@ pub(crate) fn paragraphes(t: &str) -> String {
         };
         let rangee = l.starts_with('|');
         // Apres « : », une ligne neuve est le premier element, meme sans signe.
-        if !colle && !n_a_qu_une_marque(derniere) && (l.is_empty() || avant.ends_with(':') || (!entre_guillemets && commence_une_ligne(l) && (avant.is_empty() || !appelle_une_suite(avant) && !coupe_une_date(avant, l) && !continue_la_ligne))) {
+        if !colle && !n_a_qu_une_marque(derniere) && (l.is_empty() || avant.ends_with(':') || ouvre_un_paragraphe(l) || (!entre_guillemets && commence_une_ligne(l) && (avant.is_empty() || !appelle_une_suite(avant) && !coupe_une_date(avant, l) && !continue_la_ligne))) {
             s.push(BORD);
             entre_guillemets = false;
         }
@@ -369,10 +384,12 @@ pub(crate) fn paragraphes(t: &str) -> String {
     s
 }
 
-/// Un texte balise, sans ses balises : chaque element a son bord, chaque rangee la sienne.
+/// Un texte balise, sans ses balises : chaque element a son bord, chaque rangee la sienne ; une case qui en couvre d'autres les laisse vides.
 pub(crate) fn sans_balises(t: &str) -> String {
     let s = t.lines().collect::<Vec<_>>().join(" ").replace("<sup>", "").replace("</sup>", "");
     let mut sans = String::with_capacity(s.len());
+    // Les rangees que chaque colonne couvre encore, la colonne ou l'on est, et les cases que la derniere couvre a sa droite.
+    let (mut couvertes, mut colonne, mut a_droite): (Vec<usize>, usize, usize) = (Vec::new(), 0, 0);
     for (i, morceau) in s.split('<').enumerate() {
         let Some((balise, texte)) = morceau.split_once('>').filter(|_| i > 0) else {
             sans.push_str(if i == 0 { morceau } else { "" });
@@ -380,8 +397,35 @@ pub(crate) fn sans_balises(t: &str) -> String {
         };
         let ferme = balise.starts_with('/');
         let nom = balise.trim_start_matches('/').split([' ', '/']).next().map(str::to_lowercase);
-        if ferme && nom.as_deref() == Some("tr") {
-            sans.push('|');
+        let case = !ferme && matches!(nom.as_deref(), Some("td" | "th"));
+        if case || ferme && nom.as_deref() == Some("tr") {
+            sans.extend(std::iter::repeat_n("| ", std::mem::take(&mut a_droite)));
+            while let Some(n) = couvertes.get_mut(colonne).filter(|n| **n > 0) {
+                *n -= 1;
+                colonne += 1;
+                sans.push_str("| ");
+            }
+        }
+        if case {
+            let couvre = |quoi: &str| match balise.split_once(quoi).and_then(|(_, n)| n.split('"').nth(1)?.parse::<usize>().ok()) {
+                Some(n) => n.max(1),
+                None => 1,
+            };
+            let (large, haute) = (couvre("colspan="), couvre("rowspan="));
+            couvertes.resize(couvertes.len().max(colonne + large), 0);
+            couvertes[colonne..colonne + large].fill(haute - 1);
+            colonne += large;
+            a_droite = large - 1;
+        }
+        match nom.as_deref() {
+            Some("table") => couvertes.clear(),
+            Some("tr") => {
+                colonne = 0;
+                if ferme {
+                    sans.push('|');
+                }
+            }
+            _ => {}
         }
         sans.push(match nom.as_deref() {
             Some("a" | "b" | "i" | "u" | "em" | "strong" | "span" | "font" | "sub" | "lien_art" | "abbr") => ' ',

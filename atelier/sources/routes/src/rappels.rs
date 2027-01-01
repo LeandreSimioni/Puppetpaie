@@ -488,7 +488,7 @@ impl EtatEcheance {
 
 /// L'echeancier va jusqu'a douze mois devant.
 fn mois_a_venir() -> R<socle::date::Duree<socle::date::EnMois>> {
-    Ok(droit::regles::regles()?.decisions.agenda.a_venir)
+    Ok(droit::grammaire::calculs()?.mesures.decisions.agenda.mois)
 }
 
 /// UNE ECHEANCE est une DONNEE : quoi, quand, ou en est-on, et ce qu'il y a a faire. Elle ne fait rien : « verifier et
@@ -1368,7 +1368,7 @@ fn rappels_obligations(st: &Etat) -> R<Vec<Echeance>> {
 
     // LES FINS DE CONTRAT : celles du mois passe et du mois en cours, deja finies (`crate::imprevus::fins_a_signaler`, la
     // meme liste que la colonne du mois), et celles d'avant dont le signalement est en retard (`fins_en_retard_avant`). Un CDD
-    // d'usage infra DSN mensuelle arrive a son terme (031) n'en fait pas partie. Une carte a corriger n'a rien a rappeler :
+    // d'usage du spectacle arrive a son terme (031) n'en fait pas partie. Une carte a corriger n'a rien a rappeler :
     // la colonne du mois la montre.
     let mois = st.aujourdhui.mois_civil();
     let precedent = mois.precedent();

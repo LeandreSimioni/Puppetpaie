@@ -12,6 +12,8 @@ pub struct Plafond {
     pub jours: Duree<EnJours>,
     pub pourquoi: Detail,
     pub selon: Selon,
+    /// Le texte laisse une convention, une annexe ou un usage dire moins.
+    pub peut_etre_moindre: bool,
 }
 
 /// LE PLAFOND DE L'ESSAI d'un contrat de nature `nat`, de periode `contrat` (sans fin pour un CDI) : `classement` est le
@@ -20,8 +22,8 @@ pub struct Plafond {
 /// categorie que la loi ne nomme pas, ou sans classement).
 pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate::fiche::StatutConventionnel>, artiste: bool, idcc: Option<&crate::fiche::Idcc>) -> R<Option<Plafond>> {
     let debut = &contrat.debut();
-    let regles = crate::regles::regles()?;
-    let essai = &regles.periode_d_essai;
+    let calculs = crate::grammaire::calculs()?;
+    let essai = &calculs.mesures.essai;
     if !nat.duree_indeterminee {
         let Some(ferme) = contrat.fermee() else { return Ok(None) };
         let fin = &ferme.fin();
@@ -45,6 +47,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
                 jours
             ),
             selon: (&r.source).into(),
+            peut_etre_moindre: true,
         }));
     }
     if artiste && idcc == Some(&crate::fiche::IDCC_3090) {
@@ -59,6 +62,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
                 jours
             ),
             selon: (&essai.artistes_3090.source).into(),
+            peut_etre_moindre: true,
         }));
     }
     use crate::fiche::StatutConventionnel::{AgentDeMaitrise, Cadre03, Cadre04, Employe06, Employe07};
@@ -79,6 +83,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
             jours
         ),
         selon: (&r.source).into(),
+        peut_etre_moindre: false,
     }))
 }
 
@@ -100,4 +105,9 @@ pub fn au_dela(jours: Duree<EnJours>, plafond: Option<&Plafond>) -> Option<Avis>
         };
         Avis::avertir(phrase, p.selon.clone()).en_detail(p.pourquoi.clone())
     })
+}
+
+/// UN ESSAI QU'UN AUTRE TEXTE PEUT RACCOURCIR : la personne le verifie.
+pub fn a_verifier(plafond: &Plafond) -> Option<Avis> {
+    plafond.peut_etre_moindre.then(|| Avis::info(dit!("Vérifiez votre convention et ses annexes : elles peuvent prévoir un essai plus court."), plafond.selon.clone()))
 }

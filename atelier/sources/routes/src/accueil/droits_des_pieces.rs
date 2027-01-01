@@ -3932,7 +3932,7 @@ fn case_france_travail(ecartees: &Ecartees) -> R<crate::fiches::CaseDeLaFiche<&'
             let gain = droit::maternite::mois_du_gain(&a.periode.debut())?;
             format!("date de début {}, date de fin {}", socle::mois::Mois::du_jour(&gain.debut()).mm_aaaa(), socle::mois::Mois::du_jour(&gain.fin()).mm_aaaa())
         }
-        None => format!("sur les {} mois avant votre arrêt", droit::maternite::maternite()?.gain.mois_civils),
+        None => format!("sur les {} mois avant votre arrêt", droit::maternite::maternite()?.mois_du_gain),
     };
     let aide = format!(
         "Ces jours ne comptent pas dans votre moyenne : votre indemnité est plus haute.\nOù les trouver : espace France Travail › Mes documents › Demander une attestation › « Attestation des périodes indemnisées », {}. Mettez le total de jours qu'elle donne.",
@@ -4059,6 +4059,9 @@ fn maladie_dite(arret: &droit::cumul::PeriodeIndemnisee, lignes: &[Declare], per
         Some(BorneDesJours::SansLaLongue { mois }) => sous.push(format!("après {} d'arrêt, il faut remplir une des conditions de l'année : les jours d'après ne se comptent pas", mois)),
         Some(BorneDesJours::AuPlus { jours, sur }) => sous.push(format!("au plus {} d'indemnités sur {}, tous arrêts compris", jours, sur)),
         None => {}
+    }
+    if let Some((mois, affiliation)) = j.affiliation {
+        calcul.push(format!("Après {} d'arrêt, il faut aussi {} d'affiliation à la Sécurité sociale : vos paies ne le disent pas.", mois, affiliation));
     }
     if arret.nature == NatureDeLaPeriode::ArretPendantUnContrat {
         sous.push("c'est le montant d'une maladie ; un accident du travail est mieux indemnisé, et dès le lendemain".to_string());
@@ -4640,7 +4643,7 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
 }
 
 fn pss(an: Annee) -> R<Option<droit::plafond::Pss>> {
-    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|socle| socle.plafond_securite_sociale.pss()))
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|socle| socle.plafond_securite_sociale.pss()).transpose()?)
 }
 
 /// Ce que la route dit de la personne `nir` (aucune : les lignes prevues seules) : la reponse a ce qu'elle
@@ -5291,7 +5294,7 @@ fn estimer(
     let du_salaire: Vec<&&PaieComptee> = paies.iter().filter(|x| !x.d_enseignement() && x.brut.is_some()).collect();
     let annee = fin.annee();
     let pss_annuel = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        Ok(socle) => socle.plafond_securite_sociale.annuel(),
+        Ok(socle) => socle.plafond_securite_sociale.annuel()?,
         Err(_) => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
     for x in du_salaire.iter().filter(|x| x.brut_de_reference() != x.brut) {
@@ -5978,6 +5981,8 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     // Sous le plancher, la CSG ne joue pas : aucune phrase n'en parle.
     let mut aide = Vec::new();
     if joue {
+        let des_mois = || sans.mois.iter().filter(|m| !m.jours_payes.est_nul()).map(|m| m.contributions_du_jour);
+        let par_jour_dites = des_mois().min().zip(des_mois().max()).map(|(moins, plus)| bouts(moins, plus, euros)).into_iter().collect::<String>();
         aide.push(match (c.csg, fourchette) {
             (_, true) => format!(
                 "La CSG et la CRDS se prennent ensuite, selon votre taux : de 0 à {} sur l'année. Choisissez votre taux ci-dessous.",
@@ -5986,10 +5991,10 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             (Some(TauxDeCsg::ExonereDeCsgEtDeCrds), false) => "Exonéré de CSG et de CRDS : ni l'une ni l'autre.".to_string(),
             (Some(TauxDeCsg::ExonereDeCsg), false) => format!(
                 "Exonéré de CSG : la CRDS seule se prend ensuite, {} par jour, {} sur l'année.",
-                euros(jour.contributions),
+                par_jour_dites,
                 euros(sans.contributions)
             ),
-            (_, false) => format!("La CSG et la CRDS se prennent ensuite : {} par jour, {} sur l'année.", euros(jour.contributions), euros(sans.contributions)),
+            (_, false) => format!("La CSG et la CRDS se prennent ensuite : {} par jour, {} sur l'année.", par_jour_dites, euros(sans.contributions)),
         });
         // La cotisation au regime local d'Alsace-Moselle (circulaire Unedic 2026-06, fiche 2, § 7) n'est pas comptee :
         // elle ne touche que les affilies a ce regime, et une case de plus pour eux seuls alourdirait la case de tous ; la

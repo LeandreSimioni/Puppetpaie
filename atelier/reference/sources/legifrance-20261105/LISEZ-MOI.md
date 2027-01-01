@@ -7,7 +7,7 @@ aussi.
 
 | Fichier | Articles | Où le moteur s'en sert |
 |---|---|---|
-| `legifrance-code-travail-L3141-7-20261105` | L3141-7 (version du 10/08/2016) : une durée de congé qui n'est pas un nombre entier « est portée au nombre entier immédiatement supérieur » | `logiciel/donnees/permanents-base.json`, `conges_payes.acquisition.arrondi` |
+| `legifrance-code-travail-L3141-7-20261105` | L3141-7 (version du 10/08/2016) : une durée de congé qui n'est pas un nombre entier « est portée au nombre entier immédiatement supérieur » | `logiciel/donnees/vocabulaire.json`, `mesures.manieres.arrondi_des_conges` |
 | `legifrance-code-travail-L1221-19-a-L1221-26-20261105` | la période d'essai ; L1221-25 : le délai de prévenance, et son dernier alinéa, l'indemnité compensatrice « indemnité compensatrice de congés payés comprise » | `engagement/src/solde.rs` (rupture pendant l'essai, délai de prévenance non effectué) ; `permanents-base.json`, `preavis.delai_de_prevenance` |
 | `legifrance-code-travail-L1243-1-a-L1243-4-20261105` | la rupture anticipée du CDD ; L1243-1 : la rupture « avant l'échéance du terme », pour la faute grave, la force majeure, l'inaptitude ou l'accord des parties (la version déposée ne nomme pas la période d'essai) | `permanents-base.json`, `indemnite_precarite.motifs_rupture_exclus["034"]` |
 | `legifrance-code-travail-L1243-5-a-L1243-12-20261105` | l'échéance du terme ; L1243-8 : l'indemnité de fin de contrat « à l'issue » du contrat ; L1243-10 : les cas où elle n'est pas due ; L1243-11 : le salarié dont le CDD se poursuit en CDI « conserve l'ancienneté qu'il avait acquise » | `permanents-base.json`, `indemnite_precarite` ; `engagement/src/solde.rs`, `debut_du_service` (l'ancienneté et le salaire de référence d'une fin de CDI) |

@@ -504,7 +504,9 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "phrases": ["I.-Les cotisations de"]
+              "phrases": [
+                "I.-Les cotisations de"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
@@ -514,7 +516,19 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
+              "phrases": [
+                "II.-Par dérogation au",
+                "7° Dans la limite"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+              "phrases": [
+                "« 5° Dans la limite de la valeur annuelle"
+              ]
             }
           ]
         }
@@ -522,14 +536,29 @@
       "imposable": {
         "oui": true,
         "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "impots",
-            "article": "80 duodecies"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-          "phrases": ["Toute indemnité versée"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "80 duodecies"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+              "phrases": [
+                "Toute indemnité versée"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+              "phrases": [
+                "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+              ]
+            }
+          ]
         }
       },
       "conges_spectacles": {
@@ -539,7 +568,9 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "phrases": ["Le salaire qui"]
+          "phrases": [
+            "Le salaire qui"
+          ]
         }
       },
       "abattement_de_la_csg": {
@@ -549,7 +580,9 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 80",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "phrases": ["Par ailleurs, les"]
+          "phrases": [
+            "Par ailleurs, les"
+          ]
         }
       }
     },
@@ -957,14 +990,32 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
+              "phrases": [
+                "II.-Par dérogation au",
+                "7° Dans la limite"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
               "emetteur": "boss",
               "article": "Indemnités de rupture, § 300",
               "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-              "phrases": ["Les indemnités de licenciement (y compris l’indemnité spéciale de licenciement pour inaptitude consécutive à un accident du travail ou à une maladie professionnelle) perçues par le salarié sont exonérées d’impôt,", "1) soit le double de la rémunération annuelle brute perçue par le salarié au cours de l’année civile précédant la rupture du contrat de travail ;", "2) soit la moitié du montant total des indemnités versées (hors élément de salaire), si ce seuil est supérieur ;", "Ces deux limites sont", "3) soit le montant de"]
+              "phrases": [
+                "Les indemnités de licenciement (y compris l’indemnité spéciale de licenciement pour inaptitude consécutive à un accident du travail ou à une maladie professionnelle) perçues par le salarié sont exonérées d’impôt,",
+                "1) soit le double de la rémunération annuelle brute perçue par le salarié au cours de l’année civile précédant la rupture du contrat de travail ;",
+                "2) soit la moitié du montant total des indemnités versées (hors élément de salaire), si ce seuil est supérieur ;",
+                "Ces deux limites sont",
+                "3) soit le montant de"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+              "phrases": [
+                "« 5° Dans la limite de la valeur annuelle"
+              ]
             }
           ]
         }
@@ -981,7 +1032,12 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "phrases": ["Ne constituent pas", "3° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;"]
+              "phrases": [
+                "Ne constituent pas",
+                "3° La fraction des",
+                "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;",
+                "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
@@ -991,7 +1047,20 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "phrases": ["Ne constituent pas", "3° La fraction des", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;"]
+              "phrases": [
+                "Ne constituent pas",
+                "3° La fraction des",
+                "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel ou, à défaut, par la loi ;"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+              "phrases": [
+                "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+              ]
             }
           ]
         }
@@ -1003,7 +1072,9 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "phrases": ["Le salaire qui"]
+          "phrases": [
+            "Le salaire qui"
+          ]
         }
       }
     },
@@ -1021,7 +1092,19 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
+              "phrases": [
+                "II.-Par dérogation au",
+                "7° Dans la limite"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+              "phrases": [
+                "« 5° Dans la limite de la valeur annuelle"
+              ]
             }
           ]
         }
@@ -1029,14 +1112,31 @@
       "imposable": {
         "oui": false,
         "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "impots",
-            "article": "80 duodecies"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-          "phrases": ["Ne constituent pas", "3° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "80 duodecies"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+              "phrases": [
+                "Ne constituent pas",
+                "3° La fraction des",
+                "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+              "phrases": [
+                "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+              ]
+            }
+          ]
         }
       },
       "conges_spectacles": {
@@ -1046,7 +1146,9 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "phrases": ["Le salaire qui"]
+          "phrases": [
+            "Le salaire qui"
+          ]
         }
       },
       "abattement_de_la_csg": {
@@ -1056,7 +1158,9 @@
           "emetteur": "boss",
           "article": "Indemnités de rupture, § 80",
           "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
-          "phrases": ["Par ailleurs, les"]
+          "phrases": [
+            "Par ailleurs, les"
+          ]
         }
       }
     },
@@ -1074,7 +1178,19 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
+              "phrases": [
+                "II.-Par dérogation au",
+                "7° Dans la limite"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+              "phrases": [
+                "« 5° Dans la limite de la valeur annuelle"
+              ]
             }
           ]
         }
@@ -1082,14 +1198,32 @@
       "imposable": {
         "oui": false,
         "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "impots",
-            "article": "80 duodecies"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-          "phrases": ["Ne constituent pas", "4° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de cinq", "b) Soit le montant de l'indemnité de mise"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "80 duodecies"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+              "phrases": [
+                "Ne constituent pas",
+                "4° La fraction des",
+                "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de cinq",
+                "b) Soit le montant de l'indemnité de mise"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+              "phrases": [
+                "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+              ]
+            }
+          ]
         }
       },
       "conges_spectacles": {
@@ -1099,7 +1233,9 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "phrases": ["Le salaire qui"]
+          "phrases": [
+            "Le salaire qui"
+          ]
         }
       }
     },
@@ -1117,7 +1253,19 @@
                 "article": "L242-1"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-              "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
+              "phrases": [
+                "II.-Par dérogation au",
+                "7° Dans la limite"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+              "phrases": [
+                "« 5° Dans la limite de la valeur annuelle"
+              ]
             }
           ]
         }
@@ -1125,14 +1273,31 @@
       "imposable": {
         "oui": false,
         "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "impots",
-            "article": "80 duodecies"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-          "phrases": ["6° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "impots",
+                "article": "80 duodecies"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+              "phrases": [
+                "6° La fraction des",
+                "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;",
+                "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+              "phrases": [
+                "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+              ]
+            }
+          ]
         }
       },
       "conges_spectacles": {
@@ -1142,23 +1307,40 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "phrases": ["Le salaire qui"]
+          "phrases": [
+            "Le salaire qui"
+          ]
         }
       }
     },
     "rupture_conventionnelle_d_un_retraitable": {
-      "quoi": "L'indemnité de rupture conventionnelle, avec droit à une retraite",
+      "quoi": "Une indemnité de rupture qui s'impose sans cotiser",
       "soumis": {
         "oui": false,
         "source": {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "securite-sociale",
-            "article": "L242-1"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
-          "phrases": ["Le premier alinéa"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L242-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+              "phrases": [
+                "Le premier alinéa"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+              "emetteur": "loi",
+              "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+              "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+              "phrases": [
+                "« 5° Dans la limite de la valeur annuelle"
+              ]
+            }
+          ]
         }
       },
       "imposable": {
@@ -1173,7 +1355,9 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "phrases": ["Toute indemnité versée"]
+              "phrases": [
+                "Toute indemnité versée"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
@@ -1183,7 +1367,11 @@
                 "article": "80 duodecies"
               },
               "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-              "phrases": ["6° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"]
+              "phrases": [
+                "6° La fraction des",
+                "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;",
+                "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"
+              ]
             }
           ]
         }
@@ -1195,7 +1383,9 @@
           "emetteur": "audiens",
           "article": "Audiens, plafonds des congés payés",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Cong%c3%a9s%20spectacles/FP-Plafonds-CCS.pdf",
-          "phrases": ["Le salaire qui"]
+          "phrases": [
+            "Le salaire qui"
+          ]
         }
       }
     },
@@ -4209,6 +4399,38 @@
         "phrases": ["Tout salarié quittant"]
       }
     },
+    "indemnite_depart_retraite_imposable": {
+      "libelle": "Indemnité de départ à la retraite (imposable)",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_bloc52": "005",
+      "regime": "rupture_conventionnelle_d_un_retraitable",
+      "fondement": {
+        "fichier": "atelier/reference/sources/code-du-travail/articles-20261110.md",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "travail",
+          "article": "L1237-9"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168",
+        "phrases": [
+          "Tout salarié quittant"
+        ]
+      }
+    },
     "prime_anciennete": {
       "libelle": "Prime d'ancienneté",
       "unite": "forfait",
@@ -4337,6 +4559,36 @@
         "article": "Net-entreprises, fiche 3381",
         "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
         "phrases": ["Les indemnités de", "Il s’agit notamment"]
+      }
+    },
+    "indemnite_depart_retraite_conventionnelle_imposable": {
+      "libelle": "Indemnité conventionnelle de départ à la retraite (supplément, imposable)",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "saisie": [
+        "montant"
+      ],
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_bloc52": "006",
+      "regime": "rupture_conventionnelle_d_un_retraitable",
+      "fondement": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche3381-indemnites-fin-de-contrat-20260603.txt",
+        "emetteur": "net_entreprises",
+        "article": "Net-entreprises, fiche 3381",
+        "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/3381",
+        "phrases": [
+          "Les indemnités de",
+          "Il s’agit notamment"
+        ]
       }
     }
   },
@@ -4475,6 +4727,35 @@
       },
       "regime": "licenciement"
     },
+    "indemnite_rupture_sans_csg_imposable": {
+      "libelle": "Indemnité de rupture au-delà du dû, imposable, sans CSG",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "saisie": [
+        "montant"
+      ],
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_bloc52": "022",
+      "fondement": {
+        "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+        "phrases": [
+          "« 5° Dans la limite de la valeur annuelle"
+        ]
+      },
+      "regime": "rupture_conventionnelle_d_un_retraitable"
+    },
     "indemnite_licenciement_au_dela": {
       "libelle": "Indemnité de rupture au-delà du dû",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
@@ -4543,6 +4824,35 @@
       },
       "regime": "rupture_au_dela_de_deux_plafonds"
     },
+    "indemnite_rupture_due_soumise": {
+      "libelle": "Indemnité de rupture due, soumise",
+      "unite": "forfait",
+      "nature": "indemnite",
+      "sens": "+",
+      "compte_pour": "droits_et_montant",
+      "saisie": [
+        "montant"
+      ],
+      "salaire_de_base": false,
+      "retabli": false,
+      "suspension": false,
+      "arret_de_travail": false,
+      "conges_pris": false,
+      "plafond": null,
+      "aem": null,
+      "dsn_type": null,
+      "dsn_bloc52": "021",
+      "fondement": {
+        "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+        "phrases": [
+          "« 5° Dans la limite de la valeur annuelle"
+        ]
+      },
+      "regime": "fin_de_contrat_au_dela"
+    },
     "indemnite_rupture_au_dela_imposable": {
       "libelle": "Indemnité de rupture au-delà du dû, imposable",
       "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
@@ -4559,6 +4869,20 @@
         "phrases": ["Le premier alinéa"]
       },
       "regime": "rupture_conventionnelle_d_un_retraitable_au_dela"
+    },
+    "indemnite_mise_a_la_retraite_soumise": {
+      "libelle": "Indemnité de mise à la retraite, soumise",
+      "unite": "forfait", "nature": "indemnite", "sens": "+", "compte_pour": "droits_et_montant", "saisie": ["montant"],
+      "salaire_de_base": false, "retabli": false, "suspension": false, "arret_de_travail": false, "conges_pris": false,
+      "plafond": null, "aem": null, "dsn_type": null, "dsn_bloc52": "003",
+      "fondement": {
+        "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
+        "emetteur": "boss",
+        "article": "Indemnités de rupture, § 1650",
+        "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/indemnites-de-rupture.html",
+        "phrases": ["Les indemnités de mise à la retraite sont exonérées de CSG"]
+      },
+      "regime": "fin_de_contrat_au_dela"
     },
     "indemnite_rupture_conventionnelle_soumise": {
       "libelle": "Indemnité spécifique de rupture conventionnelle, soumise",
@@ -4602,7 +4926,9 @@
     "indemnite_rupture_conventionnelle_supplement_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-11", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071187", "phrases": ["Titre III : Rupture", "Section 3 : Rupture"]}},
     "indemnite_mise_a_la_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-7", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047453558", "phrases": ["Titre III : Rupture", "Sous-section 2 :"]}},
     "indemnite_mise_a_la_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-7", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047453558", "phrases": ["Titre III : Rupture", "Sous-section 2 :"]}},
+    "indemnite_depart_retraite_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168", "phrases": ["Titre III : Rupture", "Sous-section 3 :"]}},
     "indemnite_depart_retraite": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168", "phrases": ["Titre III : Rupture", "Sous-section 3 :"]}},
+    "indemnite_depart_retraite_conventionnelle_imposable": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168", "phrases": ["Titre III : Rupture", "Sous-section 3 :"]}},
     "indemnite_depart_retraite_conventionnelle": {"source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L1237-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437168", "phrases": ["Titre III : Rupture", "Sous-section 3 :"]}}
   },
   "primes_annuelles": {

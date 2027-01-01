@@ -109,7 +109,7 @@ pub(crate) fn ligne_de_la_prime(ctx: &Contexte, compagnie: &VariablesDeLaCompagn
         Ok(h) => h.min(temps_plein),
         Err(refus) => return non_comptee(refus.phrase),
     };
-    let montant = droit::regles::regles()?.salaire_d_un_temps_partiel.compte.de(base.fois_taux(p.pourcentage), heures, entier).au_centime();
+    let montant = droit::grammaire::calculs()?.mesures.proratas.salaire_d_un_temps_partiel.prorata.de(base.fois_taux(p.pourcentage), heures, entier).au_centime();
     if montant.est_nul() {
         return Ok((None, None));
     }

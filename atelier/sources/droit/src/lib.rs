@@ -101,8 +101,6 @@ pub mod emplois;
 pub mod essai;
 pub mod feries;
 pub mod fiche;
-pub mod decisions;
-pub mod manieres;
 pub mod fonde;
 pub mod semaine;
 pub mod heures_en_plus;

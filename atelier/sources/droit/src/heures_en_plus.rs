@@ -1,14 +1,4 @@
-//! LES HEURES EN PLUS D'UN SALARIE PAYE AU MOIS : les heures supplementaires d'un temps plein (C. trav. L3121-28 : toute
-//! heure au-dela de la duree legale), les heures complementaires d'un temps partiel (L3123-20). Leur majoration se lit
-//! dans la convention de la compagnie (`clauses-conventionnelles-base.json`, `heures_supplementaires`,
-//! `heures_complementaires`), a defaut dans la loi (`permanents-base.json`, `heures_en_plus`) : L3121-33, I, 1° et
-//! L3123-21 donnent la main a l'accord, L3121-36 et L3123-29 disent le taux « a defaut ». Ce qui suit les heures (la
-//! reduction de cotisations salariales de L241-17, la deduction patronale de L241-18 et L241-18-1, l'exoneration
-//! d'impot de 81 quater) se lit ici aussi ; l'engagement en fait les lignes et les montants (`engagement::heures_en_plus`).
-//! Textes : `atelier/reference/sources/code-du-travail/articles-20261102.md`,
-//! `code-de-la-securite-sociale/articles-20261102.md`, `code-general-des-impots/articles-20261102.md`,
-//! `kali-1285-titre-vi-duree-du-travail-20261102.md`, `kali-3090-titre-viii-duree-du-travail-20261102.md`,
-//! `boss/boss-heures-supplementaires-20260601.txt`.
+//! Les heures en plus d'un salarie paye au mois : supplementaires, complementaires, et ce qui les suit.
 
 use crate::avis::{Avis, Selon};
 use crate::dit;
@@ -31,12 +21,7 @@ impl<H> Palier<H> {
     }
 }
 
-/// Les heures du mois reparties par majoration, et ce qu'il y a a en dire (un contingent, un plafond depasse).
-///
-/// Heures en plus d'un mois, réparties par majoration : les heures supplémentaires d'un temps plein, complémentaires
-/// d'un temps partiel ; un palier : des heures à une majoration, un taux que le taux horaire du contrat prend en plus
-/// de lui-même ; `permanents::HeuresEnPlus`, `clauses::HeuresSupplementaires` ; la loi et la convention les lisent en
-/// grandeurs.
+/// Les heures en plus d'un mois, reparties par majoration.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Reparties<H> {
     pub paliers: Vec<Palier<H>>,
@@ -81,26 +66,22 @@ impl PrimesDuTravail {
 
     pub fn ajouter(&mut self, r: &crate::catalogue::Rubrique, montant: impl FnOnce() -> Montant) -> R<()> {
         use crate::catalogue::NatureDeRubrique as N;
-        use crate::decisions::{LigneDeSalaireAPart, UneIndemnite};
-        if !r.soumis || crate::mots::mots()?.remuneration_horaire.hors.nomme(&r.regle()) {
+        use crate::mots::SorteDeLigne;
+        let mots = crate::mots::mots()?;
+        if !r.soumis || mots.remuneration_horaire.hors.nomme(&r.regle()) {
             return Ok(());
         }
-        let regles = crate::regles::regles()?;
-        let longue = &regles.manieres.longue_journee;
-        if longue.hors.nomme(&r.regle()) {
+        let longue = &mots.majorations_a_deduire;
+        if longue.rubriques.nomme(&r.regle()) {
             self.selon = Some(joints(self.selon.take(), &longue.source));
             return Ok(());
         }
-        let decision = &regles.decisions.primes_hors_du_taux_horaire;
+        let decision = &mots.primes_hors_du_temps_de_travail;
         let entre = match r.nature {
             N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
-            N::Salaire if !r.heures_deja_comptees => decision.a_part.fait(|c| match c {
-                LigneDeSalaireAPart::NyEntrePas => false,
-            }),
-            N::Indemnite => decision.indemnites.fait(|c| match c {
-                UneIndemnite::NyEntrePas => false,
-            }),
-            N::Prime | N::AvantageNature | N::Salaire => !decision.hors.nomme(&r.regle()),
+            N::Salaire if !r.heures_deja_comptees => !decision.sortes.nomme(SorteDeLigne::SalaireAPart),
+            N::Indemnite => !decision.sortes.nomme(SorteDeLigne::Indemnite),
+            N::Prime | N::AvantageNature | N::Salaire => !decision.rubriques.nomme(&r.regle()),
             N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),
         };
         match entre {
@@ -144,9 +125,9 @@ pub fn payees<H: SorteDHeures + Defini>(palier: &Palier<H>, horaire: &Fonde<Remu
         .puis(|_| HeuresPayees { heures: palier.heures, prix }))
 }
 
-/// La loi, a defaut d'accord (`permanents-base.json`, `heures_en_plus`).
-pub(crate) fn loi() -> R<crate::permanents::HeuresEnPlus> {
-    Ok(crate::permanents::regles()?.heures_en_plus.clone())
+/// Ce que la loi en dit, a defaut d'accord.
+pub(crate) fn loi() -> R<std::sync::Arc<crate::grammaire::mesures::HeuresEnPlusDeLaLoi>> {
+    Ok(crate::grammaire::calculs()?.mesures.heures_en_plus.clone())
 }
 
 /// Ce que la convention `idcc` dit des heures supplementaires, s'il est releve.
@@ -154,9 +135,7 @@ fn supplementaires_de_la_convention(idcc: Option<&crate::fiche::Idcc>) -> R<Opti
     Ok(crate::clauses::releve(idcc)?.and_then(|c| c.heures_supplementaires))
 }
 
-/// LA CONVENTION FIXE-T-ELLE LES PALIERS DES HEURES SUPPLEMENTAIRES ? Sinon la loi : 25 % pour les huit premieres
-/// heures de la semaine, 50 % au-dela (L3121-36), et le mois ne dit pas lesquelles sont au-dela de la huitieme d'une
-/// semaine (elles se decomptent par semaine, L3121-29) : la carte le demande (`heures_supplementaires_a_50`).
+/// LA CONVENTION FIXE-T-ELLE LES PALIERS DES HEURES SUPPLEMENTAIRES ?
 pub fn paliers_conventionnels(idcc: Option<&crate::fiche::Idcc>) -> R<bool> {
     Ok(supplementaires_de_la_convention(idcc)?.is_some_and(|c| c.paliers_annuels.is_some()))
 }
@@ -169,10 +148,10 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
     let conv = supplementaires_de_la_convention(idcc)?;
     let heures = match a_50 > heures && !paliers_conventionnels(idcc)? {
         true => {
-            let [_, second] = loi()?.heures_supplementaires.paliers();
+            let loi = loi()?;
             r.avis.push(Avis::avertir(
-                dit!("Les heures au-delà de la huitième de la semaine dépassent les heures supplémentaires du mois : elles sont toutes payées. Revoyez les deux cases."),
-                second.majoration.selon(),
+                dit!("Les heures au-delà des {} premières de la semaine dépassent les heures supplémentaires du mois : elles sont toutes payées. Revoyez les deux cases.", socle::texte::virgule(loi.premieres.heures)),
+                Selon::from(&loi.par_semaine.source).avec(&loi.premieres.source).avec(&loi.suivantes.source),
             ));
             a_50
         }
@@ -204,7 +183,7 @@ pub fn supplementaires(idcc: Option<&crate::fiche::Idcc>, heures: HeuresSuppleme
             }
         }
         None => {
-            let [premier, second] = loi()?.heures_supplementaires.paliers();
+            let [premier, second] = loi()?.paliers();
             ajouter(&mut r.paliers, heures - a_50, premier.majoration);
             ajouter(&mut r.paliers, a_50, second.majoration);
         }
@@ -229,11 +208,12 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
     if en_plus.en_heures() <= Heures::ZERO {
         return Ok(r);
     }
-    let hc = loi()?.heures_complementaires;
+    let loi = loi()?;
+    let paliers = &loi.paliers_complementaires;
     let du_mois = deja + en_plus;
     let heures = du_mois.en_heures();
     let mut rang = deja;
-    for p in hc.paliers.iter() {
+    for p in paliers.iter() {
         let au = du_mois.dans(p.jusqu_au.de(contrat));
         if au > rang {
             ajouter(&mut r.paliers, au - rang, Fonde::de(p.majoration, &p.source));
@@ -241,18 +221,13 @@ pub fn complementaires(idcc: Option<&crate::fiche::Idcc>, en_plus: HeuresComplem
         }
     }
     if du_mois > rang {
-        let regles = crate::regles::regles()?;
-        let au_dela = &regles.manieres.au_dela_du_dernier_palier;
-        let dernier = hc.paliers.dernier();
-        let majoration = au_dela.majoration.fait(|c| match c {
-            crate::manieres::ApresLeDernierPalier::SaMajoration => dernier.majoration,
-        });
-        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(majoration, &dernier.source).et(&au_dela.source));
+        let au_dela = &crate::grammaire::calculs()?.mesures.manieres.au_dela_du_dernier_palier;
+        let dernier = au_dela.de(paliers);
+        ajouter(&mut r.paliers, du_mois - rang, Fonde::de(dernier.majoration, &dernier.source).et(&au_dela.source));
     }
-    // Le plafond de la convention quand elle en fixe un, celui de la loi (L. 3123-28) sinon.
     let (plafond, source) = match crate::clauses::releve(idcc)?.and_then(|c| c.heures_complementaires) {
         Some(c) => (c.plafond, c.source),
-        None => (hc.sans_accord.part, hc.sans_accord.source.clone()),
+        None => (loi.plafond_sans_accord.part, loi.plafond_sans_accord.source.clone()),
     };
     let limite = plafond.de(contrat);
     if heures > limite {
@@ -285,12 +260,12 @@ pub fn taux_maximum_de_reduction() -> R<Taux> {
 }
 
 pub fn deduction_par_heure(au_seuil: bool) -> R<Par<Montant, HeuresSupplementaires>> {
-    let d = &loi()?.deduction_patronale;
-    let d = if au_seuil { &d.au_seuil } else { &d.sous_le_seuil };
-    Ok(d.montant.du_tableau(d.en_tete.prix_de))
+    let loi = loi()?;
+    Ok(if au_seuil { &loi.deduction_au_seuil } else { &loi.deduction_sous_le_seuil }.montant)
 }
 
 pub fn limite_de_l_exoneration() -> R<(Montant, crate::source::Fondement)> {
-    let e = loi()?.exoneration_impot;
+    let loi = loi()?;
+    let e = &loi.exoneration_de_l_impot;
     Ok((e.limite_annuelle, e.source.clone()))
 }

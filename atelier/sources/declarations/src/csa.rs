@@ -1,7 +1,7 @@
 use droit::avis::Avis;
 use droit::contexte::{Contexte, FichierEffectifs, TypeDeParametreNeores};
 use droit::cotisation_etablissement::CotisationDEtablissement;
-use droit::regles::ContributionSupplementaire;
+use droit::grammaire::mesures::ContributionSupplementaire;
 use droit::{detail, dit};
 use socle::texte::{euros, par_milliers, pourcent, virgule};
 use socle::echec::R;
@@ -42,14 +42,13 @@ impl Csa {
     }
 
     pub fn bordereau(&self) -> R<Option<(droit::organismes::CodeCtp, Montant)>> {
-        let code = &droit::regles::regles()?.codes_du_bordereau.contribution_supplementaire_a_l_apprentissage.code;
+        let code = &droit::grammaire::calculs()?.mesures.codes_du_bordereau.contribution_supplementaire_a_l_apprentissage.code;
         Ok((self.code == CODE_CONTRIBUTION && !self.montant.est_nul()).then(|| (code.clone(), self.montant)))
     }
 
     /// La phrase que `produire` dit au mois de mars.
     pub fn avis(&self) -> R<Avis> {
-        let regles = droit::regles::regles()?;
-        let regle = &regles.contribution_supplementaire_a_l_apprentissage;
+        let regle = &droit::grammaire::calculs()?.mesures.contribution_supplementaire_a_l_apprentissage;
         let (phrase, detail) = if self.code == CODE_EXONERATION {
             (
                 dit!("Contribution supplémentaire à l'apprentissage {} : vous en êtes exonéré.", self.millesime),
@@ -80,10 +79,10 @@ pub(crate) fn effectif_du_118(effectifs: Option<&FichierEffectifs>, annee: Annee
 }
 
 fn grand_effectif(ctx: &Contexte, regle: &ContributionSupplementaire, n: Annee) -> R<bool> {
-    let seuil = regle.grand_effectif.effectif;
+    let seuil = regle.taux.grand_effectif;
     let e = ctx.effectif()?;
     let mut inconnues = Vec::new();
-    for a in n.suivante()?.les_precedentes(droit::regles::regles()?.effectifs.franchissement.annees) {
+    for a in n.suivante()?.les_precedentes(droit::grammaire::calculs()?.effectifs.franchissement.annees) {
         match e.annee(a) {
             Some(v) if !seuil.retient(v) => return Ok(false),
             Some(_au_dela) => {}
@@ -100,21 +99,20 @@ compte rendu métier : relevez les retours. Rien n'est écrit.",
         n,
         virgule(regle.redevables.effectif.nombre()),
         par_milliers(seuil.nombre()),
-        virgule(regle.grand_effectif.taux),
+        virgule(regle.taux.taux_du_grand_effectif),
         inconnues.join(", ")
-    ).selon(&regle.grand_effectif.source))
+    ).selon(&regle.taux.source))
 }
 
 pub fn declaration(ctx: &Contexte, compagnie: &engagement::variables::VariablesDeLaCompagnie, mois: socle::mois::Mois, departs: &engagement::departs::Departs) -> R<Option<Csa>> {
-    let regles = droit::regles::regles()?;
-    let regle = &regles.contribution_supplementaire_a_l_apprentissage;
-    if mois.de_l_annee() != regle.declaration.mois {
+    let regle = &droit::grammaire::calculs()?.mesures.contribution_supplementaire_a_l_apprentissage;
+    if mois.de_l_annee() != regle.declaration {
         return Ok(None);
     }
     let declaree = mois.annee();
     let n = declaree.precedente()?;
     // Redevable de la taxe d'apprentissage (L. 6242-1, I) : le motif de non-assujettissement de la fiche.
-    if droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, n)? {
+    if droit::apprentissage::activite_cessee_en(&ctx.entreprise, n) || droit::apprentissage::taxe_apprentissage_non_due(&ctx.entreprise, n)? {
         return Ok(None);
     }
     let assujettie = ctx
@@ -189,7 +187,7 @@ de {}. Rien n'est écrit.",
     // L'assiette : celle de la taxe d'apprentissage que les DSN de N declarent, etablissement par etablissement (le
     // montant « pour l'ensemble de ses établissements »).
     let (mut assiette, mut alsace) = (Montant::ZERO, Montant::ZERO);
-    let codes = droit::regles::regles()?.codes_du_bordereau.de_la_taxe_d_apprentissage();
+    let codes = droit::grammaire::calculs()?.mesures.codes_du_bordereau.de_la_taxe_d_apprentissage();
     for nic in ctx.entreprise.nics()? {
         let a = crate::dsn::assiettes_de_l_annee(ctx, compagnie, n, &nic, &codes, departs)?;
         assiette += a[0];

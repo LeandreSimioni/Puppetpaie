@@ -72,7 +72,7 @@ fn gauche(t: &str, n: usize) -> String {
 /// Le delai de la reponse de la DGFiP : « un délai qui ne devrait pas excéder 5 jours ouvrés » (BOI-IR-PAS-30-10-20, § 30),
 /// ni samedi, ni dimanche, ni fete legale.
 fn delai_de_la_reponse() -> R<socle::date::JoursOuvres> {
-    Ok(droit::regles::regles()?.reponse_de_la_dgfip.delai)
+    Ok(droit::grammaire::calculs()?.mesures.reponse_de_la_dgfip.delai)
 }
 
 pub fn en_cours(ctx: &Contexte, cle: &IdSalarie) -> R<Option<EnCours>> {

@@ -3,6 +3,7 @@
 //! Une liste fermee, declaree une fois : chaque assiette et son nom, le seul endroit ou il s'ecrit, celui des baremes
 //! livres et des paies ecrites. Un bareme qui nomme une assiette que la liste n'a pas se refuse a sa lecture.
 
+use crate::grammaire::Sur;
 use serde::{Deserialize, Serialize};
 use socle::fichiers::repr;
 
@@ -93,6 +94,8 @@ assiettes! {
     HeuresEnPlus = "heures_en_plus",
     HeuresEnPlusHeures = "heures_en_plus_heures",
     HeuresEnPlusExonere = "heures_en_plus_exonere",
+    /// L'assiette de la CSG de celles que l'impot exonere.
+    CsgDesHeuresExonerees = "csg_des_heures_exonerees",
     /// La part du brut d'un apprenti sous le plafond de son exoneration (S21.G00.81.003 du code 109), et ce qui, de son
     /// salaire, n'est pas imposable (S21.G00.50.011).
     ApprentiExonere = "apprenti_exonere",
@@ -106,6 +109,21 @@ assiettes! {
 }
 
 impl Assiette {
+    /// LA PART DE LA REMUNERATION QU'ELLE PREND, celle qu'un texte dit d'un taux ; aucune : une assiette a elle.
+    pub fn prise_sur(self) -> Option<Sur> {
+        match self {
+            Assiette::Brut | Assiette::BrutDfs | Assiette::BrutX115 | Assiette::BrutX115Dfs | Assiette::BrutX110 | Assiette::BrutX110Dfs => Some(Sur::TouteLaRemuneration),
+            Assiette::Csg | Assiette::CsgRemplacement | Assiette::CsgRemplacementEcretee | Assiette::CsgDesHeuresExonerees => Some(Sur::TouteLaRemuneration),
+            Assiette::T1Journaliere | Assiette::T1Mensuelle | Assiette::T1MensuelleX115 | Assiette::T1Annuelle => Some(Sur::Tranche1),
+            Assiette::BrutPlafonne | Assiette::BrutPlafonneDfs | Assiette::BrutX115Plafonne | Assiette::BrutX115PlafonneDfs => Some(Sur::Tranche1),
+            Assiette::T2Journaliere | Assiette::T2Mensuelle | Assiette::T2Annuelle => Some(Sur::Tranche2),
+            Assiette::T2PrevoyanceJournaliere | Assiette::T2Conventionnelle => Some(Sur::Tranche2DeLaPrevoyance),
+            Assiette::Cet | Assiette::CetMensuelle | Assiette::CetAnnuelle | Assiette::T1T2Mensuelle => Some(Sur::Tranches1Et2),
+            Assiette::BrutChomage => Some(Sur::AssietteDuChomage),
+            _ => None,
+        }
+    }
+
     /// SA VALEUR EST-ELLE DES HEURES (le nombre des heures en plus d'un salarie paye au mois, S21.G00.58) ? Toute autre
     /// est des euros.
     pub fn en_heures(self) -> bool {

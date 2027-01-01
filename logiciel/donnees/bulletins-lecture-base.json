@@ -63,7 +63,7 @@
     "CONGÉS SPECTACLES": ["Congés Spectacles"],
     "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES": ["Cotisations et contributions sociales facultatives"],
     "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE": ["Cotisations statutaires ou prévues par la convention collective", "Cotisations prévues par la convention collective"],
-    "CSG / CRDS": ["CSG / CRDS", "CSG déductible à l'impôt sur le revenu", "CSG déductible de l'impôt sur le revenu", "CSG/CRDS non déductible à l'impôt sur le revenu", "CSG/CRDS non déductible de l'impôt sur le revenu"],
+    "CSG / CRDS": ["CSG / CRDS", "CSG déductible à l'impôt sur le revenu", "CSG déductible de l'impôt sur le revenu", "CSG/CRDS non déductible à l'impôt sur le revenu", "CSG/ CRDS non déductible de l'impôt sur le revenu", "CSG/CRDS non déductible de l'impôt sur le revenu"],
     "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS": ["Exonérations et allègements de cotisations"]
   },
 
@@ -84,7 +84,7 @@
     "conges_spec": ["Congés Spectacles", "Caisse des Congés Spectacles"],
     "convention": ["Cotisations statutaires ou prévues par la convention collective", "Cotisations prévues par la convention collective", "Cotisations conventionnelles IDCC 3090", "Cotisations conventionnelles IDCC 1285 (FNAS)", "FCAP (fonds commun d'aide au paritarisme)"],
     "csg_ded": ["CSG déductible de l'impôt sur le revenu", "CSG déductible à l'impôt sur le revenu"],
-    "csg_crds_nd": ["CSG/CRDS non déductible de l'impôt sur le revenu", "CSG/CRDS non déductible à l'impôt sur le revenu"],
+    "csg_crds_nd": ["CSG/ CRDS non déductible de l'impôt sur le revenu", "CSG/CRDS non déductible de l'impôt sur le revenu", "CSG/CRDS non déductible à l'impôt sur le revenu"],
     "reduction_generale": ["Réduction générale dégressive unique", "Exonérations et allègements de cotisations"]
   },
 

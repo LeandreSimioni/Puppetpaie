@@ -42,6 +42,19 @@ impl crate::fiche::FormeDeCase for Quantieme {
     const SORTE: crate::fiche::SorteDeCase = crate::fiche::SorteDeCase::Nombre;
 }
 
+/// Chaque salaire se verse-t-il le mois qui suit le travail ? Une case vide ne le dit pas.
+pub fn toujours_le_mois_suivant(ent: &crate::fiche::ChampsEntreprise) -> R<bool> {
+    let natures = crate::natures::natures()?;
+    let au_mois = natures.iter().find_map(|n| n.au_mois()).filter(|_| ent.avec_permanents().is_some());
+    let piece = au_mois.map(|cle| ent.permanent.ouvrir(&cle));
+    let permanents = piece.as_ref().map(|p| p.date_de_versement_permanents.as_ref());
+    if permanents == Some(None) {
+        return Ok(false);
+    }
+    let dits: Vec<&ChoixDuVersement> = permanents.flatten().into_iter().chain(ent.date_de_versement_intermittents.as_ref()).collect();
+    Ok(!dits.is_empty() && dits.iter().all(|d| matches!(d, ChoixDuVersement::JourDuMoisSuivant { .. })))
+}
+
 impl Versement {
     /// La case de la fiche Employeur `ent` qui dit le jour d'un contrat de nature `nat`. Aucun texte ne fixe ce jour :
     /// seule la compagnie le connait, et le calcul refuse en nommant la case quand elle est vide.
@@ -141,8 +154,8 @@ pub fn au_plus_tard_en_dsn(mois: Mois) -> Jour {
 }
 
 pub fn au_plus_tard_cirque_1285(fin: &Jour) -> R<Jour> {
-    let regles = crate::regles::regles()?;
-    fin.mois_civil().suivant().premier_jour().apres(regles.salaire_du_cirque.jusqu_a_la_fin_de.duree())?.veille()
+    let cirque = &crate::grammaire::calculs()?.mesures.salaire_du_cirque;
+    fin.mois_civil().suivant().premier_jour().apres(cirque.jusqu_a_la_fin_de.duree())?.veille()
 }
 
 /// CE QUE LES TEXTES DISENT D'UN VERSEMENT TROP TARDIF, le `verse` pour `qui`, paye au titre du mois `mois` ; `fin_cirque` :
@@ -160,7 +173,7 @@ pub fn trop_tard(verse: &Jour, mois: Mois, fin_cirque: Option<&Jour>) -> R<Optio
         if *verse > au_plus_tard_cirque_1285(fin)? {
             return Ok(Some(Avis::avertir(
                 dit!("Versé le {} : votre convention veut ce salaire réglé au plus tard la première semaine du mois suivant la fin du contrat.", verse.jj_mm_aaaa()),
-                &crate::regles::regles()?.salaire_du_cirque.source,
+                &crate::grammaire::calculs()?.mesures.salaire_du_cirque.source,
             )));
         }
     }

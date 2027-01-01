@@ -210,8 +210,15 @@ fn tables() -> R<Arc<Tables>> {
     })
 }
 
-fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
-    lignes.iter().rev().find(|d| d.depuis <= *jour).map(|d| d.valeur.clone())
+impl<T: Clone> Datee<T> {
+    fn datees(lignes: &[Datee<T>]) -> impl DoubleEndedIterator<Item = (Jour, T)> + '_ {
+        lignes.iter().map(|d| (d.depuis, d.valeur.clone()))
+    }
+}
+
+/// La derniere valeur entree en vigueur au `jour`, de valeurs rangees par date.
+pub(crate) fn en_vigueur<T>(valeurs: impl DoubleEndedIterator<Item = (Jour, T)>, jour: Jour) -> Option<T> {
+    valeurs.rev().find(|(depuis, _)| *depuis <= jour).map(|(_, valeur)| valeur)
 }
 
 /// L'indemnite journaliere du lieu `code` (un pays, ou une ville que la table distingue) le jour `jour`, en euros
@@ -219,19 +226,15 @@ fn en_vigueur<T: Clone>(lignes: &[Datee<T>], jour: &Jour) -> Option<T> {
 /// taux de chancellerie a ce jour (rien ne se devine).
 pub fn du_jour(code: &LieuDeMission, jour: &Jour) -> R<Indemnite> {
     let t = tables()?;
-    let regle = &crate::regles::regles()?.decisions.indemnite_a_l_etranger;
+    let au_jour_de_la_mission = &crate::grammaire::calculs()?.mesures.decisions.indemnite_a_l_etranger;
     let (nom, lignes) = t.indemnites.get(code).ok_or_else(|| pas_un_lieu(code.texte()))?;
-    let (monnaie, montant) = en_vigueur(lignes, jour).ok_or_else(|| socle::refus!("La table des indemnités de mission ne dit rien pour {} au {}.", nom, jour.jj_mm_aaaa()))?;
+    let (monnaie, montant) = en_vigueur(Datee::datees(lignes), *jour).ok_or_else(|| socle::refus!("La table des indemnités de mission ne dit rien pour {} au {}.", nom, jour.jj_mm_aaaa()))?;
     let change = if monnaie.est_l_euro() {
         TauxDeChange::UN
     } else {
         t.change
             .get(&(monnaie.clone(), code.clone()))
-            .and_then(|l| {
-                regle.change.fait(|c| match c {
-                    crate::decisions::ChangeDUneMission::DuJour => en_vigueur(l, jour),
-                })
-            })
+            .and_then(|l| au_jour_de_la_mission.de(Datee::datees(l), *jour))
             .ok_or_else(|| socle::refus!("La table des taux de chancellerie ne dit pas le taux de {} pour {} au {} : la limite ne se calcule pas.", monnaie, nom, jour.jj_mm_aaaa()))?
     };
     Ok(Indemnite { euros: (montant * change).au_centime(), montant, monnaie, change })
@@ -257,7 +260,7 @@ impl RepasOfferts {
         }
     }
 
-    fn reduction(self, regle: &crate::regles::MissionALEtranger) -> Taux {
+    fn reduction(self, regle: &crate::grammaire::mesures::MissionALEtranger) -> Taux {
         match self {
             RepasOfferts::Aucun => Taux::ZERO,
             RepasOfferts::Un => regle.un_repas,
@@ -277,8 +280,8 @@ pub struct Gratuites {
 
 impl Gratuites {
     fn reduction(self) -> R<Coefficient> {
-        let regles = crate::regles::regles()?;
-        let regle = &regles.mission_a_l_etranger;
+        let calculs = crate::grammaire::calculs()?;
+        let regle = &calculs.mesures.mission_a_l_etranger;
         let logement = if self.loge { regle.loge } else { Taux::ZERO };
         Ok((logement + self.repas.reduction(regle)).en_coefficient())
     }

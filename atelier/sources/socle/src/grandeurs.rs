@@ -57,7 +57,7 @@ pub(crate) fn de_decimal<G: Grandeur>(d: Decimal) -> G {
 }
 
 pub(crate) fn arrondie<G: Grandeur>(g: G, arrondir: impl Fn(Decimal) -> Decimal) -> G {
-    de_decimal::<G>(arrondir(decimal(g)).normalize())
+    de_decimal::<G>(arrondir(decimal(g)))
 }
 
 /// UNE GRANDEUR QUI SE FRACTIONNE : toute grandeur sauf les cachets, qui ne se comptent qu'en entiers (« 1,5 cachet,
@@ -520,6 +520,11 @@ impl Coefficient {
         self.0.checked_powd(p.0).map(Coefficient)
     }
 
+    /// A mi-chemin entre celui-ci et `autre`.
+    pub fn milieu(self, autre: Coefficient) -> Coefficient {
+        Coefficient(num::div(num::add(self.0, autre.0), Decimal::TWO))
+    }
+
     pub fn a_decimales(self, n: u32) -> Coefficient {
         Coefficient(self.0.round_dp(n))
     }
@@ -583,6 +588,11 @@ impl Cachets {
     /// Les cachets que `n` dates comptent, un par date : un compte devient des cachets.
     pub fn du_compte(n: crate::compte::Compte) -> Cachets {
         Cachets(n.en_decimal())
+    }
+
+    /// Ce nombre de cachets, s'il est entier.
+    pub fn du_nombre(n: Coefficient) -> Option<Cachets> {
+        n.0.is_integer().then_some(Cachets(n.0))
     }
 
     pub fn au_centieme(self) -> Cachets {
@@ -659,6 +669,11 @@ impl SorteDHeures for HeuresComplementaires {
 
 impl HeuresSupplementaires {
     pub const ZERO: HeuresSupplementaires = HeuresSupplementaires(Decimal::ZERO);
+
+    /// Ces heures, que leur texte dit supplementaires.
+    pub fn dites(heures: Heures) -> HeuresSupplementaires {
+        HeuresSupplementaires(heures.0)
+    }
 
     pub fn au_dela(avant: Heures, faites: Heures, duree_legale: Heures) -> HeuresSupplementaires {
         HeuresSupplementaires((avant + faites - avant.max(duree_legale)).max(Heures::ZERO).0)
@@ -741,7 +756,8 @@ impl NombreDeMois {
         crate::texte::virgule(au_centieme_au_pair(Coefficient(self.0).en_taux()))
     }
 
-    pub(crate) fn entiers(n: crate::compte::Compte) -> NombreDeMois {
+    /// Tant de mois entiers.
+    pub fn entiers(n: crate::compte::Compte) -> NombreDeMois {
         NombreDeMois(n.en_decimal())
     }
 }
@@ -782,6 +798,13 @@ impl Heures {
 
     /// Une heure (le singulier d'une phrase).
     pub const UNE: Heures = Heures(Decimal::ONE);
+
+    /// Ces heures en jours, quand elles en font d'entiers.
+    pub fn en_jours_entiers(self) -> Option<crate::date::Duree<crate::date::EnJours>> {
+        let jours = num::div(self.0, Heures::D_UN_JOUR.0);
+        jours.is_integer().then_some(())?;
+        jours.trunc().to_string().parse().ok().map(crate::date::Duree::jours)
+    }
 
     pub const D_UN_JOUR: Heures = Heures(Decimal::from_parts(crate::date::HEURES_D_UN_JOUR, 0, 0, false, 0));
 
@@ -1118,6 +1141,12 @@ impl MoisDeSalaire {
 impl From<crate::valeur_de_texte::FractionDeTexte> for MoisDeSalaire {
     fn from(f: crate::valeur_de_texte::FractionDeTexte) -> MoisDeSalaire {
         MoisDeSalaire(f.exacte())
+    }
+}
+
+impl From<crate::date::Duree<crate::date::EnMois>> for MoisDeSalaire {
+    fn from(d: crate::date::Duree<crate::date::EnMois>) -> MoisDeSalaire {
+        MoisDeSalaire(Fraction::de(i128::from(d.mois_a_ecrire()), 1))
     }
 }
 

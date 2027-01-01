@@ -186,7 +186,7 @@ Août : les permanents seuls.
   DPAE et son contrat partent avec ceux de la série. La DSN de juin le déclare, sans fin.
 - **Juillet** : le congé de Champmeslé du 20 au 31 ; le 3, le signalement de fin du contrat de Clairon (test puis réel)
   et ses documents de fin ; le lundi 6, le signalement de fin du contrat de Copeau, arrivé à son terme le 2 (la DSN de
-  juin l'a déjà déclaré : sa fin se signale dans les cinq jours ouvrés, et la DSN de juillet écrit 62.017 = 02), test
+  juillet suffit, et écrit 62.017 = 01 : ce signalement est de plus, à sa demande), test
   puis réel, et ses documents de fin ; le 31, les 6 heures complémentaires de Vilar.
 - **Août** : sans intermittent ; Champmeslé en congé du 1er au 7, Marivaux du 10 au 28.
 - **Septembre** : l'augmentation de Champmeslé, décidée le 7, à 4 100,00 € au 1er septembre, et son avenant à la

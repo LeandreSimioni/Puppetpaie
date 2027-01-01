@@ -1,12 +1,14 @@
 //! LES LIMITES DES FRAIS : dans quelle situation, pour quelle depense, jusqu'a combien.
 
+use super::faits::{self, remplis, si, Situation};
+use super::mesures::notion;
+use super::seuils::Effet;
 use super::{Calculs, Lecteur, Lu, Phrase, Regle};
 use crate::mots::{UnMot, Vocabulaire};
 use crate::source::{Fondement, Source};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Grandeur, Jours, Montant, NombreDeMois, Par, Repas};
-use std::collections::BTreeMap;
 
 /// UN MOT DES FRAIS.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -19,6 +21,7 @@ pub(super) enum MotDesFrais {
     HorairesParticuliers,
     Indemnite,
     Exoneration,
+    FraisProfessionnels,
 }
 
 /// CE QU'UNE INDEMNITE COMPENSE.
@@ -35,7 +38,7 @@ pub(super) enum Lieu {
     LieuDeTravail,
 }
 
-pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 16] {
+pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 18] {
     [
         (&m.repas, MotDesFrais::Depense(Depense::Repas)),
         (&m.logement, MotDesFrais::Depense(Depense::Logement)),
@@ -48,11 +51,13 @@ pub(super) fn mots_des_frais(m: &Vocabulaire) -> [(&UnMot, MotDesFrais); 16] {
         (&m.metropole, MotDesFrais::Fait(Fait::EnMetropole)),
         (&m.a_paris, MotDesFrais::Fait(Fait::AParis)),
         (&m.attente_d_un_logement, MotDesFrais::Fait(Fait::AttendUnLogement)),
+        (&m.mobilite_professionnelle, MotDesFrais::Fait(Fait::EnMobilite)),
         (&m.autres_departements, MotDesFrais::AutresDepartements),
         (&m.residence, MotDesFrais::Residence),
         (&m.horaires_particuliers, MotDesFrais::HorairesParticuliers),
         (&m.indemnite_de_frais, MotDesFrais::Indemnite),
         (&m.exoneration, MotDesFrais::Exoneration),
+        (&m.frais_professionnels, MotDesFrais::FraisProfessionnels),
     ]
 }
 
@@ -66,6 +71,8 @@ pub(super) enum Fait {
     GrandDeplacement,
     AParis,
     AttendUnLogement,
+    /// Il change de residence pour son emploi.
+    EnMobilite,
     Contraint(Lieu),
     HorairesParticuliers,
 }
@@ -101,13 +108,13 @@ impl Frais {
                 Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::NePeutPasRentrer => r != RepasPris::SurLeLieuDeTravail,
                 Fait::GrandDeplacement | Fait::Contraint(Lieu::Restaurant) => r == RepasPris::GrandDeplacement,
                 Fait::Contraint(Lieu::LieuDeTravail) | Fait::HorairesParticuliers => r == RepasPris::SurLeLieuDeTravail,
-                Fait::AParis | Fait::AttendUnLogement => false,
+                Fait::AParis | Fait::AttendUnLogement | Fait::EnMobilite => false,
             },
             Frais::Logement(l) => match fait {
                 Fait::EnMetropole => true,
                 Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::NePeutPasRentrer | Fait::GrandDeplacement => l != LogementPris::Provisoire,
                 Fait::AParis => l == LogementPris::AParis,
-                Fait::AttendUnLogement => l == LogementPris::Provisoire,
+                Fait::AttendUnLogement | Fait::EnMobilite => l == LogementPris::Provisoire,
                 Fait::Contraint(_) | Fait::HorairesParticuliers => false,
             },
         }
@@ -122,7 +129,7 @@ impl Frais {
     }
 }
 
-type Faits = BTreeMap<Fait, bool>;
+type Faits = faits::Faits<Fait>;
 
 /// LA LIMITE QU'UNE PHRASE DIT, par repas ou par jour selon la depense.
 #[derive(Debug, Clone)]
@@ -142,6 +149,8 @@ struct Renvoi {
     faits: Faits,
     depense: Depense,
     vers: Fait,
+    /// Il vaut pour les limites de ce jour et celles d'avant, pas pour les suivantes.
+    a_compter_du: Option<Jour>,
     source: Source,
 }
 
@@ -195,11 +204,11 @@ impl<B: Grandeur> LimiteDUnFrais<B> {
 
 impl Calculs {
     pub fn limite_d_un_repas(&self, pris: RepasPris, jour: Jour) -> R<LimiteDUnFrais<Repas>> {
-        self.limites_des_frais.de(Frais::Repas(pris), jour)
+        self.limites_des_frais.d_un_repas(pris, jour)
     }
 
     pub fn limite_d_un_logement(&self, pris: LogementPris, jour: Jour) -> R<LimiteDUnFrais<Jours>> {
-        self.limites_des_frais.de(Frais::Logement(pris), jour)
+        self.limites_des_frais.d_un_logement(pris, jour)
     }
 
     /// LES FORMULES QUE LA GRAMMAIRE A LUES dans les phrases des frais.
@@ -210,19 +219,27 @@ impl Calculs {
 }
 
 impl Limites {
+    pub(super) fn d_un_repas(&self, pris: RepasPris, jour: Jour) -> R<LimiteDUnFrais<Repas>> {
+        self.de(Frais::Repas(pris), jour)
+    }
+
+    pub(super) fn d_un_logement(&self, pris: LogementPris, jour: Jour) -> R<LimiteDUnFrais<Jours>> {
+        self.de(Frais::Logement(pris), jour)
+    }
+
     /// LA LIMITE DE CE FRAIS : celle des phrases dont il remplit chaque condition, a compter du dernier jour qu'elles
     /// disent ; un renvoi, quand il remplit les siennes, dit laquelle.
     fn de<B: Grandeur>(&self, frais: Frais, jour: Jour) -> R<LimiteDUnFrais<B>> {
-        let remplit = |faits: &Faits| faits.iter().all(|(f, vrai)| frais.est(*f) == *vrai);
-        let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| frais.compense(r.depense) && frais.est(r.vers) && remplit(&r.faits)).collect();
+        let remplit = |faits: &Faits| remplis(faits, |f| frais.est(f));
         let siennes: Vec<&LimiteDite> = self
             .dites
             .iter()
             .filter(|l| frais.compense(l.depense) && l.a_compter_du.is_none_or(|d| d <= jour))
-            .filter(|l| remplit(&l.faits) && renvois.iter().all(|r| l.faits.get(&r.vers) == Some(&true)))
+            .filter(|l| remplit(&l.faits))
             .collect();
         let dernier = siennes.iter().map(|l| l.a_compter_du).max().ok_or_else(|| socle::fichiers::absent("la limite d'un frais"))?;
-        let retenues: Vec<&LimiteDite> = siennes.into_iter().filter(|l| l.a_compter_du == dernier).collect();
+        let renvois: Vec<&Renvoi> = self.renvois.iter().filter(|r| dernier <= r.a_compter_du && frais.compense(r.depense) && frais.est(r.vers) && remplit(&r.faits)).collect();
+        let retenues: Vec<&LimiteDite> = siennes.into_iter().filter(|l| l.a_compter_du == dernier && renvois.iter().all(|r| l.faits.get(&r.vers) == Some(&true))).collect();
         match retenues.split_first() {
             Some((l, autres)) if autres.iter().all(|a| a.au_plus == l.au_plus) => {
                 let mut sources: Vec<Source> = Vec::new();
@@ -249,14 +266,9 @@ impl std::fmt::Display for Fait {
             Fait::NePeutPasRentrer => write!(f, "ne peut regagner {}", du_texte(MotDesFrais::Residence)?),
             Fait::Contraint(lieu) => write!(f, "contraint de prendre son repas {}", du_texte(MotDesFrais::Lieu(*lieu))?),
             Fait::HorairesParticuliers => f.write_str(du_texte(MotDesFrais::HorairesParticuliers)?),
-            Fait::EnMetropole | Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::GrandDeplacement | Fait::AParis | Fait::AttendUnLogement => f.write_str(du_texte(MotDesFrais::Fait(*self))?),
+            Fait::EnMetropole | Fait::EnDeplacement | Fait::HorsDesLocaux | Fait::GrandDeplacement | Fait::AParis | Fait::AttendUnLogement | Fait::EnMobilite => f.write_str(du_texte(MotDesFrais::Fait(*self))?),
         }
     }
-}
-
-fn si(faits: &Faits) -> String {
-    let dits: Vec<String> = faits.iter().map(|(f, vrai)| format!("{}[{}]", if *vrai { "" } else { "NON " }, f)).collect();
-    format!("SI {}", dits.join(" ET "))
 }
 
 impl std::fmt::Display for LimiteDite {
@@ -288,7 +300,11 @@ impl Lecteur<'_> {
         let mut limites = Limites { dites: Vec::new(), renvois: Vec::new() };
         let (mut rappels, mut par_un_article) = (Vec::new(), Vec::new());
         for s in textes.sources() {
-            for d in self.phrase(s)?.limites_d_un_frais()? {
+            let dites = match s.annee {
+                Some(annee) => vec![self.phrase(s)?.limite_d_un_tableau(annee)?],
+                None => self.phrase(s)?.limites_d_un_frais()?,
+            };
+            for d in dites {
                 for m in d.montants {
                     let mut faits = d.faits.clone();
                     faits.extend(m.faits);
@@ -297,7 +313,7 @@ impl Lecteur<'_> {
                         (AuPlus::Montant(au_plus), None) => limites.dites.push(limite(au_plus)),
                         (AuPlus::Montant(au_plus), Some(vers)) => {
                             let rappel = limite(au_plus);
-                            limites.renvois.push(Renvoi { faits: rappel.faits.clone(), depense: rappel.depense, vers, source: s.clone() });
+                            limites.renvois.push(Renvoi { faits: rappel.faits.clone(), depense: rappel.depense, vers, a_compter_du: rappel.a_compter_du, source: s.clone() });
                             rappels.push((s, rappel));
                         }
                         (AuPlus::CeluiDe { alinea, article }, None) => par_un_article.push((s, limite(Montant::ZERO), alinea, article)),
@@ -331,27 +347,6 @@ fn est_l_alinea(s: &Source, article: &str, alinea: Coefficient) -> bool {
     })
 }
 
-/// Les faits qu'une phrase dit, a mesure qu'on la lit.
-#[derive(Default)]
-struct Situation {
-    faits: Faits,
-    dernier: Option<(Fait, bool)>,
-    /// « ou » vient d'etre lu.
-    ou: bool,
-    nie: bool,
-}
-
-impl Situation {
-    /// Un fait de plus ; aucun quand « ou » le separe d'un autre fait, ou qu'elle a dit le contraire.
-    fn dit(&mut self, fait: Fait, vrai: bool) -> Option<()> {
-        if std::mem::take(&mut self.ou) && self.dernier != Some((fait, vrai)) {
-            return None;
-        }
-        self.dernier = Some((fait, vrai));
-        (self.faits.insert(fait, vrai).is_none_or(|d| d == vrai)).then_some(())
-    }
-}
-
 /// L'indemnite dont une phrase parle, a mesure qu'on la lit.
 #[derive(Default)]
 struct Indemnite {
@@ -378,6 +373,62 @@ impl Indemnite {
 }
 
 impl Phrase<'_> {
+    /// LA LIMITE QU'UN TABLEAU DIT POUR UNE ANNEE : son titre annonce des depenses et des faits, la rangee en retient une.
+    fn limite_d_un_tableau(mut self, annee: socle::mois::Annee) -> R<Dite> {
+        use MotDesFrais as M;
+        let (mut faits, mut annoncees, mut i) = (Faits::new(), Vec::<Depense>::new(), Indemnite::default());
+        let (mut de_l_annee, mut nie) = (false, false);
+        while let Some(lu) = self.reste.next() {
+            let a_sa_place = match lu {
+                Lu::Annee(a) => a == annee && !std::mem::replace(&mut de_l_annee, true),
+                Lu::Regle(Regle::Effet(Effet::Exonere)) => {
+                    i.exoneree = true;
+                    // « Pour etre exonerees, les indemnites doivent respecter les limites suivantes. »
+                    self.reste.next_if_eq(&Lu::Regle(Regle::Effet(Effet::Assujetti))).is_none() || self.reste.next() == Some(notion("respecter"))
+                }
+                Lu::DesFrais(M::FraisProfessionnels) => {
+                    i.exoneree = true;
+                    [Lu::Regle(Regle::Nie), Lu::Regle(Regle::Effet(Effet::Assujetti)), Lu::Regle(Regle::Et), notion("csg"), notion("crds")].into_iter().all(|l| self.reste.next() == Some(l))
+                }
+                Lu::Notion(_) if lu == notion("indemnite") => true,
+                Lu::Qui(_) => true,
+                Lu::DesFrais(M::Fait(f)) if !nie => faits.insert(f, true) != Some(false),
+                Lu::DesFrais(M::AutresDepartements) => faits.insert(Fait::AParis, false).is_none(),
+                Lu::Regle(Regle::Non) => !std::mem::replace(&mut nie, true),
+                Lu::Regle(Regle::Contraint) => self.suit(M::Depense(Depense::Repas)) && match self.reste.next() {
+                    Some(Lu::DesFrais(M::Lieu(l))) => faits.insert(Fait::Contraint(l), !std::mem::take(&mut nie)).is_none(),
+                    _ => false,
+                },
+                Lu::DesFrais(M::Depense(d)) if annoncees.is_empty() => {
+                    annoncees.push(d);
+                    while self.reste.next_if_eq(&Lu::Regle(Regle::Et)).is_some() {
+                        match self.reste.next() {
+                            Some(Lu::DesFrais(M::Depense(d))) => annoncees.push(d),
+                            _ => return Err(self.faute("elle annonce autre chose que des dépenses")),
+                        }
+                    }
+                    true
+                }
+                Lu::DesFrais(M::Depense(d)) => annoncees.contains(&d) && {
+                    annoncees = vec![d];
+                    true
+                },
+                Lu::Regle(Regle::DansLaLimiteDe) => matches!(self.reste.peek(), Some(Lu::Mois(_))),
+                Lu::Mois(n) => i.mois.replace(n).is_none(),
+                Lu::Regle(Regle::ParJour) => true,
+                Lu::Montant(m) => i.montants.is_empty() && i.un_montant(AuPlus::Montant(m)),
+                _ => false,
+            };
+            if !a_sa_place {
+                return Err(self.faute("un de ses mots n'est pas à sa place"));
+            }
+        }
+        let [depense] = annoncees[..] else { return Err(self.faute("elle ne dit pas quelle dépense")) };
+        i.depense = Some(depense);
+        i.montants.iter_mut().for_each(|m| m.a_compter_du = Some(annee.premier_jour()));
+        i.dite(&faits).filter(|_| de_l_annee && !nie).ok_or_else(|| self.faute("elle ne dit pas son année, sa situation, ou sa limite"))
+    }
+
     /// LES LIMITES QU'ELLE DIT : « lorsque » une situation, une indemnite est exoneree dans la limite d'un montant.
     fn limites_d_un_frais(mut self) -> R<Vec<Dite>> {
         use MotDesFrais as M;
@@ -393,7 +444,8 @@ impl Phrase<'_> {
                     !s.ou
                 }
                 Lu::Regle(Regle::Et) => i.exoneree,
-                Lu::Qui(_) => true,
+                Lu::Regle(Regle::DansCeCas) => !s.faits.is_empty(),
+                Lu::Qui(_) | Lu::DesFrais(M::FraisProfessionnels) => true,
                 Lu::Regle(Regle::Ou) if s.dernier.is_some() && !nommee => !std::mem::replace(&mut s.ou, true),
                 Lu::DesFrais(M::Fait(f)) if !s.nie => match i.montants.last_mut() {
                     Some(m) => s.faits.get(&f) == Some(&true) || m.faits.insert(f, true).is_none(),
@@ -454,14 +506,14 @@ impl Phrase<'_> {
                 }
                 Lu::Regle(Regle::DansLaLimiteDe) if nommee && i.exoneree && i.montants.is_empty() => match self.reste.next() {
                     Some(Lu::Montant(m)) => i.un_montant(AuPlus::Montant(m)),
-                    Some(Lu::Regle(Regle::LeMontantPrevu)) => match (self.reste.next(), self.reste.next()) {
-                        (Some(Lu::Nombre(alinea)), Some(Lu::Article(article))) => i.un_montant(AuPlus::CeluiDe { alinea, article }),
+                    Some(Lu::DeLAlinea(alinea)) => match self.reste.next() {
+                        Some(Lu::Article(article)) => i.un_montant(AuPlus::CeluiDe { alinea, article }),
                         _ => false,
                     },
                     _ => false,
                 },
                 Lu::Montant(m) if !i.montants.is_empty() => i.un_montant(AuPlus::Montant(m)),
-                Lu::Regle(Regle::Par) => !i.montants.is_empty() && i.depense == Some(Depense::Repas) && self.suit(M::Depense(Depense::Repas)),
+                Lu::Regle(Regle::ParRepas) => !i.montants.is_empty() && i.depense == Some(Depense::Repas),
                 Lu::Regle(Regle::ParJour) => !i.montants.is_empty() && i.depense != Some(Depense::Repas),
                 Lu::Regle(Regle::PourUneDuree) if !i.montants.is_empty() => match self.reste.next() {
                     Some(Lu::Mois(n)) => i.mois.replace(n).is_none(),

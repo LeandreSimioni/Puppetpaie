@@ -1,6 +1,4 @@
-//! LA CSG ET LA CRDS DE L'INDEMNITE D'ACTIVITE PARTIELLE (`droit::forme_bareme::ActivitePartielle`, ses taux et leurs
-//! textes) : un revenu de remplacement (C. trav. L5122-4, `atelier/reference/sources/code-du-travail/xml/L5122-4.xml`),
-//! hors du brut soumis, qui a son assiette et ses deux lignes au bulletin.
+//! LA CSG ET LA CRDS DE L'INDEMNITE D'ACTIVITE PARTIELLE, hors du brut soumis : son assiette et ses deux lignes au bulletin.
 
 use alloc::vec::Vec;
 use droit::assiette::Assiette;
@@ -25,16 +23,16 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     if indemnite.est_nul() || !e.salarie.domicile.assujetti_a_la_csg() {
         return Ok(None);
     }
-    let csg = &e.bareme.activite_partielle.csg;
+    let csg = e.retenues_du_remplacement.as_ref().ok_or_else(|| socle::fichiers::absent("la CSG de l'activité partielle"))?;
     let assiette = (indemnite - droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(indemnite)).au_centime();
-    let non_deductible = csg.non_deductible() + csg.crds;
-    let due_deductible = assiette.fois_taux(csg.deductible).au_centime();
-    let due_non_deductible = assiette.fois_taux(non_deductible).au_centime();
+    let non_deductible = csg.non_deductible();
+    let due_deductible = droit::regles::cotisation(assiette, csg.csg_deductible)?;
+    let due_non_deductible = droit::regles::cotisation(assiette, non_deductible)?;
     let due = due_deductible + due_non_deductible;
     let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?).max(Montant::ZERO);
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
-    let de_la_non_deductible = match NonNul::de(csg.deductible + non_deductible).filter(|_| ecretee) {
+    let de_la_non_deductible = match NonNul::de(csg.csg_deductible + non_deductible).filter(|_| ecretee) {
         Some(les_deux) => (retenue.par(les_deux) * non_deductible).au_centime(),
         None => due_non_deductible,
     };
@@ -52,7 +50,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     };
     Ok(Some(DuRemplacement {
         lignes: [
-            ligne(CSG_DED_REMPLACEMENT, "CSG déductible de l'activité partielle", csg.deductible, retenue - de_la_non_deductible),
+            ligne(CSG_DED_REMPLACEMENT, "CSG déductible de l'activité partielle", csg.csg_deductible, retenue - de_la_non_deductible),
             ligne(CSG_CRDS_ND_REMPLACEMENT, "CSG/CRDS non déductible de l'activité partielle", non_deductible, de_la_non_deductible),
         ]
         .into_iter()

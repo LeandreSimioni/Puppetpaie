@@ -623,7 +623,7 @@ pub fn fcap_svp(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     par_an.sort_by(|a, b| a.0.cmp(&b.0));
     let mut lignes = Vec::new();
     for (an, mois, tranche_a) in par_an {
-        let calcule = tranche_a.fois_taux(taux).au_centime();
+        let calcule = droit::regles::cotisation(tranche_a, taux)?;
         let du = plus_grand(plancher, plus_petit(plafond, calcule));
         let regle = if du == plancher && calcule < plancher {
             "plancher"
@@ -724,7 +724,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut cpnef = Montant::ZERO;
         if let Some(c) = &hb.dialogue_social {
             fondements.push((&c.source).into());
-            cpnef = plus_grand(c.plancher, plus_petit(c.plafond, masse.fois_taux(c.taux).au_centime()));
+            cpnef = plus_grand(c.plancher, plus_petit(c.plafond, droit::regles::cotisation(masse, c.taux)?));
         }
         let tranches = hb.formation.as_ref().ok_or_else(|| socle::fichiers::absent("formation").reclasser(Classe::DefautDuLogiciel))?;
         let tranche = |eff: Option<socle::grandeurs::Effectif>| {
@@ -742,7 +742,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             }
         };
         let permanents = match taux_p {
-            Some(t) => masse_permanents.fois_taux(t).au_centime(),
+            Some(t) => droit::regles::cotisation(masse_permanents, t)?,
             None => Montant::ZERO,
         };
         let mut l = Ligne::nouvelle();
@@ -819,7 +819,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         };
         fondements.push((&f.source).into());
         let taux = f.taux;
-        let mut m = masse.fois_taux(taux).au_centime();
+        let mut m = droit::regles::cotisation(masse, taux)?;
         if let Some(pl) = f.plancher {
             m = plus_grand(m, pl);
         }

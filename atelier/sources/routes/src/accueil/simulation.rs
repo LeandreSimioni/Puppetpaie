@@ -550,7 +550,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     };
 
     let mut jours: Vec<Jour> = Vec::new();
-    let journee = droit::regles::regles()?.duree_maximale_du_travail.journee.heures;
+    let journee = droit::grammaire::calculs()?.mesures.duree_maximale_du_travail.journee.heures;
     let suffit = |n: socle::compte::Compte| -> R<bool> {
         Ok(match quantite {
             QuantiteDeLigne::Cachets(x) => Cachets::du_compte(n) >= *x,
@@ -619,8 +619,8 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     // Son effectif : celui de la case, le meme les cinq annees civiles qui precedent la paie (ce qu'un seuil demande, CSS
     // L130-1) ; vide, sa premiere embauche au 1er janvier, et aucun seuil n'est franchi. A cinquante, la fiche le dit
     // (`contexte::EffectifsParAnnee::atteint`).
-    let regles = droit::regles::regles()?;
-    let cinquante = c.effectif.is_some_and(|n| regles.effectifs.echeance_de_la_dsn.effectif.franchi(n));
+    let effectifs_lus = &droit::grammaire::calculs()?.effectifs;
+    let cinquante = c.effectif.is_some_and(|n| effectifs_lus.echeance_de_la_dsn.effectif.franchi(n));
     let mut entreprise = ChampsEntreprise {
         nic: Some(Nic::lire(NIC)?),
         idcc: Some(l.convention.clone()),
@@ -638,7 +638,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
         quoi: "L'effectif que la simulation suppose.".to_string(),
         annees: annee
-            .les_precedentes(regles.effectifs.franchissement.annees)
+            .les_precedentes(effectifs_lus.franchissement.annees)
             .into_iter()
             .map(|a| {
                 let ecrit = droit::contexte::EffectifEcrit { valeur, calcule_le: None, source: None, dit_le: Some(aujourdhui), repris_le: None };
@@ -648,7 +648,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     });
     // A partir de onze salaries, le versement mobilite de la commune du siege (`droit::mobilite`), que son code postal dit
     // (`droit::communes`) : la seule commune du code, ou celle qu'on choisit parmi les siennes. Sans elle, le calcul attend.
-    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)? {
+    if droit::contexte::EffectifsParAnnee::des_effectifs(effectifs.as_ref(), &entreprise).doit_le_versement_mobilite(annee)?.is_some() {
         let Some(cp) = c.code_postal.as_ref() else {
             sous.dire(cle!(C, code_postal), "À cet effectif, la compagnie doit le versement mobilité, qui dépend de la commune où l'on travaille : ici, celle du siège.".to_string());
             return Ok(IssueDeLaSimulation::Attend("Dites le code postal du siège."));
@@ -715,7 +715,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
     let calcule = match l.vise {
         Cible::Brut => engagement::paies_de_la_saisie(&ctx, &compagnie, &vue, &[]).map(|s| s.paies),
         Cible::Net | Cible::Cout => match RangDansLeMois::du_premier(&vue.engagements, |_| true) {
-            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant) {
+            Some(i) => match engagement::viser::viser(&ctx, &compagnie, &vue, i, None, l.vise, montant.au_centime()) {
                 Ok(v) => Ok(vec![v.paie]),
                 Err(engagement::viser::RefusVisee::Refus(e) | engagement::viser::RefusVisee::Calcul(e)) => Err(e),
             },
@@ -755,21 +755,21 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
 /// compte pour les droits d'un intermittent ; `en_clair` : son bulletin en clair aussi.
 fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::TauxDePas>, en_clair: bool) -> R<PaieMontree> {
     let impot_du_bulletin = match taux_impot {
-        Some(t) => Some(documents::bulletin::ImpotDuBulletin::au_taux(t, engagement::etats::pas_au_taux_imprime(p, t)?)),
+        Some(t) => Some(documents::bulletin::ImpotDuBulletin::au_taux(t, engagement::etats::pas_au_taux_imprime(p, t)?)?),
         None => None,
     };
     let (impot, net_apres_impot) = match &impot_du_bulletin {
-        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer - i.montant))),
+        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer_verse() - i.montant))),
         None => (None, None),
     };
     let chiffres = ChiffresDeLaPaie {
-        net: MontantDit::de(p.net_a_payer),
-        brut: MontantDit::de(p.brut),
-        cout: MontantDit::de(p.cout_employeur),
+        net: MontantDit::de(p.net_a_payer_verse()),
+        brut: MontantDit::de(p.brut_verse()),
+        cout: MontantDit::de(p.cout_employeur_verse()),
         impot,
         net_apres_impot,
     };
-    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer), salariales: MontantDit::de(p.total_sal), patronales: MontantDit::de(p.total_pat) };
+    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer_verse()), salariales: MontantDit::de(p.cotisations_salariales_versees()), patronales: MontantDit::de(p.cotisations_patronales_versees()) };
 
     // Les familles du bareme : les lignes d'une meme famille n'en font qu'une.
     let mut parts: Vec<(droit::forme_bareme::FamilleDeCotisation, Montant, Montant)> = Vec::new();
@@ -790,8 +790,8 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         .collect();
     let detail = DetailDeLaPaie {
         familles,
-        net: MontantDit::de(p.net_a_payer),
-        en_tout: EnTout { salariale: MontantDit::de(p.total_sal), patronale: MontantDit::de(p.total_pat), total: MontantDit::de(p.cout_employeur) },
+        net: MontantDit::de(p.net_a_payer_verse()),
+        en_tout: EnTout { salariale: MontantDit::de(p.cotisations_salariales_versees()), patronale: MontantDit::de(p.cotisations_patronales_versees()), total: MontantDit::de(p.cout_employeur_verse()) },
     };
 
     let droits = engagement::cumul::ce_que_compte_la_paie(ctx, p)?.map(|d| {
@@ -803,7 +803,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         };
         DroitsDeLaPaie { cachets: d.cachets, heures: d.heures, phrase }
     });
-    let bulletin = if en_clair { Some(crate::documents::bulletin_en_clair(ctx, p, impot_du_bulletin, None)?) } else { None };
+    let bulletin = if en_clair { Some(crate::documents::bulletin_en_clair(ctx, p, impot_du_bulletin, None, None)?) } else { None };
     Ok(PaieMontree { chiffres, barres, detail, bulletin, droits })
 }
 

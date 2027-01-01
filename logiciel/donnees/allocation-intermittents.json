@@ -1,8 +1,5 @@
 {
-  "quoi": "L'ALLOCATION JOURNALIÈRE D'UN INTERMITTENT, ESTIMÉE (annexes VIII et X au règlement d'assurance chômage, art. 14 et 16) : AJ = A + B + C, où A tient du salaire de référence (SR), B des heures travaillées (NHT), C de l'allocation journalière minimale ; un plancher par annexe ; un plafond commun. Lue par sa forme (`droit::allocation::Allocation`) ; la route `droits-des-pieces` l'estime et dit le salaire de référence qu'une allocation visée demande.",
   "affiliation": {
-    "quoi": "Les heures qui ouvrent le droit.",
-    "heures": {"au_moins": 507},
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Les salariés privés"]},
@@ -11,8 +8,6 @@
     }
   },
   "periode_de_reference": {
-    "quoi": "La période où se cherchent les heures : « des douze mois », soit 365 jours.",
-    "duree": {"jours": 365},
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Les heures de travail sont recherchées", "(365 jours) qui précèdent"]},
@@ -22,8 +17,6 @@
     }
   },
   "formation": {
-    "quoi": "Les heures de formation qui s'assimilent à des heures de travail, au plus : une part des heures qui ouvrent le droit, l'enseignement retenu s'y imputant.",
-    "part": {"numerateur": 2, "denominateur": 3},
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Les actions concourant"]},
@@ -33,10 +26,6 @@
     }
   },
   "enseignement": {
-    "quoi": "Les heures d'enseignement retenues au plus, selon l'âge à la fin du contrat retenu.",
-    "limite": 70,
-    "limite_des_plus_ages": 120,
-    "age": {"au_moins": {"ans": 50}},
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Les heures d'enseignement dispensées"]},
@@ -47,9 +36,6 @@
     }
   },
   "cachet": {
-    "quoi": "Les heures que vaut un cachet, et les cachets qu'un mois retient au plus.",
-    "heures": 12,
-    "par_mois": 28,
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Lorsque l'activité des"]},
@@ -59,25 +45,18 @@
     }
   },
   "limite_mensuelle": {
-    "quoi": "La limite mensuelle des heures de travail retenues pour les 507 heures (`droit::cumul::Position`) : `heures` (208) par mois, `heures_plusieurs_employeurs` (250) quand le salarie a travaille pour plusieurs employeurs au cours du mois ; ce qui la depasse est travaille, paye et declare, mais sans effet sur les droits. Un mois que la periode de reference ne couvre qu'en partie a sa limite proratisee : la limite divisee par `jours_du_prorata` (20,8), fois ses jours dans la periode ; de meme les cachets du mois (`cachet.par_mois`), sans arrondi.",
-    "heures": 208,
-    "heures_plusieurs_employeurs": 250,
-    "jours_du_prorata": 20.8,
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Le nombre d'heures pris", "Cette limite mensuelle"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["(Durée de travail"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Lorsque la période"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.1.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["n'excèdent pas 208 heures par mois civil complet"]},
-        {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.2.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Toutes les heures de travail accomplies dans les 12 mois qui précèdent la date de la fin de contrat prise"]},
-        {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.2.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["28 cachets x 15"]},
-        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "article": "« Les périodes retenues pour les 507 heures »", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Le nombre d’heures", "De 208 heures pour"]}
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "article": "« Les périodes retenues pour les 507 heures »", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Le nombre d’heures", "De 208 heures pour"]},
+        {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "article": "fiche 1, point 2.1.2.2.", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Toutes les heures de travail accomplies dans les 12 mois qui précèdent la date de la fin de contrat prise"]}
       ]
     }
   },
   "jour_indemnise": {
-    "quoi": "Les heures qu'un jour d'une periode indemnisee par la Securite sociale fait compter pour les 507 heures (`droit::cumul::NatureDeLaPeriode`) : le conge maternite, le conge d'adoption, l'arret au titre d'une affection de longue duree, situes en dehors du contrat de travail, l'arret consecutif a un accident du travail qui se prolonge a l'issue du contrat (art. 3 §3). Une maladie entre deux contrats, un conge paternite, n'en font compter aucune : ils allongent la periode (art. 3 §4).",
-    "heures": 5,
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Sont également retenues,", "a) de maternité", "b) de maternité", "c) d'arrêt maladie", "d) d'arrêt consécutif"]},
@@ -87,7 +66,6 @@
     }
   },
   "arrets_qui_allongent": {
-    "quoi": "Les arrêts hors contrat allongent d'autant la période où se cherchent les heures (`droit::cumul::jours_qui_allongent`).",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "3", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Les périodes de prise"]},
@@ -96,7 +74,6 @@
     }
   },
   "annexe_appliquee": {
-    "quoi": "L'annexe qui s'applique à qui a travaillé sous les deux.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "65", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["La réglementation applicable"]},
@@ -105,7 +82,6 @@
     }
   },
   "au_dela_des_limites": {
-    "quoi": "La paie des heures et des cachets au-delà des limites d'un mois sort du salaire de référence.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "12", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Sont également exclues"]},
@@ -115,8 +91,6 @@
     }
   },
   "date_anniversaire": {
-    "quoi": "La date anniversaire des droits d'un intermittent : douze mois après la fin du contrat qui les a ouverts.",
-    "apres": {"mois": 12},
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "9", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["c) L'examen en vue", "- de la date anniversaire"]},
@@ -125,28 +99,14 @@
     }
   },
   "aj_minimale": {
-    "montant": 31.96,
-    "quoi": "L'allocation journalière minimale des annexes (art. 14), qui entre dans les parties A, B et C. Au 27/11/2026, aucune revalorisation ne la touche : celle du 01/07/2025 fixe l'allocation minimale « hors annexes VIII et X », et il n'y a pas de revalorisation au 01/07/2026.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "14", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'allocation journalière servie est", "L'allocation journalière servie en", "AJ = A + B + C"]},
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "14", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["L'allocation journalière servie est", "L'allocation journalière servie en", "AJ = A + B + C"]},
-        {"fichier": "atelier/reference/sources/chomage-intermittents/unedic-circulaire-2025-07-revalorisation-20250701.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/la-reglementation/circulaires/prescription-circulaire-no-2025-07-du-01-juillet-2025", "phrases": ["Le Conseil d'administration a"]}
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "14", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["L'allocation journalière servie est", "L'allocation journalière servie en", "AJ = A + B + C"]}
       ]
     }
   },
   "VIII": {
-    "seuil_du_salaire": 14400,
-    "part_du_salaire": 0.42,
-    "part_du_salaire_au_dela": 0.05,
-    "diviseur_du_salaire": 5000,
-    "seuil_des_heures": 720,
-    "part_des_heures": 0.26,
-    "part_des_heures_au_dela": 0.08,
-    "diviseur_des_heures": 507,
-    "part_fixe": 0.4,
-    "plancher": 38,
-    "quoi": "La formule de l'annexe VIII (les techniciens) : A = AJ minimale x (0,42 x SR jusqu'à 14 400 € + 0,05 x SR au-delà) / 5 000 ; B = AJ minimale x (0,26 x NHT jusqu'à 720 h + 0,08 x NHT au-delà) / 507 ; C = AJ minimale x 0,40 ; pas moins de 38 €.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "14", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["A = [AJ minimale x"]},
@@ -157,17 +117,6 @@
     }
   },
   "X": {
-    "seuil_du_salaire": 13700,
-    "part_du_salaire": 0.36,
-    "part_du_salaire_au_dela": 0.05,
-    "diviseur_du_salaire": 5000,
-    "seuil_des_heures": 690,
-    "part_des_heures": 0.26,
-    "part_des_heures_au_dela": 0.08,
-    "diviseur_des_heures": 507,
-    "part_fixe": 0.7,
-    "plancher": 44,
-    "quoi": "La formule de l'annexe X (les artistes) : A = AJ minimale x (0,36 x SR jusqu'à 13 700 € + 0,05 x SR au-delà) / 5 000 ; B = AJ minimale x (0,26 x NHT jusqu'à 690 h + 0,08 x NHT au-delà) / 507 ; C = AJ minimale x 0,70 ; pas moins de 44 €.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "14", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["A = [AJ minimale x"]},
@@ -178,9 +127,6 @@
     }
   },
   "readmission": {
-    "heures_par_periode": 42,
-    "jours_par_periode": {"jours": 30},
-    "quoi": "La réadmission (art. 9 §1 b) : à qui a déjà été indemnisé au titre des annexes, sans les 507 heures sur 365 jours, l'affiliation se recherche majorée de 42 heures par période de 30 jours au-delà du 365e jour, jamais avant la fin de contrat qui a ouvert le droit précédent (art. 9 §1 a) ; les diviseurs de A et de B deviennent les heures exigées fois le SMIC horaire, et les heures exigées (art. 14).",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "9", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["b) Lorsque l'allocataire"]},
@@ -193,9 +139,6 @@
     }
   },
   "limite_du_salaire": {
-    "plafonds_par_paie": 4,
-    "jours_de_l_annee": 365,
-    "quoi": "La limite du salaire de référence : la somme des salaires mensuels plafonnés comme l'assiette des contributions, quatre fois le plafond de la Sécurité sociale, un mois incomplet comptant par jour, douze plafonds mensuels divisés par 365.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "11", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["Le salaire de référence ainsi déterminé"]},
@@ -206,10 +149,6 @@
     }
   },
   "plafond": {
-    "part": 34.4,
-    "plafonds_de_la_securite_sociale": 4,
-    "par_jour": {"numerateur": 1, "denominateur": 365},
-    "quoi": "Le plafond de l'allocation (art. 16) : 34,4 % de 1/365e du plafond annuel des contributions, qui est quatre fois le plafond annuel de la Sécurité sociale (art. 49). Le plafond de l'année où la fenêtre finit (`plafond_securite_sociale.annuel` du barème livré).",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "16", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'allocation journalière déterminée"]},
@@ -221,9 +160,6 @@
   },
   "activite_reprise": {
     "cumul": {
-      "quoi": "Un mois travaillé pendant l'indemnisation (art. 30) : ses heures, un cachet comptant ses heures (`cachet.heures`), font des jours de travail ; chaque jour de travail retire un coefficient de jours indemnisables ; au-delà d'un seuil de jours de travail, rien n'est versé ; le salaire et l'allocation du mois ne passent pas 1,18 fois le plafond mensuel de la Sécurité sociale : au-delà, l'allocation est la différence, et ses jours s'arrondissent à l'entier supérieur. Lue par `droit::allocation::ActivitesReprises` ; `droit::annee_de_chomage` en tire l'année qui vient.",
-      "plafonds_mensuels": 1.18,
-      "arrondi": "a_l_entier_superieur",
       "source": {
         "sources": [
           {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "30", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Les rémunérations issues"]},
@@ -234,10 +170,6 @@
       }
     },
     "VIII": {
-      "heures_par_jour": 8,
-      "coefficient": 1.4,
-      "jours_sans_allocation": {"au_moins": 26},
-      "quoi": "Annexe VIII (les techniciens) : huit heures font un jour de travail, au mois (art. 30) comme au salaire journalier moyen (art. 19) ; un jour de travail retire 1,4 jour indemnisable ; à 26 jours de travail dans le mois, rien n'est versé.",
       "source": {
         "sources": [
           {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "30", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["En cas d'exercice d'une activité professionnelle,"]},
@@ -247,10 +179,6 @@
       }
     },
     "X": {
-      "heures_par_jour": 10,
-      "coefficient": 1.3,
-      "jours_sans_allocation": {"au_moins": 27},
-      "quoi": "Annexe X (les artistes) : dix heures font un jour de travail, au mois (art. 30) comme au salaire journalier moyen (art. 19) ; un jour de travail retire 1,3 jour indemnisable ; à 27 jours de travail dans le mois, rien n'est versé.",
       "source": {
         "sources": [
           {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "30", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["En cas d'exercice d'une activité professionnelle,"]},
@@ -261,8 +189,6 @@
     }
   },
   "participation": {
-    "taux": 0.93,
-    "quoi": "La participation au financement des retraites complémentaires (art. 19) : 0,93 % du salaire journalier moyen (le salaire de référence sur les jours de travail que font ses heures), retenue sur l'allocation sans la faire passer sous l'allocation journalière minimale.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "19", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Une participation de"]},
@@ -272,74 +198,49 @@
     }
   },
   "delai_d_attente": {
-    "jours": 7,
-    "sur": {"mois": 12},
-    "quoi": "Le délai d'attente (art. 22) : sept jours, sur les premiers jours indemnisables après l'activité du mois (art. 23 §1, art. 30) ; il vient avant les franchises (art. 23 §1). Il ne s'applique pas plus de sept jours sur douze mois : pas à la réadmission à la date anniversaire (guide de France Travail, exemple 9).",
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La prise en charge est"]},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La prise en charge est reportée au terme"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "22", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Le délai d'attente s'applique"]},
-        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Pas d’application du"]},
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'application des dispositions"]}
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "VIII", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf", "phrases": ["L'application des dispositions"]},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Pas d’application du"]}
       ]
     }
   },
   "arrondi": {
-    "quoi": "Chaque partie de l'allocation s'arrête au centime.",
-    "de_chaque_partie": {"forme": "au_centieme_inferieur", "exemples": [{"somme": [[31.96, 0.42, 14400], [31.96, 0.05, 3600]], "sur": 5000, "donne": 39.8}, {"somme": [[31.96, 0.4]], "donne": 12.78}]},
-    "source": {"sources": [
-      {"fichier":"atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt","emetteur":"france_travail","article":"exemple 6","lien":"https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf","phrases": ["Partie A : 31,96 x"]},
-      {"fichier":"atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt","emetteur":"france_travail","article":"exemple 6","lien":"https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf","phrases": ["Partie C : 31,96 x"]},
-      {"fichier":"atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt","emetteur":"france_travail","article":"exemple 7","lien":"https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf","phrases": ["Il est ainsi déterminé", "11 918,36 €"]}
-    ]}
-  },
-  "franchise_conges": {
-    "jours_de_conges": 2.5,
-    "par_jours_travailles": 24,
-    "plafond": 30,
-    "forfait": 2,
-    "forfait_au_dela": 3,
-    "arrondi": "a_l_entier_inferieur",
-    "seuil_du_forfait": {"au_plus": 24},
-    "quoi": "La franchise de congés payés (art. 21 §1 a, art. 23 §2) : 2,5 jours par 24 jours travaillés de la période de référence (les jours de travail effectifs de l'AEM), au plus 30, arrondis au nombre entier obtenu ; elle se prend sur les jours indemnisables, 2 jours par mois quand elle ne passe pas 24 jours, 3 au-delà, ce qu'un mois n'a pas pris s'ajoutant au suivant.",
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Article 21 § 1er", "a) une franchise"]},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "article": "exemple 6", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Partie A : 31,96 x"]},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "article": "exemple 6", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Partie C : 31,96 x"]},
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "article": "exemple 7", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Il est ainsi déterminé", "11 918,36 €"]}
+      ]
+    }
+  },
+  "franchise_conges": {
+    "source": {
+      "sources": [
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["§ 1er - La prise en charge n'est due", "a) une franchise"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["La franchise prévue", "- deux jours par", "- ou de trois jours"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Elle s’applique mensuellement selon", "2 jours par mois", "3 jours par mois"]},
-        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Elle correspond à", "Salaires de la période de référence"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Elle correspond à", "Jours travaillés pour"]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Tout forfait non"]}
       ]
     }
   },
   "franchise_salaires": {
-    "jours_deduits": 27,
-    "heures_par_semaine": 35,
-    "smic_journaliers": 3,
-    "mois_de_repartition": {"mois": 8},
-    "arrondi": "a_l_entier_inferieur",
-    "arrondi_du_mois": "a_l_entier_superieur",
-    "quoi": "La franchise de salaires (art. 21 §1 b, art. 23 §2) : [salaires de la période de référence ÷ SMIC mensuel] x [salaire journalier moyen ÷ 3 x SMIC journalier] - 27 jours, arrondie à l'entier inférieur ; le SMIC est celui du dernier jour de la période de référence, sur 35 heures par semaine : le mensuel, SMIC horaire x 35 x 52 / 12, le journalier, SMIC horaire x 35 / 7, l'un et l'autre au centime. Elle se répartit sur les huit premiers mois, chaque mois un huitième arrondi à l'entier supérieur, ce qu'un mois n'a pas pris s'ajoutant au suivant ; ce qui reste au bout des huit mois passe aux suivants.",
     "source": {
       "sources": [
-        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Article 21 § 1er", "b) une franchise"]},
+        {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "21", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["§ 1er - La prise en charge n'est due", "b) une franchise"]},
         {"fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt", "emetteur": "unedic", "article": "23", "annexe": "X", "lien": "https://unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf", "phrases": ["Le délai de franchise", "Lorsqu'à l'expiration de"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Le résultat obtenu"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Il convient de tenir", "SMIC mensuel sur"]},
         {"fichier": "atelier/reference/sources/unedic-circulaire-2018-04-annexes-8-10.txt", "emetteur": "unedic", "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire%202018-04%20du%207%20f%C3%A9vrier%202018.pdf", "phrases": ["Il convient de tenir", "SMIC journalier ="]},
         {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["La franchise salaires mensuelle", "Franchise salaires totale"]},
-        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Franchise salaires totale"]}
+        {"fichier": "atelier/reference/sources/chomage-intermittents/francetravail-guide-intermittents-20261020-en-colonnes.txt", "emetteur": "france_travail", "lien": "https://www.francetravail.fr/files/live/sites/PE/files/fichiers-en-telechargement/fichiers-en-telechargement---dem/GUIDE-INTERMITTENT.pdf", "phrases": ["Salaires de la période de référence :", "total de vos rémunérations"]}
       ]
     }
   },
   "contributions": {
-    "abattement": 1.75,
-    "csg": 6.2,
-    "csg_reduite": 3.8,
-    "crds": 0.5,
-    "plancher": 62,
-    "quoi": "La CSG et la CRDS sur l'allocation (circulaire Unédic 2026-06, fiche 2, § 7) : sur l'allocation brute abattue de 1,75 % (l'assiette, au centime), la CSG à 6,2 % ou au taux réduit de 3,8 %, et la CRDS à 0,5 %, chacune au centime ; l'exonération de la CSG et celle de la CRDS, selon le revenu fiscal de référence, dites chacune à part ; elles ne font pas passer sous 62 € (au 1er juin 2026) l'allocation brute, puis la brute moins la CSG, comme le compte l'exemple 20. Le taux dépend de la personne : la case qu'elle choisit (`droit::annee_de_chomage::TauxDeCsg`). La cotisation au régime local d'Alsace-Moselle, de la même fiche, n'est pas comptée, et la route le dit.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/chomage-permanents/unedic-circulaire-2026-06-reglementation-20260901.txt", "emetteur": "unedic", "article": "fiche 2, § 7", "lien": "https://www.unedic.org/la-reglementation/circulaires", "phrases": ["La contribution sociale généralisée de"]},
@@ -354,8 +255,6 @@
     }
   },
   "indemnite_conges": {
-    "part_de_la_base": 10,
-    "quoi": "L'indemnité de congés que la caisse des Congés Spectacles verse au salarié : 10 % de la base congé déclarée, brute (les parts salariales des cotisations s'en déduisent). La route droits-des-pieces la compte sur la base congé qu'un bulletin imprime (la ligne de la caisse des Congés Spectacles), pour ce que coûte le travail et ce qu'il rapporte.",
     "source": {
       "sources": [
         {"fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf", "phrases": ["Le montant de l’indemnité journalière"]},
@@ -363,5 +262,8 @@
         {"fichier": "atelier/reference/sources/chomage-intermittents/audiens-conges-spectacles-mode-emploi-employeur-202304-20261021.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Conges-Spectacles-Mode-d-emploi-employeur.pdf", "phrases": ["Les parts salariales"]}
       ]
     }
+  },
+  "paiement": {
+    "source": {"fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt", "emetteur": "unedic", "article": "règlement général, art. 24", "lien": "https://www.unedic.org/la-reglementation/conventions-d-assurance-chomage/reglement-general-annexe-a-la-convention-du-15-novembre-2024-relative-a-l-assurance-chomage", "phrases": ["Les allocations, déterminées conformément"]}
   }
 }

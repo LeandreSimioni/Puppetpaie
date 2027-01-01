@@ -19,7 +19,7 @@
 //!
 //! La paie ne lit que la case (`droit::bareme::taux_atmp_de_l_annee`) : sans ligne, ou avec une ligne perimee (un risque
 //! sans TC ne vaut pas au-dela du 31 decembre de son annee), le taux se demande ; la paie applique en attendant celui de
-//! l'annee d'avant (`droit::bareme::taux_atmp_applique`).
+//! la derniere annee dite (`droit::bareme::taux_atmp_applique`).
 //! Ce que les textes disent (`atelier/reference/sources/tarification-atmp/LISEZ-MOI.md`) : la CARSAT notifie le code
 //! risque et le taux ; l'employeur declare 999ZZ tant qu'il n'a pas de notification, sans taux (norme DSN, S21.G00.40.040
 //! et .043, `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1224-1315).
@@ -148,8 +148,8 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
 
 /// LE TAUX COLLECTIF DE L'ARRETE DE L'ANNEE `an` s'inscrit au 1er janvier, des que le socle livre porte l'arrete qui
 /// tarifie cette annee (`bareme::arrete_de_l_annee` ; en decembre, la ligne est a venir), pour le siege et pour chaque autre etablissement dont le risque est « TC » (annexe 1,
-/// D. 242-6-14, I), ou qui est nouvellement cree (D. 242-6-17, `bareme::etablissement_neuf`) ; hors de l'Alsace-Moselle
-/// (art. 4 de l'arrete : l'annexe 3 y vaut, `bareme::taux_de_l_arrete`). Seulement si aucun taux ne vaut deja a partir
+/// D. 242-6-14, I), ou qui est nouvellement cree (D. 242-6-17, `bareme::etablissement_neuf`) ; en Alsace-Moselle, le taux
+/// de sa colonne quand l'arrete la porte (`bareme::taux_de_l_arrete`). Seulement si aucun taux ne vaut deja a partir
 /// de ce 1er janvier ou apres (la notification de l'annee, deja recue, ou la saisie) ; une ligne de l'annee qui ne dit que
 /// le code se complete a sa date. Le code est celui de la derniere ligne. Appele a l'ouverture, a l'import, et apres
 /// l'enregistrement de la case (`SorteDeFiche::apres_ecriture`). Rend, en phrases, ce qui s'est inscrit, et les paies restees a

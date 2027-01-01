@@ -15,11 +15,11 @@
    "famille_pleine": {"cotisation": "allocations_familiales", "definition": "plein", "qui": "employeur"},
    "vieillesse_plafonnee_pat_artiste": {"tarif_d_un_artiste": "vieillesse_plafonnee_pat"},
    "vieillesse_plafonnee_sal_artiste": {"tarif_d_un_artiste": "vieillesse_plafonnee_sal"},
-   "vieillesse_deplafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "employeur"},
+   "vieillesse_deplafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "toute_la_remuneration", "qui": "employeur"},
    "vieillesse_deplafonnee_sal_artiste": {"tarif_d_un_artiste": "vieillesse_deplafonnee_sal"},
    "vieillesse_plafonnee_pat": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "tranche_1", "qui": "employeur"},
    "vieillesse_plafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "tranche_1", "qui": "salarie"},
-   "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "qui": "salarie"},
+   "vieillesse_deplafonnee_sal": {"cotisation": "assurance_vieillesse", "definition": "plein", "sur": "toute_la_remuneration", "qui": "salarie"},
    "regime_local_artiste": {"tarif_d_un_artiste": "regime_local"},
    "regime_local": {"cotisation": "regime_local", "definition": "plein", "qui": "salarie"},
    "ags": {"cotisation": "garantie_des_salaires", "definition": "plein"},
@@ -28,13 +28,13 @@
    "chomage_intermittents_sal": {"cotisation": "assurance_chomage", "definition": "des_annexes_8_et_10", "qui": "salarie"},
    "majoration_chomage_cddu": {"cotisation": "assurance_chomage", "definition": "majoration_des_cddu", "qui": "employeur"},
    "fnal_artiste": {"tarif_d_un_artiste": "fnal"},
-   "fnal": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "moins_de_cinquante_salaries", "sur": "tranche_1", "qui": "employeur"},
+   "fnal": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "moins_de_cinquante_salaries", "qui": "employeur"},
    "fnal_cinquante_salaries_artiste": {"tarif_d_un_artiste": "fnal_cinquante_salaries"},
    "fnal_cinquante_salaries": {"cotisation": "fonds_national_d_aide_au_logement", "definition": "autres_employeurs", "qui": "employeur"},
    "autonomie": {"cotisation": "solidarite_pour_l_autonomie", "definition": "plein", "qui": "employeur"},
    "dialogue_social": {"cotisation": "dialogue_social", "definition": "plein"},
    "formation_intermittents": {"cotisation": "formation_professionnelle", "definition": "des_intermittents"},
-   "formation_conventionnelle": {"cotisation": "formation_professionnelle", "definition": "conventionnelle_des_intermittents", "colonne": "conventionnel"},
+   "formation_conventionnelle": {"cotisation": "formation_professionnelle", "definition": "conventionnelle_des_intermittents", "pour": "intermittent", "colonne": "conventionnel"},
    "formation": {"cotisation": "formation_professionnelle", "definition": "moins_de_onze_salaries", "qui": "employeur"},
    "formation_cdd": {"cotisation": "formation_professionnelle", "definition": "du_compte_personnel_des_cdd", "qui": "employeur"},
    "formation_onze_salaries": {"cotisation": "formation_professionnelle", "definition": "onze_salaries_et_plus", "qui": "employeur"},
@@ -58,8 +58,8 @@
    "ceg_t1_sal": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_1", "qui": "salarie"},
    "ceg_t2_pat": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_2", "qui": "employeur"},
    "ceg_t2_sal": {"cotisation": "contribution_d_equilibre_general", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres", "cadres"], "sur": "tranche_2", "qui": "salarie"},
-   "cet_pat": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranches_1_et_2", "qui": "employeur"},
-   "cet_sal": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "sur": "tranches_1_et_2", "qui": "salarie"},
+   "cet_pat": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "qui": "employeur"},
+   "cet_sal": {"cotisation": "contribution_d_equilibre_technique", "tableaux": ["permanents", "artistes_non_cadres", "techniciens_non_cadres"], "qui": "salarie"},
    "apec_pat": {"cotisation": "apec", "definition": "plein", "qui": "employeur"},
    "apec_sal": {"cotisation": "apec", "definition": "plein", "qui": "salarie"},
    "prevoyance_pat": {"cotisation": "prevoyance", "definition": "des_intermittents", "pour": "non_cadre", "colonne": "total", "qui": "employeur", "annonce": "la prévoyance des intermittents non cadres, part de l'employeur (fonds santé compris),"},
@@ -72,20 +72,19 @@
    "sante_travail_tranche_a": {"cotisation": "sante_au_travail", "definition": "des_intermittents", "pour": "intermittent", "sur": "tranche_1"},
    "sante_travail_tranche_b": {"cotisation": "sante_au_travail", "definition": "des_intermittents", "pour": "intermittent", "sur": "tranche_2_de_la_prevoyance"},
    "conges_spectacles": {"cotisation": "conges_spectacles", "definition": "plein", "pour": "intermittent"},
-   "activites_sociales": {"cotisation": "activites_sociales", "definition": "du_spectacle_vivant_prive"},
+   "activites_sociales": {"cotisation": "activites_sociales", "definition": "de_la_3090"},
    "activites_sociales_1285": {"cotisation": "fonds_national_d_activites_sociales", "definition": "moins_de_onze_salaries", "qui": "employeur"},
-   "activites_sociales_3090": {"cotisation": "activites_sociales", "definition": "de_la_3090", "sur": "tranche_1"},
-   "activites_sociales_1285_intermittent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "intermittent"},
-   "activites_sociales_1285_permanent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "non_intermittent"},
+   "activites_sociales_1285_intermittent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "intermittent", "qui": "employeur"},
+   "activites_sociales_1285_permanent": {"cotisation": "fonds_national_d_activites_sociales", "definition": "avec_un_comite", "pour": "non_intermittent", "qui": "employeur"},
    "paritarisme_1285": {"cotisation": "aide_au_paritarisme", "definition": "de_la_1285", "qui": "employeur"},
-   "hygiene_et_securite_2642": {"cotisation": "hygiene_et_securite", "definition": "de_la_2642", "sur": "tranche_1"},
-   "paritarisme_2642": {"cotisation": "aide_au_paritarisme", "definition": "de_la_2642", "sur": "tranche_1"},
-   "delegues_de_branche_2642": {"cotisation": "delegues_de_branche", "definition": "de_la_2642", "sur": "tranche_1"},
+   "hygiene_et_securite_2642": {"cotisation": "hygiene_et_securite", "definition": "de_la_2642"},
+   "paritarisme_2642": {"cotisation": "aide_au_paritarisme", "definition": "de_la_2642"},
+   "delegues_de_branche_2642": {"cotisation": "delegues_de_branche", "definition": "de_la_2642"},
    "hygiene_et_securite_3097": {"cotisation": "hygiene_et_securite", "definition": "de_la_3097"},
    "paritarisme_3097": {"cotisation": "aide_au_paritarisme", "definition": "de_la_3097", "qui": "employeur"},
-   "retraite_t1_artiste_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_artistes", "pour": "intermittent", "sur": "tranche_1"},
-   "retraite_t1_technicien_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_techniciens", "pour": "intermittent", "sur": "tranche_1"},
-   "retraite_t1_permanent_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_permanents", "sur": "tranche_1"},
+   "retraite_t1_artiste_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_artistes", "pour": "intermittent"},
+   "retraite_t1_technicien_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_techniciens", "pour": "intermittent"},
+   "retraite_t1_permanent_adherent": {"cotisation": "retraite_complementaire", "definition": "t1_des_adherents_permanents"},
    "maladie_non_resident_technicien": {"cotisation": "assurance_maladie", "definition": "des_non_residents", "qui": "salarie"},
    "maladie_non_resident_artiste": {"tarif_d_un_artiste": "maladie_non_resident_technicien"}
   },
@@ -93,13 +92,13 @@
    "quoi": "Les seuils des taux réduits de 2025, en nombre de SMIC ; le SMIC est celui de la réduction générale (`reduction_generale.smic`).",
    "maladie": [
     {
-     "valeur": {"smic": 2.25, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "D241-1-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434587", "phrases": ["Le montant prévu"]}}
+     "valeur": {"cotisation": "assurance_maladie", "definition": "reduction"}
     },
     {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L241-2-1-20250101.xml", "emetteur": "loi", "article": "CSS L. 241-2-1, fin de vigueur", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051285461", "phrases": ["2026-01-01"]}, "valeur": null}
    ],
    "famille": [
     {
-     "valeur": {"smic": 3.3, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale", "emetteur": "loi", "article": "D241-3-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434574", "phrases": ["Le montant prévu"]}}
+     "valeur": {"cotisation": "allocations_familiales", "definition": "reduction"}
     },
     {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L241-6-1-20250101.xml", "emetteur": "loi", "article": "CSS L. 241-6-1, fin de vigueur", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051285453", "phrases": ["2026-01-01"]}, "valeur": null}
    ]
@@ -323,178 +322,6 @@
     }
   ],
   "taxe_sur_les_salaires": {
-    "taux_normal": [
-      {
-        "valeur": {
-          "taux": 4.25,
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml",
-            "emetteur": "loi",
-            "legifrance": {
-              "code": "impots",
-              "article": "231"
-            },
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158",
-            "phrases": ["Les sommes payées"]
-          }
-        }
-      }
-    ],
-    "premiere_majoration": [
-      {
-        "valeur": {
-          "taux": 4.25,
-          "sur": {"au_dela": 9147},
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-            "emetteur": "dgfip",
-            "article": "notice 2501-SD 2025, II",
-            "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-            "phrases": ["Le 1er taux majoré (4,25 %)"]
-          }
-        }
-      },
-      {
-        "depuis": {
-          "l_annee": 2026
-        },
-        "valeur": {
-          "taux": 4.25,
-          "sur": {"au_dela": 9229},
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-            "emetteur": "dgfip",
-            "article": "notice 2501-SD 2026, II",
-            "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-            "phrases": ["Le 1er taux majoré (4,25 %)"]
-          }
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2026, III (franchise)",
-          "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-          "phrases": ["La taxe sur les salaires n'est"]
-        }
-      }
-    ],
-    "seconde_majoration": [
-      {
-        "valeur": {
-          "taux": 9.35,
-          "sur": {"au_dela": 18259},
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-            "emetteur": "dgfip",
-            "article": "notice 2501-SD 2025, II",
-            "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-            "phrases": ["Le 2ème taux majoré (9,35 %)"]
-          }
-        }
-      },
-      {
-        "depuis": {
-          "l_annee": 2026
-        },
-        "valeur": {
-          "taux": 9.35,
-          "sur": {"au_dela": 18423},
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-            "emetteur": "dgfip",
-            "article": "notice 2501-SD 2026, II",
-            "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-            "phrases": ["Le 2ème taux majoré (9,35 %)"]
-          }
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-          "emetteur": "dgfip",
-          "article": "notice 2501-SD 2026, III (franchise)",
-          "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-          "phrases": ["La taxe sur les salaires n'est"]
-        }
-      }
-    ],
-    "franchise": [
-      {
-        "valeur": {
-          "montant": {"au_plus": 1200},
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-                "emetteur": "dgfip",
-                "article": "notice 2501-SD 2025, III (franchise)",
-                "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-                "phrases": ["La taxe sur les salaires n'est"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-                "emetteur": "dgfip",
-                "article": "notice 2501-SD 2026, III (franchise)",
-                "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-                "phrases": ["La taxe sur les salaires n'est"]
-              }
-            ]
-          }
-        }
-      }
-    ],
-    "decote": [
-      {
-        "valeur": {
-          "limite": {"au_plus": 2040},
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-                "emetteur": "dgfip",
-                "article": "notice 2501-SD 2025, III (décote)",
-                "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-                "phrases": ["L'employeur dont le"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-                "emetteur": "dgfip",
-                "article": "notice 2501-SD 2026, III (décote)",
-                "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-                "phrases": ["L'employeur dont le"]
-              }
-            ]
-          }
-        }
-      }
-    ],
-    "abattement_des_associations": [
-      {
-        "valeur": {
-          "montant": 24041,
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2025-notice.txt",
-            "emetteur": "dgfip",
-            "article": "notice 2501-SD 2025, III (abattement)",
-            "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-            "phrases": ["L'abattement prévu à"]
-          }
-        }
-      },
-      {
-        "depuis": {
-          "l_annee": 2026
-        },
-        "valeur": {
-          "montant": 24256,
-          "source": {
-            "fichier": "atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt",
-            "emetteur": "dgfip",
-            "article": "notice 2501-SD 2026, III (abattement)",
-            "lien": "https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires",
-            "phrases": ["L'abattement prévu à"]
-          }
-        }
-      }
-    ],
     "plafonds_franchise": [
      {
       "valeur": {"prestations_de_services": 37500, "total": 85000, "source": {"sources": [{"fichier": "atelier/reference/sources/code-general-des-impots/xml/231.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "231"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054370158", "phrases": ["Les rémunérations versées"]}, {"fichier": "atelier/reference/sources/code-general-des-impots/xml/293_B.xml", "emetteur": "loi", "legifrance": {"code": "impots", "article": "293 B"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052488142", "phrases": ["Année civile précédente | 85"]}]}}
@@ -750,6 +577,40 @@
               ]
             }
           }
+        },
+        {
+          "depuis": {"suit": "2026-12-30", "au_mois": 3},
+          "valeur": {
+            "type": "13",
+            "tranches": [
+              {"sous": {"inferieur_a": 1671}, "taux": 0},
+              {"des": {"au_moins": 1671}, "sous": {"inferieur_a": 1735}, "taux": 0.5},
+              {"des": {"au_moins": 1735}, "sous": {"inferieur_a": 1847}, "taux": 1.3},
+              {"des": {"au_moins": 1847}, "sous": {"inferieur_a": 1970}, "taux": 2.1},
+              {"des": {"au_moins": 1970}, "sous": {"inferieur_a": 2105}, "taux": 2.9},
+              {"des": {"au_moins": 2105}, "sous": {"inferieur_a": 2218}, "taux": 3.5},
+              {"des": {"au_moins": 2218}, "sous": {"inferieur_a": 2366}, "taux": 4.1},
+              {"des": {"au_moins": 2366}, "sous": {"inferieur_a": 2798}, "taux": 5.3},
+              {"des": {"au_moins": 2798}, "sous": {"inferieur_a": 3204}, "taux": 7.5},
+              {"des": {"au_moins": 3204}, "sous": {"inferieur_a": 3650}, "taux": 9.9},
+              {"des": {"au_moins": 3650}, "sous": {"inferieur_a": 4107}, "taux": 11.9},
+              {"des": {"au_moins": 4107}, "sous": {"inferieur_a": 4793}, "taux": 13.8},
+              {"des": {"au_moins": 4793}, "sous": {"inferieur_a": 5748}, "taux": 15.8},
+              {"des": {"au_moins": 5748}, "sous": {"inferieur_a": 7192}, "taux": 17.9},
+              {"des": {"au_moins": 7192}, "sous": {"inferieur_a": 8982}, "taux": 20},
+              {"des": {"au_moins": 8982}, "sous": {"inferieur_a": 12468}, "taux": 24},
+              {"des": {"au_moins": 12468}, "sous": {"inferieur_a": 16887}, "taux": 28},
+              {"des": {"au_moins": 16887}, "sous": {"inferieur_a": 26508}, "taux": 33},
+              {"des": {"au_moins": 26508}, "sous": {"inferieur_a": 56780}, "taux": 38},
+              {"des": {"au_moins": 56780}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["LOI n° 2026-1330 du 30 décembre 2026", "A. - Le 2° du"]},
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["Inférieure à 1 671 €","Supérieure ou égale à 1 671 € et inférieure à 1 735 €","Supérieure ou égale à 1 735 € et inférieure à 1 847 €","Supérieure ou égale à 1 847 € et inférieure à 1 970 €","Supérieure ou égale à 1 970 € et inférieure à 2 105 €","Supérieure ou égale à 2 105 € et inférieure à 2 218 €","Supérieure ou égale à 2 218 € et inférieure à 2 366 €","Supérieure ou égale à 2 366 € et inférieure à 2 798 €","Supérieure ou égale à 2 798 € et inférieure à 3 204 €","Supérieure ou égale à 3 204 € et inférieure à 3 650 €","Supérieure ou égale à 3 650 € et inférieure à 4 107 €","Supérieure ou égale à 4 107 € et inférieure à 4 793 €","Supérieure ou égale à 4 793 € et inférieure à 5 748 €","Supérieure ou égale à 5 748 € et inférieure à 7 192 €","Supérieure ou égale à 7 192 € et inférieure à 8 982 €","Supérieure ou égale à 8 982 € et inférieure à 12 468 €","Supérieure ou égale à 12 468 € et inférieure à 16 887 €","Supérieure ou égale à 16 887 € et inférieure à 26 508 €","Supérieure ou égale à 26 508 € et inférieure à 56 780 €","Supérieure ou égale à 56 780 €"]}
+              ]
+            }
+          }
         }
       ],
       "guadeloupe_reunion_martinique": [
@@ -886,6 +747,40 @@
                   "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407",
                   "phrases": ["Inférieure à 1 875", "Supérieure ou égale à 1 875", "Supérieure ou égale à 1 989", "Supérieure ou égale à 2 191", "Supérieure ou égale à 2 392", "Supérieure ou égale à 2 642", "Supérieure ou égale à 2 786", "Supérieure ou égale à 2 881", "Supérieure ou égale à 3 170", "Supérieure ou égale à 3 920", "Supérieure ou égale à 5 016", "Supérieure ou égale à 5 697", "Supérieure ou égale à 6 599", "Supérieure ou égale à 7 907", "Supérieure ou égale à 8 789 euros et inférieure à 9 989", "Supérieure ou égale à 9 989", "Supérieure ou égale à 13", "Supérieure ou égale à 18", "Supérieure ou égale à 27", "Supérieure ou égale à 60"]
                 }
+              ]
+            }
+          }
+        },
+        {
+          "depuis": {"suit": "2026-12-30", "au_mois": 3},
+          "valeur": {
+            "type": "23",
+            "tranches": [
+              {"sous": {"inferieur_a": 1916}, "taux": 0},
+              {"des": {"au_moins": 1916}, "sous": {"inferieur_a": 2033}, "taux": 0.5},
+              {"des": {"au_moins": 2033}, "sous": {"inferieur_a": 2239}, "taux": 1.3},
+              {"des": {"au_moins": 2239}, "sous": {"inferieur_a": 2445}, "taux": 2.1},
+              {"des": {"au_moins": 2445}, "sous": {"inferieur_a": 2700}, "taux": 2.9},
+              {"des": {"au_moins": 2700}, "sous": {"inferieur_a": 2847}, "taux": 3.5},
+              {"des": {"au_moins": 2847}, "sous": {"inferieur_a": 2944}, "taux": 4.1},
+              {"des": {"au_moins": 2944}, "sous": {"inferieur_a": 3240}, "taux": 5.3},
+              {"des": {"au_moins": 3240}, "sous": {"inferieur_a": 4006}, "taux": 7.5},
+              {"des": {"au_moins": 4006}, "sous": {"inferieur_a": 5126}, "taux": 9.9},
+              {"des": {"au_moins": 5126}, "sous": {"inferieur_a": 5822}, "taux": 11.9},
+              {"des": {"au_moins": 5822}, "sous": {"inferieur_a": 6744}, "taux": 13.8},
+              {"des": {"au_moins": 6744}, "sous": {"inferieur_a": 8081}, "taux": 15.8},
+              {"des": {"au_moins": 8081}, "sous": {"inferieur_a": 8982}, "taux": 17.9},
+              {"des": {"au_moins": 8982}, "sous": {"inferieur_a": 10209}, "taux": 20},
+              {"des": {"au_moins": 10209}, "sous": {"inferieur_a": 14040}, "taux": 24},
+              {"des": {"au_moins": 14040}, "sous": {"inferieur_a": 18655}, "taux": 28},
+              {"des": {"au_moins": 18655}, "sous": {"inferieur_a": 28471}, "taux": 33},
+              {"des": {"au_moins": 28471}, "sous": {"inferieur_a": 62233}, "taux": 38},
+              {"des": {"au_moins": 62233}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["LOI n° 2026-1330 du 30 décembre 2026", "A. - Le 2° du"]},
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["Inférieure à 1 916 €","Supérieure ou égale à 1 916 € et inférieure à 2 033 €","Supérieure ou égale à 2 033 € et inférieure à 2 239 €","Supérieure ou égale à 2 239 € et inférieure à 2 445 €","Supérieure ou égale à 2 445 € et inférieure à 2 700 €","Supérieure ou égale à 2 700 € et inférieure à 2 847 €","Supérieure ou égale à 2 847 € et inférieure à 2 944 €","Supérieure ou égale à 2 944 € et inférieure à 3 240 €","Supérieure ou égale à 3 240 € et inférieure à 4 006 €","Supérieure ou égale à 4 006 € et inférieure à 5 126 €","Supérieure ou égale à 5 126 € et inférieure à 5 822 €","Supérieure ou égale à 5 822 € et inférieure à 6 744 €","Supérieure ou égale à 6 744 € et inférieure à 8 081 €","Supérieure ou égale à 8 081 € et inférieure à 8 982 €","Supérieure ou égale à 8 982 € et inférieure à 10 209 €","Supérieure ou égale à 10 209 € et inférieure à 14 040 €","Supérieure ou égale à 14 040 € et inférieure à 18 655 €","Supérieure ou égale à 18 655 € et inférieure à 28 471 €","Supérieure ou égale à 28 471 € et inférieure à 62 233 €","Supérieure ou égale à 62 233 €"]}
               ]
             }
           }
@@ -1028,6 +923,40 @@
               ]
             }
           }
+        },
+        {
+          "depuis": {"suit": "2026-12-30", "au_mois": 3},
+          "valeur": {
+            "type": "33",
+            "tranches": [
+              {"sous": {"inferieur_a": 2052}, "taux": 0},
+              {"des": {"au_moins": 2052}, "sous": {"inferieur_a": 2218}, "taux": 0.5},
+              {"des": {"au_moins": 2218}, "sous": {"inferieur_a": 2473}, "taux": 1.3},
+              {"des": {"au_moins": 2473}, "sous": {"inferieur_a": 2788}, "taux": 2.1},
+              {"des": {"au_moins": 2788}, "sous": {"inferieur_a": 2895}, "taux": 2.9},
+              {"des": {"au_moins": 2895}, "sous": {"inferieur_a": 2994}, "taux": 3.5},
+              {"des": {"au_moins": 2994}, "sous": {"inferieur_a": 3093}, "taux": 4.1},
+              {"des": {"au_moins": 3093}, "sous": {"inferieur_a": 3436}, "taux": 5.3},
+              {"des": {"au_moins": 3436}, "sous": {"inferieur_a": 4741}, "taux": 7.5},
+              {"des": {"au_moins": 4741}, "sous": {"inferieur_a": 6137}, "taux": 9.9},
+              {"des": {"au_moins": 6137}, "sous": {"inferieur_a": 6921}, "taux": 11.9},
+              {"des": {"au_moins": 6921}, "sous": {"inferieur_a": 8031}, "taux": 13.8},
+              {"des": {"au_moins": 8031}, "sous": {"inferieur_a": 8834}, "taux": 15.8},
+              {"des": {"au_moins": 8834}, "sous": {"inferieur_a": 9788}, "taux": 17.9},
+              {"des": {"au_moins": 9788}, "sous": {"inferieur_a": 11360}, "taux": 20},
+              {"des": {"au_moins": 11360}, "sous": {"inferieur_a": 15282}, "taux": 24},
+              {"des": {"au_moins": 15282}, "sous": {"inferieur_a": 19438}, "taux": 28},
+              {"des": {"au_moins": 19438}, "sous": {"inferieur_a": 31153}, "taux": 33},
+              {"des": {"au_moins": 31153}, "sous": {"inferieur_a": 65757}, "taux": 38},
+              {"des": {"au_moins": 65757}, "taux": 43}
+            ],
+            "source": {
+              "sources": [
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["LOI n° 2026-1330 du 30 décembre 2026", "A. - Le 2° du"]},
+                {"fichier":"atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt","emetteur":"loi","article":"loi n° 2026-1330 du 30 décembre 2026, art. 2","lien":"https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte","phrases":["Inférieure à 2 052 €","Supérieure ou égale à 2 052 € et inférieure à 2 218 €","Supérieure ou égale à 2 218 € et inférieure à 2 473 €","Supérieure ou égale à 2 473 € et inférieure à 2 788 €","Supérieure ou égale à 2 788 € et inférieure à 2 895 €","Supérieure ou égale à 2 895 € et inférieure à 2 994 €","Supérieure ou égale à 2 994 € et inférieure à 3 093 €","Supérieure ou égale à 3 093 € et inférieure à 3 436 €","Supérieure ou égale à 3 436 € et inférieure à 4 741 €","Supérieure ou égale à 4 741 € et inférieure à 6 137 €","Supérieure ou égale à 6 137 € et inférieure à 6 921 €","Supérieure ou égale à 6 921 € et inférieure à 8 031 €","Supérieure ou égale à 8 031 € et inférieure à 8 834 €","Supérieure ou égale à 8 834 € et inférieure à 9 788 €","Supérieure ou égale à 9 788 € et inférieure à 11 360 €","Supérieure ou égale à 11 360 € et inférieure à 15 282 €","Supérieure ou égale à 15 282 € et inférieure à 19 438 €","Supérieure ou égale à 19 438 € et inférieure à 31 153 €","Supérieure ou égale à 31 153 € et inférieure à 65 757 €","Supérieure ou égale à 65 757 €"]}
+              ]
+            }
+          }
         }
       ]
     }
@@ -1083,43 +1012,7 @@
           }
         }
       }
-    ],
-    "heures_de_l_annee": {
-      "heures": 1607,
-      "arrondi": "a_l_euro",
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "C. trav. L. 3123-1, 3°, la durée légale annuelle",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020098",
-            "phrases": ["Est considéré comme", "3° A la durée de travail"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "CSS D. 242-19, la valeur horaire",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-            "phrases": ["Pour les dispositions", "-la valeur horaire"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "CSS D. 242-19, la valeur annuelle",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-            "phrases": ["Pour les dispositions", "-la valeur annuelle"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/articles-20261203.md",
-            "emetteur": "loi",
-            "article": "CSS D. 242-19, l'arrondi",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033516173",
-            "phrases": ["Dans tous les cas, la"]
-          }
-        ]
-      }
-    }
+    ]
   },
   "sante_obligatoire": [
     {
@@ -1255,61 +1148,6 @@
                 },
                 "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053419237",
                 "phrases": ["Conformément à l’article"]
-              }
-            ]
-          }
-        }
-      }
-    ],
-    "csg": [
-      {
-        "valeur": {
-          "taux": 6.2,
-          "deductible": 3.8,
-          "crds": 0.5,
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L5122-4.xml",
-                "emetteur": "loi",
-                "article": "L5122-4",
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042683513",
-                "phrases": ["L'indemnité légale d'activité"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
-                "article": "L136-8, II, 1°",
-                "emetteur": "loi",
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336623",
-                "phrases": ["II.-Par dérogation au", "1° Sont assujettis", "a) Les allocations", "b) Les indemnités", "c) Les allocations", "2° Sont assujetties"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
-                "emetteur": "loi",
-                "article": "154 quinquies, I",
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336634",
-                "phrases": ["I. – Pour la détermination"]
-              },
-              {
-                "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
-                "emetteur": "loi",
-                "article": "ordonnance n° 96-50, art. 19",
-                "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000190291",
-                "phrases": ["Le taux des contributions"]
-              },
-              {
-                "fichier": "atelier/reference/sources/urssaf-codes-types-personnel-20261221.csv",
-                "emetteur": "urssaf",
-                "article": "CTP 060",
-                "lien": "https://open.urssaf.fr/explore/dataset/histocodestypescsv/",
-                "phrases": ["'060';RR CHOMAGE CSG-CRDS TAUX PLEIN;RR CHOM.TX PN;E;;6.7;;2024-01-01;;"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-2.xml",
-                "emetteur": "loi",
-                "article": "L136-1-2, II, 4°",
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051289679",
-                "phrases": ["En outre, la contribution"]
               }
             ]
           }
@@ -1755,7 +1593,7 @@
     "id": "ccn",
     "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
     "libelle": "Cotisations conventionnelles IDCC 3090",
-    "base": "brut",
+    "assiette_de": "retraite_t1",
     "taux_pat": "activites_sociales",
     "taux_sal": null,
     "masquer_base_et_taux": true,
@@ -1873,7 +1711,6 @@
   },
   "reduction_generale": {
    "quoi": "La réduction générale des cotisations patronales, telle que la loi la fixe. Elle s'écrit ici une fois ; `par_statut` et `par_nature` disent seulement qui y a droit et sous quels codes elle se déclare.",
-   "arrondi": {"a": "au_dix_millieme", "source": {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20261111.xml","emetteur":"loi","article":"CSS D. 241-7, I","lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055077174","phrases": ["Le résultat obtenu"]}},
    "formule": [
     {
      "valeur": {
@@ -1891,7 +1728,7 @@
       }
      }
     },
-    {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-LEGIARTI000053302444.xml", "emetteur": "loi", "article": "CSS D. 241-7, nota (décret n° 2025-1446, art. 5)", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053302444", "phrases": ["Conformément à l'article 5"]}, "valeur": {"par_tdelta": {"calcul": {"fraction": {"numerateur": 1, "denominateur": 2}, "plafond": 3, "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, II, formule", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["Coefficient = Tmin"]}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, I, plafond", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["I. - Le montant prévu"]}]}}, "tmin": {"valeur": 0.02, "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, III, Tmin", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["- Tmin = 0,0200 ;"]}}, "tdelta": {"plafonnee": {"valeur": 0.3781, "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, III, Tdelta au FNAL de 0,10 %", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["- Tdelta = 0,3781 ;"]}}, "deplafonnee": {"valeur": 0.3821, "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, III, Tdelta au FNAL de 0,50 %", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["- Tdelta = 0,3821."]}}}, "puissance": {"valeur": 1.75, "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, II, puissance", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["Coefficient = Tmin", "Où :", "- la valeur P est"]}}}}}
+    {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-LEGIARTI000053302444.xml", "emetteur": "loi", "article": "CSS D. 241-7, nota (décret n° 2025-1446, art. 5)", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053302444", "phrases": ["Conformément à l'article 5"]}, "valeur": {"par_tdelta": {"calcul": {"fraction": {"numerateur": 1, "denominateur": 2}, "plafond": 3, "source": {"sources": [{"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, II, formule", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["Coefficient = Tmin"]}, {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, I, plafond", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["I. - Le montant prévu"]}]}}, "valeurs": {"plafonnee": {"taux_du": 1}, "deplafonnee": {"taux_du": 2}}, "puissance": {"valeur": 1.75, "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/D241-7-20260615.xml", "emetteur": "loi", "article": "CSS D. 241-7, II, puissance", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054252241", "phrases": ["Coefficient = Tmin", "Où :", "- la valeur P est"]}}}}}
    ],
    "smic": [
     {
@@ -2048,7 +1885,7 @@
       "id": "ccn",
       "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
       "libelle": "Cotisations conventionnelles IDCC 3090",
-      "base": "brut_plafonne",
+      "assiette_de": "retraite_t1",
       "taux_pat": "activites_sociales",
       "taux_sal": null,
       "masquer_base_et_taux": true,
@@ -2254,8 +2091,7 @@
       "taux_pat": {"chacun_au_centime": ["retraite_t1_technicien_pat", "ceg_t1_pat"]},
       "taux_sal": {"chacun_au_centime": ["retraite_t1_technicien_sal", "ceg_t1_sal"]},
       "cet_si_depasse": {"pat": "cet_pat", "sal": "cet_sal"}
-     },
-     "ccn": {"base": "t1_journaliere"}
+     }
     },
     "rubriques_ajoutees": [
      {
@@ -2361,7 +2197,7 @@
       "efface": ["taux_pat", "taux_sal"],
       "rempli_par": "prevoyance"
      },
-     "ccn": {"taux_pat": "activites_sociales", "efface": ["taux_sal"], "base": "t1_mensuelle", "source": {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "article": "fiche CASC-SVP", "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf", "phrases": ["Bloc | Rubrique | Libellé"]}}
+     "ccn": {"taux_pat": "activites_sociales", "efface": ["taux_sal"], "assiette_de": "retraite_t1", "source": {"fichier": "atelier/reference/sources/casc-svp-fiche-codification-dsn-202606.txt", "emetteur": "casc_svp", "article": "fiche CASC-SVP", "lien": "https://static.123cegestionplus.com/CEV2_CASCSVPV2/2f16cb05-2efc-43ba-94e3-000ec20df6de.pdf", "phrases": ["Bloc | Rubrique | Libellé"]}}
     },
     "rubriques_retirees": ["conges_spec", "thalie", "thalie_tb", "retraite_t2", "cet"],
     "rubriques_ajoutees": [
@@ -2516,15 +2352,15 @@
      "artiste": {
       "rubriques": {
        "autres_2": {
-        "taux_pat": "fnal_artiste"
+        "taux_pat": "fnal_artiste", "base": "t1_mensuelle_x115"
        }
       },
       "cotisations_dsn": {
-       "102": {"taux": "famille_complement_artiste"},
-       "907": {"taux": "maladie_complement_artiste"},
-       "049": {"taux": "fnal_artiste"},
-       "074": {"taux": "famille_reduite_artiste"},
-       "075": {"taux": "maladie_reduite_artiste"}
+       "102": {"taux": "famille_complement_artiste", "base": "brut"},
+       "907": {"taux": "maladie_complement_artiste", "base": "brut"},
+       "049": {"taux": "fnal_artiste", "base": "t1_mensuelle_x115"},
+       "074": {"taux": "famille_reduite_artiste", "base": "brut"},
+       "075": {"taux": "maladie_reduite_artiste", "base": "brut"}
       }
      }
     },
@@ -2546,7 +2382,8 @@
      "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."
     }
    },
-   {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026", "annee": 2026, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.5, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.3AD |"]}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.07, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.1CC |"]}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.2, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 91.3EA |"]}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.78, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.7CC |"]}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."}}
+   {"depuis": {"l_annee": 2026}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2025 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2026", "annee": 2026, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["Arrêté du 30 décembre", "2026"]}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.5, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.3AD |"]}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. … Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.07, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.1CC |"]}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.2, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 91.3EA |"]}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.78, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2025, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte", "phrases": ["| 92.7CC |"]}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."}},
+   {"depuis": {"l_annee": 2027}, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["Arrêté du 30 décembre"]}, "valeur": {"arrete": {"nom": "l'arrêté du 30 décembre 2026 relatif à la tarification des risques d'accidents du travail et de maladies professionnelles pour l'année 2027", "annee": 2027, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, titre", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["Arrêté du 30 décembre"]}}, "codes": [{"libelle": "Création et interprétation littéraires et artistiques (y compris les artistes). Services annexes des spectacles (tout intermittent du spectacle).", "precisions": "Y compris la décoration sur émail, sur faïence et sur porcelaine (non annexée à une fabrique).", "code": "92.3AD", "taux": 1.63, "alsace_moselle": 3.30, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 92.3AD |"]}}, {"libelle": "Production de films et de programmes pour le cinéma, la télévision, la radiodiffusion, etc. Enregistrement sonore et édition musicale. Distribution et projection de films. Activités photographiques (hors agences de presse). Gestion d'activités de spectacles et gestion d'activités culturelles et socio-éducatives.", "code": "92.1CC", "taux": 1.22, "alsace_moselle": 1.31, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 92.1CC |"]}}, {"libelle": "Associations culturelles et socio-éducatives ne gérant pas d'équipements.", "code": "91.3EA", "taux": 1.24, "alsace_moselle": 1.31, "collectif": true, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 91.3EA |"]}}, {"libelle": "Attractions foraines avec et sans montage de manèges ou de chapiteaux, et autres spectacles et services récréatifs.", "precisions": "Y sont compris les cirques ambulants, les ménageries et toutes attractions mues par la force motrice, mécanique ou électrique ; et bal, dancing, patinage, curiosités naturelles, spectacles son et lumière, parcs zoologiques, parc d'attractions et de loisirs.", "code": "92.7CC", "taux": 1.88, "alsace_moselle": 3.30, "collectif": false, "source": {"fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt", "emetteur": "loi", "article": "arrêté du 30 décembre 2026, annexe 1", "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte", "phrases": ["| 92.7CC |"]}}], "sans_notification": "Pas encore de notification de la CARSAT (établissement qui vient d'être créé)."}}
   ],
   "seuils_effectif": [
    {
@@ -2554,12 +2391,12 @@
     "seuil": "formation_professionnelle",
     "libelle": "La contribution à la formation professionnelle des permanents",
     "sous_le_seuil": {"dit": "Sous ce seuil, seul le taux du barème livré est dû.", "source": {"sources": [{"fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6331-1"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044981927", "phrases": ["L'employeur de moins"]}, {"fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1_A.xml", "emetteur": "loi", "legifrance": {"code": "travail", "article": "L6331-1 A"}, "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610054", "phrases": ["Pour l'application du"]}]}},
-    "au_dela": {"par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries"}}}}},
+    "au_dela": {"par_nature": {"permanent": {"rubriques_ajoutees": {"autres_4": {"taux_pat": "formation_onze_salaries", "base": "brut_x115"}}, "cotisations_dsn": {"128": {"taux": "formation_onze_salaries", "base": "brut_x115"}}}}},
     "effets": [{"taux_dsn": {"section": {"nature": "permanent"}, "code81": "128", "taux": "formation"}}, {"composant_ajoute": {"nature": "permanent", "rubrique": "autres_4", "taux": "formation"}}]
    },
    {
     "cle": "fnal",
-    "seuil": "fnal",
+    "seuil": "fonds_national_d_aide_au_logement",
     "libelle": "Le FNAL : son taux, et son assiette, qui devient tout le brut",
     "au_dela": {
      "fnal": "deplafonnee",
@@ -2590,10 +2427,10 @@
        "par_statut": {
         "artiste": {
          "rubriques": {
-          "autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
+          "autres_2": {"taux_pat": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
          },
          "cotisations_dsn": {
-          "049": {"taux": "fnal_cinquante_salaries_artiste", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
+          "049": {"taux": "fnal_cinquante_salaries_artiste", "base": "brut_x115", "source": {"fichier": "atelier/reference/sources/chomage-permanents/urssaf-equivalence-dida-20260611.csv", "emetteur": "urssaf", "article": "CTP 316, FNAL ARTISTES TOTALITE : la cotisation 049 sous la base 03 (déplafonnée)", "lien": "https://open.urssaf.fr/api/explore/v2.1/catalog/datasets/equivalence-dida/exports/csv?delimiter=%3B&use_labels=true", "phrases": ["316;FNAL ARTISTES TOTALITE;E;2021-01-01;03;;049;x;x;x;;x;;;;;;316;920;;x;;;Les"]}}
          }
         }
        }
@@ -2836,44 +2673,6 @@
       }
     }
   ],
-  "limite_prevoyance": [
-    {
-      "valeur": {
-        "du_plafond": 6,
-        "de_la_remuneration": 1.5,
-        "au_plus_du_plafond": 12,
-        "arrondi": {"forme": "a_l_euro", "exemples": [{"somme": [[48060, 0.06]], "donne": 2884}, {"somme": [[48060, 0.12]], "donne": 5767}]},
-        "source": {
-          "sources": [
-            {"fichier":"atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt","emetteur":"boss","article":"Protection sociale complémentaire, § 130","lien":"https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html","phrases": ["La rémunération étant"]},
-            {"fichier":"atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt","emetteur":"boss","article":"Protection sociale complémentaire, § 180","lien":"https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html","phrases": ["La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (360 €) est égale à 3 244 €."]},
-            {"fichier":"atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt","emetteur":"boss","article":"Protection sociale complémentaire, § 180","lien":"https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html","phrases": ["Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 € en 2026), la limite d’exclusion d’assiette applicable au salarié est de 3 232 €."]},
-            {
-              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Protection sociale complémentaire, § 170",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-              "phrases": ["6 % du montant du plafond annuel de la sécurité sociale (cf."]
-            },
-            {
-              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Protection sociale complémentaire, § 170",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-              "phrases": ["1,5 % de la rémunération"]
-            },
-            {
-              "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-              "emetteur": "boss",
-              "article": "BOSS, Protection sociale complémentaire, § 180",
-              "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-              "phrases": ["Le total ainsi obtenu ne peut cependant"]
-            }
-          ]
-        }
-      }
-    }
-  ],
   "non_residents": {
    "maladie": {"technicien": "maladie_non_resident_technicien", "artiste": "maladie_non_resident_artiste"},
    "abattement_des_salaires": {"taux": 10, "source": {"fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt", "emetteur": "net_entreprises", "article": "fiche 2981, « Détermination du taux de la retenue à la source »", "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2981", "phrases": ["La base de la retenue"]}},
@@ -2881,9 +2680,6 @@
    "cotisations_deduites": {"fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-extrait-non-residents.md", "emetteur": "dgfip", "article": "BOI-IR-DOMIC-10-20-20-20, § 140", "lien": "https://bofip.impots.gouv.fr/bofip/1819-PGP.html", "phrases": ["§ 140 : « De même, les"]},
    "sans_retenue": {"par_mois": {"au_plus": 8}, "source": {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "1671 A", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053546848", "phrases": ["La retenue à la"]}}
   },
-  "tranches_de_la_retenue": [
-   {"depuis": "2026-01-01", "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/", "phrases": ["Nous vous prions"]}, "valeur": {"tarif": {"annee": 2026, "source": {"sources": [{"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/", "phrases": ["BAREME RETENUE A"]}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "182 A", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628", "phrases": ["- La retenue est", "a) 12 % pour la fraction", "b) 20 % pour la fraction"]}, {"fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots", "emetteur": "loi", "article": "182 A", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373628", "phrases": ["Lorsque les sommes"]}]}}, "tranches": [{"jusqu_a": 1440, "taux": 0, "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/", "phrases": ["0 % pour la fraction de", "17 275 €", "4 319 €", "1 440 €"]}}, {"jusqu_a": 4176, "taux": 12, "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/", "phrases": ["12 % pour la fraction", "17 275 € à 50 112 €", "4 319 € à 12 528 €", "1 440 € à 4 176 €"]}}, {"taux": 20, "source": {"fichier": "atelier/reference/sources/net-entreprises-actualites/net-entreprises-actualite-bareme-ras-non-residents-2026-20260311.txt", "emetteur": "net_entreprises", "article": "barème de la retenue à la source 2026 (l'année, le trimestre, le mois, la semaine, le jour)", "lien": "https://www.net-entreprises.fr/dsn-pasrau-bareme-de-la-retenue-a-la-source-des-non-residents-ras-nr-pour-2026/", "phrases": ["20 % pour la fraction", "50 112 €", "12 528 €", "4 176 €"]}}]}}
-  ],
   "par_organisation_patronale": {
    "SYNDEAC": {
     "libelle": "Syndicat national des entreprises artistiques et culturelles",
@@ -3044,7 +2840,8 @@
       "permanent": {
        "rubriques": {
         "ccn": {
-         "taux_pat": "activites_sociales_1285"
+         "taux_pat": "activites_sociales_1285",
+         "base": "brut"
         }
        }
       }
@@ -3168,7 +2965,7 @@
        "id": "ccn",
        "famille": "COTISATIONS STATUTAIRES OU PRÉVUES PAR LA CONVENTION COLLECTIVE",
        "libelle": "Cotisations conventionnelles IDCC 2642 (APPAV)",
-       "base": {"intermittent": "brut", "permanent": "t1_mensuelle"},
+       "assiette_de": "retraite_t1",
        "taux_pat": ["hygiene_et_securite_2642", "delegues_de_branche_2642", "paritarisme_2642"],
        "efface": ["taux_sal"],
        "masquer_base_et_taux": true,
@@ -3200,14 +2997,6 @@
        {"depuis": "2026-09-01", "valeur": {"montant": 71.33, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221788", "phrases": ["Le montant des"]}}, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000055221791", "phrases": ["Par dérogation à"]}, "accord": "kali-3090-avenant-salaires-20260723"}
       ],
       "indemnite_equipement": [{"valeur": {"montant": 1, "source": {"idcc": "3090", "emetteur": "convention", "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000028157470", "phrases": ["Pour les salariés"]}}}]
-     },
-     "rubriques": {
-      "ccn": {
-       "libelle": "Cotisations conventionnelles IDCC 3090",
-       "base": "brut_plafonne",
-       "taux_pat": "activites_sociales_3090",
-       "efface": ["taux_sal"]
-      }
      },
      "par_categorie": {
       "cadre": {

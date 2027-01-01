@@ -397,7 +397,7 @@ pub(crate) fn payees<'a>(rubrique: &RegleDeRubrique, regles: &Regles, lignes: im
 /// majoration de celles de la semaine, `MAJORATION_SUPPLEMENTAIRE`).
 pub(crate) fn supplementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<HeuresSupplementaires> {
     let de = |r: &RegleDeRubrique| payees(r, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())));
-    Ok(HeuresSupplementaires::d_une_ligne(de(&HEURE_SUPPLEMENTAIRE)? + de(&MAJORATION_SUPPLEMENTAIRE)?, droit::regles::regles()?.ce_que_comptent_les_lignes.heures_supplementaires.compte))
+    Ok(HeuresSupplementaires::d_une_ligne(de(&HEURE_SUPPLEMENTAIRE)? + de(&MAJORATION_SUPPLEMENTAIRE)?, droit::grammaire::calculs()?.mesures.manieres.heures_supplementaires.compte))
 }
 
 fn remuneration_de(l: &LigneBrut, regle: RegleDeRubrique, lignes: &mut Vec<&crate::LignePaie>) -> R<Montant> {
@@ -434,6 +434,6 @@ pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[Lign
     }
     let supplementaires = supplementaires_payees(lb, &regles)?;
     // Le seuil ne sert qu'a la deduction patronale, des heures supplementaires seules.
-    let au_moins_vingt = !supplementaires.est_nul() && ctx.effectif()?.atteint(droit::regles::regles()?.effectifs.deduction_des_heures_supplementaires.effectif, ctx.lue_au.annee())?;
+    let au_moins_vingt = !supplementaires.est_nul() && ctx.effectif()?.atteint(droit::grammaire::calculs()?.effectifs.deduction_des_heures_supplementaires.effectif, ctx.lue_au.annee())?;
     Ok(Some(HeuresEnPlus { remuneration, heures: supplementaires.en_heures() + complementaires_payees(lb, &regles)?, supplementaires, au_moins_vingt, deja: deja()? }))
 }

@@ -55,7 +55,8 @@ pub(crate) const PREFIXE_RESTE: &str = ".supprimee-";
 
 /// Ce que la boite d'une compagnie reelle rappelle avant de la supprimer.
 fn conservation() -> R<AvisVu> {
-    let regle = &droit::regles::regles()?.conservation_des_bulletins;
+    let calculs = droit::grammaire::calculs()?;
+    let regle = &calculs.mesures.conservation_des_bulletins;
     let avis = Avis::info(dit!("L'employeur doit garder un double des bulletins de paie pendant {} ans.", socle::date::Anciennete::from(regle.pendant).ans_revolus_dits()), &regle.source);
     Ok(AvisVu::de(&avis))
 }

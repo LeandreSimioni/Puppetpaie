@@ -6,11 +6,10 @@ d'une intermittente, sur la page publique des droits, ticket 724) et le ticket 7
 
 **Où le moteur s'en sert** (ticket 728) : `logiciel/donnees/maternite-intermittents.json`, lu par
 `droit::maternite` (`atelier/sources/droit/src/maternite.rs`), que la route `droits-des-pieces` dit sous
-« Mes indemnités maladie ou maternité ». Ce fichier cite `legi-css-20261204.md` (R. 313-3, 1°, a et b ; R. 313-7, a et b ;
+« Mes indemnités maladie ou maternité ». Ce fichier cite `../code-de-la-securite-sociale/xml/` (R. 313-3, 1°, a et b ; R. 313-7, a et b ;
 L. 331-3), l'arrêté du 4 mai 2017 (art. 1, a et f), la circulaire de 2017 (16 heures par cachet ; le diviseur « par
-mesure de commodité »), la page du SNAM-CGT (D = 365 – JIPE – JISS), l'arrêté du 22 décembre 1955 (le minimum), la page
-d'Ameli sur les pensions d'invalidité (338,31 € par mois en 2026) et celle sur le congé de paternité (le maximum de
-104,02 €) ; R. 323-4, 3°, et R. 331-5 dans `../code-de-la-securite-sociale/articles-20261203.md`. Le taux forfaitaire de
+mesure de commodité ») et la circulaire DGR n° 21/94 (les périodes soustraites du diviseur), que la grammaire lit
+(`droit/src/grammaire/mesures/indemnites_des_intermittents.rs`) ; R. 323-4, 3°, et R. 331-5 au même endroit. Le taux forfaitaire de
 21 % (arrêté du 28 mars 2013) se lit dans `permanents-base.json`, qui cite déjà l'arrêté (`../arrete-2013-taux-forfaitaire-r331-5/`).
 Les lectures retenues, et ce que le calcul ne fait pas :
 
@@ -19,7 +18,7 @@ Les lectures retenues, et ce que le calcul ne fait pas :
   longue durée ou d'un accident du travail ne s'en retirent pas : leurs jours indemnisés ne se lisent pas de leurs dates
   (le délai de carence) ; la page dit que l'indemnité peut alors être un peu plus haute.
 - Point 2 (le plafond) : chaque paie au plafond mensuel en vigueur le dernier jour du mois qui précède le congé ; au
-  plus douze plafonds diminués de 21 % sur 365 jours par jour (le maximum d'Ameli). Avant ou après la reconstitution :
+  plus douze plafonds diminués de 21 % sur 365 jours par jour (R. 331-5 ; Ameli donne le même). Avant ou après la reconstitution :
   non tranché ; le calcul plafonne avant de diviser.
 - Point 3 : l'arrêté de 2017 compte les cachets (9, 36) ; les heures comptent chaque cachet pour 16 heures (circulaire).
 - Point 4 : la période des 9 cachets est celle de R. 313-3, 1°, b (trois mois civils ou 90 jours).
@@ -46,8 +45,8 @@ sixième mois), L. 136-8 (la CSG). Les lectures retenues, et ce que le calcul ne
   du travail (R. 433-1 et suivants), une paternité et une adoption ne se calculent pas.
 - Ne se comptent pas, et la page ne le dit pas : le minimum de l'arrêté du 22 décembre 1955, qui ne vaut pour une maladie
   qu'après le sixième mois ; les indemnités déjà reçues sur les trois ans ; la fin d'une affection de longue durée (trois
-  ans, ou un an quand la participation de l'assuré n'est pas supprimée, R. 323-1, 2°) ; les douze mois d'affiliation exigés
-  au-delà du sixième mois.
+  ans, ou un an quand la participation de l'assuré n'est pas supprimée, R. 323-1, 2°).
+- Les douze mois d'affiliation exigés au-delà du sixième mois : la page les dit, sans pouvoir les vérifier.
 - Une paie qui couvre plusieurs mois se range au mois de sa fin, et n'y compte qu'un plafond : à une compagnie du spectacle,
   une paie est d'un mois.
 - Le maintien des droits de qui est indemnisé par France Travail (L. 311-5) ne se lit pas des paies : quand elles n'ouvrent
@@ -120,7 +119,7 @@ depuis le 01/07/2026) et `xml/R323-4.xml` (`LEGIARTI000051226486`, depuis le 22/
 **`releve-codes` les suit depuis le 04/12/2026** (ticket 728 : `atelier/sources/textes/src/releve/codes/textes.rs`, le
 domaine `maternite_intermittents` du Code de la sécurité sociale ; L. 241-3, R. 323-4 et R. 331-5 sont dans d'autres
 domaines) : `moissonner` les écrit dans `../code-de-la-securite-sociale/xml/`, une fois le binaire de l'atelier refait.
-Le moteur cite ici les copies de ce dossier (`legi-css-20261204.md`).
+Le moteur cite celles de `../code-de-la-securite-sociale/xml/`.
 
 ## Ce que les textes disent, pour le calcul
 

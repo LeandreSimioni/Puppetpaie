@@ -110,7 +110,7 @@ pub fn feries_non_payes(
     jours: &JoursTravailles,
     depuis: &Jour,
 ) -> R<Vec<(Jour, String)>> {
-    let assez = crate::regles::regles()?.ferie_chome.anciennete.reportee(socle::date::Anciennete::from);
+    let assez = crate::grammaire::calculs()?.mesures.ferie_chome.anciennete.reportee(socle::date::Anciennete::from);
     let mut out = Vec::new();
     for (j, nom) in feries::chomes_entre(periode, chomes)? {
         let premier_mai = feries::chomes_de_droit(j.annee())?.iter().any(|(x, _)| *x == j);
@@ -124,9 +124,8 @@ pub fn feries_non_payes(
 pub fn heures_par_jour(quotite: socle::grandeurs::Par<Heures, socle::grandeurs::NombreDeMois>, jours: &JoursTravailles) -> R<Par<Heures, Jours>> {
     let d_une_semaine = crate::natures::heures_par_semaine(quotite)? * socle::grandeurs::Semaines::UNE;
     let oeuvres = Jours::du_compte(socle::compte::Compte::de(jours.jours.iter()));
-    crate::regles::regles()?.heures_d_un_jour.reparties.fait(|c| match c {
-        crate::regles::HeuresReparties::SurLesJoursOeuvres => NonNul::de(oeuvres).map(|n| d_une_semaine.par(n)).ok_or_else(|| socle::fichiers::absent("jours_travailles")),
-    })
+    let oeuvres = NonNul::de(oeuvres).ok_or_else(|| socle::fichiers::absent("jours_travailles"))?;
+    Ok(crate::grammaire::calculs()?.mesures.proratas.heures_d_un_jour.prorata.pour_chacun(d_une_semaine, oeuvres))
 }
 
 /// L'indemnite de conges : le dixieme, le maintien, et celui qui gagne.
@@ -136,15 +135,4 @@ pub struct IndemniteDesJours {
     pub maintien: Montant,
     pub retenu: Montant,
     pub regle: &'static str,
-}
-
-/// L'indemnite retenue (L3141-24) : la plus forte du dixieme et du maintien de salaire ; a egalite, le maintien.
-pub fn la_plus_forte(dixieme: Montant, maintien: Montant) -> IndemniteDesJours {
-    let maintien = maintien.au_centime();
-    IndemniteDesJours {
-        dixieme,
-        maintien,
-        retenu: if maintien > dixieme { maintien } else { dixieme },
-        regle: if dixieme > maintien { "dixieme" } else { "maintien" },
-    }
 }

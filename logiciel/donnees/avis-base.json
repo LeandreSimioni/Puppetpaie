@@ -186,15 +186,6 @@
    ]
   }
  },
- "mois_incomplet_d_un_artiste_1285": {
-  "quoi": "Le salaire du mois incomplet d'un artiste, convention 1285.",
-  "source": {
-   "idcc": "1285",
-   "emetteur": "convention",
-   "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000037820751",
-   "phrases": ["Si le premier et/"]
-  }
- },
  "feries_payes": {
   "quoi": "Le jour férié chômé se paie dès trois mois d'ancienneté.",
   "source": {
@@ -518,6 +509,27 @@
    },
    "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901117",
    "phrases": ["L'inexécution du préavis"]
+  }
+ },
+ "age_de_la_mise_a_la_retraite": {
+  "quoi": "L'âge auquel l'employeur peut mettre un salarié à la retraite.",
+  "source": {
+   "sources": [
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-5.xml",
+     "emetteur": "loi",
+     "article": "L1237-5",
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437183",
+     "phrases": ["La mise à la retraite", "Un âge inférieur", "1° Dans le cadre", "2° Pour les bénéficiaires", "3° Dans le cadre", "4° Dans le cadre"]
+    },
+    {
+     "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2-1.xml",
+     "emetteur": "loi",
+     "article": "D1237-2-1",
+     "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020080277",
+     "phrases": ["Le délai mentionné au septième", "Le délai mentionné au huitième"]
+    }
+   ]
   }
  },
  "mise_a_la_retraite_sans_l_age": {
@@ -2690,7 +2702,7 @@
   }
  },
  "fin_dite_par_la_dsn_du_mois": {
-  "quoi": "La fin d'un court contrat d'usage part dans la DSN du mois.",
+  "quoi": "La fin d'un contrat d'usage arrivé à son terme part dans la DSN du mois.",
   "source": {
    "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2062-derogations-fin-de-contrat-fctu-20250905.txt",
    "emetteur": "net_entreprises",

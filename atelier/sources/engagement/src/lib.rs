@@ -23,6 +23,7 @@ pub mod carte;
 pub mod conges;
 pub mod convenu;
 pub mod cumul;
+pub mod cumul_du_bulletin;
 pub mod duree;
 pub mod departs;
 pub mod ecarts;
@@ -844,6 +845,11 @@ impl Engagement {
                 "date_paiement",
             )
         })
+    }
+
+    /// La CSG et la CRDS de l'activite partielle que cette paie verse.
+    pub fn retenues_du_remplacement(&self) -> R<droit::grammaire::RetenuesDUnRevenuDeRemplacement> {
+        droit::grammaire::calculs()?.retenues_d_un_revenu_de_remplacement(droit::grammaire::RevenuDeRemplacement::ActivitePartielle, self.date_du_versement()?)
     }
 
     /// Les mois AAAA-MM que couvre le contrat, du premier au dernier : un contrat sans fin court jusqu'au mois de paie.
@@ -1688,6 +1694,10 @@ fn a_verifier(ctx: &Contexte, carte: &saisie::Carte, p: &calcul::Paie) -> R<Vec<
     dits.extend(forfait_mobilites_repris(ctx, p)?);
     dits.extend(calcul::essai_trop_long(ctx, eng, &nat, &p.salarie)?);
     dits.extend(calcul::mutuelle_d_un_mois_commence(ctx, p)?);
+    dits.extend(calcul::taux_d_une_periode_finie(ctx, p)?);
+    if trop_percu::retenu_par(ctx, p)? > socle::grandeurs::Montant::ZERO {
+        dits.extend(droit::trop_percu::a_verifier(eng.date_du_versement()?)?);
+    }
     dits.extend(droit::caisse_conges::emploi_permanent_en_usage(&nat, &p.salarie)?);
     dits.extend(calcul::pile_de_la_paie(ctx, p)?.sous_un_minimum.iter().cloned());
     Ok(dits)
@@ -2228,7 +2238,7 @@ const ABONNEMENT_TRANSPORT_EXONERE: CodeDeRubrique = CodeDeRubrique::du_moteur("
 pub(crate) const ABONNEMENT_TRANSPORT_AU_DELA: CodeDeRubrique = CodeDeRubrique::du_moteur("abonnement_transport_au_dela");
 
 pub fn part_obligatoire_de_l_abonnement() -> R<socle::grandeurs::Taux> {
-    Ok(droit::regles::regles()?.abonnement_de_transport.part)
+    Ok(droit::grammaire::calculs()?.mesures.abonnement_de_transport.part)
 }
 
 fn abonnement_obligatoire(l: &LignePaie, regles: &Regles, obligatoire: socle::grandeurs::Taux) -> Result<Option<Montant>, &'static str> {
@@ -2247,7 +2257,7 @@ fn avis_de_l_abonnement(l: &LignePaie, regle: &RegleDeRubrique) -> R<Option<Avis
     if *regle != ABONNEMENT_TRANSPORT || x.taux_majoration.is_none_or(|p| p >= obligatoire) {
         return Ok(None);
     }
-    Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::regles::regles()?.abonnement_de_transport.source)))
+    Ok(Some(Avis::info(dit!("La loi demande {} %, sauf pour un salarié qui travaille moins d'un mi-temps.", socle::texte::virgule(obligatoire)), &droit::grammaire::calculs()?.mesures.abonnement_de_transport.source)))
 }
 
 fn avis_de_l_attente(regle: &RegleDeRubrique, idcc: Option<&droit::fiche::Idcc>) -> R<Option<Avis>> {
@@ -2266,7 +2276,7 @@ pub fn avis_de_la_ligne(l: &LignePaie, regle: &RegleDeRubrique, idcc: Option<&dr
 }
 
 pub(crate) fn abonnement_au_dela(lignes: Vec<LignePaie>, regles: &Regles, annee: socle::mois::Annee, qui: &str) -> R<Vec<LignePaie>> {
-    let exoneree = droit::regles::regles()?.abonnement_exonere.de_l_annee(annee);
+    let exoneree = droit::grammaire::calculs()?.mesures.abonnement_exonere.de_l_annee(annee);
     let part_obligatoire = part_obligatoire_de_l_abonnement()?;
     let mut au_dela = Vec::new();
     let mut out = Vec::with_capacity(lignes.len());
@@ -3041,7 +3051,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
         // ses jours.
         if !paliers.is_empty() {
             aides.push(affectation::aide(&paliers, choisi.is_some(), limite_du_i)?);
-            fondee.sur(droit::regles::regles()?.affectation_sur_un_lieu.selon());
+            fondee.sur(droit::grammaire::calculs()?.mesures.affectation_sur_un_lieu.selon());
         }
         // Au-dela de la limite, la part entre dans le brut, sauf ce que la facture du jour justifie (`plafond`, ci-dessus) :
         // une limite seule comme les autres.

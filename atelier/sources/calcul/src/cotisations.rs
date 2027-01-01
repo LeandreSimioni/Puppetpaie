@@ -81,8 +81,8 @@ pub(crate) fn cotisations(e: &Entrees, bases: &Bases, mut lignes_des_garanties: 
                 taux_sal = Some(taux_sal.ok_or_else(manque)?.plus(&cet.sal));
             }
         }
-        let m_pat: Montant = taux_pat.iter().map(|t| t.montant(base)).sum();
-        let m_sal: Montant = taux_sal.iter().map(|t| t.montant(base)).sum();
+        let m_pat = taux_pat.iter().map(|t| t.montant(base)).sum::<R<Montant>>()?;
+        let m_sal = taux_sal.iter().map(|t| t.montant(base)).sum::<R<Montant>>()?;
         lignes.push(LigneCotisation {
             id: id.into(),
             famille: r.famille.clone().ok_or_else(|| socle::fichiers::absent("famille"))?,

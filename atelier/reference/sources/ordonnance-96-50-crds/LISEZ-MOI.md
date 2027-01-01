@@ -21,8 +21,8 @@ Ces deux versions valent pour 2025 et 2026.
 
 ## Où le moteur s'en sert
 
-Le net de l'indemnité journalière de principe (`engagement::maintien::ij_de_principe`, `net_de_csg_crds` ;
-`logiciel/donnees/permanents-base.json`, `indemnites_journalieres.principe.crds` et `principe_accident.crds`).
+Le net de l'indemnité journalière de principe (`engagement::maintien::ij_de_principe`, `retenues_d_une_indemnite_journaliere` ;
+`logiciel/donnees/vocabulaire.json`, `cotisations.remboursement_de_la_dette_sociale`).
 
 ## Empreintes
 

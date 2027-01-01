@@ -77,7 +77,7 @@ pub(crate) fn des_jours(montant: Montant, jours: JoursOuvrables) -> R<PaiementDe
 }
 
 fn en_jours_de_ligne(jours: JoursOuvrables, prix: Par<Montant, JoursOuvrables>) -> R<PaiementDeLigne> {
-    let (quantite, taux) = jours.sur_une_ligne(prix, droit::regles::regles()?.ce_que_comptent_les_lignes.jours_de_conge.compte);
+    let (quantite, taux) = jours.sur_une_ligne(prix, droit::grammaire::calculs()?.mesures.manieres.jours_de_conge.compte);
     Ok(PaiementDeLigne::Jours(quantite, taux).courte())
 }
 
@@ -619,8 +619,7 @@ fn suivant(ctx: &Contexte, v: &VariablesDUnePaie, compte: &CompteDuContrat, a_la
 }
 
 fn avis_commence_avant(avant: &Jour, premier: Mois) -> R<Avis> {
-    let regles = droit::permanents::regles()?;
-    let acquisition = &regles.conges_payes.acquisition.source;
+    let acquisition = &droit::grammaire::calculs()?.mesures.conges.acquisition.source;
     Ok(Avis::avertir(dit!("Ses congés gagnés avant {} ne sont pas comptés : recopiez-les sur sa fiche ({}), « Congés payés à la reprise ».", premier, droit::page!(Salaries)), acquisition)
         .en_detail(detail!("Son travail a commencé le {}, avant le premier mois payé ici. Ils se lisent sur le dernier bulletin de l'ancien logiciel.", avant.jj_mm_aaaa())))
 }
@@ -1090,10 +1089,10 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
 
 pub(crate) fn prevoyance_des_mois_anterieurs(
     ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, garanties: &[droit::forme_bareme::IdDeCotisation],
-    limite: &droit::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant,
+    plafond_annuel: Montant,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     let textes = droit::avis::textes()?;
-    let mut cumul = prevoyance_de_la_reprise(ctx, v, mois, limite, plafond_annuel)?;
+    let mut cumul = prevoyance_de_la_reprise(ctx, v, mois, plafond_annuel)?;
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
         let refus = |e: &socle::echec::Echec| {
@@ -1104,14 +1103,14 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
             .selon(&textes.limite_de_la_prevoyance)
         };
         for e in v.a_la_limite(m).map_err(|e| refus(&e))? {
-            cumul.joindre(&e.map_err(|e| refus(&e))?.dans_le_cumul(garanties));
+            cumul.joindre(&e.and_then(|e| e.dans_le_cumul(garanties)).map_err(|e| refus(&e))?);
         }
     }
     Ok(cumul)
 }
 
 fn prevoyance_de_la_reprise(
-    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, limite: &droit::forme_bareme::LimiteDeLaPrevoyance, plafond_annuel: Montant,
+    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: Montant,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     use droit::plafond::CumulDeLaPrevoyance;
     if v.refait_une_reprise() {
@@ -1119,7 +1118,7 @@ fn prevoyance_de_la_reprise(
     }
     let dits = CumulsDeLaReprise::du_salarie(ctx, v, mois)?.dates().and_then(|(_, c)| c.prevoyance_patronale.zip(c.remuneration));
     let Some((contributions, remunerations)) = dits else { return Ok(CumulDeLaPrevoyance::RIEN) };
-    let reintegree = droit::plafond::prevoyance_a_reintegrer(limite, plafond_annuel, &CumulDeLaPrevoyance::RIEN, contributions, remunerations);
+    let reintegree = droit::plafond::prevoyance_a_reintegrer(plafond_annuel, &CumulDeLaPrevoyance::RIEN, contributions, remunerations)?;
     Ok(CumulDeLaPrevoyance { contributions, remunerations, reintegree })
 }
 
@@ -1227,7 +1226,7 @@ pub(crate) fn heures_supplementaires_des_mois_anterieurs(ctx: &Contexte, v: &Var
                 continue;
             }
             match l.paiement.and_then(crate::ligne::PaiementDeLigne::quantite) {
-                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h, droit::regles::regles()?.ce_que_comptent_les_lignes.heures_supplementaires.compte),
+                Some(crate::ligne::QuantiteDeLigne::Heures(h)) => total += HeuresSupplementaires::d_une_ligne(h, droit::grammaire::calculs()?.mesures.manieres.heures_supplementaires.compte),
                 _ => return Ok(None),
             }
         }
@@ -1275,7 +1274,11 @@ pub(crate) fn exonere_des_mois_anterieurs(ctx: &Contexte, v: &VariablesDUnePaie,
         manque: "le montant net des heures en plus exonéré d'impôt",
         case: droit::fiche::CaseCumulsReprise::HeuresEnPlusExonerees,
     };
-    cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)
+    let mut exonere = cumul_de_l_annee(ctx, mois, &civils(mois), v, Montant::ZERO, de, |r| r.heures_en_plus_exonerees, &cumul)?;
+    for m in civils(mois) {
+        exonere += v.exoneres_des_versements(m)?.into_iter().sum::<Montant>();
+    }
+    Ok(exonere)
 }
 
 /// Le salaire d'apprenti, ou la gratification de stage, deja laisse non imposable au salarie de `v` dans l'annee civile, avant `mois` : la limite annuelle
@@ -1469,9 +1472,7 @@ fn compteur_au_bulletin(ctx: &Contexte, compagnie: &crate::variables::VariablesD
 pub(crate) fn a_la_fin(compagnie: &crate::variables::VariablesDeLaCompagnie, carte: &Carte, fin: &Jour, acquis: JoursOuvrables) -> R<JoursOuvrables> {
     match crate::solde::cdi_qui_poursuit(compagnie, carte, fin)? {
         Some(_) => Ok(acquis),
-        None => droit::regles::regles()?.manieres.conges_a_la_fin.arrondi.fait(|c| match c {
-            droit::manieres::ArrondiDesConges::AChaqueContrat => duree_du_conge(acquis),
-        }),
+        None => duree_du_conge(acquis),
     }
 }
 
@@ -1498,7 +1499,7 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
         let r = catalogues.rubrique(l.rubrique(), jour)?;
         if r.conges_pris {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
-                crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j, droit::regles::regles()?.ce_que_comptent_les_lignes.jours_de_conge.compte),
+                crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j, droit::grammaire::calculs()?.mesures.manieres.jours_de_conge.compte),
                 _ => return Err(socle::refus!(socle::du_logiciel!("La rubrique {} marque des congés pris et ne se compte pas en jours."), r.libelle)),
             }
         }
@@ -1651,10 +1652,8 @@ pub(crate) fn lignes_du_mois(
         None => Ok(None),
     };
     let pa = clauses::prime_anciennete(ent.idcc.dite(), ent.annexe_convention.dite().copied(), &fiche, &crate::solde::dit_par(&ctx.lu, e, &emploi)?, &fin_mois, jauge, grille)?;
-    // Le salaire conventionnel est celui d'un temps plein : L3123-5, la remuneration d'un temps partiel « est
-    // proportionnelle a celle du salarie qui [...] occupe a temps complet un emploi equivalent »
-    // (`atelier/reference/sources/code-du-travail/xml/L3123-5.xml`).
-    let compte = droit::regles::regles()?.salaire_d_un_temps_partiel.compte;
+    // Le salaire conventionnel est celui d'un temps plein.
+    let compte = droit::grammaire::calculs()?.mesures.proratas.salaire_d_un_temps_partiel.prorata;
     let d_un_temps_complet = NonNul::de(legale * NombreDeMois::UN).ok_or_else(|| socle::echec::livree(&droit::natures::BASE, "quotite_reference_defaut"))?;
     let prime_du_mois = |t: &crate::periodes::TermesDUnePeriode| match &pa {
         Some(clauses::Prime { base: Some(base), pourcentage, .. }) => compte.de(*base, t.quotite * NombreDeMois::UN, d_un_temps_complet).au_centime().fois_taux(*pourcentage).au_centime(),
@@ -1720,12 +1719,10 @@ pub(crate) fn lignes_du_mois(
         let ind = cpt.indemnite_des_jours(pris, maintien)?;
         // L'indemnite du conge entier, repartie entre les periodes comme ce qu'elles en retirent : la derniere a le reste.
         let mut reste = ind.retenu;
-        let (partage, en_tout) = (droit::regles::regles()?.manieres.conge_d_un_mois_coupe.part, NonNul::de(maintien));
+        let (calculs, en_tout) = (droit::grammaire::calculs()?, NonNul::de(maintien));
         for (rang, (p, siens, taux, retire)) in retires.iter().enumerate() {
             let sienne = match en_tout.filter(|_| rang + 1 < retires.len()) {
-                Some(en_tout) => partage.fait(|c| match c {
-                    droit::manieres::PartDuConge::CelleDeSonSalaire => ind.retenu.par(en_tout) * *retire,
-                }).au_centime(),
+                Some(en_tout) => calculs.mesures.decisions.somme_partagee.prorata.de(ind.retenu, *retire, en_tout).au_centime(),
                 None => reste,
             };
             reste -= sienne;

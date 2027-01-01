@@ -35,8 +35,6 @@ impl Origine {
         }
     }
 
-    /// L'accident du travail et la maladie professionnelle : pas de carence legale (D1226-3), et l'indemnite journaliere
-    /// de la caisse court des le lendemain de l'arret (CSS L433-1), au lieu du quatrieme jour (R323-1).
     pub fn professionnelle(self) -> bool {
         matches!(self, Origine::AccidentDuTravail | Origine::MaladieProfessionnelle)
     }
@@ -234,15 +232,16 @@ impl std::fmt::Display for PartMaintenue {
 
 // ------------------------------------------------------------------ la loi
 
-/// Ce que la loi garantit (L1226-1, D1226-1 a D1226-3, D1226-8) a un salarie de cette nature et de cette anciennete au
-/// premier jour de l'absence.
+/// Ce que la loi garantit a un salarie de cette nature et de cette anciennete au premier jour de l'absence.
 pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Droit> {
-    let rg = crate::permanents::regles()?;
-    let section = &rg.maintien_de_salaire;
+    let section = crate::grammaire::calculs()?.mesures.maintien_de_salaire.clone();
+    let livrees = &crate::permanents::regles()?.maintien_de_salaire;
+    let absent = || socle::fichiers::absent("le texte du congé pour le deuil d'un enfant");
+    let deuil = &crate::source::Fondement::reunis(vec![&livrees.deuil_d_un_enfant.source, &livrees.subrogation_du_deuil.source]).ok_or_else(absent)?;
     match origine {
         Origine::DeuilDEnfant => {
             if !nature.mensuelle() {
-                return Ok(Droit::PasDu(Raison::de(dit!("rien ne se retire de sa paie, laissez sur sa carte ce qu'il aurait fait ces jours-là"), &section.deuil_d_un_enfant.source)));
+                return Ok(Droit::PasDu(Raison::de(dit!("rien ne se retire de sa paie, laissez sur sa carte ce qu'il aurait fait ces jours-là"), deuil)));
             }
             return Ok(Droit::Du(MaintienDeSalaire {
                 texte: "la loi".into(),
@@ -252,7 +251,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
                 plafond_net: false,
                 subrogation: true,
                 deja_indemnises: None,
-                selon: Selon::from(&section.deuil_d_un_enfant.source),
+                selon: Selon::from(deuil),
             }));
         }
         Origine::Maternite | Origine::Adoption => return Ok(Droit::PasDu(Raison::de(dit!("la loi ne maintient pas le salaire pendant ce congé"), &section.droit.source))),
@@ -261,7 +260,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
     if let Some(refus) = crate::permanents::droit_au_maintien(Some(nature), anciennete)? {
         return Ok(Droit::PasDu(refus));
     }
-    let selon = section.tranches.iter().fold(Selon::from(&section.droit.source).avec(&section.carence.source), |s, t| s.avec(&t.source)).avec(&section.majoration.source);
+    let selon = section.tranches.iter().fold(Selon::from(&section.droit.source).avec(&section.carence.source), |s, t| s.avec(&t.source)).avec(&section.allongement.source);
     let carence = crate::permanents::jours_de_carence(origine.professionnelle(), origine == Origine::Trajet)?;
     let tranches = crate::permanents::duree_du_maintien(anciennete)?;
     Ok(Droit::Du(MaintienDeSalaire {
@@ -271,7 +270,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         tranches,
         plafond_net: false,
         subrogation: false,
-        deja_indemnises: Some(JoursDejaIndemnises::AvantLaPaie(crate::regles::regles()?.indemnites_deja_percues.durant)),
+        deja_indemnises: Some(JoursDejaIndemnises::AvantLaPaie(crate::grammaire::calculs()?.mesures.indemnites_deja_percues.durant)),
         selon,
     }))
 }
@@ -310,7 +309,7 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
     selon = selon.avec(source);
     let mut tranches = tranches.clone();
     if let Some(maj) = &m.majoration {
-        tranches = maj.allonger(tranches, anciennete)?;
+        tranches = maj.allongement().allonger(tranches, anciennete)?;
         selon = selon.avec(&maj.source);
     }
     selon = m.deja_indemnises.iter().map(|d| &d.source).chain(m.carence.iter().map(|c| c.source())).chain([&m.plafond_net, &m.subrogation].into_iter().flatten().map(|f| &f.source)).fold(selon, |s, t| s.avec(t));

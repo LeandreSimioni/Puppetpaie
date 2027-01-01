@@ -2137,9 +2137,8 @@ fn resume_d_arret(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, n: &Bloc60
     let motif = magasin(droit::arrets::motif_d_arret(a.motif))?;
     let origine = motif.and_then(|m| m.origine);
     let ouvert = ouvre_le_maintien(ctx, compagnie, a)?;
-    // L'indemnite d'un accident du travail se majore a partir de son rang (R433-3, `permanents-base.json`, lu aussi par
-    // `engagement::maintien`) : l'arret le demande quand son dernier jour l'atteint.
-    let majoree_des = droit::permanents::regles()?.indemnites_journalieres.majoration_d_un_accident.rang.duree();
+    // L'indemnite d'un accident du travail se majore a partir de son rang (lu aussi par `engagement::maintien`) : l'arret le demande quand son dernier jour l'atteint.
+    let majoree_des = droit::grammaire::calculs()?.mesures.indemnites_journalieres.majoration_d_un_accident.rang.duree();
     let majoree = ouvert && origine.is_some_and(|o| o.professionnelle() || o == droit::maintien::Origine::Trajet) && socle::date::Duree::du_au(&premier, &dernier) >= majoree_des;
     let designe = Designe::Arret { salarie: a.salarie.clone(), dernier_jour: a.dernier_jour_travaille };
     let a_dire = if ouvert { Some(geste_des_indemnites(ctx, compagnie, &designe, a, majoree)?) } else { None };
@@ -2184,8 +2183,8 @@ fn resume_de_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s: &
         erreur(Classe::Illisible, socle::mots!("La suspension de {} du {} a un motif que la norme ne connaît pas ({}) : la corriger.", s.salarie, s.debut.iso(), s.motif))
     })?;
     let libelle = match s.heures {
-        Some(h) => format!("{} ({})", motif.libelle.as_str(), socle::texte::heures(h)),
-        None => motif.libelle.as_str().to_string(),
+        Some(h) => format!("{} ({})", motif.libelle, socle::texte::heures(h)),
+        None => motif.libelle.clone(),
     };
     let dit = Dit::de(ADire {
         arret: false,
@@ -2202,7 +2201,7 @@ fn resume_de_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s: &
         contrat: s.contrat_numero.clone(),
         contrat_debut: s.contrat_debut,
         motif: s.motif,
-        motif_libelle: motif.libelle.as_str().to_string(),
+        motif_libelle: motif.libelle.clone(),
         remunere: motif.remunere,
         debut: s.debut,
         fin: s.fin,
@@ -2228,17 +2227,17 @@ struct MotifSuspension {
     remunere: bool,
 }
 
-/// Les motifs d'une suspension qui se DECLARENT (`permanents-base.json`, section `suspensions`, sans le 200).
+/// Les motifs d'une suspension qui se DECLARENT (sans le 200).
 fn motifs_de_suspension() -> R<Vec<MotifSuspension>> {
-    let regles = magasin(droit::permanents::regles())?;
-    Ok(regles
+    let calculs = magasin(droit::grammaire::calculs())?;
+    Ok(calculs
+        .mesures
         .suspensions
-        .motifs
         .iter()
-        .filter(|m| m.ne_se_declare_pas.is_none())
+        .filter(|m| !m.par_une_caisse)
         .map(|m| {
-            let libelle_dit = format!("{}{}", m.libelle.as_str(), if m.remunere { " (payé)" } else { "" });
-            MotifSuspension { code: m.code, libelle: m.libelle.as_str().to_string(), libelle_dit, remunere: m.remunere }
+            let libelle_dit = format!("{}{}", m.libelle, if m.remunere { " (payé)" } else { "" });
+            MotifSuspension { code: m.code, libelle: m.libelle.clone(), libelle_dit, remunere: m.remunere }
         })
         .collect())
 }
@@ -2815,7 +2814,7 @@ fn arret_enregistrer(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, c: &Cha
         return Err(refus(
             socle::mots!("Les jours déjà indemnisés ne changent rien à cet arrêt : laissez la case vide. Rien n'est écrit."),
         )
-        .selon(&droit::regles::regles()?.indemnites_deja_percues.source));
+        .selon(&droit::grammaire::calculs()?.mesures.indemnites_deja_percues.source));
     }
     // LA SUBROGATION SE TIRE DU DROIT : la convention qui la donne, ou le choix de la compagnie, et la duree maximale du
     // maintien pour ses dates (`engagement::maintien::subrogation`).
@@ -3034,7 +3033,7 @@ pub(crate) fn signaler_la_fin(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
     let paie = paie_de_l_engagement(&paies, rang, &cle, salarie, mois)?;
     let type_declaration = if remplace.is_some() { TypeDeLaDeclaration::AnnuleEtRemplace } else { TypeDeLaDeclaration::Normale };
     let mut avertissements: Vec<crate::mois::AvisVu> =
-        declarations::fctu::verifier(&fin, &paie.engagement, type_declaration).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
+        declarations::fctu::verifier(&fin, &paie, type_declaration).map_err(echec_fctu)?.iter().map(crate::mois::AvisVu::de).collect();
     // LE NUMERO D'ORDRE : celui qu'on donne, sinon le suivant de tous les signalements deja partis (p. 136), sur les
     // bilans deja ranges (`ordre`), lu une fois la saisie verifiee.
     let (ordre, plate_forme) = ordre_du_signalement(ctx, ordre)?;
@@ -3359,11 +3358,7 @@ fn manque(champ: &'static str, case: &'static str, dire: AvisVu) -> Manque {
 /// Le type de preavis « 90 - pas de clause de preavis applicable » (`fctu-base.json`, S21.G00.63.001).
 const SANS_PREAVIS: droit::preavis::TypeDePreavis = droit::preavis::TypeDePreavis::SansClause;
 
-/// UN CONTRAT A DUREE DETERMINEE QUI VA A SON TERME n'a rien a dire de sa fin : son motif est celui de sa nature
-/// (`contrats-base.json`, `motif_par_defaut` : 031, « la fin normale d'un CDD arrive a son terme »), et il n'a pas de
-/// preavis -- il « cesse de plein droit a l'echeance du terme » (L1243-5, `permanents-base.json`, `motifs_sans_preavis`,
-/// 031) --, ce que le bloc S21.G00.63 declare en type 90. L'engagement tel que le signalement le lit : sans motif de
-/// rupture saisi, ces deux faits ; avec un motif saisi, tel quel.
+/// Un contrat a duree determinee qui va a son terme : le motif de fin de sa nature, et aucun preavis ; un motif saisi reste.
 fn fin_au_terme(e: &Carte) -> R<Carte> {
     let mut e = e.clone();
     if e.motif_rupture.is_some() {
@@ -3608,8 +3603,14 @@ pub(crate) fn fins_a_signaler(ctx: &Contexte, mois: Mois, aujourdhui: Jour) -> R
             continue;
         };
         let nat = n.proprietes()?;
-        if !se_signale(e, &contrat, &nat) {
-            continue;
+        match se_signale(ctx, e, &contrat, &nat) {
+            Ok(true) => {}
+            Ok(false) => continue,
+            Err(err) if err.dit_un_manque() => {
+                out.push(fin_a_corriger(e, mois, manque("salarie", "Salarié", AvisVu::constat(format!("{} D'ici là, on ne sait pas si sa fin se signale.", socle::texte::avec_son_point(&err.phrase))))));
+                continue;
+            }
+            Err(err) => return Err(err),
         }
         let a_saisir = ce_qui_manque(ctx, e, &contrat)?;
         // LE DELAI ET OU ON EN EST (`obligations::de_la_fin`).
@@ -3746,8 +3747,12 @@ fn ecran_des_dus(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois,
     Ok(ecran)
 }
 
-fn se_signale(e: &Carte, contrat: &Periode, nat: &droit::natures::Nature) -> bool {
-    nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::du_contrat(contrat.debut(), contrat.fin().mois_civil()))
+fn se_signale(ctx: &Contexte, e: &Carte, contrat: &Periode, nat: &droit::natures::Nature) -> R<bool> {
+    if !nat.circuit_ouvert_au_motif(e.motif_rupture) {
+        return Ok(nat.signalement_fctu(e.motif_rupture, droit::natures::ConnuDeLaDsn::DejaDeclare));
+    }
+    let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, e, nat, contrat.debut(), contrat.fin().mois_civil())?;
+    Ok(nat.signalement_fctu(e.motif_rupture, connu))
 }
 
 fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
@@ -3767,7 +3772,13 @@ fn mois_des_fins_avant(ctx: &Contexte, mois: Mois) -> R<BTreeSet<Mois>> {
             Some(s) => dites.le(s, contrat.fin()).is_some() || crate::obligations::fin_signalee_le(&journal.lignes, s, &contrat.fin())?.is_some(),
             None => false,
         };
-        if !faite && se_signale(e, &contrat, n.proprietes()?.as_ref()) {
+        let a_montrer = !faite
+            && match se_signale(ctx, e, &contrat, n.proprietes()?.as_ref()) {
+                Ok(oui) => oui,
+                Err(err) if err.dit_un_manque() => false,
+                Err(err) => return Err(err),
+            };
+        if a_montrer {
             out.insert(contrat.fin().mois_civil());
         }
     }

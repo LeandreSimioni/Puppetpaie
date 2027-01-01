@@ -84,7 +84,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         None => e.brut_qui_s_abat(),
     };
     let plafonnees = plafonds::plafonnees(e, brut, brut_csg)?;
-    let journalier = plafonds::Journalier::de(e);
+    let journalier = plafonds::Journalier::de(e)?;
 
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
@@ -140,6 +140,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         exonere = h.exonere;
         bases.insert(Assiette::HeuresEnPlus, h.remuneration);
         bases.insert(Assiette::HeuresEnPlusExonere, h.exonere);
+        bases.insert(Assiette::CsgDesHeuresExonerees, h.csg_exoneree);
         heures_en_plus = Some(h.heures);
         avis_des_heures = h.avis;
     }
@@ -159,7 +160,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
-    if let Some((ligne, assiette)) = rupture::contribution(e) {
+    if let Some((ligne, assiette)) = rupture::contribution(e)? {
         c.patronales += ligne.montant_pat;
         bases.insert(Assiette::ContributionDeRupture, assiette);
         c.lignes.push(ligne);

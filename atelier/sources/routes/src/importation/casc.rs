@@ -230,12 +230,12 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     let liste = |v: &[Mois]| v.iter().map(Mois::to_string).collect::<Vec<_>>().join(", ");
     if candidats.is_empty() && !exemptes.is_empty() {
         return Ok(ARegulariser::Rien(
-            socle::refus!("La compagnie est hors du dispositif CASC-SVP pour {} : il n'y a rien à régulariser.", liste(&exemptes)).selon(&droit::regles::regles()?.effectifs.hors_de_la_casc.source),
+            socle::refus!("La compagnie est hors du dispositif CASC-SVP pour {} : il n'y a rien à régulariser.", liste(&exemptes)).selon(&droit::grammaire::calculs()?.effectifs.hors_de_la_casc.source),
         ));
     }
     let mut avert: Vec<crate::mois::AvisVu> = vec![];
     if !exemptes.is_empty() {
-        let avis = droit::avis::Avis::info(droit::dit!("Hors du dispositif CASC-SVP, donc hors du dossier : {}.", liste(&exemptes)), &droit::regles::regles()?.effectifs.hors_de_la_casc.source);
+        let avis = droit::avis::Avis::info(droit::dit!("Hors du dispositif CASC-SVP, donc hors du dossier : {}.", liste(&exemptes)), &droit::grammaire::calculs()?.effectifs.hors_de_la_casc.source);
         avert.push(crate::mois::AvisVu::de(&avis));
     }
     let mut portees: Vec<Mois> = vec![];
@@ -349,7 +349,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
             )
             .reclasser(Classe::Refuse)
         })?;
-        let cot = droit::adhesions::TauxCasc::cotisation(taux, masse);
+        let cot = droit::regles::cotisation(masse, taux)?;
         par_mois.push(MoisReg { mois: *m, libelle: m.libelle(socle::mois::Graphie::Accentuee), masse, taux, cotisation: cot, source });
     }
 
@@ -621,7 +621,7 @@ fn liste_nominative_xlsx(ctx: &Contexte, r: &mut Regularisation, dossier: &Path,
     let siret = ctx.entreprise.siret.ecrite(&ctx.entreprise, droit::fiche::CaseEntreprise::Siret).map_err(|e| e.reclasser(Classe::Refuse))?.to_string();
     let aujourdhui = droit::contexte::jour_reel().jj_mm_aaaa();
     let mut cumul: Vec<((Annee, Nir), Montant)> = Vec::new();
-    let arrondi = droit::regles::regles()?.arrondis.liste_du_casc.a;
+    let arrondi = &droit::grammaire::calculs()?.arrondis.liste_du_casc;
     // Le texte s'ecrit entier, jamais coupe : celui qui depasse le maximum du modele se dit, ligne et colonne.
     let mut depasses: Vec<String> = Vec::new();
     // Les colonnes de l'activite laissees vides : ce qui manque (« cachets ni heures »), et les lignes du classeur.

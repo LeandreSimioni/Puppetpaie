@@ -77,6 +77,12 @@ enum Dites {
     Annees(Rangs),
 }
 
+impl From<Borne<Duree<EnMois>>> for Anciennetes {
+    fn from(b: Borne<Duree<EnMois>>) -> Anciennetes {
+        Anciennetes(Dites::Borne(b))
+    }
+}
+
 impl Anciennetes {
     pub fn debut(self) -> Anciennete {
         match self.0 {

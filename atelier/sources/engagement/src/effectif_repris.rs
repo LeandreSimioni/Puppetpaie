@@ -134,7 +134,7 @@ pub fn effectifs_repris(ctx: &Contexte) -> R<BTreeMap<Annee, Effectif>> {
             // de cette embauche.
             Some(j) if j.annee() == an => {
                 let m = j.mois_civil();
-                let arrondi = droit::regles::regles()?.arrondis.effectif.a;
+                let arrondi = &droit::grammaire::calculs()?.arrondis.effectif;
                 repris.contains(&m).then(|| arrondi.de(droit::effectif::effectif_au_jour(m.dernier_jour(), &contrats)))
             }
             None if Some(an) == plus_ancienne => None,

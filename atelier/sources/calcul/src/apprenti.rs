@@ -35,7 +35,7 @@ pub fn parts_exonerees(lignes: &[LigneCotisation], exonere: Montant) -> R<Vec<(I
             let au_plus = if l.est(&RETRAITE_T2) { (exonere - premiere).max(Montant::ZERO) } else { exonere };
             let montant = match l.taux_sal {
                 _ if base <= au_plus => l.montant_sal,
-                Some(taux) => au_plus.fois_taux(taux).au_centime(),
+                Some(taux) => droit::regles::cotisation(au_plus, taux)?,
                 None => Montant::ZERO,
             };
             Ok((l.id.clone(), montant))

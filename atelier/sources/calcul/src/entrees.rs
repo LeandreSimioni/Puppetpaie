@@ -50,6 +50,8 @@ pub struct Entrees<'a> {
     pub deduction: Option<DeductionDuSalarie>,
     pub apprenti: Option<Apprenti>,
     pub heures_en_plus: Option<HeuresEnPlus>,
+    /// Ce qui se retient de l'activite partielle qu'elle verse.
+    pub retenues_du_remplacement: Option<droit::grammaire::RetenuesDUnRevenuDeRemplacement>,
     /// Ce que l'annee laisse encore non imposable du salaire d'un apprenti ou de la gratification d'un stagiaire (CGI 81
     /// bis) ; `None` : ni l'un ni l'autre. Un refus ne vaut que si la paie a un net imposable.
     pub reste_non_imposable: Option<R<Montant>>,

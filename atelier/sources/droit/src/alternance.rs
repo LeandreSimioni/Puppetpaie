@@ -1,6 +1,6 @@
 //! LES CONTRATS D'ALTERNANCE : l'apprentissage (`contrat_d_apprentissage`) et la professionnalisation, a duree determinee ou
-//! au debut d'un CDI, et le salaire minimum de chacun. Le salarie en professionnalisation cotise comme un autre ; ses valeurs
-//! sont dans `contrat-de-professionnalisation-base.json`.
+//! au debut d'un CDI, et le salaire minimum de chacun. Le salarie en professionnalisation cotise comme un autre ; `contrat-de-professionnalisation-base.json`
+//! designe ses textes.
 
 use std::sync::{Arc, OnceLock};
 
@@ -8,11 +8,10 @@ use crate::avis::{Raison, Selon};
 use crate::contrat_d_apprentissage::Formation;
 use crate::dit;
 use crate::natures::DispositifDePolitiquePublique;
-use crate::source::{regle, regles as groupe};
-use socle::date::{Anciennete, Duree, EnMois, Jour};
+use crate::source::{regles as groupe, Fondement};
+use socle::date::{Anciennete, Jour};
 use socle::echec::R;
 use socle::grandeurs::Taux;
-use socle::valeur_de_texte::Borne;
 
 /// CE QUE LA CARTE DIT DE L'ALTERNANCE : le contrat, et le dernier jour de sa periode dans un CDI. « Lorsqu'il est conclu pour
 /// une durée indéterminée, le contrat débute par la période d'apprentissage, pendant laquelle il est régi par le présent
@@ -50,14 +49,12 @@ impl Alternance {
 }
 
 impl ContratDAlternance {
-    /// LE DISPOSITIF QUE LA DSN EN DECLARE (S21.G00.40.008) : 64 ou 65 pour l'apprentissage, selon que la compagnie avait
-    /// atteint `onze` salaries l'annee du premier jour, « 61 - Contrat de Professionnalisation »
-    /// (`atelier/reference/norme-dsn/texte/bloc-S21.G00.40.txt`).
-    pub fn dispositif(&self, onze: bool) -> DispositifDePolitiquePublique {
-        match self {
-            ContratDAlternance::Apprentissage(_) => crate::contrat_d_apprentissage::dispositif(onze),
+    /// LE DISPOSITIF QUE LA DSN EN DECLARE ; `onze` : la compagnie a l'effectif de `DispositifDUnApprenti`.
+    pub fn dispositif(&self, onze: bool) -> socle::echec::R<DispositifDePolitiquePublique> {
+        Ok(match self {
+            ContratDAlternance::Apprentissage(_) => crate::regles::regles()?.dispositif_d_un_apprenti.codes(onze).dispositif,
             ContratDAlternance::Professionnalisation { .. } => DispositifDePolitiquePublique::Professionnalisation,
-        }
+        })
     }
 
     /// Les textes de tous ses minimums, selon l'age : ce qui fonde de demander la naissance.
@@ -65,8 +62,8 @@ impl ContratDAlternance {
         match self {
             ContratDAlternance::Apprentissage(_) => crate::contrat_d_apprentissage::textes_des_minimums(),
             ContratDAlternance::Professionnalisation { .. } => {
-                let regles = regles()?;
-                Ok(regles.jeunes.iter().fold(Selon::from(&regles.adultes.source), |s, m| s.avec(&m.source)))
+                let regles = &crate::grammaire::calculs()?.mesures.professionnalisation;
+                Ok(Selon::from(&regles.adultes.source).avec(&regles.jeunes.source))
             }
         }
     }
@@ -82,26 +79,22 @@ impl ContratDAlternance {
                 crate::contrat_d_apprentissage::minimum(age, annee, f.majoree)
             }
             ContratDAlternance::Professionnalisation { bac_pro } => {
-                let regles = regles()?;
+                let regles = &crate::grammaire::calculs()?.mesures.professionnalisation;
                 let pourquoi = dit!("à son âge et avec son diplôme");
-                if regles.adultes.age.reportee(Anciennete::from).retient(age) {
-                    return Ok(Minimum {
-                        part_du_smic: Taux::CENT_POUR_CENT,
-                        part_du_conventionnel: Some(regles.adultes.part_du_conventionnel),
-                        majoree: None,
-                        pourquoi: Raison::de(pourquoi, &regles.adultes.source),
-                    });
+                let adultes = &regles.adultes;
+                if adultes.age.reportee(Anciennete::from).retient(age) {
+                    return Ok(Minimum { part_du_smic: Taux::CENT_POUR_CENT, part_du_conventionnel: Some(adultes.part_du_conventionnel), majoree: None, pourquoi: Raison::de(pourquoi, &adultes.source) });
                 }
-                let m = regles.jeunes.iter().find(|m| m.age.reportee(Anciennete::from).retient(age)).ok_or_else(|| socle::fichiers::absent("jeunes"))?;
-                Ok(Minimum {
-                    part_du_smic: match bac_pro {
-                        true => m.part_du_smic_au_bac_pro,
-                        false => m.part_du_smic,
-                    },
-                    part_du_conventionnel: None,
-                    majoree: None,
-                    pourquoi: Raison::de(pourquoi, &m.source),
-                })
+                let jeunes = &regles.jeunes;
+                let part = match jeunes.avant.reportee(Anciennete::from).retient(age) {
+                    true => jeunes.part_avant,
+                    false => jeunes.part_ensuite,
+                };
+                let part_du_smic = match bac_pro {
+                    true => part.au_bac_pro,
+                    false => part.sans,
+                };
+                Ok(Minimum { part_du_smic, part_du_conventionnel: None, majoree: None, pourquoi: Raison::de(pourquoi, &jeunes.source) })
             }
         }
     }
@@ -118,35 +111,19 @@ pub struct Minimum {
     pub pourquoi: Raison,
 }
 
-pub type AgeDUnContrat = Borne<Duree<EnMois>>;
-
 groupe! {
     /// `contrat-de-professionnalisation-base.json`, entier.
-    pub struct ReglesDeLaProfessionnalisation {
-        pub jeunes: Vec<MinimumDesJeunes>,
-        pub adultes: MinimumDesAdultes,
-    }
-}
-
-regle! {
-    pub struct MinimumDesJeunes {
-        pub age: AgeDUnContrat,
-        pub part_du_smic: Taux,
-        /// Celle du titulaire d'un baccalaureat professionnel, ou plus.
-        pub part_du_smic_au_bac_pro: Taux,
-    }
-}
-
-regle! {
-    pub struct MinimumDesAdultes {
-        pub age: AgeDUnContrat,
-        pub part_du_conventionnel: Taux,
+    pub struct TextesDeLaProfessionnalisation {
+        pub jeunes: Fondement,
+        pub jeunes_au_bac_pro: Fondement,
+        pub adultes: Fondement,
+        pub adultes_et_la_convention: Fondement,
     }
 }
 
 /// LA SEULE LECTURE DE `contrat-de-professionnalisation-base.json` : sa forme.
-pub fn regles() -> R<Arc<ReglesDeLaProfessionnalisation>> {
-    static CACHE: OnceLock<Arc<ReglesDeLaProfessionnalisation>> = OnceLock::new();
+pub fn regles() -> R<Arc<TextesDeLaProfessionnalisation>> {
+    static CACHE: OnceLock<Arc<TextesDeLaProfessionnalisation>> = OnceLock::new();
     socle::forme::livree(
         &CACHE,
         crate::donnee!("contrat-de-professionnalisation-base.json"),

@@ -80,14 +80,21 @@ que par la structure :
   deux calculs, et le logiciel ne se fabrique pas. Une rubrique y passe après l'autre, et ce qu'elle remplace (un nombre recopié dans le barème,
   une formule du code) disparaît avec elle. Ce qui n'y est pas encore passé se lit par la porte des valeurs, ci-dessous. **Le compte de ce qui
   reste vient du compilateur** : l'ancienne façon de faire un montant se marque `deprecated`, et la fermeture se dit à zéro (#1125).
+- **Les choix de sens se voient** (Léandre, 31/12/2026 : « y aura toujours une part subjective, l'idée c'est qu'elle soit la plus petite possible et
+  assumée (visible comme des choix de sens), pour pouvoir être contredit et affiner le logiciel ») : un mot courant qui ne change pas le calcul
+  entre seul (`MotsSeuls` refuse un bout de phrase), rangé par son sens dans `choix_de_sens`, et refusé si aucun texte ne l'emploie. Le but qu'une
+  phrase se donne (« afin de », « pour permettre ») se lit jusqu'au bout de sa proposition et se rend à part (`Calculs::buts`) ; s'il dit un taux, un
+  montant ou une condition, la phrase se refuse. Un mot qui change le calcul (« dans la limite de », « moins de ») est une règle, ou porte son texte.
+  **Ce qu'un texte ne dit pas ne se suppose pas** : un taux sans assiette s'écrit « (assiette non dite) ».
+  **Le taux et son assiette sortent ensemble de la phrase** (`TauxLu::sur`, `TauxDeCotisation::porte_sur`) : une ligne du barème dont la `base` ne prend pas cette part-là (`Assiette::prise_sur`) ne se lit pas, et le logiciel ne se fabrique pas. `"sur"` ne sert qu'à choisir, quand les textes disent plusieurs taux. Une ligne à qui son texte donne l'assiette d'une autre la nomme (`assiette_de` : la CASC-SVP et l'APPAV prennent celle de la retraite). Ce contrôle lit chaque couche du barème, pas leur empilement ; il ne voit ni un taux dont le texte ne dit pas l'assiette, ni les compléments, ni ce que le code compose.
+  `textes phrases` écrit ce que Rust a compris de chaque phrase : la condition, le taux, l'assiette, le payeur, les dates, les buts laissés de côté.
+  `textes comment-se-lit "<phrase>"` montre comment le lecteur lit déjà une phrase quelconque, ses mots inconnus compris : c'est la première étape d'un paquet.
 - **Une phrase ne se recopie pas** (Léandre, 30/12/2026 : « c'est structurel, ça doit plus pouvoir arriver ») : une donnée ne porte pas de citation, elle
   désigne chaque phrase par ses premiers mots (`phrases`), et `officiel::phrase` la prend entière dans le texte déposé : l'élément d'une liste avec
   la phrase qui l'introduit, une case avec sa rangée, une décision par sa case « On fait ». Écrite à plusieurs endroits, c'est celle qui suit la phrase
   désignée avant elle. `droit/build.rs` le fait pour toutes les données, et une phrase introuvable, qu'on ne sait pas situer, ou coupée (elle finit sur
   un mot de liaison, un guillemet ou une parenthèse ouverts ; elle commence sans majuscule) arrête la fabrication. Une phrase coupée par une page ou une
-  colonne se rejoint à la lecture (`officiel::page`). Restent écrites à la main, et coupées, les seules que la grammaire ne lit pas encore
-  entières, toutes dans `vocabulaire.json`
-  (`officiel::depot`, `LUES_COUPEES`) : la liste se vide mot à mot.
+  colonne se rejoint à la lecture (`officiel::page`). Aucune ne s'écrit plus à la main.
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
@@ -100,7 +107,7 @@ que par la structure :
   fois ; il ne se multiplie que par des mois (ou par des mois « par » autre chose), et rend des jours ouvrables. La porte des valeurs lit les deux mots et le
   « par » dans la citation. Passer d'un mot à un autre ne demande aucun texte quand les mots suffisent (le salaire du mois
   par ses jours ouvrables) ; un mot ne devient l'autre que par une règle qui le dit (« quatre semaines » valent « un
-  mois », `VautUnMois`). Une opération qui perd son mot est marquée `deprecated` au socle, que l'espace interdit : le
+  mois », `EquivalentDUnMois`). Une opération qui perd son mot est marquée `deprecated` au socle, que l'espace interdit : le
   logiciel ne se fabrique pas tant qu'il en reste un usage. Un opérateur (`montant * coefficient`) ne sait pas porter la
   marque : il passe par `sans_mot`, qui la porte. Ce qu'aucun texte ne tranche encore la porte aussi.
 - **L'ordre des crates** : chaque crate ne prend qu'à celles du dessous (« Les parties ») ; le calcul n'est que dans
@@ -1408,7 +1415,7 @@ Les taux de vieillesse et de famille sont les taux de droit commun réduits de
 5,985 ≈ 5,990 ; 6,90 × 0,70 = 4,83 ; 5,25 × 0,70 = 3,675 ≈ 3,680).
 
 **Le plafond de Sécurité sociale est dans le barème** (`plafond_securite_sociale`
-: sa valeur de chaque mois, et les 1 607 heures de l'année, d'où se tirent l'annuel et l'horaire, CSS D. 242-19). Le module
+: sa valeur de chaque mois ; l'annuel et l'horaire s'en tirent par les phrases de CSS D. 242-19). Le module
 (`droit/src/plafond.rs`) ne porte que la règle, et
 `calcul::plafond_de_l_engagement` en est la seule source : le bas du bulletin,
 les bases du calcul, la DSN et le bordereau la suivent. La règle, telle que
@@ -1545,7 +1552,7 @@ séparément : 0,590 % → 1,69 et 0,090 % → 0,26. Même mécanisme pour la
 cotisation prévoyance `059` de la DSN (0,420 + 0,810 ; « Cotisation individuelle Prévoyance-Assurance-Mutuelle », versée à Audiens Santé Prévoyance, P0983).
 
 **Un arrondi est une règle comme une autre** (`socle::arrondi::Arrondi`) : le texte le dit, ou ses exemples le montrent
-(`ArrondiMontre`), et il se lit dans `logiciel/donnees/`. Sans texte, une valeur garde ses décimales jusqu'à la somme payée, au
+(`Lecteur::arrondi_montre` : le seul sens qui rend tous ses exemples). Sans texte, une valeur garde ses décimales jusqu'à la somme payée, au
 centime. **Tous les arrondis au centime sont au demi supérieur** : `eur`
 (`socle/src/num.rs`) arrondit un `Decimal` au demi qui s'éloigne de zéro
 (`MidpointAwayFromZero`) ; un arrondi au pair se tromperait d'un centime régulièrement.
@@ -2407,7 +2414,7 @@ Ce qui sépare un permanent d'un intermittent, en une page :
 | retraite complémentaire | taux Audiens, tranches **journalières** | droit commun, tranches **mensuelles** |
 | formation professionnelle | 2,00 % (CTP 983) | 0,55 % (CTP 959) |
 | mutuelle santé | aucune | **obligatoire** (ANI, art. L911-7) |
-| fin du contrat | contrat infra DSN mensuelle à son terme (031) : DSN mensuelle, circuit dérogatoire 62.017 = 01 (la norme le réserve au contrat infra DSN mensuelle, p. 277) ; un FCTU si le salarié le demande. Rompu avant son terme (036, 037, 084…), ou déjà déclaré par la DSN d'un mois précédent : 62.017 = 02 et **signalement nature 07**, sous cinq jours ouvrés (CCH-12, fiche 2062 ; `Nature::signalement_fctu`) | **signalement nature 07** (FCTU), sous cinq jours ouvrés |
+| fin du contrat | contrat du spectacle à son terme (031) : DSN mensuelle, circuit dérogatoire 62.017 = 01, même commencé un mois d'avant ; un FCTU si le salarié le demande. Rompu avant son terme (036, 037, 084…) : 62.017 = 02 et **signalement nature 07**, sous cinq jours ouvrés (CCH-12, fiche 2062 ; `Nature::signalement_fctu`) | **signalement nature 07** (FCTU), sous cinq jours ouvrés |
 | blocs 51 | les quatre valent le brut | 001 brut, 002 assiette chômage, 003 salaire rétabli, 010 salaire de base |
 | bloc 53 | jours (12), cachets (37), heures (35) | heures (10), absences en type 02 |
 
@@ -2631,8 +2638,9 @@ permanents, un seul CTP 992.
 
 ### Ce que la loi doit à un permanent
 
-`logiciel/donnees/permanents-base.json` porte les nombres, chacun avec son article ;
-`droit/src/permanents.rs` porte la règle ; les routes
+`logiciel/donnees/permanents-base.json` désigne les phrases ; `droit::grammaire::mesures` les lit (`conges.rs`,
+`heures_en_plus.rs`, `maintien.rs`, `precarite.rs`, `preavis.rs`, `fin_de_contrat.rs`, `suspensions.rs`,
+`indemnites_journalieres.rs`) ; `droit/src/permanents.rs` calcule ; les routes
 (`routes/src/imprevus.rs`)
 décident. Les articles sont relevés et datés dans
 `atelier/reference/sources/code-du-travail/`.
@@ -2824,24 +2832,25 @@ l'identifiant technique d'affiliation (`70.012`) et le bloc 71 — et à
 l'inverse, elle **exige** le code APET (`11.002`), que le signalement d'arrêt
 interdit — en P26V01 : la norme P27V01 le retire.
 
-**Un CDDU contenu dans une seule DSN n'a pas besoin de FCTU** : à son terme
-(031), la fin d'un contrat d'usage **infra DSN mensuelle** part dans la **DSN
-mensuelle** avec le circuit dérogatoire `S21.G00.62.017 = '01'` — une
-rubrique justement **interdite** dans un FCTU. Le moteur en émet un quand même
-si le salarié le demande (la norme le permet, p. 68 et p. 107), en le disant
-par un avertissement (`fctu.rs`) ; la mensuelle qui suit écrit alors encore
-62.017 = 01 (fiche 1902). **Un CDDU qu'une DSN précédente a déclaré** (il a
-commencé un mois d'avant, `droit::natures::ConnuDeLaDsn`) n'a pas cette
-dérogation : « le circuit dérogatoire ne peut être utilisé que pour un contrat
-d'usage qui n'a pas encore fait l'objet d'une déclaration dans une précédente
-DSN mensuelle validée » (bloc 62, 62.017 ; § 2.5.3 : « Dans les autres cas, le
-déclarant doit procéder selon la procédure de droit commun (signalement) » ;
-fiche 2062 : « la dérogation n'est applicable en DSN que pour les contrats CDDU
-infra-DSN »). Sa fin se signale, et la mensuelle écrit 62.017 = 02. Une seule
-règle (`Nature::signalement_fctu`, `Nature::codes_fin`, avec ce que la DSN sait
-du contrat, au calendrier : `ConnuDeLaDsn::du_contrat`), que lisent la
-mensuelle, le FCTU, les fins à signaler et leurs rappels, l'attestation et la
-carte d'un engagement (`contrat.rupture`).
+**Un contrat d'usage du spectacle arrivé à son terme (031) n'a pas besoin de FCTU**,
+qu'il tienne dans une seule DSN ou qu'il ait commencé un mois d'avant : sa fin part
+dans la **DSN mensuelle** avec le circuit dérogatoire `S21.G00.62.017 = '01'` — une
+rubrique justement **interdite** dans un FCTU. Pour un contrat à cheval, deux textes
+officiels se contredisent : le cahier technique (62.017, § 2.5.3) et la fiche 2062
+réservent la dérogation au contrat qu'aucune DSN n'a encore déclaré ; les guides de
+France Travail (V1.4, 05/08/2026), qui délivre l'attestation, disent qu'à réception
+d'une telle DSN il reprend « le contenu des DSN mensuelles précédentes ». **On suit
+France Travail** (Léandre, 31/12/2026 : « Si c'est écrit dans les textes, on suit les
+textes. On choisit juste lequel texte on suit »). Le guide ne parle que des contrats
+« cinéma spectacle » : un contrat d'usage que la caisse des Congés Spectacles ne
+connaît pas (emploi permanent, douze mois ou plus) garde la règle du cahier
+technique, 62.017 = 02 et un signalement. Le moteur émet quand même un FCTU si le
+salarié le demande (la norme le permet, p. 68 et p. 107), en le disant par un
+avertissement (`fctu.rs`) ; la mensuelle qui suit écrit alors encore 62.017 = 01
+(fiche 1902). Une seule règle (`Nature::signalement_fctu`, `Nature::codes_fin`, avec
+ce que la DSN sait du contrat : `Nature::connu_de_la_dsn`), que lisent la mensuelle,
+le FCTU, les fins à signaler et leurs rappels, l'attestation et la carte d'un
+engagement (`contrat.rupture`).
 
 **Le délai du signalement d'un contrat d'usage** est celui de toute fin qui se
 signale : cinq jours ouvrés. CSS R. 133-14, II, 2° écarte les cinq jours
@@ -2853,16 +2862,13 @@ cas à « la procédure de droit commun (signalement) » ; la fiche 1902 dit
 dérogatoire. Signaler sous cinq jours ouvrés est juste dans les deux lectures ;
 la `note` de `signalement_fin_contrat`, dans `obligations-base.json`, dit ce qui
 reste ouvert (la lettre du décret, plus large). **Rien de ce qui est parti ne
-se relit pour le décider** : le moteur écrit 62.017 au calendrier, et le bloc 62
-d'une mensuelle qui redéclare une fin redit ce que le calendrier dit, c'est-à-dire
-ce que la DSN de son mois avait écrit (le choix « précédemment transmis » se
-reporte, fiche 1902). **L'attestation
-attendue** reste l'AER de la mensuelle pour tout intermittent dont le contrat
-finit (`aer::due`), sauf pour le contrat d'usage déjà déclaré arrivé à son
-terme, qui attend celle du signalement (`aer::attestation_fctu`) : une
-INFÉRENCE, écrite sur `aer::due` (la phrase de la fiche 1902 vise un CDDU-D
-corrigé : « une AER est produite pour chaque contrat ainsi corrigé » ; aucun
-texte déposé ne le dit d'un contrat à cheval).
+se relit pour le décider** : le bloc 62 d'une mensuelle qui redéclare une fin
+redit ce que la règle dit aujourd'hui, quand la fiche 1902 demande de reporter
+le choix « précédemment transmis ». Une fin à cheval déclarée « 02 » entre le 19/11 et le
+31/12/2026, puis redéclarée par une correction, écrirait donc « 01 ».
+**L'attestation attendue** est l'AER de la mensuelle pour tout intermittent dont
+le contrat finit (`aer::due`) ; un contrat dont la fin se signale attend celle du
+signalement (`aer::attestation_fctu`).
 
 **INFÉRENCE : la dérogation « AEM » du § 5.2 ne joue plus.** Le § 5.2 compte
 parmi les dérogations au signalement les artistes, ouvriers et techniciens du

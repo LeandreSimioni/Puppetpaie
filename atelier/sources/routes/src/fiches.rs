@@ -340,7 +340,7 @@ fn effectif(ctx: &Contexte, charge: ChargeEffectif) -> R<EffectifDit> {
         if x < Effectif::ZERO {
             return Err(erreur(Classe::Illisible, socle::mots!("Effectif illisible : {}.", socle::grandeurs::ecrit::sans_zero::dit(x))));
         }
-        let x = droit::regles::regles()?.arrondis.effectif.a.de(x);
+        let x = droit::grammaire::calculs()?.arrondis.effectif.de(x);
         if !envois::releve_retours::poser_effectif(&ctx.racine, ctx.effectifs_ecrits()?, an, x, ctx.aujourdhui)? {
             return Err(erreur(Classe::Refuse, socle::mots!("L'Urssaf a renvoyé l'effectif de {} : c'est le sien qui vaut. Rien n'est écrit.", an)));
         }
@@ -435,6 +435,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
     };
     let du_metier = cases_des_metiers(ctx, nom, cle, code_emploi)?;
     let (cse, casc) = if nom == NomDeFiche::Entreprise { pieces_de_l_effectif(ctx, entreprise)? } else { (false, false) };
+    let mobilite = nom == NomDeFiche::Entreprise && super::ouverture::versement_mobilite_des_etablissements(ctx)?;
     let reprise = match (nom, cle) {
         (NomDeFiche::Salarie, Some(c)) => engagement::importe::reprise_des_cumuls_de(&ctx.lu, c)?.is_some(),
         _ => false,
@@ -445,6 +446,7 @@ pub(crate) fn montres(ctx: &Contexte, donnees: FicheAJuger<'_>, cle: Option<&IdS
         Piece::Metier => du_metier.contains(&case),
         Piece::Cse => cse,
         Piece::Casc => casc,
+        Piece::Mobilite => mobilite,
         Piece::Reprise => reprise,
     };
     let etablissements = super::ouverture::choix_d_etablissement(ctx)?.is_some();

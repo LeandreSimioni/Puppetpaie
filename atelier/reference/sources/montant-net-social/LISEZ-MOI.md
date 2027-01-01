@@ -237,9 +237,11 @@ totaux de la paie, sinon refus. Tests : `tests/bulletin_modele.rs`, `tests/net_d
   la cite pas parmi les « notamment ». L'autre lecture l'agrégerait aux autres charges (une contribution due par le seul
   employeur).
 
-**Ce que le modèle demande et que le moteur ne calcule pas** (non imprimé, rien d'inventé) : le « Cumul annuel » de
-l'impôt sur le revenu (art. 1, V), la ligne « Montant net des HC/ HS/ RTT exonérées » (art. 1, IV) et la réduction
-salariale de L. 241-17 (art. 4), la « CSG/ CRDS sur les revenus non imposables », la « Retraite supplémentaire ».
+**Le « Cumul annuel »** (art. 1, V, 2e al.) : `droit::regles::CumulAnnuel`, `engagement::cumul_du_bulletin`. **La « CSG/ CRDS sur
+les revenus non imposables »** : `documents::bulletin::la_csg_a_part`. **La « valeur associée » aux heures exonérées** (art. 1,
+IV) : `calcul::heures_en_plus`.
+
+**Ce que le modèle demande et que le moteur ne calcule pas** (non imprimé) : la « Retraite supplémentaire ».
 
 ## Lot R11 (11/10/2026) : deux modèles de bulletin, simplifié et complet
 

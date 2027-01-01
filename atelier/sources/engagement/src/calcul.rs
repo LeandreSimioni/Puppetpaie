@@ -490,7 +490,46 @@ impl Paie {
     /// impot que la paie verse, rappels compris (`net_a_payer_verse`), moins l'impot que retient le prelevement `pas`
     /// imprime sur son bulletin (`documents::prelevement::des_paies`).
     pub fn net_paye(&self, pas: &droit::pas::Versement) -> Montant {
-        self.net_a_payer_verse() - pas.impot_retenu()
+        self.apres_l_impot(pas.impot_retenu())
+    }
+
+    fn apres_l_impot(&self, impot: Montant) -> Montant {
+        self.net_a_payer_verse() - impot
+    }
+
+    pub fn brut_verse(&self) -> Montant {
+        self.brut + self.rappels.iter().map(|r| r.brut).sum::<Montant>()
+    }
+
+    pub fn cotisations_salariales_versees(&self) -> Montant {
+        self.total_sal + self.rappels.iter().map(|r| r.total_sal).sum::<Montant>()
+    }
+
+    pub fn cotisations_patronales_versees(&self) -> Montant {
+        self.total_pat + self.rappels.iter().map(|r| r.total_pat).sum::<Montant>()
+    }
+
+    pub fn cout_employeur_verse(&self) -> Montant {
+        self.cout_employeur + self.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()
+    }
+
+    /// LE MONTANT DE CE TOTAL ; le brut et les cotisations sont ceux du mois, que le bulletin separe de ceux de chaque
+    /// rappel. `impot` : l'impot retenu, quand il se connait.
+    pub fn total(&self, t: droit::bulletins::TotalDuBulletin, impot: Option<Montant>) -> R<Montant> {
+        use droit::bulletins::TotalDuBulletin;
+        let retenu = || impot.ok_or_else(|| socle::refus!("L'impôt de cette paie n'est pas encore connu."));
+        Ok(match t {
+            TotalDuBulletin::CotisationsSalariales => self.total_sal,
+            TotalDuBulletin::CotisationsPatronales => self.total_pat,
+            TotalDuBulletin::Brut => self.brut,
+            TotalDuBulletin::NetSocial => self.net_social_verse(),
+            TotalDuBulletin::NetAvantImpot => self.net_a_payer_verse(),
+            TotalDuBulletin::NetImposable => self.net_imposable_verse(),
+            TotalDuBulletin::NetDesHeuresExonerees => crate::annee::heures_exonerees(&self.bases, &self.rappels)?,
+            TotalDuBulletin::Impot => retenu()?,
+            TotalDuBulletin::NetAPayer => self.apres_l_impot(retenu()?),
+            TotalDuBulletin::CoutEmployeur => self.cout_employeur_verse(),
+        })
     }
 
     pub fn net_social_verse(&self) -> Montant {
@@ -507,6 +546,12 @@ impl Paie {
     /// Le contrat de cette paie est-il declare a la caisse des Conges Spectacles (`caisse_conges::affilie`, D. 7121-41).
     pub fn declaree_a_la_caisse_des_conges(&self) -> R<bool> {
         declaree_a_la_caisse_des_conges(self)
+    }
+
+    /// Ce que la DSN de son mois sait du contrat de cette paie.
+    pub fn connu_de_la_dsn(&self) -> R<droit::natures::ConnuDeLaDsn> {
+        let e = &self.engagement;
+        e.nat()?.connu_de_la_dsn(e.contrat().debut(), e.mois, || self.declaree_a_la_caisse_des_conges())
     }
 
     /// Les lignes saisies de cette paie, une par ligne de remuneration (`minima::saisies_de`).
@@ -928,11 +973,14 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
     let mut paie = mois_arrondi_par_ligne(ctx, eng, v)?;
     if let Some(vise) = eng.cout_vise {
         let p = paie.ecrire();
-        let pose = droit::regles::regles()?.decisions.cout_vise.centime.fait(|c| match c {
-            droit::decisions::PlaceDuCentime::UneCotisationDeLaCompagnie => ::calcul::cout_vise::poser_les_centimes(&mut p.lignes, vise - p.cout_employeur),
-        });
+        let lu = &droit::grammaire::calculs()?.arrondis.cout_vise;
+        let pose = ::calcul::cout_vise::poser_les_centimes(lu, &mut p.lignes, vise - p.cout_employeur);
         p.total_pat += pose;
         p.cout_employeur += pose;
+        if p.cout_employeur != vise {
+            let euros = socle::texte::euros;
+            p.avertissements.push(Avis::avertir(dit!("Le coût employeur visé était de {}, cette paie coûte {} : le viser de nouveau.", euros(vise), euros(p.cout_employeur)), lu.source()));
+        }
     }
     Ok(paie)
 }
@@ -1031,6 +1079,26 @@ pub(crate) fn declaree_a_la_caisse_des_conges(p: &Paie) -> R<bool> {
     droit::caisse_conges::affilie(&*e.nat()?, &p.salarie, &e.contrat())
 }
 
+/// Ce que la DSN de `mois` sait du contrat de la carte `e` (`Nature::connu_de_la_dsn`), avant que sa paie ne se calcule.
+pub fn carte_connue_de_la_dsn(ctx: &Contexte, e: &crate::saisie::Carte, nat: &droit::natures::Nature, debut: Jour, mois: socle::mois::Mois) -> R<droit::natures::ConnuDeLaDsn> {
+    nat.connu_de_la_dsn(debut, mois, || {
+        let contrat = e.contrat()?.ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
+        let cle = e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
+        let emploi = crate::emploi_de_la_carte(ctx, e, &crate::salarie_nomme(ctx, Some(cle)))?;
+        let jour = match contrat.fin() {
+            Some(fin) if nat.au_mois().is_some() => fin,
+            Some(_) | None => contrat.debut(),
+        };
+        droit::caisse_conges::affilie(nat, &fiche_de_la_saisie(ctx, e, cle, &emploi, &jour)?, &contrat)
+    })
+}
+
+fn fiche_de_la_saisie(ctx: &Contexte, e: &crate::saisie::Carte, cle: &droit::contexte::IdSalarie, emploi: &droit::emplois::EmploiEngagement, jour: &Jour) -> R<SalarieDuContrat> {
+    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit.
+    let metier = e.metier_lu(&ctx.lu)?;
+    Ok(convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, jour)?, emploi)?, metier)))
+}
+
 /// La meme question pour la saisie `e` d'un contrat paye au mois, avant que son engagement ne soit construit (le solde de
 /// tout compte de `conges::lignes_du_mois`) : sa fiche telle que sa paie la lira au dernier jour du contrat, le metier que
 /// la saisie dit l'emportant (`fiche_de_l_engagement`, `emploi_de`). `emploi` : celui que l'engagement resout
@@ -1044,23 +1112,20 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
     }
     .ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Debut))?;
     let cle = e.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
-    // Le metier de la paie, par le meme chemin (`SalarieDuContrat::metier_de_la_paie`) : celui que la carte choisit.
-    let metier = e.metier_lu(&ctx.lu)?;
-    let fiche = convention_de_l_employeur(ctx, SalarieDuContrat::de_la_carte(emploi_de(&ctx.salarie_au(cle, fin)?, emploi)?, metier));
-    droit::caisse_conges::affilie(&nat, &fiche, &contrat)
+    droit::caisse_conges::affilie(&nat, &fiche_de_la_saisie(ctx, e, cle, emploi, fin)?, &contrat)
 }
 
 /// LA PERIODE D'ESSAI QUE L'ENGAGEMENT STIPULE, plus longue que la duree maximale de son contrat (`droit::essai::au_dela`,`droit::essai` : C. trav.
 /// L. 1242-10 pour un CDD, L. 1221-19 pour un CDI, la convention 3090 art. 7.4 pour un artiste en CDI). Sa categorie se lit
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
 pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<Avis>> {
-    let Some(jours) = eng.ecrit.periode_essai_jours else { return Ok(None) };
+    let Some(jours) = eng.ecrit.periode_essai_jours.filter(|j| !j.nulle()) else { return Ok(None) };
     if !nat.duree_indeterminee && nat.rompu_avant_terme(eng.motif_rupture) {
         return Ok(None);
     }
     let artiste = statut_de(sal)? == Statut::Artiste;
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
-    Ok(droit::essai::au_dela(jours, plafond.as_ref()))
+    Ok(droit::essai::au_dela(jours, plafond.as_ref()).or_else(|| plafond.as_ref().and_then(droit::essai::a_verifier)))
 }
 
 /// La paie d'un engagement sur sa periode (la periode de paie, ou une periode elementaire), dans l'ordre du §7. La
@@ -1103,7 +1168,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
                 eng.qui(),
                 l.code
             ))
-            .selon(&droit::regles::regles()?.conges_a_la_caisse.source));
+            .selon(&droit::grammaire::calculs()?.mesures.conges_a_la_caisse.source));
         }
     }
     // CE QUE LE CALCUL LIT, une variable typee par fait (`Entrees`) : le contexte s'arrete ici.
@@ -1146,9 +1211,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         plafonnement,
         deja_dans_le_mois: match nat.mensuelle() {
             true => DejaDansLeMois::RIEN,
-            false => droit::regles::regles()?.manieres.plafond_du_mois_d_un_intermittent.contrats.fait(|c| match c {
-                droit::manieres::ContratsDuMois::TousEnsemble => deja_dans_le_mois(eng, &sal, v),
-            })?,
+            false => deja_dans_le_mois(eng, &sal, v)?,
         },
         prevoyance_d_avant: prevoyance_de_l_annee(ctx, eng, &sal, v, &bar),
         retraite_d_avant: match ::calcul::assiettes::retraite_sur_l_annee(&bar) {
@@ -1163,6 +1226,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
             None => None,
         },
         heures_en_plus: crate::heures_en_plus::de_la_paie(ctx, &eng.lignes, &lb, ::calcul::entrees::brut(&remuneration), || crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye))?,
+        retenues_du_remplacement: remuneration.iter().any(|l| l.revenu_de_remplacement).then(|| eng.retenues_du_remplacement()).transpose()?,
         // CGI 81 bis : la meme limite annuelle pour un apprenti et pour un stagiaire (`apprentissage::reste_non_imposable`).
         reste_non_imposable: (exoneration.is_some() || nat.stage()).then(|| crate::apprentissage::reste_non_imposable(ctx, mois_paye, || crate::conges::non_imposable_des_mois_anterieurs(ctx, v, mois_paye))),
     };
@@ -1428,9 +1492,9 @@ fn prevoyance_de_l_annee(
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     let garanties = &garanties_collectives(bar);
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties, &bar.limite_prevoyance, bar.plafond_securite_sociale.annuel())?;
+    let mut cumul = crate::conges::prevoyance_des_mois_anterieurs(ctx, v, mois, garanties, bar.plafond_securite_sociale.annuel()?)?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
-        cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties));
+        cumul.joindre(&crate::annee::EcritALaLimite::de_la_paie(p)?.dans_le_cumul(garanties)?);
     }
     Ok(cumul)
 }
@@ -1455,7 +1519,7 @@ fn annee_de_la_retraite(
     ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, bar: &Pile, v: &VariablesDUnePaie,
 ) -> R<droit::plafond::AnneeAnterieure> {
     let mois = eng.periode_payee()?.fin().mois_civil();
-    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel())?;
+    let mut annee = crate::conges::retraite_des_mois_anterieurs(ctx, v, mois, bar.plafond_securite_sociale.annuel()?)?;
     for p in v.du_mois().iter().filter(|p| p.salarie.id == sal.id || p.engagement.salarie == eng.salarie) {
         ajouter_a_la_retraite_de_l_annee(&mut annee, p)?;
     }
@@ -1556,7 +1620,7 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
     Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
-        Some(tous) => droit::regles::regles()?.plafond_d_un_mois_commence.reduit.de(reste, jours(&payee)?, tous).au_centime(),
+        Some(tous) => droit::grammaire::calculs()?.mesures.proratas.plafond_d_un_mois_commence.prorata.de(reste, jours(&payee)?, tous).au_centime(),
         None => Montant::ZERO,
     })
 }
@@ -1591,6 +1655,23 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
         Avis::avertir(dit!("La mutuelle est comptée sur {} jours, pas sur le mois entier.", socle::grandeurs::ecrit::texte::dit(sien)), &textes()?.plafond_d_un_mois_commence)
             .en_detail(detail!("Son prix est un pourcentage du plafond, que ce texte réduit aux jours du contrat ; ceux d'une dispense n'y sont pas non plus. Votre organisme demande peut-être le mois entier : dites-le dans la fiche Employeur, « Santé des permanents », « Un mois commencé ».")),
     ))
+}
+
+/// LES LIGNES DONT LE TEXTE NE DIT PLUS LE TAUX au jour de la paie.
+pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>> {
+    let (pile, calculs) = (pile_de_la_paie(ctx, p)?, droit::grammaire::calculs()?);
+    let decision = &calculs.mesures.decisions.periode_finie;
+    let jour = p.engagement.periode_payee()?.fin();
+    let mut dits = Vec::new();
+    for (l, r) in p.lignes.iter().filter_map(|l| Some((l, pile.rubrique(&l.id)?))) {
+        let textes = r.taux_pat.iter().chain(&r.taux_sal).filter_map(|t| t.dit_par());
+        let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin).filter(|(fin, _)| *fin < jour) else { continue };
+        dits.push(decision.avertir(
+            dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
+            droit::avis::Selon::from(&texte),
+        ));
+    }
+    Ok(dits)
 }
 
 pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {

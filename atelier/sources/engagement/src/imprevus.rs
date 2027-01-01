@@ -24,7 +24,8 @@ use std::path::{Path, PathBuf};
 use serde::{Deserialize, Serialize};
 
 use droit::arrets::{MotifDArret, MotifDeReprise, SubrogationDeLArret};
-use droit::permanents::{AncienneteDeSuspension, MotifDeSuspension, ProprietesDeSuspension};
+use droit::grammaire::mesures::ProprietesDeSuspension;
+use droit::permanents::{AncienneteDeSuspension, MotifDeSuspension};
 use droit::contexte::{Contexte, IdSalarie};
 use droit::avis::{textes, Selon};
 use droit::fiche::SalarieDuContrat;
@@ -554,7 +555,7 @@ fn numeros_compatibles(a: Option<&NumeroContrat>, b: Option<&NumeroContrat>) -> 
 
 // ------------------------------------------------------------- les motifs de suspension
 
-/// Le motif de suspension (`permanents-base.json`, section `suspensions`), s'il existe.
+/// Ce que les textes disent d'un motif de suspension.
 pub fn motif_de_suspension(code: MotifDeSuspension) -> R<Option<ProprietesDeSuspension>> {
     droit::permanents::motif_de_suspension(code)
 }
@@ -565,7 +566,7 @@ pub fn indemnisee(code: droit::permanents::MotifDeSuspension, qui: &str) -> R<bo
     Ok(code == droit::permanents::MotifDeSuspension::ChomageSansRupture || proprietes_du_motif(code, qui)?.remunere)
 }
 
-/// Les proprietes du motif d'une suspension de `qui` ; un motif que `permanents-base.json` ne dit pas se refuse, en
+/// Les proprietes du motif d'une suspension de `qui` ; un motif dont aucun texte ne parle se refuse, en
 /// nommant la cle `motif`.
 pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
     match motif_de_suspension(code)? {
@@ -581,15 +582,15 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
     }
 }
 
-/// Ce que le motif d'une suspension interdit de declarer : un motif que `permanents-base.json` ne dit pas, ou le 200
-/// (conges payes).
+/// Un motif dont aucun texte ne parle, ou les conges qu'une caisse paie, ne se declarent pas ici.
 pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
     let m = proprietes_du_motif(code, qui)?;
-    if let Some(pourquoi) = &m.ne_se_declare_pas {
+    if m.par_une_caisse {
         return Err(socle::refus!(
-            "Motif de suspension {} ({}) : {} Les congés payés pris se saisissent dans le mois (« congés pris »).",
-            code, m.libelle.as_str(), pourquoi.as_str()
-        ));
+            "Motif de suspension {} ({}) : il sert aux congés qu'une caisse de congés payés indemnise. Les congés payés que vous payez se saisissent dans le mois (« congés pris ») ; ceux qu'une caisse paie, le logiciel ne les déclare pas.",
+            code, m.libelle
+        )
+        .selon(&m.source));
     }
     Ok(m)
 }
@@ -632,7 +633,7 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
     for (code, imp) in siennes {
         let motif = verifier_motif_de_suspension(code, &qui)?;
         let Some(absence) = absence(&imp).map_err(|e| {
-            socle::refus!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle.as_str(), e.phrase)
+            socle::refus!("{} : corrigez les dates de son absence « {} », dans « Les imprévus » : {}.", qui, motif.libelle, e.phrase)
         })?
         else {
             continue;
@@ -645,7 +646,7 @@ pub fn suspensions_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, p
 
 /// LA PERIODE ENTIERE SUSPENDUE SANS REMUNERATION : les suspensions du magasin (bloc 65, pas les arrets) qui suspendent
 /// ce contrat -- la fiche `cle`, le contrat commence le `contrat_debut`, de numero `numero` -- dont le motif n'est pas
-/// remunere (`permanents-base.json`, `suspensions.motifs`, `remunere`), quand elles couvrent a elles toutes chaque jour de
+/// remunere (`ProprietesDeSuspension::remunere`), quand elles couvrent a elles toutes chaque jour de
 /// [debut, fin] ; vide sinon. Un mois traverse en partie n'est pas entierement suspendu.
 pub fn suspendu_sans_remuneration(
     imprevus: &ImprevusLus,
@@ -690,7 +691,7 @@ pub fn jours_de_conges_non_acquis(
         if !du_contrat(&imp, cle, numero, contrat_debut)? {
             continue;
         }
-        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert()?;
+        let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert_conges;
         if acquiert {
             continue;
         }
@@ -724,17 +725,16 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         let (d, f) = (suspendus.debut(), suspendus.fin());
         let jours = suspendus.duree();
         let libelle = motif.libelle.as_str();
-        let (compte, selon) = motif.compte_dans_l_anciennete()?;
-        match compte {
+        let selon = motif.selon_l_anciennete.clone();
+        match motif.anciennete {
             AncienneteDeSuspension::Entiere => {}
             AncienneteDeSuspension::Moitie => {
                 retranches = retranches.plus(jours.moitie());
                 dit.push(Avis::info(dit!("{} du {} au {} : {} comptés pour moitié dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon));
             }
+            AncienneteDeSuspension::Aucune if droit::grammaire::calculs()?.mesures.decisions.absence_dans_l_anciennete.compte => {}
             AncienneteDeSuspension::Aucune => {
-                retranches = droit::regles::regles()?.decisions.absence_dans_l_anciennete.compte.fait(|c| match c {
-                    droit::decisions::CompteDUneAbsence::NonComptee => retranches.plus(jours),
-                });
+                retranches = retranches.plus(jours);
                 dit.push(
                     Avis::avertir(dit!("{} du {} au {} : {} non comptés dans l'ancienneté.", libelle, d.jj_mm_aaaa(), f.jj_mm_aaaa(), jours), selon)
                         .en_detail(detail!("Si votre convention ou un accord les compte, corrigez la date d'ancienneté sur sa fiche ({}).", droit::page!(Salaries))),
@@ -1013,38 +1013,8 @@ pub fn perd_du_salaire(racine: &Path, e: &crate::saisie::Carte, mois: Mois) -> R
     Ok(!arrets_pendant_le_contrat(croisant(du_salarie(racine, cle)?, mois, None)?, e, cle)?.is_empty())
 }
 
-/// LES LIGNES QU'UN IMPREVU DONNE AU MOIS D'UN PERMANENT -- le seul endroit qui les tire. Chaque imprevu du contrat
-/// retire le salaire de ses heures d'absence dans le mois (bornees par le contrat) ; un arret le retire sous
-/// la rubrique de son motif (`arrets-base.json`, `rubrique` ; le catalogue la marque `arret_de_travail`), une suspension non remuneree sous
-/// `absence_non_remuneree`. Une suspension que `permanents-base.json` dit remuneree (637 : C. trav. L3142-2, « n'entrainent
-/// pas de reduction de la remuneration ») ne retire rien. Le maintien de salaire d'un arret est celui SAISI SUR L'ARRET
-/// pour ce mois (`maintien`) : la loi le dit (`droit::maintien::legal`), elle ne le verse pas -- les indemnites journalieres a
-/// deduire (D1226-5) ne se devinent pas.
-///
-/// LA RETENUE AU REEL DU MOIS. « La retenue par heure d'absence d'un salarie paye au mois doit etre en
-/// principe egale au quotient du salaire mensuel par le nombre d'heures de travail dans l'entreprise pour le mois
-/// considere », et non sur un horaire moyen (Cass. soc. 11/02/1982, n° 80-40.359 ; 14/05/1987, n° 84-43.854 :
-/// `atelier/reference/sources/suspension-non-remuneree/cass-soc-19820211-80-40359-JURITEXT000007009242.xml` et
-/// `cass-soc-19870514-84-43854-JURITEXT000007018764.xml` ; la DDETS en tire « salaire mensualise / heures programmees sur
-/// le mois », `dreets-limousin-qr-assmat-retenues-absence-20150101.txt`). Les heures d'absence se comptent au reel
-/// (fiche DSN 2640, « sans application d'une regle de trois visant a rapprocher le volume d'absence a la quotite de
-/// travail mensualisee » ; fiche 2693, exemple 10 : septembre 2026 entier, 154 h = 22 x 7 h ; exemple 4 : les jours
-/// feries comptent parmi les heures du mois ; meme dossier) : les jours travailles de l'absence, comptes comme ceux du
-/// salaire du mois (`droit::periodes::part_du_mois`, sur l'horaire du salarie : ses jours travailles, les feries qu'il ne
-/// voit pas payes deja hors de son salaire), fois les heures d'un jour (`droit::conges::heures_par_jour`). La retenue est
-/// le salaire du mois fois ces heures sur les heures payees du mois, au taux exact (`taux_exact`) : un mois entier
-/// d'absence retire exactement le salaire du mois.
-///
-/// Rend aussi les jours travailles que les absences retirees ote du mois (un arret, une suspension non remuneree) :
-/// `conges::lignes_du_mois` en tire les jours travailles du mois.
-///
-/// Et les jours d'absence que l'employeur ne remunere pas (CSS R. 242-2, I, al. 4, dernier tiret : le plafond est reduit
-/// « pour tenir compte de periodes d'absence n'ayant pas donne lieu a remuneration » ; BOSS, assiette generale, § 840,
-/// `boss/boss-assiette-generale-20260801.txt` l. 1160-1161), de date a date (§ 900) : chaque jour d'une suspension que
-/// `permanents-base.json` ne dit pas remuneree (fiche DSN 3272 : « l'absence totale du salarie sans maintien de sa
-/// remuneration normale par son employeur ») ; chaque jour d'un arret ou le maintien ne verse aucun complement
-/// (`maintien::DuMois::jours_maintenus`, ce que `maintien::ajouter` a verse). Une suspension remuneree (637, L3142-2)
-/// n'en donne aucun (§ 820). Ce que la paie verse d'autre pendant ces jours, `conges::lignes_du_mois` le regarde.
+/// Les lignes que les imprevus donnent au mois d'un permanent, les jours de travail qu'ils en retirent, et ses jours sans
+/// remuneration.
 ///
 /// `m` : le mois, ou celle des `periodes` d'un mois que le contrat coupe ; elle ne porte que ses jours.
 pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &crate::saisie::Carte, mois: Mois, m: &MoisDuContrat, periodes: &[MoisDuContrat], au: &droit::natures::AuMois) -> R<LignesDesImprevus> {
@@ -1057,6 +1027,13 @@ pub(crate) fn lignes_du_mois(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie,
     let mut reduits = std::collections::BTreeMap::new();
     // Les sommes du mois, a zero avant le premier arret.
     let mut maintien = crate::maintien::DuMois::vide();
+    let verse_le = || {
+        let derniere = match periodes.last() {
+            Some(p) => p,
+            None => m,
+        };
+        crate::solde::verse_le(ctx, e, mois, &derniere.presence.fin(), &nat)
+    };
     let heures_du_mois = m.heures_du_mois();
     let taux_horaire = m.taux_de_l_heure();
     // Un contrat sans date de debut ecrite ne se designe pas : aucun imprevu ne peut le nommer (S21.G00.40.001).
@@ -1127,7 +1104,7 @@ nomme cette absence. Rien n'est calculé.",
                     .en_detail(detail!("{}. La DSN de chaque mois qu'il traverse le déclare.", au_reel)),
             );
             if motif.as_ref().is_some_and(|m| m.origine.is_some()) {
-                crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, m, periodes, &mut maintien)?;
+                crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, m, periodes, &verse_le, &mut maintien)?;
             }
         } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
@@ -1177,7 +1154,7 @@ nomme cette absence. Rien n'est calculé.",
             for imp in &imprevus {
                 let Imprevu::Arret(arret) = imp else { continue };
                 if droit::arrets::motif_d_arret(arret.motif)?.is_some_and(|x| x.origine.is_some()) {
-                    crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, p, periodes, &mut sien)?;
+                    crate::maintien::ajouter(ctx, compagnie, arret, &nat, mois, p, periodes, &verse_le, &mut sien)?;
                 }
             }
             du_mois.push(sien);

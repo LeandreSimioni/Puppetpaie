@@ -35,6 +35,7 @@ fn comparable(e: &Etablissement) -> Etablissement {
         commune_affichage: None,
         taux_atmp,
         moins_de_onze_salaries: None,
+        versement_mobilite_exonere: None,
         versement_mobilite: None,
         ..e.clone()
     }
@@ -46,6 +47,7 @@ fn comparable(e: &Etablissement) -> Etablissement {
 fn meme_ligne(a: &Etablissement, b: &Etablissement) -> bool {
     use droit::fiche::cochee;
     comparable(a) == comparable(b) && (a.ancien_zero() || b.ancien_zero() || cochee(a.moins_de_onze_salaries) == cochee(b.moins_de_onze_salaries))
+        && cochee(a.versement_mobilite_exonere) == cochee(b.versement_mobilite_exonere)
 }
 
 /// Une ligne lisible : ce que la boite « Ce qui change » montre.
@@ -69,6 +71,9 @@ fn lisible(e: &Etablissement) -> String {
     }
     if droit::fiche::cochee(e.moins_de_onze_salaries) {
         morceaux.push("pas de versement mobilité dans sa zone".to_string());
+    }
+    if droit::fiche::cochee(e.versement_mobilite_exonere) {
+        morceaux.push("exonéré du versement mobilité".to_string());
     }
     if let Some(v) = &e.versement_mobilite {
         if let Some(t) = v.taux {

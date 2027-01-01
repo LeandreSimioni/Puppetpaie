@@ -1,20 +1,27 @@
 {
   "quoi": "Ce que la loi impose à un contrat de travail permanent — un CDI, un CDD ordinaire — et que l'intermittent n'a pas : des congés payés qui s'acquièrent et se paient chez l'employeur, une indemnité de fin de CDD, un préavis, une indemnité de licenciement. Livré avec le LOGICIEL : ce sont des articles du code du travail, pas des choix d'une compagnie.",
   "conges_payes": {
-    "quoi": "Les congés payés d'un permanent : ils s'acquièrent mois par mois, se prennent, et ce qui reste à la fin du contrat se paie.",
     "acquisition": {
-      "jours_par_mois": 2.5,
-      "maximum_annuel": {"au_plus": 30},
       "source": {
-        "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
-        "emetteur": "loi",
-        "article": "L3141-3",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
-        "phrases": ["Le salarié a droit", "La durée totale"]
+        "sources": [
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
+            "emetteur": "loi",
+            "article": "L3141-3",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
+            "phrases": ["Le salarié a droit"]
+          },
+          {
+            "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
+            "emetteur": "loi",
+            "article": "L3141-3",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
+            "phrases": ["La durée totale"]
+          }
+        ]
       }
     },
     "equivalence": {
-      "un_mois": {"semaines": 4},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-4.xml",
         "emetteur": "loi",
@@ -23,18 +30,7 @@
         "phrases": ["Sont assimilées à"]
       }
     },
-    "arrondi": {
-      "vers": "a_l_entier_superieur",
-      "source": {
-        "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L3141-7-20160810.xml",
-        "emetteur": "loi",
-        "article": "L3141-7",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020801",
-        "phrases": ["Lorsque le nombre"]
-      }
-    },
     "periode_de_reference": {
-      "debut": {"jour": 1, "mois": 6},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/R3141-4.xml",
         "emetteur": "loi",
@@ -44,7 +40,6 @@
       }
     },
     "indemnisation": {
-      "part": {"numerateur": 1, "denominateur": 10},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-24.xml",
         "emetteur": "loi",
@@ -65,55 +60,61 @@
     }
   },
   "indemnite_precarite": {
-    "quoi": "L'indemnité de fin de contrat d'un CDD : 10 % de tout ce qui a été versé, sauf dans quatre cas — dont le contrat d'usage, qui est celui de l'intermittent.",
     "indemnite": {
-      "taux": 10,
-      "rubrique": "indemnite_precarite",
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-8.xml",
-            "emetteur": "loi",
-            "article": "L1243-8",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901219",
-            "phrases": ["Cette indemnité est", "Elle s'ajoute à", "Elle est versée"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-9.xml",
-            "emetteur": "loi",
-            "article": "L1243-9",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037387744",
-            "phrases": ["En vue d'améliorer"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-10.xml",
-            "emetteur": "loi",
-            "article": "L1243-10",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901221",
-            "phrases": ["L'indemnité de fin", "1° Lorsque le contrat"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L1243-8-20080501.xml",
-            "emetteur": "loi",
-            "article": "L1243-8",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901219",
-            "phrases": ["Lorsque, à l'issue"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L1243-1-20141222.xml",
-            "emetteur": "loi",
-            "article": "L1243-1",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-            "phrases": ["Sauf accord des"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
-            "emetteur": "loi",
-            "article": "L1242-10",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
-            "phrases": ["Le contrat de travail"]
-          }
-        ]
+      "montant": {
+        "rubrique": "indemnite_precarite",
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-8.xml",
+          "emetteur": "loi",
+          "article": "L1243-8",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901219",
+          "phrases": ["Cette indemnité est", "Elle s'ajoute à", "Elle est versée"]
+        }
+      },
+      "par_accord": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-9.xml",
+          "emetteur": "loi",
+          "article": "L1243-9",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000037387744",
+          "phrases": ["En vue d'améliorer"]
+        }
+      },
+      "sans_elle": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-10.xml",
+          "emetteur": "loi",
+          "article": "L1243-10",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901221",
+          "phrases": ["L'indemnité de fin", "1° Lorsque le contrat"]
+        }
+      },
+      "principe": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L1243-8-20080501.xml",
+          "emetteur": "loi",
+          "article": "L1243-8",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901219",
+          "phrases": ["Lorsque, à l'issue"]
+        }
+      },
+      "rupture_avant_le_terme": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml-versions/L1243-1-20141222.xml",
+          "emetteur": "loi",
+          "article": "L1243-1",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
+          "phrases": ["Sauf accord des"]
+        }
+      },
+      "essai": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1242-10.xml",
+          "emetteur": "loi",
+          "article": "L1242-10",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901204",
+          "phrases": ["Le contrat de travail"]
+        }
       }
     },
     "natures_exclues": {
@@ -237,7 +238,6 @@
     }
   },
   "preavis": {
-    "quoi": "Le préavis dû en cas de licenciement, par tranche d'ancienneté. Il ne s'applique pas à une faute grave.",
     "principe": {
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
@@ -247,25 +247,7 @@
         "phrases": ["Toutefois, les dispositions"]
       }
     },
-    "tranches": [
-      {
-        "anciennete": {"au_moins": {"mois": 6}},
-        "duree": {"mois": 1},
-        "source": {
-          "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml",
-          "emetteur": "loi",
-          "article": "L1234-1, 2°",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112",
-          "phrases": ["Lorsque le licenciement", "2° S'il justifie"]
-        }
-      },
-      {
-        "anciennete": {"au_moins": {"ans": 2}},
-        "duree": {"mois": 2},
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L1234-1.xml", "emetteur": "loi", "article": "L1234-1, 3°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901112", "phrases": ["Lorsque le licenciement", "3° S'il justifie"]}
-      }
-    ],
-    "motifs_sans_preavis": {
+    "par_motif": {
       "087": {
         "dit": "le licenciement est pour faute grave",
         "source": {
@@ -347,9 +329,7 @@
           "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071182",
           "phrases": ["Elle fixe la date"]
         }
-      }
-    },
-    "motifs_a_dire": {
+      },
       "037": {
         "dit": "passé quarante-cinq jours en entreprise, l'apprenti qui rompt respecte un préavis",
         "detail": "L'apprenti sollicite d'abord le médiateur. Pendant les quarante-cinq premiers jours, il n'y a pas de préavis.",
@@ -363,176 +343,122 @@
       }
     },
     "rupture_anticipee_cdd": {
-      "quoi": "La rupture d'un contrat à durée déterminée avant son terme (motifs de la nature 02, `contrats-base.json`). Lue pour un contrat à durée déterminée seulement : le même code (083, force majeure) peut finir un CDI, dont le préavis relève d'autres articles. Hors de cette liste, un CDD suit `motifs_sans_preavis` ci-dessus (031, 034, 035).",
-      "motifs_sans_preavis": {
-        "036": {
-          "dit": "l'employeur qui rompt avant le terme doit des dommages et intérêts, pas un préavis",
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
-            "emetteur": "loi",
-            "legifrance": {"code": "travail", "article": "L1243-4"},
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880",
-            "phrases": ["La rupture anticipée"]
-          }
-        },
-        "084": {
-          "dit": "la fin est à la date dont les deux parties conviennent",
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
-            "emetteur": "loi",
-            "legifrance": {"code": "travail", "article": "L1243-1"},
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-            "phrases": ["Sauf accord des"]
-          }
-        },
-        "095": {
-          "dit": "la rupture vient d'une faute grave",
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
-            "emetteur": "loi",
-            "legifrance": {"code": "travail", "article": "L1243-1"},
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-            "phrases": ["Sauf accord des"]
-          }
-        },
-        "096": {
-          "dit": "la rupture vient d'une faute lourde",
-          "detail": "Une faute lourde est une faute grave aggravée.",
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
-            "emetteur": "loi",
-            "legifrance": {"code": "travail", "article": "L1243-1"},
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-            "phrases": ["Sauf accord des"]
-          }
-        },
-        "083": {
-          "dit": "la rupture vient d'un cas de force majeure",
-          "detail": "Si c'est un sinistre, le salarié a droit à ses salaires jusqu'au terme : le logiciel ne les compte pas, ajoutez-les.",
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
-                "emetteur": "loi",
-                "legifrance": {"code": "travail", "article": "L1243-1"},
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-                "phrases": ["Sauf accord des"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
-                "emetteur": "loi",
-                "legifrance": {"code": "travail", "article": "L1243-4"},
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880",
-                "phrases": ["Toutefois, lorsque le"]
-              }
-            ]
-          }
-        },
-        "033": {
-          "dit": "le médecin du travail a constaté l'inaptitude",
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
-                "emetteur": "loi",
-                "legifrance": {"code": "travail", "article": "L1243-1"},
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
-                "phrases": ["Sauf accord des"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-4-3.xml",
-                "emetteur": "loi",
-                "legifrance": {"code": "travail", "article": "L1226-4-3"},
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024024758",
-                "phrases": ["La rupture du contrat"]
-              }
-            ]
-          }
+      "036": {
+        "dit": "l'employeur qui rompt avant le terme doit des dommages et intérêts, pas un préavis",
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+          "emetteur": "loi",
+          "legifrance": {"code": "travail", "article": "L1243-4"},
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880",
+          "phrases": ["La rupture anticipée"]
         }
       },
-      "motifs_a_dire": {
-        "037": {
-          "dit": "le salarié qui part pour un CDI doit un jour de préavis par semaine de contrat, deux semaines au plus",
-          "detail": "Sans CDI ailleurs, il ne peut rompre avant le terme qu'avec votre accord. Le logiciel ne connaît ni ce CDI ni le terme d'origine : dites le préavis à la main.",
-          "source": {
-            "sources": [
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-2.xml",
-                "emetteur": "loi",
-                "legifrance": {"code": "travail", "article": "L1243-2"},
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087476",
-                "phrases": ["Sauf accord des", "1° De la durée totale", "2° De la durée effectuée", "Le préavis ne peut"]
-              },
-              {
-                "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-3.xml",
-                "emetteur": "loi",
-                "legifrance": {"code": "travail", "article": "L1243-3"},
-                "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901214",
-                "phrases": ["La rupture anticipée"]
-              }
-            ]
-          }
+      "084": {
+        "dit": "la fin est à la date dont les deux parties conviennent",
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
+          "emetteur": "loi",
+          "legifrance": {"code": "travail", "article": "L1243-1"},
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
+          "phrases": ["Sauf accord des"]
+        }
+      },
+      "095": {
+        "dit": "la rupture vient d'une faute grave",
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
+          "emetteur": "loi",
+          "legifrance": {"code": "travail", "article": "L1243-1"},
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
+          "phrases": ["Sauf accord des"]
+        }
+      },
+      "096": {
+        "dit": "la rupture vient d'une faute lourde",
+        "detail": "Une faute lourde est une faute grave aggravée.",
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
+          "emetteur": "loi",
+          "legifrance": {"code": "travail", "article": "L1243-1"},
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
+          "phrases": ["Sauf accord des"]
+        }
+      },
+      "083": {
+        "dit": "la rupture vient d'un cas de force majeure",
+        "detail": "Si c'est un sinistre, le salarié a droit à ses salaires jusqu'au terme : le logiciel ne les compte pas, ajoutez-les.",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
+              "emetteur": "loi",
+              "legifrance": {"code": "travail", "article": "L1243-1"},
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
+              "phrases": ["Sauf accord des"]
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-4.xml",
+              "emetteur": "loi",
+              "legifrance": {"code": "travail", "article": "L1243-4"},
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880",
+              "phrases": ["Toutefois, lorsque le"]
+            }
+          ]
+        }
+      },
+      "033": {
+        "dit": "le médecin du travail a constaté l'inaptitude",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-1.xml",
+              "emetteur": "loi",
+              "legifrance": {"code": "travail", "article": "L1243-1"},
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029946319",
+              "phrases": ["Sauf accord des"]
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-4-3.xml",
+              "emetteur": "loi",
+              "legifrance": {"code": "travail", "article": "L1226-4-3"},
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024024758",
+              "phrases": ["La rupture du contrat"]
+            }
+          ]
+        }
+      },
+      "037": {
+        "dit": "le salarié qui part pour un CDI doit un jour de préavis par semaine de contrat, deux semaines au plus",
+        "detail": "Sans CDI ailleurs, il ne peut rompre avant le terme qu'avec votre accord. Le logiciel ne connaît ni ce CDI ni le terme d'origine : dites le préavis à la main.",
+        "source": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-2.xml",
+              "emetteur": "loi",
+              "legifrance": {"code": "travail", "article": "L1243-2"},
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031087476",
+              "phrases": ["Sauf accord des", "1° De la durée totale", "2° De la durée effectuée", "Le préavis ne peut"]
+            },
+            {
+              "fichier": "atelier/reference/sources/code-du-travail/xml/L1243-3.xml",
+              "emetteur": "loi",
+              "legifrance": {"code": "travail", "article": "L1243-3"},
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901214",
+              "phrases": ["La rupture anticipée"]
+            }
+          ]
         }
       }
     },
     "delai_de_prevenance": {
-      "quoi": "La fin d'une période d'essai à l'initiative de l'employeur (034) : pas de préavis, un délai de prévenance ; s'il n'est pas respecté, une indemnité compensatrice, que le solde de tout compte paie. Lu par `permanents::delai_de_prevenance` et `solde::solde_de_tout_compte`.",
-      "indemnite": {
-        "motif_rupture": "034",
-        "rubrique": "indemnite_delai_prevenance",
-        "source": {
-          "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml",
-          "emetteur": "loi",
-          "article": "L1221-25",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958",
-          "phrases": ["Lorsqu'il est mis", "1° Vingt-quatre heures", "2° Quarante-huit heures", "3° Deux semaines", "4° Un mois après", "La période d'essai,", "Lorsque le délai", "Cette indemnité est"]
-        }
-      },
-      "tranches": [
-        {
-          "depuis_jours": null,
-          "depuis_mois": null,
-          "delai": {"heures": 24},
-          "dit": "vingt-quatre heures",
-          "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml", "emetteur": "loi", "article": "L1221-25", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958", "phrases": ["Lorsqu'il est mis", "1° Vingt-quatre heures"]}
-        },
-        {
-          "depuis_jours": {"au_moins": {"jours": 8}},
-          "depuis_mois": null,
-          "delai": {"heures": 48},
-          "dit": "quarante-huit heures",
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml",
-            "emetteur": "loi",
-            "article": "L1221-25",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958",
-            "phrases": ["Lorsqu'il est mis", "2° Quarante-huit heures"]
-          }
-        },
-        {
-          "depuis_jours": null,
-          "depuis_mois": {"au_dela": {"mois": 1}},
-          "delai": {"semaines": 2},
-          "dit": "deux semaines",
-          "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml", "emetteur": "loi", "article": "L1221-25", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958", "phrases": ["Lorsqu'il est mis", "3° Deux semaines"]}
-        },
-        {
-          "depuis_jours": null,
-          "depuis_mois": {"au_dela": {"mois": 3}},
-          "delai": {"mois": 1},
-          "dit": "un mois",
-          "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml", "emetteur": "loi", "article": "L1221-25", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958", "phrases": ["Lorsqu'il est mis", "4° Un mois après"]}
-        }
-      ],
-      "essai_d_un_cdd": {
-        "duree": {"au_moins": {"semaines": 1}},
-        "source": {
-          "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml",
-          "emetteur": "loi",
-          "article": "L1221-25",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958",
-          "phrases": ["Lorsqu'il est mis", "1° Vingt-quatre heures", "2° Quarante-huit heures", "3° Deux semaines", "4° Un mois après"]
-        }
+      "motif_rupture": "034",
+      "rubrique": "indemnite_delai_prevenance",
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1221-25.xml",
+        "emetteur": "loi",
+        "article": "L1221-25",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000029144958",
+        "phrases": ["La période d'essai,", "Lorsque le délai", "Cette indemnité est"]
       }
     },
     "indemnite_compensatrice": {
@@ -558,7 +484,7 @@
           ]
         }
       },
-      "motifs_sans_indemnite": {
+      "par_motif": {
         "037": {
           "dit": "la loi demande un préavis au salarié qui rompt, sans l'indemniser",
           "detail": "La loi ne donne pas d'indemnité au salarié pour un préavis qu'il n'effectue pas.",
@@ -612,9 +538,7 @@
             "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025560071",
             "phrases": ["En cas de licenciement,", "Par dérogation à"]
           }
-        }
-      },
-      "motifs_par_un_autre_article": {
+        },
         "092": {
           "dit": "l'inaptitude d'origine professionnelle donne une indemnité du même montant",
           "detail": "Elle n'est pas due si le salarié refuse abusivement d'être reclassé.",
@@ -647,9 +571,7 @@
               }
             ]
           }
-        }
-      },
-      "motifs_a_trancher": {
+        },
         "038": {
           "dit": "la loi donne ce préavis sans dire ce que vaut celui qui n'est pas effectué",
           "detail": "Le logiciel compte l'indemnité d'un licenciement.",
@@ -711,7 +633,6 @@
   "indemnite_licenciement": {
     "quoi": "L'indemnité légale de licenciement. Le minimum : la convention peut faire mieux.",
     "droit": {
-      "anciennete": {"au_moins": {"mois": 8}},
       "rubrique": "indemnite_licenciement",
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L1234-9.xml",
@@ -723,8 +644,6 @@
     },
     "tranches": [
       {
-        "annees": {"au_plus": {"ans": 10}},
-        "part_d_un_mois": {"numerateur": 1, "denominateur": 4},
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-2.xml",
           "emetteur": "loi",
@@ -734,8 +653,6 @@
         }
       },
       {
-        "annees": {"au_moins": {"ans": 10}},
-        "part_d_un_mois": {"numerateur": 1, "denominateur": 3},
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-2.xml",
           "emetteur": "loi",
@@ -745,19 +662,40 @@
         }
       }
     ],
+    "annee_incomplete": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-1.xml",
+        "emetteur": "loi",
+        "article": "R1234-1",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644687",
+        "phrases": ["En cas d'année incomplète,"]
+      }
+    },
     "salaire_de_reference": {
-      "derniers_mois": {"mois": 12},
-      "part": {"numerateur": 1, "denominateur": 3},
-      "mois_proches": {"mois": 3},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-4.xml",
         "emetteur": "loi",
-        "legifrance": {
-          "code": "travail",
-          "article": "R1234-4"
-        },
+        "legifrance": {"code": "travail", "article": "R1234-4"},
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695",
         "phrases": ["Le salaire à prendre", "1° Soit la moyenne", "2° Soit le tiers"]
+      }
+    },
+    "prime_annuelle": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-4.xml",
+        "emetteur": "loi",
+        "legifrance": {"code": "travail", "article": "R1234-4"},
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644695",
+        "phrases": ["Dans ce cas, toute"]
+      }
+    },
+    "inaptitude_professionnelle": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-14.xml",
+        "emetteur": "loi",
+        "article": "L1226-14",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006900981",
+        "phrases": ["La rupture du contrat"]
       }
     },
     "motifs_sans_indemnite": {
@@ -891,9 +829,6 @@
     "quoi": "Quel code d'indemnité le bloc S21.G00.52 accepte, selon le motif de la rupture déclaré en S21.G00.62.002. Ce n'est pas un détail de forme : une indemnité portée sous le code d'une autre fait rejeter la déclaration.",
     "codes": [
       {
-        "code": "001",
-        "libelle": "Indemnité spécifique de rupture conventionnelle",
-        "motifs": ["043", "110", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -903,9 +838,6 @@
         }
       },
       {
-        "code": "003",
-        "libelle": "Indemnité légale de mise à la retraite par l'employeur",
-        "motifs": ["038", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -915,21 +847,6 @@
         }
       },
       {
-        "code": "004",
-        "libelle": "Indemnité conventionnelle de mise à la retraite par l'employeur",
-        "motifs": ["038", "099"],
-        "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.52.001, CCH-22",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "phrases": ["CCH-22 : Si le bloc"]
-        }
-      },
-      {
-        "code": "005",
-        "libelle": "Indemnité légale de départ à la retraite du salarié",
-        "motifs": ["039", "059", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -939,21 +856,6 @@
         }
       },
       {
-        "code": "006",
-        "libelle": "Indemnité conventionnelle de départ à la retraite du salarié",
-        "motifs": ["039", "059", "099"],
-        "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.52.001, CCH-23",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "phrases": ["CCH-23 : Si le bloc"]
-        }
-      },
-      {
-        "code": "007",
-        "libelle": "Indemnité légale de licenciement",
-        "motifs": ["011", "012", "014", "015", "020", "025", "026", "082", "086", "087", "089", "091", "092", "093", "098", "099", "111", "112", "113", "114", "115", "117"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -963,21 +865,6 @@
         }
       },
       {
-        "code": "009",
-        "libelle": "Indemnité légale spéciale de licenciement",
-        "motifs": ["011", "012", "014", "015", "020", "025", "026", "082", "086", "087", "089", "091", "092", "093", "098", "099", "111", "112", "113", "114", "115", "117"],
-        "source": {
-          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
-          "emetteur": "gip_mds",
-          "article": "S21.G00.52.001, CCH-24",
-          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
-          "phrases": ["CCH-24 : Si le bloc"]
-        }
-      },
-      {
-        "code": "032",
-        "libelle": "Indemnité compensatrice de préavis pour inaptitude suite AT ou Maladie Professionnelle",
-        "motifs": ["033", "091", "092", "099"],
         "source": {
           "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.52.txt",
           "emetteur": "gip_mds",
@@ -988,9 +875,33 @@
       }
     ]
   },
+  "loi_de_finances": {
+    "entree_en_vigueur": {
+      "source": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#civil",
+        "emetteur": "loi",
+        "article": "1",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006419280",
+        "phrases": [
+          "Les lois et"
+        ]
+      }
+    },
+    "publication": {
+      "source": {
+        "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231-texte.xml",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1330 du 30 décembre 2026, publication",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+        "phrases": [
+          "JORF n°0305"
+        ]
+      }
+    }
+  },
   "regime_des_indemnites_de_rupture": {
     "quoi": "Ce qu'une indemnité de rupture SUPPORTE : l'impôt sur le revenu, les cotisations. Le code du travail dit ce qu'elle vaut et n'en dit pas un mot — ces deux-là sont ailleurs, et le moteur ne les a lus que le 19/09/2026.",
-    "licenciement_sans_csg": {
+    "sans_csg": {
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml",
         "emetteur": "loi",
@@ -999,7 +910,7 @@
         "phrases": ["- Par dérogation", "5° a) Indépendamment", "-le montant prévu"]
       }
     },
-    "licenciement_au_dela_soumise": {
+    "soumise": {
       "source": {
         "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
         "emetteur": "loi",
@@ -1008,25 +919,7 @@
         "phrases": ["Toute indemnité versée"]
       }
     },
-    "mise_a_la_retraite": {
-      "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-        "emetteur": "loi",
-        "article": "80 duodecies, 4°, b",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-        "phrases": ["Ne constituent pas", "4° La fraction des", "b) Soit le montant de l'indemnité de mise"]
-      }
-    },
-    "rupture_conventionnelle": {
-      "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
-        "emetteur": "loi",
-        "article": "80 duodecies, 6°",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
-        "phrases": ["6° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"]
-      }
-    },
-    "rupture_conventionnelle_en_droit_a_la_retraite": {
+    "en_droit_a_la_retraite": {
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
         "emetteur": "loi",
@@ -1035,10 +928,7 @@
         "phrases": ["Le premier alinéa"]
       }
     },
-    "impot": {
-      "annees_de_brut": 2,
-      "part_de_l_indemnite": 50,
-      "plafonds": 6,
+    "impot_du_licenciement": {
       "source": {
         "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
         "emetteur": "loi",
@@ -1047,12 +937,25 @@
         "phrases": ["Ne constituent pas", "3° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date du versement des indemnités ;"]
       }
     },
-    "impot_mise_a_la_retraite": {
-      "plafonds": 5,
-      "source": {"fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml", "emetteur": "loi", "article": "80 duodecies, 4°, a", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373", "phrases": ["Ne constituent pas", "4° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de cinq"]}
+    "impot_de_la_mise_a_la_retraite": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+        "emetteur": "loi",
+        "article": "80 duodecies, 4°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+        "phrases": ["Ne constituent pas", "4° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de cinq", "b) Soit le montant de l'indemnité de mise"]
+      }
+    },
+    "impot_de_la_rupture_conventionnelle": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/80_duodecies.xml",
+        "emetteur": "loi",
+        "article": "80 duodecies, 6°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051200373",
+        "phrases": ["Ne constituent pas", "6° La fraction des", "a) Soit deux fois le montant de la rémunération annuelle brute perçue par le salarié au cours de l'année civile précédant la rupture de son contrat de travail, ou 50 % du montant de l'indemnité si ce seuil est supérieur, dans la limite de six fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale en vigueur à la date de versement des indemnités ;", "b) Soit le montant de l'indemnité de licenciement prévue par la convention collective de branche, par l'accord professionnel ou interprofessionnel,"]
+      }
     },
     "csg_sans_l_anciennete": {
-      "part": {"numerateur": 2, "denominateur": 10},
       "source": {
         "fichier": "atelier/reference/sources/boss/boss-indemnites-de-rupture-20260601.txt",
         "emetteur": "boss",
@@ -1062,7 +965,6 @@
       }
     },
     "cotisations": {
-      "plafonds": 2,
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
         "emetteur": "loi",
@@ -1071,9 +973,71 @@
         "phrases": ["II.-Par dérogation au", "7° Dans la limite"]
       }
     },
+    "au_plafond": {
+      "ruptures": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, II",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+          "phrases": [
+            "II. - Le I s'applique aux indemnités attribuées"
+          ]
+        }
+      },
+      "exoneration": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+          "phrases": [
+            "« 5° Dans la limite de la valeur annuelle"
+          ]
+        }
+      },
+      "au_premier_euro": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-2026-1331-lfss-2027/dila-jorf-loi-2026-1331-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1331 du 30 décembre 2026, art. 8, I, 1°, a",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2620963L/jo/texte",
+          "phrases": [
+            "Toutefois, sont intégralement"
+          ]
+        }
+      },
+      "cotisations": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+          "emetteur": "loi",
+          "article": "L242-1, I",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+          "phrases": [
+            "I.-Les cotisations de"
+          ]
+        }
+      },
+      "impot": {
+        "source": {
+          "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+          "emetteur": "loi",
+          "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, B",
+          "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+          "phrases": [
+            "« Par dérogation au premier alinéa du présent 1, seule la fraction"
+          ]
+        }
+      }
+    },
     "cotisations_au_premier_euro": {
-      "plafonds": {"au_dela": 10},
-      "source": {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml", "emetteur": "loi", "article": "L242-1, II, 7°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401", "phrases": ["Toutefois, sont intégralement"]}
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+        "emetteur": "loi",
+        "article": "L242-1, II, 7°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+        "phrases": ["Toutefois, sont intégralement"]
+      }
     }
   },
   "rupture_conventionnelle": {
@@ -1082,36 +1046,20 @@
       "motif_rupture": "043",
       "rubrique": "indemnite_rupture_conventionnelle",
       "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-13.xml",
-            "emetteur": "loi",
-            "article": "L1237-13",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071182",
-            "phrases": ["La convention de"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-1.xml",
-            "emetteur": "loi",
-            "article": "R1234-1",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644687",
-            "phrases": ["En cas d'année incomplète,"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/R1234-2.xml",
-            "emetteur": "loi",
-            "article": "R1234-2, 1°",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000035644692",
-            "phrases": ["L'indemnité de licenciement", "1° Un quart de mois"]
-          },
-          {
-            "fichier": "atelier/reference/sources/circulaire-dgt-2009-04/travail-circulaire-dgt-2009-04-20090317.txt",
-            "emetteur": "ministere",
-            "article": "circulaire DGT 2009-4, 5.3",
-            "lien": "https://travail-emploi.gouv.fr/IMG/pdf/Circulaire_n_2009-04_du_17_mars_2009.pdf",
-            "phrases": ["Dans le cas où le"]
-          }
-        ]
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-13.xml",
+        "emetteur": "loi",
+        "article": "L1237-13",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019071182",
+        "phrases": ["La convention de"]
+      }
+    },
+    "avant_une_annee": {
+      "source": {
+        "fichier": "atelier/reference/sources/circulaire-dgt-2009-04/travail-circulaire-dgt-2009-04-20090317.txt",
+        "emetteur": "ministere",
+        "article": "circulaire DGT 2009-4, 5.3",
+        "lien": "https://travail-emploi.gouv.fr/IMG/pdf/Circulaire_n_2009-04_du_17_mars_2009.pdf",
+        "phrases": ["Dans le cas où le"]
       }
     }
   },
@@ -1136,26 +1084,6 @@
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006901180",
         "phrases": ["L'employeur qui décide"]
       }
-    },
-    "age": {
-      "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L1237-5.xml",
-            "emetteur": "loi",
-            "article": "L1237-5",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000052437183",
-            "phrases": ["La mise à la retraite", "Un âge inférieur", "1° Dans le cadre", "2° Pour les bénéficiaires", "3° Dans le cadre", "4° Dans le cadre"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2-1.xml",
-            "emetteur": "loi",
-            "article": "D1237-2-1",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000020080277",
-            "phrases": ["Le délai mentionné au septième", "Le délai mentionné au huitième"]
-          }
-        ]
-      }
     }
   },
   "depart_a_la_retraite": {
@@ -1173,28 +1101,50 @@
     },
     "paliers": [
       {
-        "depuis": {"au_dela": {"ans": 10}},
-        "mois_de_salaire": 0.5,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 1°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "1° Un demi-mois de"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 1°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "1° Un demi-mois de"]
+        }
       },
       {
-        "depuis": {"au_dela": {"ans": 15}},
-        "mois_de_salaire": 1,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 2°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "2° Un mois de salaire"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 2°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "2° Un mois de salaire"]
+        }
       },
       {
-        "depuis": {"au_dela": {"ans": 20}},
-        "mois_de_salaire": 1.5,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 3°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "3° Un mois et demi"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 3°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "3° Un mois et demi"]
+        }
       },
       {
-        "depuis": {"au_dela": {"ans": 30}},
-        "mois_de_salaire": 2,
-        "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml", "emetteur": "loi", "article": "D1237-1, 4°", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484", "phrases": ["Le taux de l'indemnité", "4° Deux mois de salaire"]}
+        "source": {
+          "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-1.xml",
+          "emetteur": "loi",
+          "article": "D1237-1, 4°",
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537484",
+          "phrases": ["Le taux de l'indemnité", "4° Deux mois de salaire"]
+        }
       }
     ],
     "salaire_de_reference": {
-      "source": {"fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2.xml", "emetteur": "loi", "article": "D1237-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537482", "phrases": ["Le salaire à prendre"]}
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/D1237-2.xml",
+        "emetteur": "loi",
+        "article": "D1237-2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000018537482",
+        "phrases": ["Le salaire à prendre"]
+      }
     },
     "preavis": {
       "source": {
@@ -1207,84 +1157,61 @@
     }
   },
   "heures_en_plus": {
-    "quoi": "Les heures supplementaires d'un salarie a temps plein paye au mois, et les heures complementaires d'un salarie a temps partiel : leur majoration a defaut d'accord, la reduction de cotisations salariales, la deduction forfaitaire patronale et l'exoneration d'impot sur le revenu. Lu par `droit::heures_en_plus`.",
     "pause_du_jour": {
-      "quoi": "La pause qu'une journée de travail donne, que l'amplitude du jour compte : 9 h 40 de travail et 20 minutes de pause font 10 heures. Lu par `droit::clauses::AmplitudeJournaliere::passe_forcement`.",
-      "des": { "au_moins": 6 },
-      "duree": 20,
-      "source": { "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail", "emetteur": "loi", "article": "L3121-16", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020444", "phrases": ["Dès que le temps"] }
-    },
-    "heures_supplementaires": {
-      "premieres": {
-        "heures": 8,
-        "majoration": 25,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-36.xml",
-              "emetteur": "loi",
-              "article": "L3121-36",
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
-              "phrases": ["A défaut d'accord,"]
-            },
-            {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml", "emetteur": "loi", "article": "L3121-29", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020370", "phrases": ["Les heures supplémentaires"]}
-          ]
-        }
-      },
-      "suivantes": {
-        "majoration": 50,
-        "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-36.xml",
-              "emetteur": "loi",
-              "article": "L3121-36",
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
-              "phrases": ["Les heures suivantes"]
-            },
-            {"fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml", "emetteur": "loi", "article": "L3121-29", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020370", "phrases": ["Les heures supplémentaires"]}
-          ]
-        }
+      "source": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+        "emetteur": "loi",
+        "article": "L3121-16",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020444",
+        "phrases": ["Dès que le temps"]
       }
     },
-    "heures_complementaires": {
-      "sans_accord": {
-        "part": {"numerateur": 1, "denominateur": 10},
-        "source": {
-          "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-28.xml",
-          "emetteur": "loi",
-          "article": "L3123-28",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019950",
-          "phrases": ["A défaut d'accord"]
-        }
-      },
-      "paliers": [
-        {
-          "jusqu_au": {"numerateur": 1, "denominateur": 10},
-          "majoration": 10,
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-29.xml",
-            "emetteur": "loi",
-            "article": "L3123-29",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
-            "phrases": ["A défaut de stipulation"]
-          }
-        },
-        {
-          "jusqu_au": {"numerateur": 1, "denominateur": 3},
-          "majoration": 25,
-          "source": {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-29.xml",
-            "emetteur": "loi",
-            "article": "L3123-29",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
-            "phrases": ["A défaut de stipulation"]
-          }
-        }
-      ]
+    "premieres": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-36.xml",
+        "emetteur": "loi",
+        "article": "L3121-36",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+        "phrases": ["A défaut d'accord,"]
+      }
+    },
+    "par_semaine": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-29.xml",
+        "emetteur": "loi",
+        "article": "L3121-29",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020370",
+        "phrases": ["Les heures supplémentaires"]
+      }
+    },
+    "suivantes": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3121-36.xml",
+        "emetteur": "loi",
+        "article": "L3121-36",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020341",
+        "phrases": ["Les heures suivantes"]
+      }
+    },
+    "plafond_sans_accord": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-28.xml",
+        "emetteur": "loi",
+        "article": "L3123-28",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019950",
+        "phrases": ["A défaut d'accord"]
+      }
+    },
+    "paliers_complementaires": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3123-29.xml",
+        "emetteur": "loi",
+        "article": "L3123-29",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033019947",
+        "phrases": ["A défaut de stipulation"]
+      }
     },
     "reduction_salariale": {
-      "taux_maximum": 11.31,
       "source": {
         "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-21.xml",
         "emetteur": "loi",
@@ -1293,82 +1220,81 @@
         "phrases": ["Le taux de la réduction"]
       }
     },
-    "deduction_patronale": {
-      "sous_le_seuil": {
-        "montant": 1.5,
-        "en_tete": {
-          "prix_de": "heure supplémentaire",
-          "source": {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18.xml",
-            "emetteur": "loi",
-            "article": "L241-18",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610232",
-            "phrases": ["I.-Dans les entreprises"]
-          }
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-24.xml",
-          "emetteur": "loi",
-          "article": "D241-24, I et II",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434562",
-          "phrases": ["I.-Le montant de"]
-        }
-      },
-      "au_seuil": {
-        "montant": 0.5,
-        "en_tete": {
-          "prix_de": "heure supplémentaire",
-          "source": {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18-1.xml",
-            "emetteur": "loi",
-            "article": "L241-18-1",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053278678",
-            "phrases": ["I. - Dans les entreprises"]
-          }
-        },
-        "source": {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-24.xml",
-          "emetteur": "loi",
-          "article": "D241-24, I et II",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434562",
-          "phrases": ["II.-Le montant de"]
-        }
+    "deduction_sous_le_seuil": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18.xml",
+        "emetteur": "loi",
+        "article": "L241-18",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000038610232",
+        "phrases": ["I.-Dans les entreprises"]
       }
     },
-    "exoneration_impot": {
-      "limite_annuelle": 7500,
+    "montant_sous_le_seuil": {
       "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_quater.xml",
-            "emetteur": "loi",
-            "article": "81 quater, I",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046195916",
-            "phrases": ["I.- Sont exonérés"]
-          },
-          {
-            "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2066-heures-supplementaires-exonerees-20251021.txt",
-            "emetteur": "net_entreprises",
-            "article": "fiche 2066",
-            "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2066",
-            "phrases": ["Au cours du mois", "Les heures supplémentaires dépassant"]
-          }
-        ]
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-24.xml",
+        "emetteur": "loi",
+        "article": "D241-24, I et II",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434562",
+        "phrases": ["I.-Le montant de"]
+      }
+    },
+    "deduction_au_seuil": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18-1.xml",
+        "emetteur": "loi",
+        "article": "L241-18-1",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053278678",
+        "phrases": ["I. - Dans les entreprises"]
+      }
+    },
+    "montant_au_seuil": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D241-24.xml",
+        "emetteur": "loi",
+        "article": "D241-24, I et II",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051434562",
+        "phrases": ["II.-Le montant de"]
+      }
+    },
+    "exoneration_de_l_impot": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-general-des-impots/xml/81_quater.xml",
+        "emetteur": "loi",
+        "article": "81 quater, I",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000046195916",
+        "phrases": ["I.- Sont exonérés"]
+      }
+    },
+    "au_dela_de_l_exoneration": {
+      "source": {
+        "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2066-heures-supplementaires-exonerees-20251021.txt",
+        "emetteur": "net_entreprises",
+        "article": "fiche 2066",
+        "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2066",
+        "phrases": ["Au cours du mois", "Les heures supplémentaires dépassant"]
+      }
+    },
+    "net_exonere": {
+      "source": {
+        "fichier": "atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml",
+        "emetteur": "loi",
+        "article": "arrêté du 25 février 2016, art. 1, IV",
+        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000032106923",
+        "phrases": ["IV.-La valeur associée"]
+      }
+    },
+    "csg_des_heures_exonerees": {
+      "source": {
+        "fichier": "atelier/reference/sources/montant-net-social/boss-regles-generales-bulletin-de-paie-20250207-archive-web.txt",
+        "emetteur": "boss",
+        "article": "bulletin de paie, question 17",
+        "lien": "https://web.archive.org/web/20250207041321/https://boss.gouv.fr/portail/accueil/bulletin-de-paie/regles-generales-relatives-au-bu.html",
+        "phrases": ["Cette ligne correspond à"]
       }
     }
   },
   "maintien_de_salaire": {
-    "quoi": "L'indemnite complementaire que l'employeur verse pendant un arret de travail, en plus des indemnites journalieres de la Securite sociale.",
-    "deuil_d_un_enfant": {
-      "source": {
-        "sources": [
-          {"fichier": "atelier/reference/sources/code-du-travail/xml/L3142-2.xml", "emetteur": "loi", "article": "L3142-2", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041979670", "phrases": ["Les congés mentionnés"]},
-          {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L331-9.xml", "emetteur": "loi", "article": "L331-9", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053279206", "phrases": ["L'employeur qui a"]}
-        ]
-      }
-    },
     "droit": {
-      "anciennete": {"au_moins": {"ans": 1}},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/L1226-1.xml",
         "emetteur": "loi",
@@ -1378,19 +1304,16 @@
       }
     },
     "carence": {
-      "jours": {"jours": 7},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-3.xml",
         "emetteur": "loi",
         "article": "D1226-3",
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019225874",
-        "phrases": ["Toutefois, dans tous"]
+        "phrases": ["Lors de chaque arrêt", "Toutefois, dans tous"]
       }
     },
     "tranches": [
       {
-        "jours": {"jours": 30},
-        "taux": 90,
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-1.xml",
           "emetteur": "loi",
@@ -1400,8 +1323,6 @@
         }
       },
       {
-        "jours": {"jours": 30},
-        "taux": {"numerateur": 2, "denominateur": 3},
         "source": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-1.xml",
           "emetteur": "loi",
@@ -1412,10 +1333,6 @@
       }
     ],
     "majoration": {
-      "au_dela_de": {"ans": 1},
-      "par_annees": {"ans": 5},
-      "jours": {"jours": 10},
-      "plafond": {"jours": 90},
       "source": {
         "fichier": "atelier/reference/sources/code-du-travail/xml/D1226-2.xml",
         "emetteur": "loi",
@@ -1423,103 +1340,96 @@
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000019225871",
         "phrases": ["Les durées d'indemnisation"]
       }
+    },
+    "deuil_d_un_enfant": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3142-2.xml",
+        "emetteur": "loi",
+        "article": "L3142-2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000041979670",
+        "phrases": ["Les congés mentionnés"]
+      }
+    },
+    "subrogation_du_deuil": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L331-9.xml",
+        "emetteur": "loi",
+        "article": "L331-9",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053279206",
+        "phrases": ["L'employeur qui a"]
+      }
     }
   },
   "indemnites_journalieres": {
     "quoi": "Les jours ou la caisse verse ses indemnites journalieres, et ce que le prelevement a la source en retient quand l'employeur est subroge. Leur MONTANT se lit sur le releve de la caisse ou son bordereau de paiement (BPIJ : la prestation « I.J. normale » ou « I.J. majoree », son prix unitaire, puis les retenues CSG et RDS sur leurs propres lignes, `atelier/reference/sources/subrogation-indemnites-journalieres/bpij-edi/cnamts-bpij-modele-v02-00r3-20120306.txt`, l. 719-794) : il se saisit sur l'arret, par jour, brut et net de CSG et CRDS ; avant le releve, le moteur y propose le montant de principe d'une maladie (`principe`).",
     "debut_maladie": {
-      "rang": {"jours": 4},
       "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-1.xml",
-            "emetteur": "loi",
-            "article": "R323-1, 1°",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054856818",
-            "phrases": ["Pour l'application de", "1°) le point de départ"]
-          },
-          {"fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L323-1.xml", "emetteur": "loi", "article": "L323-1", "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031687210", "phrases": ["L'indemnité journalière prévue"]}
-        ]
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-1.xml",
+        "emetteur": "loi",
+        "article": "R323-1, 1°",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054856818",
+        "phrases": ["Pour l'application de", "1°) le point de départ"]
+      }
+    },
+    "tous_les_jours": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L323-1.xml",
+        "emetteur": "loi",
+        "article": "L323-1",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000031687210",
+        "phrases": ["L'indemnité journalière prévue"]
+      }
+    },
+    "debut_accident": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L433-1.xml",
+        "emetteur": "loi",
+        "article": "L433-1, al. 2",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053283560",
+        "phrases": ["Une indemnité journalière est payée"]
       }
     },
     "majoration_d_un_accident": {
-      "rang": {"jours": 29},
-      "part": 80,
       "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R433-3.xml",
-            "emetteur": "loi",
-            "article": "R433-3",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006750310",
-            "phrases": ["Pour l'application du"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L433-1.xml",
-            "emetteur": "loi",
-            "article": "L433-1, al. 2",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053283560",
-            "phrases": ["Une indemnité journalière est payée"]
-          }
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R433-3.xml",
+        "emetteur": "loi",
+        "article": "R433-3",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006750310",
+        "phrases": ["Pour l'application du"]
+      }
+    },
+    "pas_maladie": {
+      "source": {
+        "fichier": "atelier/reference/sources/suspension-non-remuneree/bofip-boi-ir-pas-20-10-10-20200728.txt",
+        "emetteur": "dgfip",
+        "article": "BOI-IR-PAS-20-10-10, § 80 et 90",
+        "lien": "https://bofip.impots.gouv.fr/bofip/11249-PGP.html",
+        "phrases": ["En cas de subrogation,", "Pour l'application de"]
+      }
+    },
+    "impot": {
+      "source": {
+        "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+        "emetteur": "loi",
+        "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2, I, C",
+        "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+        "phrases": [
+          "- Les indemnités journalières",
+          "Toutefois, les indemnités versées"
         ]
       }
     },
-    "csg": {
-      "taux": 6.2,
+    "pas_accident": {
       "source": {
-        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
-        "emetteur": "loi",
-        "article": "L136-8, II, 1°, b",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336623",
-        "phrases": ["II.-Par dérogation au", "1° Sont assujettis", "a) Les allocations", "b) Les indemnités"]
-      }
-    },
-    "csg_deductible": {
-      "taux": 3.8,
-      "source": {
-        "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
-        "emetteur": "loi",
-        "article": "154 quinquies, I",
-        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336634",
-        "phrases": ["I. – Pour la détermination"]
-      }
-    },
-    "crds": {
-      "taux": 0.5,
-      "source": {
-        "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
-        "emetteur": "loi",
-        "article": "Ordonnance n° 96-50, art. 19",
-        "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000190291",
-        "phrases": ["Le taux des contributions"]
-      }
-    },
-    "pas": {
-      "maladie": {
-        "jours": {"jours": 60},
-        "source": {
-          "fichier": "atelier/reference/sources/suspension-non-remuneree/bofip-boi-ir-pas-20-10-10-20200728.txt",
-          "emetteur": "dgfip",
-          "article": "BOI-IR-PAS-20-10-10, § 80 et 90",
-          "lien": "https://bofip.impots.gouv.fr/bofip/11249-PGP.html",
-          "phrases": ["En cas de subrogation,", "Pour l'application de"]
-        }
-      },
-      "accident": {
-        "part": {"numerateur": 1, "denominateur": 2},
-        "source": {
-          "fichier": "atelier/reference/sources/suspension-non-remuneree/bofip-boi-ir-pas-20-10-10-20200728.txt",
-          "emetteur": "dgfip",
-          "article": "BOI-IR-PAS-20-10-10, § 100",
-          "lien": "https://bofip.impots.gouv.fr/bofip/11249-PGP.html",
-          "phrases": ["Ces dispositions ne", "- aux indemnités allouées"]
-        }
+        "fichier": "atelier/reference/sources/suspension-non-remuneree/bofip-boi-ir-pas-20-10-10-20200728.txt",
+        "emetteur": "dgfip",
+        "article": "BOI-IR-PAS-20-10-10, § 100",
+        "lien": "https://bofip.impots.gouv.fr/bofip/11249-PGP.html",
+        "phrases": ["Ces dispositions ne", "- aux indemnités allouées"]
       }
     },
     "principe": {
       "salaire_journalier": {
-        "paies": 3,
-        "diviseur": 91.25,
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-4.xml",
           "emetteur": "loi",
@@ -1529,7 +1439,6 @@
         }
       },
       "plafond": {
-        "smic": 1.4,
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-4.xml",
           "emetteur": "loi",
@@ -1539,30 +1448,26 @@
         }
       },
       "indemnite": {
-        "part": {"numerateur": 1, "denominateur": 2},
         "source": {
-          "sources": [
-            {
-              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-5.xml",
-              "emetteur": "loi",
-              "legifrance": {"code": "securite-sociale", "article": "R323-5"},
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356746",
-              "phrases": ["L'indemnité journalière est"]
-            },
-            {
-              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-9.xml",
-              "emetteur": "loi",
-              "legifrance": {"code": "securite-sociale", "article": "R323-9"},
-              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356729",
-              "phrases": ["En aucun cas l'indemnité"]
-            }
-          ]
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-5.xml",
+          "emetteur": "loi",
+          "legifrance": {"code": "securite-sociale", "article": "R323-5"},
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356746",
+          "phrases": ["L'indemnité journalière est"]
+        }
+      },
+      "maximum": {
+        "source": {
+          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R323-9.xml",
+          "emetteur": "loi",
+          "legifrance": {"code": "securite-sociale", "article": "R323-9"},
+          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043356729",
+          "phrases": ["En aucun cas l'indemnité"]
         }
       }
     },
     "principe_accident": {
       "salaire_journalier": {
-        "diviseur": 30.42,
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R433-4.xml",
           "emetteur": "loi",
@@ -1572,7 +1477,6 @@
         }
       },
       "indemnite": {
-        "part": 60,
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R433-1.xml",
           "emetteur": "loi",
@@ -1582,8 +1486,6 @@
         }
       },
       "plafond": {
-        "part_du_plafond_annuel": 0.226,
-        "depuis": "2026-11-01",
         "source": {
           "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/R433-2.xml",
           "emetteur": "loi",
@@ -1593,7 +1495,6 @@
         }
       },
       "taux_forfaitaire": {
-        "taux": 21,
         "source": {
           "fichier": "atelier/reference/sources/arrete-2013-taux-forfaitaire-r331-5/legifrance-arrete-20130328-taux-r331-5-20130331.txt",
           "emetteur": "loi",
@@ -1606,29 +1507,25 @@
   },
   "suspensions": {
     "quoi": "Le bloc « Autre suspension de l'exécution du contrat - S21.G00.65 » : un contrat qui continue d'exister alors que le salarié ne travaille pas, et qui n'est pas un arrêt de travail (celui-là a son bloc 60 et son signalement — voir arrets-base.json).",
-    "conges": {
-      "acquiert": false,
+    "sans_maintien": {
       "source": {
-        "sources": [
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
-            "emetteur": "loi",
-            "article": "L3141-3",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
-            "phrases": ["Le salarié a droit"]
-          },
-          {
-            "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-5.xml",
-            "emetteur": "loi",
-            "article": "L3141-5",
-            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053153300",
-            "phrases": ["Sont considérées comme", "1° Les périodes"]
-          }
-        ]
+        "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.65.txt",
+        "emetteur": "gip_mds",
+        "article": "S21.G00.65",
+        "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+        "phrases": ["Il permet à l'établissement de déclarer les informations relatives à"]
+      }
+    },
+    "conges": {
+      "source": {
+        "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-3.xml",
+        "emetteur": "loi",
+        "article": "L3141-3",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000033020826",
+        "phrases": ["Le salarié a droit"]
       }
     },
     "anciennete": {
-      "compte": "aucune",
       "source": {
         "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
         "emetteur": "loi",
@@ -1639,19 +1536,26 @@
     },
     "motifs": [
       {
-        "code": "501",
         "libelle": "Congé divers non rémunéré",
-        "remunere": false,
-        "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["501 - Congé divers"]}
+        "source": {
+          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+          "emetteur": "gip_mds",
+          "article": "S21.G00.65.001",
+          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+          "phrases": ["501 - Congé divers"]
+        }
       },
       {
-        "code": "602",
         "libelle": "Activité partielle",
-        "remunere": false,
-        "acquiert_conges": true,
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["SIG-11 : Si la \"Nature"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["602 - Chômage sans rupture"]
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/R5122-11.xml",
               "emetteur": "loi",
@@ -1663,13 +1567,16 @@
         }
       },
       {
-        "code": "632",
         "libelle": "Congé parental d'éducation",
-        "remunere": false,
-        "anciennete": "moitie",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["632 - Congé parental"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["632 - Congé parental"]
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L1225-54.xml",
               "emetteur": "loi",
@@ -1681,12 +1588,16 @@
         }
       },
       {
-        "code": "639",
         "libelle": "Congé sabbatique",
-        "remunere": false,
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["639 - Congé sabbatique"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["639 - Congé sabbatique"]
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L3142-28.xml",
               "emetteur": "loi",
@@ -1698,18 +1609,26 @@
         }
       },
       {
-        "code": "635",
         "libelle": "Congé pour création ou reprise d'entreprise",
-        "remunere": false,
-        "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["635 - Congé pour"]}
+        "source": {
+          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+          "emetteur": "gip_mds",
+          "article": "S21.G00.65.001",
+          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+          "phrases": ["635 - Congé pour"]
+        }
       },
       {
-        "code": "636",
         "libelle": "Congé pour enfant malade",
-        "remunere": false,
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["636 - Congé pour"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["636 - Congé pour"]
+            },
             {
               "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
               "emetteur": "loi",
@@ -1721,13 +1640,16 @@
         }
       },
       {
-        "code": "637",
         "libelle": "Congé pour événement familial",
-        "remunere": true,
-        "acquiert_conges": true,
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["637 - Congé pour"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["637 - Congé pour"]
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L3142-2.xml",
               "emetteur": "loi",
@@ -1739,13 +1661,16 @@
         }
       },
       {
-        "code": "627",
         "libelle": "Congé de solidarité familiale",
-        "remunere": false,
-        "anciennete": "entiere",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["627 - Congé de solidarité"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["627 - Congé de solidarité"]
+            },
             {
               "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
               "emetteur": "loi",
@@ -1757,13 +1682,16 @@
         }
       },
       {
-        "code": "607",
         "libelle": "Congé de présence parentale",
-        "remunere": false,
-        "anciennete": "entiere",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["607 - Congé de présence"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["607 - Congé de présence"]
+            },
             {
               "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
               "emetteur": "loi",
@@ -1775,11 +1703,7 @@
         }
       },
       {
-        "code": "618",
         "libelle": "Congé de formation économique, sociale, environnementale et syndicale (CFESES)",
-        "remunere": true,
-        "acquiert_conges": true,
-        "anciennete": "entiere",
         "source": {
           "sources": [
             {
@@ -1807,20 +1731,26 @@
         }
       },
       {
-        "code": "301",
         "libelle": "Congé de formation professionnelle",
-        "remunere": false,
-        "source": {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["301 - Congé de Formation"]}
+        "source": {
+          "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+          "emetteur": "gip_mds",
+          "article": "S21.G00.65.001",
+          "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+          "phrases": ["301 - Congé de Formation"]
+        }
       },
       {
-        "code": "610",
         "libelle": "Projet de transition professionnelle (PTP)",
-        "remunere": false,
-        "acquiert_conges": true,
-        "anciennete": "entiere",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["610 - Projet de Transition"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf",
+              "phrases": ["610 - Projet de Transition"]
+            },
             {
               "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
               "emetteur": "loi",
@@ -1832,14 +1762,16 @@
         }
       },
       {
-        "code": "200",
         "libelle": "COP (congés payés)",
-        "remunere": true,
-        "acquiert_conges": true,
-        "ne_se_declare_pas": "un congé payé d'un salarié du privé est payé dans le mois, et son contrat n'est pas suspendu.",
         "source": {
           "sources": [
-            {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.65.txt", "emetteur": "gip_mds", "article": "S21.G00.65.001", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["200 - COP (Congés"]},
+            {
+              "fichier": "atelier/reference/norme-dsn/texte-2027/bloc-S21.G00.65.txt",
+              "emetteur": "gip_mds",
+              "article": "S21.G00.65.001",
+              "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2027.1.pdf",
+              "phrases": ["200 - COP (Congés"]
+            },
             {
               "fichier": "atelier/reference/sources/code-du-travail/xml/L3141-5.xml",
               "emetteur": "loi",

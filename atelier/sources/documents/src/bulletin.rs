@@ -3,6 +3,7 @@
 
 use droit::fiche::QuiSeRemplit;
 use engagement::calcul::Paie;
+use engagement::cumul_du_bulletin::DitALImpot;
 use engagement::conges::CompteurConges;
 use droit::contexte::Contexte;
 use droit::fiche::{ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, ModeleBulletin};
@@ -15,11 +16,11 @@ use socle::texte::{chiffres_en_euros, euros};
 use socle::echec::R;
 use socle::grandeurs::{Montant, Taux};
 use droit::pas::Versement;
-use droit::forme_bareme::{self as cot, IdDeCotisation, Pile};
-use droit::bulletins::RegroupementDeComparaison as Regroupement;
+use droit::forme_bareme::{IdDeCotisation, Pile, CSG_CRDS_ND, CSG_DED, CSG_DES_HEURES_EXONEREES, PREVOYANCE};
+use droit::bulletins::{LibellesDuBulletin, ModeleDuBulletin, PartieDuBulletin, RangeeDuModele, TotalDuBulletin};
 use fabrique_pdf::forme::{self as f, Bloc, Cellule, Description, Document, Ligne, Mesure, Morceau};
 use fabrique_pdf::mesure;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
 pub const PLAFOND_DE_LA_PERIODE: &str = "Plafond Urssaf de la période";
@@ -393,27 +394,30 @@ fn rectificatif_lignes(r: &engagement::etats::EcartDeNet, colonnes: usize) -> R<
     Ok(out)
 }
 
-/// L'impot a la source, et le net paye. La ligne du prelevement suit le modele de l'arrete du
-/// 25/02/2016 (art. 1, I : « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE », colonnes Base, Taux, Salarié) : son assiette
-/// (le montant soumis, apres l'abattement d'un contrat court ; C. trav. R. 3243-1, 9°), son taux, son montant. Le
-/// « Cumul annuel » du modele (art. 1, V) n'est pas imprime : le moteur ne le calcule pas.
-///
-/// Le salarie domicilie hors de France n'a ni taux ni prelevement (CGI 204 D) : sa ligne est la retenue a la source
-/// de CGI 182 A ou 182 A bis (`droit::pas::retenue_du_mois`), que la paie retient comme le prelevement.
-fn lignes_pas_tableau(p: &Paie, pas: &Versement, colonnes: usize) -> R<Vec<Ligne>> {
+/// Un cumul de l'annee : un bulletin d'avant qui ne le dit pas le laisse inconnu.
+fn cumul_dit(m: Option<Montant>, ecrit: fn(Montant) -> String) -> String {
+    match m {
+        Some(m) => ecrit(m),
+        None => "non connu".to_string(),
+    }
+}
+
+/// L'impot a la source, et le net paye.
+fn lignes_pas_tableau(dit: &LibellesDuBulletin, p: &Paie, pas: &Versement, cumul: Option<Montant>, colonnes: usize) -> R<Vec<Ligne>> {
     let impot = match pas.retenue_non_resident {
-        Some(r) => ligne(vec![s(IMPOT_NON_RESIDENT), s(""), s(""), s(chiffres_en_euros(r))], vec![]),
+        Some(r) => ligne(vec![s(IMPOT_NON_RESIDENT), s(""), s(""), s(chiffres_en_euros(r)), s(cumul_dit(cumul, chiffres_en_euros))], vec![]),
         None => ligne(
             vec![
-                s(IMPOT_PRELEVE),
+                s(dit.du_total(TotalDuBulletin::Impot)?),
                 s(chiffres_en_euros(pas.montant_soumis)),
                 s(fmt_taux_de_pas(pas.taux)),
                 s(chiffres_en_euros(pas.prelevement)),
+                s(cumul_dit(cumul, chiffres_en_euros)),
             ],
             vec![],
         ),
     };
-    Ok(vec![impot, ligne_net("MONTANT NET À PAYER (en Euros)", p.net_paye(pas), colonnes)])
+    Ok(vec![impot, ligne_net(dit.du_total(TotalDuBulletin::NetAPayer)?, p.total(TotalDuBulletin::NetAPayer, Some(pas.impot_retenu()))?, colonnes)])
 }
 
 // ------------------------------------------------------------ ce que dit le renvoi des documents
@@ -634,148 +638,109 @@ fn style_section() -> Vec<Opt> {
     vec![gras(), Opt::Couleur(ROUGE), Opt::Taille(mesure!("6.8")), Opt::Fond(FOND_FAMILLE)]
 }
 
-/// Ou une ligne de cotisation se range dans le modele : son rang (l'ordre du modele), le titre du groupe qui la porte
-/// (« Santé », « Retraite »), et le libelle du modele quand elle est seule sur sa ligne du modele.
+/// OU UNE LIGNE DE COTISATION SE RANGE AU BULLETIN.
 #[derive(Clone, PartialEq)]
-enum Rang {
-    /// « Santé » : ses lignes sous le titre du groupe.
-    Sante,
-    /// Une ligne du modele (accidents du travail, famille, chomage, Apec, cotisations conventionnelles, CSG,
-    /// prevoyance) : seule, elle prend le libelle du modele ; a plusieurs (deux tranches d'Apec, FNAS et FCAP), le
-    /// libelle du modele les titre et chacune garde le sien.
-    Ligne(u8, &'static str),
-    /// « Retraite » : ses lignes sous le titre du groupe.
-    Retraite,
-    /// « Autres charges dues par l'employeur » : UNE ligne, le seul montant employeur, toutes ses contributions
-    /// agregees (C. trav. R. 3243-2, al. 2 ; arrete, art. 3), la caisse des Conges Spectacles comprise.
-    Autres,
-    /// Une famille que le moteur ne range pas : titree par sa famille.
+enum Rang<'m> {
+    /// Une rangee du modele, et sa place.
+    DuModele(usize, &'m RangeeDuModele),
+    /// Une famille que le modele ne nomme pas : titree par sa famille.
     Hors(droit::forme_bareme::FamilleDeCotisation),
-    /// « COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES ».
-    Facultative(&'static str),
-    /// « EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS ».
-    Allegement,
 }
 
-impl Rang {
-    /// Le libelle qui titre le rang dans l'annexe du modele complet : la ligne (ou le groupe) du bulletin qui le porte.
-    fn titre(&self) -> &str {
+impl Rang<'_> {
+    /// Le titre sous lequel ses lignes s'ecrivent dans le detail des cotisations.
+    fn titre(&self) -> Option<&str> {
         match self {
-            Rang::Sante => "Santé",
-            Rang::Retraite => "Retraite",
-            Rang::Ligne(_, nom) | Rang::Facultative(nom) => nom,
-            Rang::Autres => AUTRES,
-            Rang::Hors(famille) => famille.as_str(),
-            Rang::Allegement => EXONERATIONS,
+            Rang::DuModele(_, r) => r.groupe.as_deref().or(r.libelle.as_deref()),
+            Rang::Hors(famille) => Some(famille.as_str()),
+        }
+    }
+
+    fn partie(&self) -> PartieDuBulletin {
+        match self {
+            Rang::DuModele(_, r) => r.partie,
+            Rang::Hors(_) => PartieDuBulletin::Obligatoires,
+        }
+    }
+
+    /// L'ordre du modele ; ce qu'il ne nomme pas suit les obligatoires.
+    fn ordre(&self) -> (PartieDuBulletin, usize) {
+        match self {
+            Rang::DuModele(place, r) => (r.partie, *place),
+            Rang::Hors(_) => (PartieDuBulletin::Obligatoires, usize::MAX),
         }
     }
 }
 
-const SANTE_SECU: &str = "Sécurité Sociale Maladie Maternité Invalidité Décès";
-const SANTE_COMPLEMENTAIRE: &str = "Complémentaire garanties frais de santé obligatoire";
-const ATMP: &str = "Accidents du travail & maladies professionnelles";
-const FAMILLE: &str = "Famille";
-const CHOMAGE: &str = "Assurance chômage";
-const APEC: &str = "Apec";
-const AUTRES: &str = "Autres charges dues par l'employeur";
-const CONVENTION: &str = "Cotisations statutaires ou prévues par la convention collective";
-const CSG_DEDUCTIBLE: &str = "CSG déductible de l'impôt sur le revenu";
-const CSG_NON_DEDUCTIBLE: &str = "CSG/CRDS non déductible de l'impôt sur le revenu";
-const CSG_DEDUCTIBLE_REMPLACEMENT: &str = "CSG déductible de l'activité partielle";
-const CSG_NON_DEDUCTIBLE_REMPLACEMENT: &str = "CSG/CRDS non déductible de l'activité partielle";
-const PREVOYANCE: &str = "Prévoyance, Incapacité, Invalidité, Décès, Autres";
-const OBLIGATOIRES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES OBLIGATOIRES";
-const TOTAL_OBLIGATOIRES: &str = "TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGATOIRES";
-const EXONERATIONS: &str = "EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS";
-const FACULTATIVES: &str = "COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES";
+type LignesDuRang<'m> = (Rang<'m>, Vec<engagement::calcul::LigneCotisation>);
 
-fn rang(l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> R<Rang> {
-    let seule_employeur = l.taux_sal.is_none() && l.montant_sal.est_nul();
-    if garanties.contains(&l.id) {
-        return Ok(Rang::Facultative(PREVOYANCE));
-    }
-    let id = &l.id;
-    match Regroupement::de_la_cotisation(id, seule_employeur)? {
-        Some(Regroupement::Apec) => return Ok(Rang::Ligne(5, APEC)),
-        Some(Regroupement::Autres) => return Ok(Rang::Autres),
-        Some(Regroupement::Convention) => return Ok(Rang::Ligne(8, CONVENTION)),
-        Some(Regroupement::Cotisation(_) | Regroupement::Total(_)) | None => {}
-    }
-    if seule_employeur && droit::regles::regles()?.lignes_du_bulletin.propres_au_spectacle.cotisations.contains(id) {
-        return Ok(Rang::Autres);
-    }
-    Ok(if [cot::MALADIE, cot::REGIME_LOCAL, cot::MUTUELLE].contains(id) {
-        Rang::Sante
-    } else if *id == cot::ATMP {
-        Rang::Ligne(1, ATMP)
-    } else if [cot::VIEIL_PLAF, cot::VIEIL_DEPLAF, cot::RETRAITE_T1, cot::RETRAITE_T2, cot::CET].contains(id) {
-        Rang::Retraite
-    } else if *id == cot::ALLOCATIONS_FAMILIALES {
-        Rang::Ligne(3, FAMILLE)
-    } else if *id == cot::CHOMAGE {
-        Rang::Ligne(4, CHOMAGE)
-    } else if *id == cot::CSG_DED {
-        Rang::Ligne(9, CSG_DEDUCTIBLE)
-    } else if *id == cot::CSG_CRDS_ND {
-        Rang::Ligne(10, CSG_NON_DEDUCTIBLE)
-    } else if *id == cot::CSG_DED_REMPLACEMENT {
-        Rang::Ligne(9, CSG_DEDUCTIBLE_REMPLACEMENT)
-    } else if *id == cot::CSG_CRDS_ND_REMPLACEMENT {
-        Rang::Ligne(10, CSG_NON_DEDUCTIBLE_REMPLACEMENT)
-    } else if engagement::calcul::ALLEGEMENTS.contains(id) {
-        Rang::Allegement
-    } else {
-        Rang::Hors(l.famille.clone())
-    })
+type BasesDeLaPaie = BTreeMap<droit::assiette::Assiette, engagement::calcul::BaseDeCotisation>;
+
+fn payee_par_l_employeur_seul(l: &engagement::calcul::LigneCotisation) -> bool {
+    l.taux_sal.is_none() && l.montant_sal.est_nul()
 }
 
-/// L'ordre du modele : santé, accidents du travail, retraite, famille, chomage, Apec, autres charges, cotisations
-/// conventionnelles, CSG deductible, CSG/CRDS non deductible, (ce que le moteur ne range pas).
-fn ordre(r: &Rang) -> u8 {
-    match r {
-        Rang::Sante => 0,
-        Rang::Retraite => 2,
-        Rang::Ligne(n, _) => *n,
-        Rang::Autres => 6,
-        Rang::Hors(_) => 11,
-        Rang::Facultative(_) => 20,
-        Rang::Allegement => 30,
+fn rang<'m>(modele: &'m ModeleDuBulletin, l: &engagement::calcul::LigneCotisation, garanties: &[IdDeCotisation]) -> Rang<'m> {
+    let place = match garanties.contains(&l.id) {
+        true => modele.place(&PREVOYANCE, false),
+        false => modele.place(&l.id, payee_par_l_employeur_seul(l)),
+    };
+    match place.and_then(|i| modele.rangees.get(i).map(|r| (i, r))) {
+        Some((i, r)) => Rang::DuModele(i, r),
+        None => Rang::Hors(l.famille.clone()),
     }
 }
 
-fn obligatoire(r: &Rang) -> bool {
-    !matches!(r, Rang::Facultative(_) | Rang::Allegement)
-}
-
-/// Les lignes de cotisation d'une paie, groupees par rang dans l'ordre du modele (un tri stable : les familles que le
-/// moteur ne range pas gardent leur ordre entre elles, et les lignes d'un rang celui du moteur).
-fn rangees<'p>(p: &'p Paie, garanties: &[IdDeCotisation]) -> R<Vec<(Rang, Vec<&'p engagement::calcul::LigneCotisation>)>> {
-    let mut rangees: Vec<(Rang, Vec<&engagement::calcul::LigneCotisation>)> = Vec::new();
-    for l in &p.lignes {
-        let r = rang(l, garanties)?;
+/// Les lignes de cotisation d'une paie, groupees par rang dans l'ordre du modele ; celles d'un rang gardent celui du moteur.
+fn rangees<'m>(modele: &'m ModeleDuBulletin, p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<LignesDuRang<'m>>> {
+    let mut rangees: Vec<LignesDuRang<'m>> = Vec::new();
+    for l in la_csg_a_part(modele, &p.lignes, &p.bases)? {
+        let r = rang(modele, &l, garanties);
         match rangees.iter_mut().find(|(x, _)| *x == r) {
             Some((_, v)) => v.push(l),
             None => rangees.push((r, vec![l])),
         }
     }
-    rangees.sort_by_key(|(r, _)| ordre(r));
+    rangees.sort_by_key(|(r, _)| r.ordre());
     Ok(rangees)
 }
 
-/// Le libelle qu'une ligne de « Santé » ou de « Retraite » prend du modele ; celles qu'il ne nomme pas (le regime
-/// local d'Alsace-Moselle, la CET d'un permanent, que le moteur calcule sur T1 + T2 sans la partager entre les deux
-/// tranches) gardent le leur.
-fn libelle_du_modele(l: &engagement::calcul::LigneCotisation) -> String {
-    const DU_MODELE: [(IdDeCotisation, &str); 6] = [
-        (cot::MALADIE, SANTE_SECU),
-        (cot::MUTUELLE, SANTE_COMPLEMENTAIRE),
-        (cot::VIEIL_PLAF, "Sécurité Sociale Vieillesse plafonnée"),
-        (cot::VIEIL_DEPLAF, "Sécurité Sociale Vieillesse déplafonnée"),
-        (cot::RETRAITE_T1, "Retraite complémentaire, CEG et CET T1"),
-        (cot::RETRAITE_T2, "Retraite complémentaire, CEG et CET T2"),
-    ];
-    match DU_MODELE.iter().find(|(id, _)| *id == l.id) {
-        Some((_, libelle)) => (*libelle).to_string(),
+/// LES LIGNES D'UNE PAIE, la CSG et la CRDS de ses heures en plus exonerees mises a part, au centime pres de ce qu'elle retient.
+fn la_csg_a_part(modele: &ModeleDuBulletin, lignes: &[engagement::calcul::LigneCotisation], bases: &BasesDeLaPaie) -> R<Vec<engagement::calcul::LigneCotisation>> {
+    use engagement::calcul::{BaseDeCotisation, LigneCotisation};
+    let assiette = droit::assiette::Assiette::CsgDesHeuresExonerees;
+    let exoneree = bases.get(&assiette).map(|b| b.en_euros(assiette)).transpose()?.filter(|m| !m.est_nul());
+    let Some(exoneree) = exoneree else { return Ok(lignes.to_vec()) };
+    let mut out: Vec<LigneCotisation> = Vec::new();
+    let mut a_part: Option<LigneCotisation> = None;
+    for l in lignes {
+        let (BaseDeCotisation::Montant(base), Some(taux), true) = (l.base, l.taux_sal, l.est(&CSG_DED) || l.est(&CSG_CRDS_ND)) else {
+            out.push(l.clone());
+            continue;
+        };
+        let sienne = droit::regles::cotisation(exoneree, taux)?;
+        let reste = LigneCotisation { base: BaseDeCotisation::Montant(base - exoneree), montant_sal: l.montant_sal - sienne, ..l.clone() };
+        if !(reste.base.est_nulle() && reste.montant_sal.est_nul()) {
+            out.push(reste);
+        }
+        a_part = Some(match a_part {
+            Some(deja) => LigneCotisation { taux_sal: deja.taux_sal.map(|t| t + taux), montant_sal: deja.montant_sal + sienne, ..deja },
+            None => {
+                let mut neuve = LigneCotisation { id: CSG_DES_HEURES_EXONEREES, base: BaseDeCotisation::Montant(exoneree), montant_sal: sienne, ..l.clone() };
+                neuve.libelle = libelle_du_modele(modele, &neuve);
+                neuve
+            }
+        });
+    }
+    out.extend(a_part);
+    Ok(out)
+}
+
+/// Le libelle d'une ligne que le modele nomme seule ; une autre garde le sien.
+fn libelle_du_modele(modele: &ModeleDuBulletin, l: &engagement::calcul::LigneCotisation) -> String {
+    let rangee = modele.place(&l.id, payee_par_l_employeur_seul(l)).and_then(|i| modele.rangees.get(i));
+    match rangee.filter(|r| r.lignes.len() == 1).and_then(|r| r.libelle.clone()) {
+        Some(libelle) => libelle,
         None => l.libelle.clone(),
     }
 }
@@ -826,68 +791,87 @@ fn titre_groupe(titre: &str, colonnes: usize) -> Ligne {
     ligne(vec![cel(titre, colonnes)], vec![gras()])
 }
 
-/// Les lignes d'un groupe de rangs egaux, dans l'ordre du moteur.
-fn lignes_du_rang(r: &Rang, lignes: &[&engagement::calcul::LigneCotisation]) -> R<Vec<Ligne>> {
+/// La base et le taux salarial de plusieurs lignes d'une rangee : un meme taux sur plusieurs bases, plusieurs taux sur une
+/// meme base ; rien quand ils ne se distinguent plus.
+fn base_et_taux_communs(premiere: &engagement::calcul::LigneCotisation, suite: &[engagement::calcul::LigneCotisation]) -> (Cellule, Cellule) {
+    use engagement::calcul::BaseDeCotisation::Montant as Euros;
+    let mut lignes = std::iter::once(premiere).chain(suite);
+    if lignes.clone().any(|l| l.masquer_base_et_taux) {
+        return (vide(), vide());
+    }
+    if suite.iter().all(|l| l.base == premiere.base) {
+        let taux = lignes.filter_map(|l| l.taux_sal).reduce(|a, b| a + b);
+        return (base_dite(premiere), taux_dit(taux));
+    }
+    let bases = lignes.try_fold(Montant::ZERO, |a, l| match l.base {
+        Euros(m) if l.taux_sal == premiere.taux_sal => Some(a + m),
+        _ => None,
+    });
+    match bases {
+        Some(base) => (s(chiffres_en_euros(base)), taux_dit(premiere.taux_sal)),
+        None => (vide(), vide()),
+    }
+}
+
+/// Les lignes d'un rang, dans l'ordre du moteur.
+fn lignes_du_rang(r: &Rang, lignes: &[engagement::calcul::LigneCotisation]) -> R<Vec<Ligne>> {
+    let (libelle, totalisee) = match r {
+        Rang::DuModele(_, r) => (r.libelle.as_deref(), r.totalisee),
+        Rang::Hors(_) => (None, false),
+    };
+    match (libelle, lignes) {
+        (Some(nom), _) if totalisee => {
+            let (salarie, employeur) = somme(lignes);
+            Ok(vec![ligne(vec![s(nom), vide(), vide(), montant_ou_rien(salarie), s(chiffres_en_euros(employeur))], vec![])])
+        }
+        (Some(nom), [premiere, suite @ ..]) if !suite.is_empty() && r.partie() == PartieDuBulletin::Obligatoires => {
+            let (salarie, employeur) = somme(lignes);
+            let (base, taux) = base_et_taux_communs(premiere, suite);
+            Ok(vec![ligne(vec![s(nom), base, taux, montant_ou_rien(salarie), montant_ou_rien(employeur)], vec![])])
+        }
+        (Some(nom), [seule]) => Ok(vec![ligne_cotisation(nom.to_string(), seule)?]),
+        (nom, _) => {
+            let titre = nom.map(|n| Ok(titre_groupe(n, COLONNES)));
+            titre.into_iter().chain(lignes.iter().map(|l| ligne_cotisation(l.libelle.clone(), l))).collect()
+        }
+    }
+}
+
+/// Chaque rang d'une partie, precede du titre de son groupe quand il en ouvre un.
+fn lignes_de_la_partie(rangees: &[LignesDuRang], partie: PartieDuBulletin) -> R<Vec<Ligne>> {
     let mut out = Vec::new();
-    match r {
-        Rang::Sante | Rang::Retraite => {
-            out.push(titre_groupe(r.titre(), COLONNES));
-            for l in lignes {
-                out.push(ligne_cotisation(libelle_du_modele(l), l)?);
-            }
+    let mut ouvert: Option<String> = None;
+    for (r, lignes) in rangees.iter().filter(|(r, _)| r.partie() == partie) {
+        let groupe = match r {
+            Rang::DuModele(_, r) => r.groupe.clone(),
+            Rang::Hors(famille) => Some(famille.as_str().to_string()),
+        };
+        if let Some(titre) = groupe.as_ref().filter(|_| groupe != ouvert) {
+            out.push(titre_groupe(titre, COLONNES));
         }
-        Rang::Ligne(_, nom) | Rang::Facultative(nom) => {
-            if let [seule] = lignes {
-                out.push(ligne_cotisation((*nom).to_string(), seule)?);
-            } else {
-                out.push(titre_groupe(nom, COLONNES));
-                for l in lignes {
-                    out.push(ligne_cotisation(l.libelle.clone(), l)?);
-                }
-            }
-        }
-        Rang::Autres => {
-            let total = lignes.iter().fold(Montant::ZERO, |a, l| a + l.montant_pat);
-            out.push(ligne(vec![s(AUTRES), vide(), vide(), vide(), s(chiffres_en_euros(total))], vec![]));
-        }
-        Rang::Hors(famille) => {
-            out.push(titre_groupe(famille.as_str(), COLONNES));
-            for l in lignes {
-                out.push(ligne_cotisation(l.libelle.clone(), l)?);
-            }
-        }
-        Rang::Allegement => {}
+        ouvert = groupe;
+        out.extend(lignes_du_rang(r, lignes)?);
     }
     Ok(out)
 }
 
-/// Les sommes salariale et employeur des lignes des rangs que `filtre` retient.
-fn somme_des_rangs(
-    rangees: &[(Rang, Vec<&engagement::calcul::LigneCotisation>)],
-    filtre: &dyn Fn(&Rang) -> bool,
-) -> (Montant, Montant) {
-    rangees.iter().filter(|(r, _)| filtre(r)).flat_map(|(_, v)| v.iter()).fold((Montant::ZERO, Montant::ZERO), |(s, e), l| {
-        (s + l.montant_sal, e + l.montant_pat)
-    })
+fn somme<'l>(lignes: impl IntoIterator<Item = &'l engagement::calcul::LigneCotisation>) -> (Montant, Montant) {
+    lignes.into_iter().fold((Montant::ZERO, Montant::ZERO), |(s, e), l| (s + l.montant_sal, e + l.montant_pat))
 }
 
-/// Le milieu du bulletin, du brut au montant net social : le modele de l'arrete du 25/02/2016, art. 1, I.
-/// - « COTISATIONS ET CONTRIBUTIONS SOCIALES OBLIGATOIRES », ses lignes dans l'ordre et sous les libelles du modele ;
-///   « Autres charges dues par l'employeur » agrege les contributions que l'employeur paie seul (C. trav. R. 3243-2,
-///   al. 2 ; arrete, art. 3, `legi-arrete-20160225-bulletin/LEGIARTI000047098507.xml`).
-/// - « TOTAL DES COTISATIONS ET CONTRIBUTIONS OBLIGATOIRES » : salarie et employeur, AVANT les exonerations (R. 3243-1,
-///   8°, a : « avant deduction des exonerations et exemptions mentionnees au 13° »).
-/// - « EXONÉRATIONS ET ALLÈGEMENTS DE COTISATIONS » : les reductions qui ne sont pas deduites de chaque cotisation
-///   (arrete, art. 4, `LEGIARTI000047098456.xml` : la reduction generale de L. 241-13 pour l'employeur ; la reduction
-///   salariale des heures supplementaires et complementaires de L. 241-17, `engagement::heures_en_plus`).
-/// - « COTISATIONS ET CONTRIBUTIONS SOCIALES FACULTATIVES » : la prevoyance.
-/// Aucun montant ne change : chaque ligne de la paie s'imprime une fois, et les trois sommes refont les totaux de la
-/// paie (sinon refus).
-fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
-    let rangees = rangees(p, garanties)?;
-    let (oblig_sal, oblig_pat) = somme_des_rangs(&rangees, &obligatoire);
-    let (fac_sal, fac_pat) = somme_des_rangs(&rangees, &|r| matches!(r, Rang::Facultative(_)));
-    let (all_sal, all_pat) = somme_des_rangs(&rangees, &|r| *r == Rang::Allegement);
+/// Les sommes salariale et employeur d'une partie.
+fn somme_de_la_partie(rangees: &[LignesDuRang], partie: PartieDuBulletin) -> (Montant, Montant) {
+    somme(rangees.iter().filter(|(r, _)| r.partie() == partie).flat_map(|(_, v)| v))
+}
+
+/// Le milieu du bulletin, du brut au montant net social (`ModeleDuBulletin`) : chaque ligne de la paie s'y imprime une
+/// fois, et les trois sommes refont les totaux de la paie (sinon refus).
+fn tableau_modele(modele: &ModeleDuBulletin, p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
+    let rangees = rangees(modele, p, garanties)?;
+    let dit = &modele.libelles;
+    let (oblig_sal, oblig_pat) = somme_de_la_partie(&rangees, PartieDuBulletin::Obligatoires);
+    let (fac_sal, fac_pat) = somme_de_la_partie(&rangees, PartieDuBulletin::Facultatives);
+    let (all_sal, all_pat) = somme_de_la_partie(&rangees, PartieDuBulletin::Exonerations);
     let (total_sal, total_pat) = (p.total_sal, p.total_pat);
     if oblig_sal + fac_sal + all_sal != total_sal || oblig_pat + fac_pat + all_pat != total_pat {
         let e = socle::texte::euros;
@@ -897,22 +881,19 @@ fn tableau_modele(p: &Paie, garanties: &[IdDeCotisation]) -> R<Vec<Ligne>> {
             e(oblig_sal), e(fac_sal), e(all_sal), e(total_sal), e(oblig_pat), e(fac_pat), e(all_pat), e(total_pat)
         ));
     }
-    let mut out = vec![ligne(vec![cel(OBLIGATOIRES, COLONNES)], style_section())];
-    for (r, lignes) in rangees.iter().filter(|(r, _)| obligatoire(r)) {
-        out.extend(lignes_du_rang(r, lignes)?);
-    }
+    let porte = |partie: PartieDuBulletin| rangees.iter().any(|(r, _)| r.partie() == partie);
+    let mut out = vec![ligne(vec![cel(&dit.obligatoires, COLONNES)], style_section())];
+    out.extend(lignes_de_la_partie(&rangees, PartieDuBulletin::Obligatoires)?);
     out.push(ligne(
-        vec![cel(TOTAL_OBLIGATOIRES, 3), s(chiffres_en_euros(oblig_sal)), s(chiffres_en_euros(oblig_pat))],
+        vec![cel(&dit.total_des_obligatoires, 3), s(chiffres_en_euros(oblig_sal)), s(chiffres_en_euros(oblig_pat))],
         vec![gras(), filet_haut(ROUGE, mesure!("0.6"))],
     ));
-    if rangees.iter().any(|(r, _)| *r == Rang::Allegement) {
-        out.push(ligne(vec![cel(EXONERATIONS, 3), montant_ou_rien(all_sal), s(chiffres_en_euros(all_pat))], vec![gras()]));
+    if porte(PartieDuBulletin::Exonerations) {
+        out.push(ligne(vec![cel(&dit.exonerations, 3), montant_ou_rien(all_sal), s(chiffres_en_euros(all_pat))], vec![gras()]));
     }
-    if rangees.iter().any(|(r, _)| matches!(r, Rang::Facultative(_))) {
-        out.push(ligne(vec![cel(FACULTATIVES, COLONNES)], style_section()));
-        for (r, lignes) in rangees.iter().filter(|(r, _)| matches!(r, Rang::Facultative(_))) {
-            out.extend(lignes_du_rang(r, lignes)?);
-        }
+    if porte(PartieDuBulletin::Facultatives) {
+        out.push(ligne(vec![cel(&dit.facultatives, COLONNES)], style_section()));
+        out.extend(lignes_de_la_partie(&rangees, PartieDuBulletin::Facultatives)?);
     }
     Ok(out)
 }
@@ -1048,33 +1029,45 @@ pub enum RangeeDuDetail {
 /// (C. trav. R. 3243-1, 8°, a) ; les exonerations, puis leur total ; les facultatives (voir `tableau_modele`). Chaque ligne
 /// de la paie y est une fois, suivie des contributions qu'elle regroupe. `pile` : la pile de la paie.
 pub fn detail_des_cotisations(p: &Paie, pile: &Pile, garanties: &[IdDeCotisation]) -> R<Vec<RangeeDuDetail>> {
-    let rangees = rangees(p, garanties)?;
-    let lignes = |lignes: &[&engagement::calcul::LigneCotisation]| -> R<Vec<RangeeDuDetail>> {
+    let regles = droit::regles::regles()?;
+    let modele = &regles.lignes_du_bulletin.modele;
+    let dit = &modele.libelles;
+    let rangees = rangees(modele, p, garanties)?;
+    let lignes = |lignes: &[engagement::calcul::LigneCotisation]| -> R<Vec<RangeeDuDetail>> {
         let mut out = Vec::new();
         for l in lignes {
-            out.push(RangeeDuDetail::Cotisation((*l).clone()));
+            out.push(RangeeDuDetail::Cotisation(l.clone()));
             out.extend(engagement::encaissements::contributions_de_la_ligne(pile, l)?.into_iter().map(RangeeDuDetail::Dont));
         }
         Ok(out)
     };
     let total = |libelle: &str, (salarie, employeur): (Montant, Montant)| RangeeDuDetail::Total { libelle: libelle.to_string(), salarie, employeur };
-    let mut out = vec![RangeeDuDetail::Partie(OBLIGATOIRES.to_string())];
-    for (r, l) in rangees.iter().filter(|(r, _)| obligatoire(r)) {
-        out.push(RangeeDuDetail::Groupe(r.titre().to_string()));
-        out.extend(lignes(l)?);
-    }
-    out.push(total(TOTAL_OBLIGATOIRES, somme_des_rangs(&rangees, &obligatoire)));
-    // Les exonerations n'ont pas de titre : la ligne du bulletin qui les porte est leur total, qui les suit.
-    for (_, l) in rangees.iter().filter(|(r, _)| *r == Rang::Allegement) {
-        out.extend(lignes(l)?);
-        out.push(total(EXONERATIONS, somme_des_rangs(&rangees, &|r| *r == Rang::Allegement)));
-    }
-    if rangees.iter().any(|(r, _)| matches!(r, Rang::Facultative(_))) {
-        out.push(RangeeDuDetail::Partie(FACULTATIVES.to_string()));
-        for (r, l) in rangees.iter().filter(|(r, _)| matches!(r, Rang::Facultative(_))) {
-            out.push(RangeeDuDetail::Groupe(r.titre().to_string()));
+    let de_la_partie = |partie: PartieDuBulletin| -> R<Vec<RangeeDuDetail>> {
+        let mut out = Vec::new();
+        let mut ouvert = None;
+        for (r, l) in rangees.iter().filter(|(r, _)| r.partie() == partie) {
+            let titre = r.titre();
+            // Le libelle des exonerations est leur total, qui les suit.
+            if let Some(t) = titre.filter(|_| titre != ouvert && partie != PartieDuBulletin::Exonerations) {
+                out.push(RangeeDuDetail::Groupe(t.to_string()));
+            }
+            ouvert = titre;
             out.extend(lignes(l)?);
         }
+        Ok(out)
+    };
+    let mut out = vec![RangeeDuDetail::Partie(dit.obligatoires.clone())];
+    out.extend(de_la_partie(PartieDuBulletin::Obligatoires)?);
+    out.push(total(&dit.total_des_obligatoires, somme_de_la_partie(&rangees, PartieDuBulletin::Obligatoires)));
+    let exonerations = de_la_partie(PartieDuBulletin::Exonerations)?;
+    if !exonerations.is_empty() {
+        out.extend(exonerations);
+        out.push(total(&dit.exonerations, somme_de_la_partie(&rangees, PartieDuBulletin::Exonerations)));
+    }
+    let facultatives = de_la_partie(PartieDuBulletin::Facultatives)?;
+    if !facultatives.is_empty() {
+        out.push(RangeeDuDetail::Partie(dit.facultatives.clone()));
+        out.extend(facultatives);
     }
     Ok(out)
 }
@@ -1083,7 +1076,7 @@ pub fn detail_des_cotisations(p: &Paie, pile: &Pile, garanties: &[IdDeCotisation
 /// salarie domicilie hors de France, CGI 182 A et 182 A bis), et ce que la paie retient.
 #[derive(Debug, Clone)]
 pub struct ImpotDuBulletin {
-    pub libelle: &'static str,
+    pub libelle: String,
     pub base: Option<Montant>,
     pub taux: Option<droit::pas::TauxDePas>,
     pub montant: Montant,
@@ -1091,16 +1084,17 @@ pub struct ImpotDuBulletin {
 
 impl ImpotDuBulletin {
     /// L'impot du versement `pas` d'une paie validee, tel que le bulletin l'imprime (`lignes_pas_tableau`).
-    pub fn du_versement(pas: &Versement) -> ImpotDuBulletin {
-        match pas.retenue_non_resident {
-            Some(_) => ImpotDuBulletin { libelle: IMPOT_NON_RESIDENT, base: None, taux: None, montant: pas.impot_retenu() },
-            None => ImpotDuBulletin { libelle: IMPOT_PRELEVE, base: Some(pas.montant_soumis), taux: Some(pas.taux), montant: pas.prelevement },
-        }
+    pub fn du_versement(pas: &Versement) -> R<ImpotDuBulletin> {
+        Ok(match pas.retenue_non_resident {
+            Some(_) => ImpotDuBulletin { libelle: IMPOT_NON_RESIDENT.to_string(), base: None, taux: None, montant: pas.impot_retenu() },
+            None => ImpotDuBulletin::au_taux(pas.taux, (pas.montant_soumis, pas.prelevement))?,
+        })
     }
 
     /// Le prelevement au taux `taux` sur le montant soumis `base` (`engagement::etats::pas_au_taux_imprime`).
-    pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, Montant)) -> ImpotDuBulletin {
-        ImpotDuBulletin { libelle: IMPOT_PRELEVE, base: Some(base), taux: Some(taux), montant }
+    pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, Montant)) -> R<ImpotDuBulletin> {
+        let regles = droit::regles::regles()?;
+        Ok(ImpotDuBulletin { libelle: regles.lignes_du_bulletin.modele.libelles.du_total(TotalDuBulletin::Impot)?.to_string(), base: Some(base), taux: Some(taux), montant })
     }
 }
 
@@ -1109,15 +1103,13 @@ impl ImpotDuBulletin {
 const COMPOSE_LE_NET_SOCIAL: &str = "Tout ce qui paie le travail, moins les cotisations du salarié, avant l'impôt et sans les remboursements de frais. C'est le montant à déclarer pour le RSA et la prime d'activité.";
 const COMPOSE_LE_NET_IMPOSABLE: &str = "Le brut moins les cotisations du salarié, plus la CSG et la CRDS non déductibles et ce que l'employeur paie pour la complémentaire santé, moins ce que la loi exonère d'impôt (les heures en plus, l'apprentissage). L'impôt se calcule dessus.";
 
-const IMPOT_PRELEVE: &str = "IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE";
 const IMPOT_NON_RESIDENT: &str = "IMPÔT SUR LE REVENU RETENU À LA SOURCE (NON-RÉSIDENT)";
 
 /// CE QU'EST UN MONTANT DU BULLETIN EN CLAIR : un montant du salarie que le modele met en valeur (le brut, les nets :
-/// arrete du 25/02/2016, art. 1, VI), un qu'il dit seulement (le net imposable), ou ce que l'employeur verse en tout.
+/// arrete du 25/02/2016, art. 1, VI), ou ce que l'employeur verse en tout.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SorteDeMontantDuBulletin {
     MisEnValeur,
-    Dit,
     VerseParLEmployeur,
 }
 
@@ -1137,8 +1129,12 @@ pub enum RangeeDuBulletin {
     /// Un montant du bulletin (le brut, un net, le total verse par l'employeur), ce qu'il est (`SorteDeMontantDuBulletin`),
     /// et de quoi il se compose, quand son nom ne le dit pas.
     Montant { libelle: String, montant: Montant, sorte: SorteDeMontantDuBulletin, compose: Option<&'static str> },
-    /// L'impot sur le revenu.
-    Impot(ImpotDuBulletin),
+    /// Le titre de l'impot sur le revenu, et celui de son cumul annuel ; aucun : la paie se dit sans lui.
+    Imposition { libelle: String, cumul: Option<String> },
+    /// Un net que l'impot regarde, et son cumul annuel.
+    Imposable { libelle: String, montant: Montant, compose: Option<&'static str>, cumul: Option<String> },
+    /// L'impot sur le revenu, et son cumul annuel.
+    Impot(ImpotDuBulletin, Option<String>),
     /// Une ligne de cotisation d'un rappel de salaire verse avec la paie (`engagement::rappel::RappelCotise`), sous le
     /// mois qu'il corrige.
     Rappel(engagement::calcul::LigneCotisation),
@@ -1149,19 +1145,28 @@ pub enum RangeeDuBulletin {
 /// bulletin aux libelles et montants qu'il imprime (`blocs_un`) : le net social, les remboursements et deductions, le net
 /// avant impot, le net imposable, l'impot (`impot` ; aucun : la paie se dit avant l'impot) et le net a payer, le total
 /// verse par l'employeur. La boite d'un bulletin et le simulateur le montrent.
-pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<Vec<RangeeDuBulletin>> {
+pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>, cumul: Option<DitALImpot>) -> R<Vec<RangeeDuBulletin>> {
     let garanties = engagement::calcul::garanties_de_prevoyance(ctx, p)?;
     let rembourse = remboursements(ctx, p)?;
     let nature = en_nature(ctx, p)?;
     let sans_taux = sans_taux(ctx, p)?;
-    let montant = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: None };
-    let compose = |libelle: &str, montant: Montant, sorte: SorteDeMontantDuBulletin, de: &'static str| RangeeDuBulletin::Montant { libelle: libelle.to_string(), montant, sorte, compose: Some(de) };
     let partie = |titre: &str| RangeeDuBulletin::Detail(RangeeDuDetail::Partie(titre.to_string()));
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate().filter(|(i, _)| !rembourse.contains(i)) {
         out.push(RangeeDuBulletin::Versement { designation: designation_au_bulletin(l, sans_taux.contains(&i)), montant: l.montant });
     }
-    out.push(montant("MONTANT BRUT", p.brut, SorteDeMontantDuBulletin::MisEnValeur));
+    let regles = droit::regles::regles()?;
+    let modele = &regles.lignes_du_bulletin.modele;
+    let dit = &modele.libelles;
+    let retenu = impot.as_ref().map(|i| i.montant);
+    let total = |t: TotalDuBulletin, compose: Option<&'static str>| -> R<RangeeDuBulletin> {
+        let sorte = match t {
+            TotalDuBulletin::CoutEmployeur => SorteDeMontantDuBulletin::VerseParLEmployeur,
+            _ => SorteDeMontantDuBulletin::MisEnValeur,
+        };
+        Ok(RangeeDuBulletin::Montant { libelle: dit.du_total(t)?.to_string(), montant: p.total(t, retenu)?, sorte, compose })
+    };
+    out.push(total(TotalDuBulletin::Brut, None)?);
     let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
     out.extend(detail_des_cotisations(p, &pile, &garanties)?.into_iter().map(RangeeDuBulletin::Detail));
     for r in &p.rappels {
@@ -1169,12 +1174,11 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
         for l in &r.remuneration {
             out.push(RangeeDuBulletin::Versement { designation: l.designation(), montant: l.montant });
         }
-        out.extend(r.lignes.iter().cloned().map(RangeeDuBulletin::Rappel));
+        out.extend(la_csg_a_part(modele, &r.lignes, &r.bases)?.into_iter().map(RangeeDuBulletin::Rappel));
     }
-    let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
-    out.push(compose("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), SorteDeMontantDuBulletin::MisEnValeur, COMPOSE_LE_NET_SOCIAL));
+    out.push(total(TotalDuBulletin::NetSocial, Some(COMPOSE_LE_NET_SOCIAL))?);
     if !rembourse.is_empty() || !nature.is_empty() {
-        out.push(partie("REMBOURSEMENTS ET DÉDUCTIONS DIVERSES"));
+        out.push(partie(&dit.remboursements));
         for i in &rembourse {
             out.push(RangeeDuBulletin::Versement { designation: designation_au_bulletin(&p.remuneration[*i], sans_taux.contains(i)), montant: p.remuneration[*i].montant });
         }
@@ -1184,16 +1188,19 @@ pub fn en_clair(ctx: &Contexte, p: &Paie, impot: Option<ImpotDuBulletin>) -> R<V
             out.push(RangeeDuBulletin::Versement { designation: l.designation(), montant: -l.montant });
         }
     }
-    let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
-    out.push(montant("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", net_a_payer, SorteDeMontantDuBulletin::MisEnValeur));
-    out.push(partie("IMPÔT SUR LE REVENU"));
-    out.push(compose("Montant net imposable", p.net_imposable + des_rappels(|r| r.net_imposable), SorteDeMontantDuBulletin::Dit, COMPOSE_LE_NET_IMPOSABLE));
+    out.push(total(TotalDuBulletin::NetAvantImpot, None)?);
+    let du_cumul = |t: TotalDuBulletin| cumul.as_ref().map(|c| cumul_dit(c.du_total(t), socle::texte::euros));
+    let imposable = |t: TotalDuBulletin, compose: Option<&'static str>| -> R<RangeeDuBulletin> {
+        Ok(RangeeDuBulletin::Imposable { libelle: dit.du_total(t)?.to_string(), montant: p.total(t, retenu)?, compose, cumul: du_cumul(t) })
+    };
+    out.push(RangeeDuBulletin::Imposition { libelle: dit.impot.clone(), cumul: cumul.map(|_| dit.cumul_annuel.clone()) });
+    out.push(imposable(TotalDuBulletin::NetImposable, Some(COMPOSE_LE_NET_IMPOSABLE))?);
+    out.push(imposable(TotalDuBulletin::NetDesHeuresExonerees, None)?);
     if let Some(i) = impot {
-        let retenu = i.montant;
-        out.push(RangeeDuBulletin::Impot(i));
-        out.push(montant("MONTANT NET À PAYER (en Euros)", net_a_payer - retenu, SorteDeMontantDuBulletin::MisEnValeur));
+        out.push(RangeeDuBulletin::Impot(i, du_cumul(TotalDuBulletin::Impot)));
+        out.push(total(TotalDuBulletin::NetAPayer, None)?);
     }
-    out.push(montant("TOTAL VERSÉ PAR L'EMPLOYEUR", p.cout_employeur + des_rappels(|r| r.cout_employeur), SorteDeMontantDuBulletin::VerseParLEmployeur));
+    out.push(total(TotalDuBulletin::CoutEmployeur, None)?);
     Ok(out)
 }
 
@@ -1208,6 +1215,7 @@ pub struct Jeu<'a> {
     pub colonnes: Option<&'a [Colonne]>,
     pub conges: Option<&'a CompteurConges>,
     pub pas: &'a Versement,
+    pub cumul: DitALImpot,
     pub rectificatif: Option<&'a Rectificatif>,
     /// Les indices, dans `paie.remuneration`, des lignes hors assiette qui ne sont pas un revenu (remboursements de
     /// frais, acompte : `HorsAssiette::Frais` et `Mouvement`) : elles s'impriment sous « REMBOURSEMENTS ET DEDUCTIONS
@@ -1501,24 +1509,25 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
     }
     blocs.push(para(periode, mesure!("7"), Some(GRIS), mesure!("5"), mesure!("5")));
 
-    // Le tableau : le modele de l'arrete du 25/02/2016, art. 1, I (redaction du 25/06/2024, seul modele depuis le
-    // 01/01/2026 ; atelier/reference/sources/montant-net-social/legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml),
-    // ses colonnes (Base, Taux, Salarié, Employeur), ses libelles, son ordre et ses regroupements : voir `tableau_modele`.
     let th = || {
         vec![Opt::Couleur(BLANC), gras(), Opt::Taille(mesure!("6.6")), Opt::Fond(ROUGE)]
     };
-    let entete =
-        vec![ligne(vec![cell("LIBELLÉ", 1, true, None), s("Base"), s("Taux"), s("Salarié"), s("Employeur")], th())];
+    let regles = droit::regles::regles()?;
+    let modele = &regles.lignes_du_bulletin.modele;
+    let [base, taux, salarie, employeur] = &modele.colonnes;
+    let entete = vec![ligne(vec![cell("LIBELLÉ", 1, true, None), s(base), s(taux), s(salarie), s(employeur)], th())];
     let mut corps = Vec::new();
+    let dit = &modele.libelles;
+    let total = |t: TotalDuBulletin| Ok::<_, socle::echec::Echec>((dit.du_total(t)?, p.total(t, Some(j.pas.impot_retenu()))?));
+    let (nom_du_brut, brut) = total(TotalDuBulletin::Brut)?;
     let rem: Vec<usize> = (0..p.remuneration.len()).filter(|i| !j.remboursements.contains(i)).collect();
-    // « MONTANT BRUT » (art. 1, I ; VI : mis en valeur).
     if rem.len() <= 1 {
         let titre = match rem.first() {
             Some(i) => ligne_au_bulletin(j, *i),
             None => "SALAIRE".to_string(),
         };
         corps.push(ligne(
-            vec![s(format!("{} — MONTANT BRUT", titre)), s(chiffres_en_euros(p.brut))],
+            vec![s(format!("{} — {}", titre, nom_du_brut)), s(chiffres_en_euros(brut))],
             vec![gras(), Opt::Fond(FOND_BRUT)],
         ));
     } else {
@@ -1528,9 +1537,9 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
                 vec![],
             ));
         }
-        corps.push(ligne(vec![s("MONTANT BRUT"), s(chiffres_en_euros(p.brut))], vec![gras(), Opt::Fond(FOND_BRUT)]));
+        corps.push(ligne(vec![s(nom_du_brut), s(chiffres_en_euros(brut))], vec![gras(), Opt::Fond(FOND_BRUT)]));
     }
-    corps.extend(tableau_modele(p, &j.prevoyance)?);
+    corps.extend(tableau_modele(modele, p, &j.prevoyance)?);
     // LES RAPPELS DE SALAIRE VERSES AVEC LA PAIE (`engagement::rappel::RappelCotise`) : chacun au titre du mois qu'il
     // corrige, ses lignes de remuneration puis ses cotisations, celles de ce mois (guide Urssaf des regularisations v5.2,
     // § 3.1, `atelier/reference/sources/editeur-dsn/guide-urssaf-regularisation-v5.2-20261019.txt` l. 651-654) ; les
@@ -1540,20 +1549,14 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
         for l in &r.remuneration {
             corps.push(ligne(vec![s(l.designation()), s(chiffres_en_euros(l.montant))], vec![]));
         }
-        for l in &r.lignes {
-            corps.push(ligne_cotisation(libelle_du_modele(l), l)?);
+        for l in la_csg_a_part(modele, &r.lignes, &r.bases)? {
+            corps.push(ligne_cotisation(libelle_du_modele(modele, &l), &l)?);
         }
     }
-    let des_rappels = |f: fn(&engagement::rappel::RappelCotise) -> Montant| p.rappels.iter().map(f).sum::<Montant>();
-    // Le bas du tableau : « MONTANT NET SOCIAL », puis « REMBOURSEMENTS ET DÉDUCTIONS DIVERSES », puis
-    // « MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU », puis « IMPÔT SUR LE REVENU » (« Montant net imposable »,
-    // « IMPÔT SUR LE REVENU PRÉLEVÉ À LA SOURCE ») et « MONTANT NET À PAYER (en Euros) », enfin « TOTAL VERSÉ PAR
-    // L'EMPLOYEUR » ; deux nets egaux ne partagent pas une ligne (la derogation de l'arrete du 31/01/2023 a pris fin
-    // au 01/01/2026). Les libelles sont ceux du modele de l'arrete du 25/02/2016, art. 1, I
-    // (`legi-arrete-20160225-bulletin/LEGIARTI000049854119.xml`), ecrits avec les accents du francais, capitales comprises.
-    corps.push(ligne_net("MONTANT NET SOCIAL", p.net_social + des_rappels(|r| r.net_social), n));
+    let (nom, montant) = total(TotalDuBulletin::NetSocial)?;
+    corps.push(ligne_net(nom, montant, n));
     if !j.remboursements.is_empty() || !j.en_nature.is_empty() {
-        corps.push(ligne(vec![cel("REMBOURSEMENTS ET DÉDUCTIONS DIVERSES", n)], style_section()));
+        corps.push(ligne(vec![cel(&dit.remboursements, n)], style_section()));
         for i in &j.remboursements {
             corps.push(ligne(vec![s(ligne_au_bulletin(j, *i)), s(chiffres_en_euros(p.remuneration[*i].montant))], vec![]));
         }
@@ -1563,19 +1566,20 @@ fn blocs_un(j: &Jeu, ent: &ChampsEntreprise, logo: bool) -> R<Vec<Bloc>> {
             corps.push(ligne(vec![s(l.designation()), s(chiffres_en_euros(-l.montant))], vec![]));
         }
     }
-    let net_a_payer = p.net_a_payer + des_rappels(|r| r.net_a_payer);
-    corps.push(ligne_net("MONTANT NET À PAYER AVANT IMPÔT SUR LE REVENU", net_a_payer, n));
-    corps.push(ligne(vec![s("IMPÔT SUR LE REVENU"), s("Base"), s("Taux"), s("Salarié")], style_section()));
-    corps.push(ligne(vec![cel("Montant net imposable", 3), s(chiffres_en_euros(p.net_imposable + des_rappels(|r| r.net_imposable)))], vec![]));
+    let (nom, montant) = total(TotalDuBulletin::NetAvantImpot)?;
+    corps.push(ligne_net(nom, montant, n));
+    corps.push(ligne(vec![s(&dit.impot), s(base), s(taux), s(salarie), s(&dit.cumul_annuel)], style_section()));
+    for t in [TotalDuBulletin::NetImposable, TotalDuBulletin::NetDesHeuresExonerees] {
+        let (nom, montant) = total(t)?;
+        corps.push(ligne(vec![cel(nom, 3), s(chiffres_en_euros(montant)), s(cumul_dit(j.cumul.du_total(t), chiffres_en_euros))], vec![]));
+    }
     match j.rectificatif.and_then(|r| r.ecart.as_ref()) {
         Some(ecart) => corps.extend(rectificatif_lignes(ecart, n)?),
-        None => corps.extend(lignes_pas_tableau(p, j.pas, n)?),
+        None => corps.extend(lignes_pas_tableau(dit, p, j.pas, j.cumul.du_total(TotalDuBulletin::Impot), n)?),
     }
-    // « TOTAL VERSÉ PAR L'EMPLOYEUR » (art. 1, I ; C. trav. R. 3243-1, 14° : le brut et les cotisations patronales,
-    // exonerations deduites) : le cout employeur de la paie, imprime au pied du bulletin
-    // (« Coût total employeur »).
+    let (nom, montant) = total(TotalDuBulletin::CoutEmployeur)?;
     corps.push(ligne(
-        vec![cel("TOTAL VERSÉ PAR L'EMPLOYEUR", n - 1), s(chiffres_en_euros(p.cout_employeur + des_rappels(|r| r.cout_employeur)))],
+        vec![cel(nom, n - 1), s(chiffres_en_euros(montant))],
         vec![gras(), filet_haut(ROUGE, mesure!("0.6"))],
     ));
     // Les montants ne se coupent pas : les largeurs de colonnes le permettent.
@@ -1762,6 +1766,7 @@ pub fn jeux_et_description(
         Some(toutes) if !toutes.is_empty() => toutes,
         _ => paies,
     };
+    let cumuls = engagement::cumul_du_bulletin::cumuls(ctx, compagnie, paies, &pas_par_paie, courantes)?;
     let engagement::cumul::LignesDeclarees { comptees: mut engagements, non_comptees: _ } = passe.engagements(Some(courantes))?;
     if borne_au_mois {
         let fin = mois.dernier_jour();
@@ -1790,6 +1795,7 @@ pub fn jeux_et_description(
             colonnes: colonnes_par_salarie.get(cle).map(Vec::as_slice),
             conges: p.conges.as_ref(),
             pas,
+            cumul: cumuls[i],
             rectificatif: rectificatifs.get(&i),
             remboursements: remboursements(ctx, p)?,
             en_nature: en_nature(ctx, p)?,

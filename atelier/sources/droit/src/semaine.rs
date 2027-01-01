@@ -2,9 +2,8 @@ use crate::avis::Selon;
 use crate::clauses::AmplitudeJournaliere;
 use crate::fonde::Fonde;
 use crate::heures_en_plus::{ajouter, joints, loi, paliers_conventionnels, supplementaires, Palier, PrimesDuTravail};
-use crate::manieres::{HeuresDesPrimes, HeuresQuiSeMajorent, PrixDUneHeure};
 use crate::mots::Defini;
-use crate::regles::regles;
+use crate::grammaire::calculs;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresSupplementaires, Montant, NonNul, Par, SorteDHeures};
@@ -55,12 +54,8 @@ impl JourDeTravail {
 
 fn prix_d_une_heure<'a>(jours: impl IntoIterator<Item = &'a JourDeTravail>) -> R<Option<Par<Montant, Heures>>> {
     let (paye, payees) = jours.into_iter().fold((Montant::ZERO, Heures::ZERO), |(m, h), j| (m + j.paye, h + j.payees));
-    let regles = regles()?;
-    Ok(NonNul::de(payees).map(|h| {
-        regles.manieres.heure_supplementaire.prix.fait(|c| match c {
-            PrixDUneHeure::LaRemunerationSurSesHeures => paye.par(h),
-        })
-    }))
+    let calculs = calculs()?;
+    Ok(NonNul::de(payees).map(|h| calculs.mesures.manieres.prix_d_une_heure.aux(paye, h)))
 }
 
 #[derive(Debug, Clone)]
@@ -82,7 +77,7 @@ impl RegleDeLaSemaine {
         idcc: Option<&crate::fiche::Idcc>, annexe: Option<crate::fiche::AnnexeConvention>, statut: Option<crate::fiche::Statut>, metier: Option<&crate::emplois::CodeEmploi>,
     ) -> R<Option<RegleDeLaSemaine>> {
         let Some(statut) = statut else { return Ok(None) };
-        let loi = loi()?.heures_supplementaires;
+        let loi = loi()?;
         let seuil = crate::mots::duree_legale()? * socle::grandeurs::Semaines::UNE;
         let de_la_loi = || PaliersDeLaSemaine::ParRangDansLaSemaine(loi.paliers().into());
         let de_l_annexe = match statut {
@@ -147,7 +142,7 @@ impl<P> Apport<P> {
 }
 
 pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour, JourDeTravail>, a: Option<&AmplitudeJournaliere>, primes: &PrimesDuTravail) -> R<Vec<Apport<P>>> {
-    let regles = regles()?;
+    let calculs = calculs()?;
     let mut legales: Vec<(Jour, Heures)> = Vec::with_capacity(jours.len());
     let mut faites = Heures::ZERO;
     for (d, j) in jours {
@@ -167,9 +162,7 @@ pub fn apports<P: Copy>(regle: &RegleDeLaSemaine, paie: P, jours: &BTreeMap<Jour
         };
         let primes = match NonNul::de(en_tout) {
             None => Montant::ZERO,
-            Some(en_tout) => regles.manieres.heure_supplementaire.primes.fait(|c| match c {
-                HeuresDesPrimes::CellesDeLaDureeLegale => primes.montant().par(en_tout) * h,
-            }),
+            Some(en_tout) => calculs.mesures.manieres.prix_d_une_heure.aux(primes.montant(), en_tout) * h,
         };
         out.push(Apport { paie, lundi, jour: *d, travail: *j, amplitude, deduit: a.is_some(), primes });
     }
@@ -201,8 +194,8 @@ struct AuMemePrix {
 pub fn dues<P: Copy + Ord>(
     regle: &RegleDeLaSemaine, sienne: P, primes: &PrimesDuTravail, apports: &[Apport<P>], du_mois: &dyn Fn(&P) -> bool, deja: &dyn Fn() -> R<HeuresSupplementaires>,
 ) -> R<Option<Fonde<Vec<Due>>>> {
-    let regles = regles()?;
-    let heure = &regles.manieres.heure_supplementaire;
+    let calculs = calculs()?;
+    let manieres = &calculs.mesures.manieres;
     let mut semaines: BTreeMap<Jour, Vec<&Apport<P>>> = BTreeMap::new();
     for x in apports {
         semaines.entry(x.lundi).or_default().push(x);
@@ -216,9 +209,7 @@ pub fn dues<P: Copy + Ord>(
         let mut faites = Heures::ZERO;
         let mut amplitude = Montant::ZERO;
         let duree_legale = NonNul::de(regle.seuil).ok_or_else(|| socle::echec::livree(&crate::mots::MOTS, "duree_legale"))?;
-        let des_primes = heure.primes.fait(|c| match c {
-            HeuresDesPrimes::CellesDeLaDureeLegale => jours.iter().map(|x| x.primes).sum::<Montant>().par(duree_legale),
-        });
+        let des_primes = manieres.prix_d_une_heure.aux(jours.iter().map(|x| x.primes).sum(), duree_legale);
         let mut paies: Vec<(P, Montant)> = Vec::new();
         for x in jours.iter() {
             let au_dela = regle.au_dela(faites, x.travail.heures);
@@ -241,13 +232,11 @@ pub fn dues<P: Copy + Ord>(
             if x.deduit && !paies.iter().any(|(p, _)| *p == x.paie) {
                 paies.push((x.paie, Montant::ZERO));
             }
-            let prix = heure.se_majorent.fait(|c| match c {
-                HeuresQuiSeMajorent::CellesDuJour => prix_d_une_heure(jours.iter().filter(|y| y.jour == x.jour).map(|y| &y.travail)),
-            })?;
+            let prix = prix_d_une_heure(jours.iter().filter(|y| y.jour == x.jour).map(|y| &y.travail))?;
             let (Some(sous), Some(prix), Some(a_son_taux)) = (x.travail.premiere, prix, prix_d_une_heure([&x.travail])?) else { continue };
             for palier in paliers {
                 if let Some(s) = paies.iter_mut().find(|(q, _)| *q == x.paie) {
-                    s.1 += (palier.heures.en_heures() * (prix + des_primes)) * palier.taux().en_coefficient();
+                    s.1 += manieres.heures_majorees.majoration(palier.heures, prix + des_primes, palier.taux().en_coefficient());
                 }
                 if x.paie != sienne {
                     continue;
@@ -301,7 +290,7 @@ pub fn dues<P: Copy + Ord>(
 }
 
 fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, regle: &RegleDeLaSemaine) -> R<Selon> {
-    let (mots, regles) = (crate::mots::mots()?, regles()?);
+    let (mots, calculs) = (crate::mots::mots()?, calculs()?);
     let mut selon = majoration
         .selon()
         .clone()
@@ -309,12 +298,13 @@ fn textes_de_la_semaine(majoration: &Fonde<MajorationDeSalaire>, regle: &RegleDe
         .joint(MajorationDeSalaire::definition()?)
         .joint(&mots.remuneration_horaire.source)
         .joint(mots.remuneration_des_heures_en_plus.texte())
-        .joint(&regles.manieres.heure_supplementaire.source);
+        .joint(&calculs.mesures.manieres.heures_majorees.source)
+        .joint(&calculs.mesures.manieres.prix_d_une_heure.source);
     if let Some(t) = &regle.semaine {
         selon = selon.joint(t);
     }
     Ok(match regle.par_annee() {
-        true => selon.joint(&regles.decisions.annee_des_heures.source),
+        true => selon.joint(&calculs.mesures.decisions.annee_des_heures.source),
         false => selon,
     })
 }
