@@ -76,6 +76,10 @@ pub enum Operation {
     Dit,
     /// Plusieurs choses nommees ensemble : « les cotisations et les contributions ».
     Liste,
+    /// Un titre : il dit de quoi parle la suite, et ne regle rien.
+    Intitule,
+    /// Ce qu'une chose coute ou rapporte : « Costume de ville : 9,11 € ».
+    Tarif,
 }
 
 /// Une unite : ce qui se multiplie, ce qui divise.
@@ -204,6 +208,8 @@ impl Arbre {
             (O::Liste, [Chose, Chose]) => Some(Chose),
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
             (O::Ce, [n @ (Valeur(_) | Chose)]) => Some(n.clone()),
+            (O::Intitule, [Valeur(_) | Chose]) => Some(Regle),
+            (O::Tarif, [Chose, Valeur(_)]) => Some(Regle),
             _ => None,
         }
     }
@@ -214,7 +220,8 @@ impl Arbre {
         match self {
             Arbre::Nombre(_) | Arbre::Fait(O::Mesure, _) => true,
             Arbre::Fait(O::Fois | O::Divise, p) => p[0].porte_un_chiffre(),
-            Arbre::Fait(O::De | O::Avec, p) => matches!(p[0], Arbre::Mot(..)) && p[1].porte_un_chiffre() || p[0].porte_un_chiffre(),
+            // « reporte au terme d'un delai de sept jours » : le chiffre est celui du delai, et il reste dit.
+            Arbre::Fait(O::De | O::Avec, p) => matches!(p[0], Arbre::Mot(..)) && !matches!(p[1], Arbre::Fait(O::De | O::Avec, _)) && p[1].porte_un_chiffre() || p[0].porte_un_chiffre(),
             _ => false,
         }
     }
@@ -548,6 +555,8 @@ impl std::fmt::Display for Arbre {
             (O::DemiMonte, _) => write!(f, "une moitié compte pour un"),
             (O::Evolution, [a]) => write!(f, "évolution de ({})", a),
             (O::Tel, [a, c]) => write!(f, "{} (tel que {})", a, c),
+            (O::Intitule, [a]) => write!(f, "INTITULÉ : {}", a),
+            (O::Tarif, [a, v]) => write!(f, "montant pour {} = {}", a, v),
             (O::Liste, [a, b]) => write!(f, "{} et {}", a, b),
             _ => Err(std::fmt::Error),
         }

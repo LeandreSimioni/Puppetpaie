@@ -2,15 +2,17 @@
 
 use crate::arbre::{Arbre, Sorte, Unite};
 use crate::langue::{Langue, Lien, Mot, Place, NOMBRE, NUMERO, SANS_EFFET};
-use crate::mots::{au_feminin, decoupe, s_accorde, Morceau};
+use crate::mots::{au_feminin, decoupe, s_accorde, s_ecrit, Morceau};
 use rust_decimal::Decimal;
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Ce qu'une phrase a donne : sa regle, et les morceaux qu'un lien a lus sans leur donner d'effet.
+/// Ce qu'une phrase a donne : sa regle, les morceaux qu'un lien a lus sans leur donner d'effet, et ce qu'elle pouvait dire d'autre.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Lecture {
     pub regle: Arbre,
     pub sans_effet: Vec<String>,
+    /// Les sens ecartes parce qu'un complement y tient a un mot plus lointain.
+    pub autres_sens: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,11 +38,18 @@ impl std::fmt::Display for Refus {
     }
 }
 
-/// Ce qu'un morceau peut etre : par nature, ses lectures, et combien de ses mots un lien a dits un par un.
-type Case = BTreeMap<String, BTreeMap<Lecture, isize>>;
+/// Ce qui depart deux lectures : les mots qu'un lien a dits un par un, puis le complement qui tient au mot le plus proche.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) struct Poids {
+    dits: isize,
+    pres: isize,
+}
+
+/// Ce qu'un morceau peut etre : par nature, ses lectures, et leur poids.
+type Case = BTreeMap<String, BTreeMap<Lecture, Poids>>;
 
 /// Une place d'un lien, remplie : son nom, ce qu'on y lit, ses mots dits un par un, et d'ou a ou.
-type Posee<'b> = (&'b str, &'b Lecture, isize, usize, usize);
+type Posee<'b> = (&'b str, &'b Lecture, Poids, usize, usize);
 
 struct Table<'a> {
     langue: &'a Langue,
@@ -59,7 +68,7 @@ struct Table<'a> {
 /// Les mots qu'un morceau peut etre : lui-meme, et chaque mot du vocabulaire dont il est une forme.
 fn lemmes<'a>(langue: &'a Langue, morceau: &'a str) -> BTreeSet<&'a str> {
     let seuls = |facons: &'a Vec<Vec<String>>| facons.iter().filter(|f| f.len() == 1).map(|f| f[0].as_str());
-    let formes = langue.mots.iter().filter(|(facons, _)| seuls(facons).any(|f| s_accorde(f, morceau)));
+    let formes = langue.mots.iter().filter(|(facons, m)| seuls(facons).any(|f| s_ecrit(&m.nature, f, morceau)));
     formes.flat_map(|(facons, _)| seuls(facons)).chain([morceau]).collect()
 }
 
@@ -76,7 +85,7 @@ impl<'a> Table<'a> {
         let noms_de = |p: usize| {
             let la = &morceaux[p..];
             let noms = langue.mots.iter().filter(|(_, m)| m.nature == NOM).flat_map(|(facons, m)| facons.iter().map(move |x| (&x[..], facons[0][0].as_str(), m)));
-            let mut ici: Vec<_> = noms.filter(|(x, ..)| x.len() <= la.len() && x.iter().zip(la).all(|(a, b)| s_accorde(a, &b.mot))).collect();
+            let mut ici: Vec<_> = noms.filter(|(x, ..)| x.len() <= la.len() && x.iter().zip(la).all(|(a, b)| s_ecrit(NOM, a, &b.mot))).collect();
             ici.sort_by_key(|(x, ..)| std::cmp::Reverse(x.len()));
             ici
         };
@@ -93,11 +102,11 @@ impl<'a> Table<'a> {
         // Un nom de plusieurs mots l'emporte sur ses mots un a un : « plafond de la securite sociale ».
         let dits = 2 * (j - i - 1) as isize;
         let mut pose = |nature: &str, regle: Arbre| {
-            case.entry(nature.to_string()).or_default().insert(Lecture { regle, sans_effet: Vec::new() }, dits);
+            case.entry(nature.to_string()).or_default().insert(Lecture { regle, sans_effet: Vec::new(), autres_sens: Vec::new() }, Poids { dits, pres: 0 });
         };
         let la = &self.morceaux[i..j];
         if let [seul] = la {
-            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || seul.mot.contains('-') && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
+            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
                 pose(NUMERO, Arbre::Mot(seul.mot.clone(), None));
             }
             if let Ok(n) = seul.mot.replace(',', ".").parse::<Decimal>() {
@@ -105,7 +114,7 @@ impl<'a> Table<'a> {
             }
         }
         for (facons, m) in &self.langue.mots {
-            if facons.iter().any(|f| f.len() == la.len() && f.iter().zip(la).all(|(a, b)| s_accorde(a, &b.mot))) {
+            if facons.iter().any(|f| f.len() == la.len() && f.iter().zip(la).all(|(a, b)| s_ecrit(&m.nature, a, &b.mot))) {
                 let arbre = match m.valeur {
                     Some(v) => Arbre::Nombre(v),
                     None => Arbre::Mot(m.mot.clone(), m.unite.as_deref().map(Unite::lue)),
@@ -210,15 +219,18 @@ impl<'a> Table<'a> {
         proche == Some(nom)
     }
 
-    fn monte(&self, lien: &Lien, pieces: &[Posee<'_>]) -> Option<(Lecture, isize)> {
+    fn monte(&self, lien: &Lien, pieces: &[Posee<'_>]) -> Option<(Lecture, Poids)> {
         let noms: Vec<(&str, &Arbre)> = pieces.iter().map(|(n, l, ..)| (*n, &l.regle)).collect();
         let regle = lien.donne.monte(&noms)?;
         regle.sorte()?;
         let mut sans_effet: Vec<String> = pieces.iter().flat_map(|(_, l, ..)| l.sans_effet.clone()).collect();
         sans_effet.extend(pieces.iter().filter(|(n, ..)| *n != SANS_EFFET && !lien.donne.emploie(n)).map(|(_, _, _, i, k)| self.texte(*i, *k).to_string()));
         sans_effet.sort();
-        let dits = lien.places.iter().filter(|p| !matches!(p, Place::Piece { .. })).count() as isize + pieces.iter().map(|(_, _, d, ..)| d).sum::<isize>();
-        Some((Lecture { regle, sans_effet }, dits + lien.penche))
+        let dits = lien.places.iter().filter(|p| !matches!(p, Place::Piece { .. })).count() as isize + pieces.iter().map(|(_, _, d, ..)| d.dits).sum::<isize>();
+        // Une piece tient a celle qui la precede : plus celle-ci est longue, plus le mot qu'elle precise peut etre loin.
+        let loin = pieces.iter().rev().skip(1).map(|(_, _, _, i, k)| (k - i) as isize).sum::<isize>();
+        let pres = pieces.iter().map(|(_, _, d, ..)| d.pres).sum::<isize>() - loin;
+        Some((Lecture { regle, sans_effet, autres_sens: Vec::new() }, Poids { dits: dits + lien.penche, pres }))
     }
 
     fn remplit(&mut self) {
@@ -250,12 +262,12 @@ impl<'a> Table<'a> {
                 for lectures in case.values_mut() {
                     let mut plus: BTreeMap<Option<Sorte>, isize> = BTreeMap::new();
                     for (l, d) in lectures.iter() {
-                        let p = plus.entry(l.regle.sorte()).or_insert(*d);
-                        *p = (*p).max(*d);
+                        let p = plus.entry(l.regle.sorte()).or_insert(d.dits);
+                        *p = (*p).max(d.dits);
                     }
                     // Un nom est la suite de ses mots : ou s'accroche un complement ne change ni le nom, ni le calcul.
                     let mut dites = BTreeSet::new();
-                    lectures.retain(|l, d| plus.get(&l.regle.sorte()) == Some(d) && dites.insert((l.regle.sorte(), l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle))));
+                    lectures.retain(|l, d| plus.get(&l.regle.sorte()) == Some(&d.dits) && dites.insert((l.regle.sorte(), l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle))));
                 }
                 self.cases[i][j] = case;
             }
@@ -294,41 +306,49 @@ const LIAISON: &str = "liaison";
 /// La nature que la phrase entiere doit avoir.
 pub const REGLE: &str = "règle";
 
+/// La nature d'un titre, quand la phrase entiere ne regle rien.
+const INTITULE: &str = "intitulé";
+
 impl Langue {
     fn lit_une_phrase(&self, phrase: &str, morceaux: &[Morceau], avant: &[&Arbre]) -> Result<Lecture, Refus> {
         let n = morceaux.len();
         let mut table = Table::neuve(self, phrase, morceaux);
         table.remplit();
         // Le lien le plus precis l'emporte : « dans la limite de » n'est pas « dans » suivi d'un nom.
-        let toutes: Vec<(&Lecture, &isize)> = table.cases[0][n].get(REGLE).into_iter().flatten().filter(|(l, _)| l.regle.sorte() == Some(Sorte::Regle)).collect();
-        let plus = toutes.iter().map(|(_, d)| **d).max();
-        let meilleures = toutes.into_iter().filter(|(_, d)| Some(**d) == plus).map(|(l, _)| l);
+        let entieres = |nature: &str| table.cases[0][n].get(nature).into_iter().flatten().filter(|(l, _)| l.regle.sorte() == Some(Sorte::Regle)).collect();
+        let mut toutes: Vec<(&Lecture, &Poids)> = entieres(REGLE);
+        if toutes.is_empty() {
+            toutes = entieres(INTITULE);
+        }
+        let plus = toutes.iter().map(|(_, d)| d.dits).max();
+        let meilleures = toutes.into_iter().filter(|(_, d)| Some(d.dits) == plus);
         // Chaque lecture retrouve de quoi parlent « il », « son », « celui » ; celles qui n'y arrivent pas cedent aux autres.
         let (mut lues, mut fautes) = (Vec::new(), Vec::new());
-        for l in meilleures {
+        for (l, poids) in meilleures {
             match l.regle.resolu().reprises(avant, &|m| self.genre(m)) {
-                Ok(regle) => lues.push(Lecture { regle: regle.conditions_sorties().resolu(), sans_effet: l.sans_effet.clone() }),
+                Ok(regle) => lues.push((Lecture { regle: regle.conditions_sorties().resolu(), sans_effet: l.sans_effet.clone(), autres_sens: Vec::new() }, poids.pres)),
                 Err(f) => fautes.push(f),
             }
         }
-        if lues.iter().any(|l| !l.regle.reste_repris()) {
-            lues.retain(|l| !l.regle.reste_repris());
+        if lues.iter().any(|(l, _)| !l.regle.reste_repris()) {
+            lues.retain(|(l, _)| !l.regle.reste_repris());
         }
         // Un nom est la suite de ses mots : a quel mot du nom un complement se rattache ne change pas le calcul.
         let dite = |l: &Lecture| suite_de_mots(&l.regle);
-        lues.sort_by_key(|l| (dite(l), l.sans_effet.len()));
-        lues.dedup_by_key(|l| dite(l));
-        // A calcul different, la lecture qui laisse le moins de mots sans effet.
-        if let Some(moins) = lues.iter().map(|l| l.sans_effet.len()).min() {
-            lues.retain(|l| l.sans_effet.len() == moins);
-        }
-        match &lues[..] {
-            [] => Err(match fautes.pop() {
+        lues.sort_by_key(|(l, pres)| (dite(l), l.sans_effet.len(), -pres));
+        lues.dedup_by_key(|(l, _)| dite(l));
+        // A calcul different, la lecture qui laisse le moins de mots sans effet, puis celle ou chaque complement tient au mot le plus proche.
+        lues.sort_by_key(|(l, pres)| (l.sans_effet.len(), -pres));
+        let rang = |(l, pres): &(Lecture, isize)| (l.sans_effet.len(), -pres);
+        let premieres = lues.first().map(rang).map(|r| lues.iter().filter(|l| rang(l) == r).count());
+        let mut suite = lues.into_iter().map(|(l, _)| l);
+        match (premieres, suite.next()) {
+            (Some(1), Some(seule)) => Ok(Lecture { autres_sens: suite.filter(|l| l.sans_effet.len() == seule.sans_effet.len()).map(|l| l.regle.to_string()).collect(), ..seule }),
+            (Some(n), Some(une)) => Err(Refus::PlusieursSens(std::iter::once(une).chain(suite).take(n).map(|l| l.regle.to_string()).collect())),
+            _ => Err(match fautes.pop() {
                 Some(f) => Refus::Repris(f),
                 None => Refus::Inacheve(table.morceaux_lus()),
             }),
-            [seule] => Ok(seule.clone()),
-            _ => Err(Refus::PlusieursSens(lues.iter().map(|l| l.regle.to_string()).collect())),
         }
     }
 
@@ -365,8 +385,10 @@ impl Langue {
 
     /// Le texte sans son reperage (« III. - », « 2° ») ni les mots qui relient sans rien changer (« toutefois ») : ils se disent.
     fn sans_les_mots_de_liaison(&self, morceaux: Vec<Morceau>) -> (Vec<Morceau>, Vec<String>) {
-        let repere = |m: &Morceau| m.mot.chars().all(|c| "0123456789ivx".contains(c) || "-–—°.)•".contains(c));
-        let tete = morceaux.iter().take_while(|m| repere(m)).count();
+        let repere = |m: &Morceau| m.mot.chars().all(|c| "0123456789ivx".contains(c) || "-–—―°.)•".contains(c));
+        // « A. - », « b) » : une lettre, puis sa ponctuation.
+        let lettre = matches!(&morceaux[..], [l, p, ..] if l.mot.chars().count() == 1 && l.mot.chars().all(char::is_alphabetic) && (p.mot == "." || p.mot == ")"));
+        let tete = usize::from(lettre) + morceaux.iter().skip(usize::from(lettre)).take_while(|m| repere(m)).count();
         let tete = if morceaux[..tete].iter().any(|m| !m.mot.chars().all(char::is_alphanumeric)) { tete } else { 0 };
         let queue = morceaux.iter().rev().take_while(|m| matches!(m.mot.as_str(), ";" | "." | ":")).count();
         let fin = morceaux.len() - queue;
@@ -409,6 +431,6 @@ impl Langue {
     }
 
     fn connait(&self, morceau: &str) -> bool {
-        morceau.chars().all(|c| "ivx".contains(c)) || self.mots.iter().any(|(facons, _)| facons.iter().flatten().any(|f| s_accorde(f, morceau)))
+        morceau.chars().all(|c| "ivx".contains(c)) || self.mots.iter().any(|(facons, m)| facons.iter().flatten().any(|f| s_ecrit(&m.nature, f, morceau)))
     }
 }

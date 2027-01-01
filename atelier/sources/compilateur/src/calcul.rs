@@ -40,7 +40,7 @@ fn dites<'a>(a: &'a Arbre, sous: &[&'a Arbre], out: &mut Vec<Dite<'a>>) {
             dites(y, sous, out);
         }
         (O::Si, [c, r]) => dites(r, &[sous, &[c]].concat(), out),
-        (O::Egal | O::Ajuste, [nom, vaut]) => out.push(Dite { sous: sous.to_vec(), nom, vaut }),
+        (O::Egal | O::Ajuste | O::Tarif, [nom, vaut]) => out.push(Dite { sous: sous.to_vec(), nom, vaut }),
         _ => {}
     }
 }
@@ -168,8 +168,9 @@ impl Marche<'_> {
         let Arbre::Fait(o, p) = a else { return Ok(()) };
         match (o, &p[..]) {
             (O::Et, [x, y]) => self.faits(x, out).and_then(|()| self.faits(y, out)),
-            (O::Si, [c, r]) => if matches!(r, Arbre::Fait(O::Egal | O::Ajuste, _)) || self.vrai(c, &[])? { self.faits(r, out) } else { Ok(()) },
+            (O::Si, [c, r]) => if matches!(r, Arbre::Fait(O::Egal | O::Ajuste | O::Tarif, _)) || self.vrai(c, &[])? { self.faits(r, out) } else { Ok(()) },
             (O::Affirme, [Arbre::Fait(O::Non, p)]) => Ok(out.push((p[0].to_string(), Reponse::Fait(false)))),
+            (O::Intitule, _) => Ok(()),
             (O::Affirme, [f]) => Ok(out.push((f.to_string(), Reponse::Fait(true)))),
             _ => Ok(()),
         }

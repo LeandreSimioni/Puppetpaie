@@ -35,7 +35,7 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
     while let Some((_, c)) = t.get(i).copied() {
         let depart = i;
         i += 1;
-        if c.is_whitespace() || "«»\"".contains(c) {
+        if c.is_whitespace() || "«»\"“”".contains(c) {
             continue;
         }
         // Un numero d'article : « L. 241-3 ».
@@ -93,6 +93,42 @@ pub fn au_feminin(mot: &str, ecrit: &str) -> Option<bool> {
         return None;
     }
     Some(seul != mot && !ecrit.ends_with("aux"))
+}
+
+/// Un mot du vocabulaire, tel que la phrase l'ecrit : un verbe se conjugue, un nom prend le pluriel, le reste s'accorde.
+pub fn s_ecrit(nature: &str, mot: &str, ecrit: &str) -> bool {
+    match nature {
+        "verbe" => mot == ecrit || se_conjugue(mot, ecrit),
+        "participe-présent" => mot == ecrit,
+        // « date » n'est pas « dat » au feminin, « debute » n'est pas un « debut ».
+        "nom" => s_accorde(mot, ecrit) && !["e", "es"].iter().any(|f| !mot.ends_with(['é', 'i']) && !mot.ends_with("ant") && ecrit == format!("{}{}", mot, f)),
+        _ => s_accorde(mot, ecrit),
+    }
+}
+
+/// « effectue » est « effectuer » conjugue a la troisieme personne : le premier groupe. Les autres verbes disent leurs formes.
+fn se_conjugue(infinitif: &str, ecrit: &str) -> bool {
+    let Some(radical) = infinitif.strip_suffix("er") else { return false };
+    // « exerce » et « exerçait », « engage » et « engageait », « paie » et « payer », « cede » et « ceder ».
+    let muet = |r: &str| {
+        let mut lettres: Vec<char> = r.chars().collect();
+        if let Some(l) = lettres.len().checked_sub(2).and_then(|i| lettres.get_mut(i)).filter(|l| matches!(l, 'e' | 'é')) {
+            *l = 'è';
+        }
+        match r.strip_suffix('y') {
+            Some(debut) => format!("{}i", debut),
+            None => lettres.into_iter().collect(),
+        }
+    };
+    let doux = match radical.strip_suffix('c') {
+        Some(debut) => format!("{}ç", debut),
+        None if radical.ends_with('g') => format!("{}e", radical),
+        None => radical.to_string(),
+    };
+    let double = radical.chars().last().filter(|l| matches!(l, 'l' | 't')).map(|l| format!("{}{}", radical, l));
+    let finit = |r: &str, fins: &[&str]| ecrit.strip_prefix(r).is_some_and(|f| fins.contains(&f));
+    let muettes = ["e", "ent", "era", "eront", "erait", "eraient"];
+    [Some(radical.to_string()), Some(muet(radical)), double].iter().flatten().any(|r| finit(r, &muettes)) || finit(&doux, &["a", "ait", "aient"]) || finit(radical, &["ez"])
 }
 
 /// « ouvrés » est « ouvré » accorde : le feminin et le pluriel reguliers.
