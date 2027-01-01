@@ -963,7 +963,7 @@ pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     for a in &arrets {
         let compte = match droit::arrets::motif_d_arret(a.motif)?.and_then(|m| m.rubrique) {
             None => CompteDuSalairePerdu::Inconnu,
-            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.perdue_en_partie_aux_conges.vraie() {
+            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.perdue_en_partie_aux_conges {
                 true => CompteDuSalairePerdu::Part(droit::grammaire::calculs()?.mesures.parts.salaire_perdu.part.nombre()),
                 false => CompteDuSalairePerdu::Entier,
             },

@@ -806,7 +806,7 @@ impl Engagement {
     /// La paie de cette periode est-elle celle d'un apprenti : la formation que dit sa carte (`formation_en_cours`), ou la
     /// nature d'un contrat importe, dont les pieces ne disent pas toujours la formation.
     pub fn en_apprentissage(&self) -> R<EnApprentissage> {
-        Ok(EnApprentissage::si(self.nature == NatureDeContrat::Apprentissage || self.formation_en_cours()?.is_some()))
+        Ok(EnApprentissage::si(self.nature.en_apprentissage().vraie() || self.formation_en_cours()?.is_some()))
     }
 
     /// La periode de paie : le contrat borne au mois, ou la periode elementaire quand ce calcul en est une (`periode`).

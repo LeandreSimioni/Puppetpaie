@@ -871,7 +871,7 @@ pub struct PreavisDit {
     pub selon: Selon,
 }
 
-pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Age>) -> R<PreavisDit> {
+pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, contrat: &Periode, (motif, duree_indeterminee): (Option<MotifDeRupture>, DureeIndeterminee), age: Option<Age>) -> R<PreavisDit> {
     let anciennete = contrat.anciennete();
     let rien = |pourquoi: Detail, selon: Selon| PreavisDit { releve: true, duree: None, pourquoi: Some(pourquoi), selon };
     let par_la_loi_seule = |pourquoi: Detail, selon: Selon| PreavisDit { releve: false, ..rien(pourquoi, selon) };
@@ -887,7 +887,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
     };
     let hors = match motif.and_then(|m| sec.motifs_hors_preavis.as_ref().and_then(|l| l.get(&m))) {
         Some(raison) => Some(raison.clone()),
-        None => crate::permanents::raison_sans_preavis(motif, DureeIndeterminee::si(true))?,
+        None => crate::permanents::raison_sans_preavis(motif, duree_indeterminee)?,
     };
     if let Some(raison) = hors {
         return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::AUCUN), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });

@@ -7,7 +7,7 @@
 //! groupes et par leurs champs (`Champ`), jamais par le nom d'une cle.
 
 use serde::{Deserialize, Serialize};
-use socle::conditions::{Cadre, EnApprentissage};
+use socle::conditions::{Cadre, EnAlternance, EnApprentissage, FauteGrave};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::grandeurs::{Brut, Cachets, Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, NombreDeMois, Par};
@@ -582,10 +582,17 @@ impl Carte {
 
     /// Est-elle en apprentissage ou en professionnalisation le `jour` : sa nature `nat`, ou l'alternance par laquelle son CDI
     /// commence ?
-    pub fn en_alternance_le(&self, nat: &droit::natures::Nature, jour: &Jour) -> bool {
+    pub fn en_alternance_le(&self, nat: &droit::natures::Nature, jour: &Jour) -> EnAlternance {
         use droit::natures::NatureDeContrat as N;
-        matches!(nat.cle, N::Apprentissage | N::Professionnalisation)
-            || [self.fin_d_apprentissage, self.fin_de_professionnalisation].into_iter().flatten().any(|fin| *jour <= fin)
+        EnAlternance::si(
+            matches!(nat.cle, N::Apprentissage | N::Professionnalisation)
+                || [self.fin_d_apprentissage, self.fin_de_professionnalisation].into_iter().flatten().any(|fin| *jour <= fin),
+        )
+    }
+
+    /// La faute grave que dit la carte : le motif de la fin, ou la case d'une fin d'essai.
+    pub fn faute_grave(&self) -> FauteGrave {
+        FauteGrave::si(droit::fiche::cochee(self.faute_grave) || self.motif_rupture.is_some_and(|m| m.faute_grave().vraie()))
     }
 
     /// Le contrat de cette carte, un CDI, finit-il pendant l'apprentissage par lequel il commence ?

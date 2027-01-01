@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use droit::contexte::{Contexte, IdSalarie};
 use droit::effectif::{ContratDansLEffectif, TempsDansLEffectif};
 use droit::fiche::Lue as _;
-use droit::natures::{ModaliteDuTempsDeTravail, QuotiteDuContrat};
+use droit::natures::QuotiteDuContrat;
 use socle::date::PeriodeOuverte;
 use socle::echec::R;
 use socle::grandeurs::{Effectif, Heures, NombreDeMois, Par};
@@ -58,7 +58,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     let carte = i.objet().carte();
     let temps = || {
         match nat.modalite_fixee().or(carte.modalite_temps_travail) {
-            Some(m) if m != ModaliteDuTempsDeTravail::TempsPartiel => return Ok(TempsDansLEffectif::PLEIN),
+            Some(m) if !m.partiel().vraie() => return Ok(TempsDansLEffectif::PLEIN),
             Some(_) | None => {}
         }
         let Some(heures) = heures_du_contrat(i, contrat, mois, p)? else {

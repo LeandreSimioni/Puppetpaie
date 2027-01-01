@@ -591,11 +591,6 @@ pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<
     Ok(motif_rupture.and_then(|m| fin.licenciement.sans_indemnite.get(&m)).map(|(_, r)| r.clone()))
 }
 
-/// Ce motif n'ouvre-t-il aucun preavis (sans la regle d'un CDD) ?
-pub fn sans_preavis(motif_rupture: Option<MotifDeRupture>) -> R<bool> {
-    Ok(raison_sans_preavis(motif_rupture, DureeIndeterminee::si(true))?.is_some())
-}
-
 /// Ce que le texte fait du preavis non effectue, pour ce motif.
 #[derive(Debug, Clone, PartialEq)]
 pub enum IndemniteDePreavis {
@@ -1018,7 +1013,7 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     // Un contrat a duree indeterminee dont le motif ouvre un preavis, et dont le preavis non effectue se paie : pas
     // celui que le texte n'indemnise pas (`preavis.indemnite_compensatrice.par_motif`).
     let sans_indemnite = matches!(indemnite_de_preavis(Some(m))?, IndemniteDePreavis::Aucune(_));
-    if n.duree_indeterminee.vraie() && !sans_indemnite && !sans_preavis(Some(m))? {
+    if n.duree_indeterminee.vraie() && !sans_indemnite && raison_sans_preavis(Some(m), n.duree_indeterminee)?.is_none() {
         faits.push(F::PreavisNonEffectue);
     }
     // Un CDD dont l'indemnite de fin de contrat est due.

@@ -8,7 +8,7 @@ use crate::saisie::{Carte, CongePris};
 use droit::clauses;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::natures::AuMois;
-use socle::conditions::{EnAlternance, TempsPartiel};
+use socle::conditions::TempsPartiel;
 use socle::date::{Duree, EnJours, Jour, Periode, PeriodeOuverte};
 use socle::mois::Mois;
 use crate::ligne::PaiementDeLigne;
@@ -1622,10 +1622,10 @@ pub(crate) fn lignes_du_mois(
     let legale = duree_legale(&nat)?;
     let reference = temps_plein(ctx, e, &nat)?;
     // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
-    let partiel = |t: &crate::periodes::TermesDUnePeriode| TempsPartiel::si(match e.modalite_temps_travail {
-        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
-        _ => t.quotite < reference,
-    });
+    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
+        Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m.partiel(),
+        _ => TempsPartiel::si(t.quotite < reference),
+    };
     // --- la prime d'anciennete de l'annexe I de la 3090, d'un mois entier : l'heure chomee et le mois la lisent
     let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
     let cle = salarie.clone();
@@ -1676,7 +1676,7 @@ pub(crate) fn lignes_du_mois(
                 salaire: t.salaire + Brut::dit(prime_du_mois(t)).par(NonNul::une()),
                 quotite: t.quotite,
                 partiel: partiel(t),
-                alternance: EnAlternance::si(e.en_alternance_le(&nat, &t.periode.debut())),
+                alternance: e.en_alternance_le(&nat, &t.periode.debut()),
             },
             une_periode: en_periodes,
         })

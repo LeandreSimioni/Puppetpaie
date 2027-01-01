@@ -365,7 +365,7 @@ pub struct EngagementPlafond {
     pub contrat: Periode,
     pub dates_travail: Vec<Jour>,
     pub jours: Jours,
-    pub seuls_jours_payes: bool,
+    pub seuls_jours_payes: socle::conditions::PlafondArtisteJoursPayes,
 }
 
 pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<PlafondDeLaSecuriteSociale> {
@@ -375,7 +375,7 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Plaf
                 "la période de paie du {} au {} ne touche pas le contrat du {} au {}",
                 e.periode.debut().iso(), e.periode.fin().iso(), e.contrat.debut().iso(), e.contrat.fin().iso())
         })?;
-        if e.statut == Statut::Artiste && e.seuls_jours_payes {
+        if e.statut == Statut::Artiste && e.seuls_jours_payes.vraie() {
             let couverts = Jours::du_compte(socle::compte::Compte::de(couverte.jours()));
             let entier = prorata_calendaire(&couverte, &JoursSansRemuneration::aucun(), pss)?;
             let tous = NonNul::de(couverts).ok_or_else(|| socle::fichiers::absent("les jours du contrat"))?;

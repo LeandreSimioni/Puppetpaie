@@ -4,7 +4,7 @@
 //! valeurs.
 
 use serde::{Deserialize, Serialize};
-use socle::conditions::{CaisseDesConges, ContratCourt, DureeIndeterminee, EnApprentissage};
+use socle::conditions::{CaisseDesConges, ContratCourt, DureeIndeterminee, EnApprentissage, FauteGrave, InaptitudeProfessionnelle, TempsPartiel};
 use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
 
 /// Les natures de contrat livrees, sous `donnees/`.
@@ -965,7 +965,27 @@ pub enum NatureDeContrat {
     Stage,
 }
 
+impl MotifDeRupture {
+    pub fn faute_grave(self) -> FauteGrave {
+        FauteGrave::si(matches!(self, MotifDeRupture::LicenciementFauteGrave | MotifDeRupture::RuptureAnticipeeFauteGrave))
+    }
+
+    pub fn inaptitude_professionnelle(self) -> InaptitudeProfessionnelle {
+        InaptitudeProfessionnelle::si(self == MotifDeRupture::InaptitudeProfessionnelle)
+    }
+}
+
+impl ModaliteDuTempsDeTravail {
+    pub fn partiel(self) -> TempsPartiel {
+        TempsPartiel::si(self == ModaliteDuTempsDeTravail::TempsPartiel)
+    }
+}
+
 impl NatureDeContrat {
+    pub fn en_apprentissage(self) -> EnApprentissage {
+        EnApprentissage::si(self == NatureDeContrat::Apprentissage)
+    }
+
     pub const TOUTES: [NatureDeContrat; 6] = [
         NatureDeContrat::CdduSpectacle,
         NatureDeContrat::Cdi,

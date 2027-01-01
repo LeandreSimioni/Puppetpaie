@@ -79,8 +79,8 @@ impl PrimesDuTravail {
         }
         let decision = &mots.primes_hors_du_temps_de_travail;
         let entre = match r.nature {
-            N::Salaire if !r.heures_deja_comptees.vraie() && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
-            N::Salaire if !r.heures_deja_comptees.vraie() => !decision.sortes.nomme(SorteDeLigne::SalaireAPart),
+            N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
+            N::Salaire if !r.heures_deja_comptees => !decision.sortes.nomme(SorteDeLigne::SalaireAPart),
             N::Indemnite => !decision.sortes.nomme(SorteDeLigne::Indemnite),
             N::Prime | N::AvantageNature | N::Salaire => !decision.rubriques.nomme(&r.regle()),
             N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),

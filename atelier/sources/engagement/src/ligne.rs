@@ -982,11 +982,11 @@ pub struct LigneDHeures {
 /// paie des heures effectuees, pas un salaire maintenu (`retabli`). Les majorations d'heures (`lignes_d_heures`) et la case
 /// d'amplitude d'un jour (`CaseCochee::Amplitude`) ne visent qu'elle.
 pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
-    r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees.vraie() && !r.retabli.vraie()
+    r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees && !r.retabli.vraie()
 }
 
 pub fn compte_dans_la_semaine(r: &droit::catalogue::Rubrique) -> bool {
-    paie_des_heures_de_travail(r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Service && !r.heures_deja_comptees.vraie() && !r.retabli.vraie()
+    paie_des_heures_de_travail(r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Service && !r.heures_deja_comptees && !r.retabli.vraie()
 }
 
 /// La ligne d'heures (`LigneDHeures`) qu'est la ligne `l`, de rubrique `r` ; `None` : elle n'en est pas une.

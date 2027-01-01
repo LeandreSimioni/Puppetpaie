@@ -20,8 +20,8 @@ use crate::natures::{AuMois, Nature};
 use crate::avis::Avis;
 use crate::dit;
 use crate::source::Fondement;
-use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, RepresentationPersonnel, StatutCategorielRc, IDCC_3090};
-use socle::conditions::{AlsaceMoselle, Cadre, CaisseDesConges, CpfCdd, EnApprentissage, HorsDesAnnexes, MajorationChomage, TauxCollectif};
+use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, RepresentationPersonnel, IDCC_3090};
+use socle::conditions::{AlsaceMoselle, Cadre, CaisseDesConges, CpfCdd, EnApprentissage, MajorationChomage, TauxCollectif};
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
@@ -385,10 +385,7 @@ pub fn bareme_majoration_chomage(mut bar: Pile, due: MajorationChomage) -> R<Pil
 /// retirees, 040 et 048 de l'Urssaf ajoutees, la part chomage de la reduction generale a l'Urssaf et ses CTP 668 et
 /// 669). Les textes : `atelier/reference/sources/cddu-hors-annexe8/LISEZ-MOI.md`. Sans section : refus, pour ce
 /// contrat seul.
-pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: HorsDesAnnexes) -> R<Pile> {
-    if !hors_des_annexes.vraie() {
-        return Ok(bar);
-    }
+pub fn bareme_chomage_hors_des_annexes(mut bar: Pile) -> R<Pile> {
     let Some(sec) = bar.chomage_hors_des_annexes.clone() else {
         return Err(refus(
             format!(
@@ -592,7 +589,7 @@ fn codes_par_dessus(d: &mut CodesDeLaReductionEnDsn, s: &CodesDeLaReductionEnDsn
 
 /// S21.G00.40.003 = 01 : cadre au sens de la retraite complementaire.
 pub fn est_cadre(sal: &ChampsSalarie) -> Cadre {
-    Cadre::si(sal.statut_categoriel_rc.dite() == Some(&StatutCategorielRc::Cadre))
+    Cadre::si(sal.statut_categoriel_rc.dite().is_some_and(|s| s.cadre().vraie()))
 }
 
 /// Le salarie travaille-t-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ?
@@ -1291,7 +1288,9 @@ pub fn bareme_applique(
     bar = bareme_majoration_chomage(bar, majoration_chomage)?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
-    bar = bareme_chomage_hors_des_annexes(bar, HorsDesAnnexes::si(!ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, fin_periode)?))?;
+    if !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, fin_periode)? {
+        bar = bareme_chomage_hors_des_annexes(bar)?;
+    }
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_apprenti(bar, ent, apprenti)?;

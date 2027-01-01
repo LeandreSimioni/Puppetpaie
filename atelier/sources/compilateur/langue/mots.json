@@ -674,7 +674,7 @@
   {"mot":"invalidité","nature":"nom","genre":"f"},
   {"mot":"maladie professionnelle","nature":"nom","genre":"f","aussi":["maladies professionnelles"]},
   {"mot":"faute","nature":"nom","genre":"f"},
-  {"mot":"faute grave","nature":"nom","genre":"f"},
+  {"mot":"faute grave","nature":"nom","genre":"f","type":"FauteGrave"},
   {"mot":"faute lourde","nature":"nom","genre":"f"},
   {"mot":"absence","nature":"nom","genre":"f"},
   {"mot":"cessation d'activité","nature":"nom","genre":"f"},

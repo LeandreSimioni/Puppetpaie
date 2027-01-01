@@ -8,7 +8,7 @@
 
 use serde::Deserialize;
 use crate::autre_revenu_brut::AutreElementDeRevenuBrut;
-use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CongesSpectacles, CsgSansAbattement, Imposable, PerdueEnPartieAuxConges, Retabli, Soumis, Suspension};
+use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CongesSpectacles, CsgSansAbattement, Imposable, Retabli, Soumis, Suspension};
 use socle::echec::Lieu;
 use socle::fichiers::repr;
 use socle::echec::R;
@@ -406,16 +406,16 @@ pub struct Rubrique {
     pub piece: Option<Piece>,
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
-    pub heures_deja_comptees: socle::conditions::HeuresDejaComptees,
+    pub heures_deja_comptees: bool,
     /// Les Conges Spectacles n'en comptent qu'une part (`mesures::SalairePerduAuxConges`).
-    pub perdue_en_partie_aux_conges: PerdueEnPartieAuxConges,
+    pub perdue_en_partie_aux_conges: bool,
     /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
     /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
-    pub rupture_d_un_cdi: socle::conditions::RuptureDUnCdi,
+    pub rupture_d_un_cdi: bool,
     /// ELLE PAIE UNE PRIME OU UNE GRATIFICATION DE CARACTERE ANNUEL : une rubrique livree rangee dans `primes_annuelles`
     /// de `rubriques-base.json` (`PrimeAnnuelle`). Lue par un seul chemin, le salaire de reference des indemnites de fin
     /// de contrat (`engagement::solde`, `droit::permanents::BrutDuMoisDeReference`).
-    pub prime_annuelle: socle::conditions::PrimeAnnuelle,
+    pub prime_annuelle: bool,
     pub origine: OrigineDeRubrique,
     /// Ce que la ligne fait, que l'ecran dit sous elle quand son nom ne le dit pas (l'acompte).
     pub dit: Option<String>,
@@ -513,7 +513,7 @@ impl Rubrique {
     /// (`conges_pris`), ou ce qu'une absence ou un arret en retire (`suspension`, `arret_de_travail`). Le maintien de
     /// salaire (`retabli` seul) est un salaire, qu'il paie.
     pub fn hors_d_un_contrat_d_usage(&self) -> Option<HorsDUnContratDUsage> {
-        if self.rupture_d_un_cdi.vraie() {
+        if self.rupture_d_un_cdi {
             Some(HorsDUnContratDUsage::RuptureDUnCdi)
         } else if self.piece == Some(Piece::Permanent) {
             Some(HorsDUnContratDUsage::PieceDuSalarieAuMois)
@@ -581,7 +581,7 @@ impl Rubrique {
     /// le lise ; tout compte d'heures d'une ligne passe par ici (`engagement::LignePaie::heures_comptees`, les heures des
     /// annexes de la paie, la duree quotidienne), et aucune de ses heures n'y entre.
     pub fn heures_par_unite(&self, saisies: Option<socle::grandeurs::HeuresParUnite>) -> Option<socle::grandeurs::HeuresParUnite> {
-        if self.heures_deja_comptees.vraie() {
+        if self.heures_deja_comptees {
             return Some(socle::grandeurs::HeuresParUnite::ZERO);
         }
         self.heures_forfait.or(saisies)
@@ -743,11 +743,11 @@ impl Base {
             }
             let place = Place {
                 piece,
-                heures_deja_comptees: socle::conditions::HeuresDejaComptees::si(comptees.contains(&c)),
-                rupture_d_un_cdi: socle::conditions::RuptureDUnCdi::si(ruptures.contains(&c)),
-                prime_annuelle: socle::conditions::PrimeAnnuelle::si(annuelles.contains(&c)),
+                heures_deja_comptees: comptees.contains(&c),
+                rupture_d_un_cdi: ruptures.contains(&c),
+                prime_annuelle: annuelles.contains(&c),
                 csg_sans_abattement,
-                perdue_en_partie_aux_conges: PerdueEnPartieAuxConges::si(regime.part_perdue_aux_conges_spectacles.as_ref().is_some_and(|r| r.oui)),
+                perdue_en_partie_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().is_some_and(|r| r.oui),
                 fondement: Some(v.fondement),
             };
             Ok((c, cases, place))
@@ -764,11 +764,11 @@ impl Base {
 #[derive(Debug, Clone, Default)]
 struct Place {
     piece: Option<Piece>,
-    heures_deja_comptees: socle::conditions::HeuresDejaComptees,
-    rupture_d_un_cdi: socle::conditions::RuptureDUnCdi,
-    prime_annuelle: socle::conditions::PrimeAnnuelle,
+    heures_deja_comptees: bool,
+    rupture_d_un_cdi: bool,
+    prime_annuelle: bool,
     csg_sans_abattement: CsgSansAbattement,
-    perdue_en_partie_aux_conges: PerdueEnPartieAuxConges,
+    perdue_en_partie_aux_conges: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -960,12 +960,12 @@ impl RubriqueDuMois {
 
     /// Le code `code` est-il celui de ce qu'une indemnite de rupture verse sans qu'un texte le doive ?
     pub fn au_dela_du_du(code: &CodeDeRubrique) -> R<bool> {
-        Ok(RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::IndemniteSansCsgImposable.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)?
+        Ok(RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::IndemniteSansCsgImposable.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)?.vraie()
                 && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::MiseALaRetraiteSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds, RubriqueDuMois::IndemniteDueSoumise].iter().any(|r| r.nomme(code))))
     }
 
-    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<bool> {
-        Ok(livree()?.rangees.iter().any(|(c, _, place)| c == code && place.csg_sans_abattement.vraie()))
+    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<CsgSansAbattement> {
+        Ok(CsgSansAbattement::si(livree()?.rangees.iter().any(|(c, _, place)| c == code && place.csg_sans_abattement.vraie())))
     }
 
     /// Son code au catalogue : ne le prennent que les lignes qui la composent, avec la cle (`engagement::LignePaie`).

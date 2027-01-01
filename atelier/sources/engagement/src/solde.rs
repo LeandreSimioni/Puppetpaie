@@ -236,7 +236,7 @@ pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagem
     let legal = permanents::preavis_mois(anciennete, motif, duree_indeterminee)?;
     let prof = profil(ctx, e, emploi)?;
     let categorie = prof.categorie.as_ref();
-    let conv = clauses::preavis(idcc, categorie, contrat, motif, age)?;
+    let conv = clauses::preavis(idcc, categorie, contrat, (motif, duree_indeterminee), age)?;
     let conv_duree = conv.duree;
     let conv_pourquoi = || conv.pourquoi.as_ref().ok_or_else(|| socle::refus!("le préavis de la convention ne donne pas de durée et ne dit pas pourquoi"));
     let categorie_dite: String = categorie.map(clauses::categorie_en_mots).into_iter().collect();
@@ -730,7 +730,7 @@ fn delai_de_prevenance(
             return Ok(());
         }
     }
-    if droit::fiche::cochee(e.faute_grave) {
+    if e.faute_grave().vraie() {
         stc.avertissements.push(Avis::info(dit!("Fin de période d'essai pour faute grave : pas d'indemnité du délai de prévenance."), &indemnite.source));
         return Ok(());
     }
@@ -1521,7 +1521,7 @@ fn indemnite_de_licenciement(
     if saisi.is_none() && motif.is_some_and(|m| nat.rompt_l_apprentissage(m)) {
         return Ok(());
     }
-    let speciale = InaptitudeProfessionnelle::si(motif == Some(MotifDeRupture::InaptitudeProfessionnelle));
+    let speciale = InaptitudeProfessionnelle::si(motif.is_some_and(|m| m.inaptitude_professionnelle().vraie()));
     let mut lue = None;
     let legale = if speciale.vraie() {
         permanents::indemnite_speciale_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?
@@ -1852,7 +1852,7 @@ fn parts_du_mois_de_reference(ctx: &Contexte, paies: &[crate::etats::PaieAnterie
             crate::etats::PaieAnterieure::Reprise(_) => continue,
         };
         for l in p.remuneration.iter().filter(|l| l.soumis.vraie()) {
-            if catalogues.rubrique(&l.code, &ctx.lue_au)?.prime_annuelle.vraie() {
+            if catalogues.rubrique(&l.code, &ctx.lue_au)?.prime_annuelle {
                 primes_annuelles += l.montant;
             }
         }

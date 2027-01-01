@@ -45,7 +45,7 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal:
     // celles qui sont un revenu (indemnites, imposables ou non) ; ni remboursement de frais dans ses limites, ni
     // mouvement de tresorerie (acompte) : la nature de la rubrique le dit, et une nature qui ne le dit pas refuse
     // (`Rubrique::hors_assiette`). Pas de prelevement a la source : un net SOCIAL.
-    let hors_assiette_revenu = somme(e, |l| l.revenu_hors_du_brut.vraie());
+    let hors_assiette_revenu = somme(e, |l| l.revenu_hors_du_brut);
     // La remuneration nette fiscale reintegre la CSG et la CRDS non deductibles (`reintegrations`) : sans leur ligne, la
     // pile du contrat ne la calcule pas (une couche qui l'a retiree, un bareme qui ne l'a pas). Un salarie domicilie hors
     // de France ne la doit pas (CSS L136-1, `bareme::bareme_non_resident`) : rien a reintegrer.
@@ -68,7 +68,7 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal:
         social: NetSocial::dit(brut - tot_sal + hors_assiette_revenu),
         imposable: NetImposable::dit(imposable),
         // La gratification d'un stagiaire dans la franchise se paie sans etre au brut soumis.
-        cout_employeur: CoutEmployeur::dit(brut + tot_pat.montant() + somme(e, |l| l.gratification.vraie())),
+        cout_employeur: CoutEmployeur::dit(brut + tot_pat.montant() + somme(e, |l| l.gratification)),
     })
 }
 
@@ -93,7 +93,7 @@ pub(crate) fn remunerations_51(e: &Entrees, brut: Brut, cotise: Montant) -> Remu
     // l'ont reduit (les rubriques `retabli`). Un mois entierement suspendu declare donc 001 a 0.00 et 003 au salaire du
     // mois.
     let retabli = brut - somme(e, |l| l.retabli.vraie());
-    let chomage = soumis_au_chomage - somme(e, |l| l.prime_declaree.vraie() && l.soumis.vraie());
+    let chomage = soumis_au_chomage - somme(e, |l| l.prime_declaree && l.soumis.vraie());
     // Un stagiaire ne cotise pas au chomage : 002 a « 0.00 » (fiche net-entreprises 1332,
     // `atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt`).
     Remunerations51 {

@@ -86,10 +86,6 @@ conditions! {
     CpfCdd;
     /// La majoration de la contribution chomage d'un contrat court est due.
     MajorationChomage;
-    /// Un emploi du spectacle que les annexes du chomage ne nomment pas.
-    HorsDesAnnexes;
-    /// Le lieu de travail est celui de tous les jours.
-    AuLieuHabituel;
     EnApprentissage;
     /// L'apprenti prepare un diplome du niveau qu'il a deja.
     DejaCeNiveau;
@@ -100,8 +96,6 @@ conditions! {
     TempsPartielTherapeutique;
     /// La compagnie recoit les indemnites journalieres a la place du salarie.
     AvecSubrogation;
-    /// Le maintien ne passe pas le net que le salarie aurait touche.
-    PlafondNet;
     Remunere;
     AcquiertConges;
     /// Une caisse paie ces conges.
@@ -154,22 +148,12 @@ conditions! {
     Suspension;
     ArretDeTravail;
     CongesPris;
-    HeuresDejaComptees;
-    PerdueEnPartieAuxConges;
-    RuptureDUnCdi;
-    PrimeAnnuelle;
     /// La CSG et la CRDS s'y prennent sans abattement.
     CsgSansAbattement;
-    /// La DSN la declare a part.
-    PrimeDeclaree;
     /// Recue en nature, pas en argent.
     EnNature;
-    /// Un revenu qui ne cotise pas, que le montant net social compte.
-    RevenuHorsDuBrut;
     /// L'indemnite d'activite partielle.
     RevenuDeRemplacement;
-    /// La gratification d'un stagiaire, dans la franchise.
-    Gratification;
     /// L'employeur y paie sa contribution de rupture.
     ContributionDeRupture;
     /// Le logement est fourni pendant la mission.

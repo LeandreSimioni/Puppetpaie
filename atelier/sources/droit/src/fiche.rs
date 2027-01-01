@@ -15,7 +15,7 @@ use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use socle::conditions::{ArretDeTravail, Association1679a, AuSalaireDeBase, CascSvpExemptee, CinquanteSalaries3241, CinquanteSalariesEtPlus, CongesPris, CongesSpectacles, CotiserSurLesFrais, DerogationAnnexeIii3097, DomicileFiscalEnFrance, EmissionTv1734, EnNature, ExempteParLaLoi, ExonereParUneConvention, Experimente3241, ForfaitJours, Imposable, MoinsDeOnzeDansLaZone, PlafondArtisteJoursPayes, PlafondCongesSpectacles, Retabli, Soumis, SousFranchise, Suspension, VehiculeElectrique, VersementMobiliteExonere};
+use socle::conditions::{ArretDeTravail, Association1679a, AuSalaireDeBase, Cadre, CascSvpExemptee, CinquanteSalaries3241, CinquanteSalariesEtPlus, CongesPris, CongesSpectacles, CotiserSurLesFrais, DerogationAnnexeIii3097, DomicileFiscalEnFrance, EmissionTv1734, EnNature, ExempteParLaLoi, ExonereParUneConvention, Experimente3241, ForfaitJours, Imposable, MoinsDeOnzeDansLaZone, PlafondArtisteJoursPayes, PlafondCongesSpectacles, Retabli, Soumis, SousFranchise, Suspension, VehiculeElectrique, VersementMobiliteExonere};
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
@@ -3644,6 +3644,12 @@ impl StatutConventionnel {
 choix! {
     /// S21.G00.40.003.
     pub enum StatutCategorielRc { Cadre = "01", Extension = "02", NonCadre = "04" }
+}
+
+impl StatutCategorielRc {
+    pub fn cadre(self) -> Cadre {
+        Cadre::si(self == StatutCategorielRc::Cadre)
+    }
 }
 
 impl socle::valeur_de_texte::Designation for ProfessionDfs {}

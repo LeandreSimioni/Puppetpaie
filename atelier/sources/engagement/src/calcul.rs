@@ -11,7 +11,7 @@ use droit::natures::{AuMois, Nature};
 use droit::fiche::{AccordDfs, ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, OptionDfs, SalarieDuContrat, Statut};
 use droit::catalogue::{code_54, HorsAssiette, Unite};
 use droit::contexte::Contexte;
-use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CaisseDesConges, CongesPris, CongesSpectacles, ContributionDeRupture, CotiserSurLesFrais, CpfCdd, CsgSansAbattement, EnApprentissage, EnNature, Gratification, Imposable, MajorationChomage, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, Soumis};
+use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CaisseDesConges, CongesPris, CongesSpectacles, ContributionDeRupture, CotiserSurLesFrais, CpfCdd, EnApprentissage, EnNature, Imposable, MajorationChomage, MoinsDeOnzeSalaries, PlafondArtisteJoursPayes, Retabli, RevenuDeRemplacement, Soumis};
 use socle::date::{Jour, Periode};
 use socle::texte::euros;
 use droit::emplois::emploi_de;
@@ -799,7 +799,7 @@ pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche
 /// La pile d'une paie IMPORTEE, qui ne range que ses bases : ses taux se lisent sur ses pieces
 /// (`bareme::EntrepriseLue::taux_lus`).
 pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: CaisseDesConges, majoration: MajorationChomage) -> R<Arc<Pile>> {
-    pile(ctx, sal, nat, contrat, fin, caisse, CpfCdd::si(false), majoration, EnApprentissage::si(nat.cle == droit::natures::NatureDeContrat::Apprentissage), true)
+    pile(ctx, sal, nat, contrat, fin, caisse, CpfCdd::si(false), majoration, nat.cle.en_apprentissage(), true)
 }
 
 fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: CaisseDesConges, cpf_cdd: CpfCdd, majoration: MajorationChomage, apprenti: EnApprentissage, taux_lus: bool) -> R<Arc<Pile>> {
@@ -1291,23 +1291,23 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
                 au_cachet: b.unite == droit::catalogue::Unite::Cachet,
                 soumis: b.soumis,
                 imposable: b.imposable,
-                aux_conges_spectacles: match r.perdue_en_partie_aux_conges.vraie() {
+                aux_conges_spectacles: match r.perdue_en_partie_aux_conges {
                     true => b.montant - perdu.part.le_montant(b.montant).au_centime(),
                     false if b.conges_spectacles.vraie() => b.montant,
                     false => Montant::ZERO,
                 },
                 salaire_de_base: b.salaire_de_base,
                 retabli: b.retabli,
-                prime_declaree: PrimeDeclaree::si(b.dsn_bloc52.is_some()),
+                prime_declaree: b.dsn_bloc52.is_some(),
                 en_nature: EnNature::si(r.nature == droit::catalogue::NatureDeRubrique::AvantageNature),
-                revenu_hors_du_brut: RevenuHorsDuBrut::si(!b.soumis.vraie() && r.hors_assiette()? == HorsAssiette::Revenu),
+                revenu_hors_du_brut: !b.soumis.vraie() && r.hors_assiette()? == HorsAssiette::Revenu,
                 revenu_de_remplacement: RevenuDeRemplacement::si(crate::activite_partielle::INDEMNITE.nomme(&b.code)),
-                gratification: Gratification::si(droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code)),
+                gratification: droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code),
                 ij_subrogees: match droit::catalogue::RubriqueDuMois::IjssNettes.nomme(&b.code) {
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
                 },
-                csg_sans_abattement: CsgSansAbattement::si(droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code)?),
+                csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code)?,
                 contribution_de_rupture: ContributionDeRupture::si(rupture_qui_contribue && !b.soumis.vraie() && b.dsn_bloc52.is_some_and(droit::type_de_prime::TypeDePrime::de_la_rupture_ou_de_la_retraite)),
             })
         })
@@ -1317,7 +1317,7 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
 pub(crate) fn sans_abattement(lignes: &[LigneBrut], garde: impl Fn(&LigneBrut) -> bool) -> R<Montant> {
     let mut somme = Montant::ZERO;
     for l in lignes.iter().filter(|l| garde(l)) {
-        if droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)? {
+        if droit::catalogue::RubriqueDuMois::csg_sans_abattement(&l.code)?.vraie() {
             somme += l.montant;
         }
     }
@@ -1407,7 +1407,7 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
         contrat: e.contrat().fermee().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Fin))?,
         dates_travail: e.dates_travail.clone(),
         jours: e.jours,
-        seuls_jours_payes: ctx.entreprise.plafond_artiste_jours_payes.oui(),
+        seuls_jours_payes: PlafondArtisteJoursPayes::si(ctx.entreprise.plafond_artiste_jours_payes.oui()),
     };
     pour_paie(&ep, &pss_du_contexte(ctx))
 }
@@ -1732,7 +1732,7 @@ pub(crate) fn plafond_temps_partiel(ent: &ChampsEntreprise, e: &Engagement, sal:
     let Some(au_mois) = e.nat()?.au_mois() else {
         return Ok(PlafondTempsPartiel::NonConcerne);
     };
-    if e.modalite_temps_travail()? != droit::natures::ModaliteDuTempsDeTravail::TempsPartiel {
+    if !e.modalite_temps_travail()?.partiel().vraie() {
         return Ok(PlafondTempsPartiel::NonConcerne);
     }
     // « Entier » : l'etablissement renonce a la proratisation pour tous ses salaries a temps partiel (fiche 3369 ; BOSS,

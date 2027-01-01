@@ -2642,7 +2642,7 @@ fn minimum_du_bulletin(
         let r = catalogues.clone()?.rubrique(code, &jour)?;
         // Ce qui s'ajoute au prix d'heures qu'une autre ligne paie (leur majoration, leurs primes) n'est pas un salaire a
         // comparer.
-        if r.declaree_en().is_none() || r.heures_deja_comptees.vraie() {
+        if r.declaree_en().is_none() || r.heures_deja_comptees {
             continue;
         }
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont

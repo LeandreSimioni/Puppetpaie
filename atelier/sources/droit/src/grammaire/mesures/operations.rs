@@ -6,7 +6,7 @@ use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::seuils::Effet;
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::source::Fondement;
-use socle::conditions::{AuLieuHabituel, CaisseDesConges};
+use socle::conditions::CaisseDesConges;
 use socle::arrondi::{Arrondi, Unite, Vers};
 use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
@@ -249,8 +249,8 @@ impl LeDouble {
 
 impl LieuHabituel {
     /// Le lieu ecrit au contrat, quand il peut etre celui d'un deplacement.
-    pub fn d_un_deplacement(&self, habituel: AuLieuHabituel, ecrit: Option<String>) -> Option<String> {
-        ecrit.filter(|_| !habituel.vraie())
+    pub fn d_un_deplacement(&self, habituel: bool, ecrit: Option<String>) -> Option<String> {
+        ecrit.filter(|_| !habituel)
     }
 }
 

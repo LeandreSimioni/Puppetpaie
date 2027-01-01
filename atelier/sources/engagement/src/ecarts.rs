@@ -609,7 +609,7 @@ fn refaire<'a>(
     // du salarie ne les dit pas a sa place.
     let emploi = p.emploi_des_pieces()?;
     c.statut = emploi.as_ref().and_then(|e| e.statut);
-    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| Cadre::si(s == droit::fiche::StatutCategorielRc::Cadre));
+    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s.cadre());
     let Some(cotisations) = &p.cotisations else {
         return Err(socle::refus!("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
     };

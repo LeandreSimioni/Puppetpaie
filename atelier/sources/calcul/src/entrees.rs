@@ -1,7 +1,7 @@
 //! CE QUI ENTRE DANS LE CALCUL D'UNE PAIE, et rien d'autre : une variable typee par fait. Ce qui n'est pas ici, le calcul ne
 //! le sait pas ; `engagement::calcul` les rassemble.
 
-use socle::conditions::{AuMoinsVingtSalaries, AuSalaireDeBase, Cadre, CaisseDesConges, ContributionDeRupture, CsgSansAbattement, EnNature, Gratification, Imposable, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, Soumis};
+use socle::conditions::{AuMoinsVingtSalaries, AuSalaireDeBase, Cadre, CaisseDesConges, ContributionDeRupture, CsgSansAbattement, EnNature, Imposable, MoinsDeOnzeSalaries, Retabli, RevenuDeRemplacement, Soumis};
 use socle::grandeurs::SorteDHeures as _;
 use alloc::string::String;
 use droit::fiche::{DomicileFiscal, Statut};
@@ -122,15 +122,15 @@ pub struct Remuneration {
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.
     pub retabli: Retabli,
     /// Une prime que la DSN declare a part (bloc 52).
-    pub prime_declaree: PrimeDeclaree,
+    pub prime_declaree: bool,
     /// Recue en nature, pas en argent.
     pub en_nature: EnNature,
     /// Un revenu qui ne cotise pas (une indemnite), que le montant net social compte ; ni frais, ni tresorerie.
-    pub revenu_hors_du_brut: RevenuHorsDuBrut,
+    pub revenu_hors_du_brut: bool,
     /// L'indemnite d'activite partielle : elle a sa CSG et sa CRDS (`remplacement`).
     pub revenu_de_remplacement: RevenuDeRemplacement,
     /// La gratification d'un stagiaire dans la franchise, en argent ou en nature.
-    pub gratification: Gratification,
+    pub gratification: bool,
     /// L'assiette du prelevement a la source des indemnites journalieres que la compagnie subrogee reverse par cette ligne.
     pub ij_subrogees: Option<Montant>,
     /// La CSG et la CRDS s'y prennent sans abattement, qu'elle cotise ou non (`RubriqueDuMois::csg_sans_abattement`).
