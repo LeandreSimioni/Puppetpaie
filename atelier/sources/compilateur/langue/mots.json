@@ -1721,5 +1721,18 @@
   {"mot":"évalué","nature":"lien"},
   {"mot":"important","nature":"lien"},
   {"mot":"douzième","nature":"lien"},
-  {"mot":"dater","nature":"lien"}
+  {"mot":"dater","nature":"lien"},
+  {"mot":"falloir","nature":"verbe","aussi":["faut","fallait","faudra"]},
+  {"mot":"ensuivre","nature":"verbe"},
+  {"mot":"rappelé","nature":"lien"},
+  {"mot":"précisé","nature":"lien"},
+  {"mot":"but","nature":"lien"},
+  {"mot":"x","nature":"lien"},
+  {"mot":"suivant","nature":"qualité","aussi":["suivante","suivants","suivantes"]},
+  {"mot":"acquitter","nature":"verbe"},
+  {"mot":"régler","nature":"verbe"},
+  {"mot":"avoir","nature":"verbe","aussi":["a","ont","aura","auront","ait","aient","aurait"]},
+  {"mot":"intervenir","nature":"verbe"},
+  {"mot":"tenu","nature":"participe"},
+  {"mot":"comprenant","nature":"lien"}
 ]

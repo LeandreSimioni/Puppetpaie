@@ -30,6 +30,8 @@ pub enum Operation {
     AuPlusTard,
     /// Un jour qui revient chaque annee : « le 31 janvier ».
     JourEtMois,
+    /// Ce sur quoi une somme se calcule : « est calculee sur ».
+    Assiette,
     /// Ce qu'on compte : « le nombre de jours ».
     Nombre,
     Depasse,
@@ -161,6 +163,7 @@ impl Arbre {
             (O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
             (O::Moyenne, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Sinon, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            (O::Assiette, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("€"))),
             (O::Nombre, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
@@ -506,6 +509,7 @@ impl std::fmt::Display for Arbre {
             (O::Doit, [a]) => write!(f, "IL FAUT QUE {}", a),
             (O::AuPlusTard, [r, q]) => write!(f, "{}\n  AU PLUS TARD {}", r, q),
             (O::JourEtMois, [j, m]) => write!(f, "le {} du mois {}", j, m),
+            (O::Assiette, [a]) => write!(f, "assiette de {}", a),
             (O::Nombre, [a]) => write!(f, "nombre de {}", a),
             (O::Depasse, [a, b]) => write!(f, "{} > {}", a, b),
             (O::AuMoins, [a, b]) => write!(f, "{} ≥ {}", a, b),
