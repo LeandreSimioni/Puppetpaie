@@ -20,6 +20,10 @@ pub enum Reponse {
 pub trait Connu {
     fn valeur(&self, nom: &str) -> Option<Decimal>;
     fn fait(&self, nom: &str) -> Option<bool>;
+    /// Les elements d'une serie, par leur nom : les mois de « 12 mois dernier ».
+    fn liste(&self, nom: &str) -> Option<Vec<String>>;
+    /// Les regles d'un autre texte, dans la version qui vaut pour cette paie.
+    fn article(&self, nom: &str) -> Option<&[Lecture]>;
 }
 
 /// Pourquoi une valeur ne sort pas.
@@ -28,6 +32,8 @@ enum Faute {
     Manque(String),
     /// Ce cas n'est pas celui de la paie : le suivant se regarde.
     AutreCas(String),
+    /// Ce nom se calcule de lui-meme.
+    Cercle(String),
     /// Rien d'autre ne se regarde.
     Refus(String),
 }
@@ -35,6 +41,7 @@ enum Faute {
 impl Faute {
     fn dite(self) -> String {
         match self {
+            Faute::Cercle(n) => format!("« {} » se définit par lui-même", n),
             Faute::Manque(m) | Faute::AutreCas(m) | Faute::Refus(m) => m,
         }
     }
@@ -86,18 +93,23 @@ struct Dite<'a> {
     sous: Vec<&'a Arbre>,
     nom: &'a Arbre,
     vaut: &'a Arbre,
+    /// Elle dit ce que le nom est, et ne part pas de ce qu'il etait.
+    pose: bool,
+    /// Le texte dont elle prend la place.
+    au_lieu: Option<&'a Arbre>,
 }
 
-fn dites<'a>(a: &'a Arbre, sous: &[&'a Arbre], out: &mut Vec<Dite<'a>>) {
+fn dites<'a>(a: &'a Arbre, sous: &[&'a Arbre], au_lieu: Option<&'a Arbre>, out: &mut Vec<Dite<'a>>) {
     use Operation as O;
     let Arbre::Fait(o, p) = a else { return };
     match (o, &p[..]) {
         (O::Et, [x, y]) => {
-            dites(x, sous, out);
-            dites(y, sous, out);
+            dites(x, sous, au_lieu, out);
+            dites(y, sous, au_lieu, out);
         }
-        (O::Si, [c, r]) => dites(r, &[sous, &[c]].concat(), out),
-        (O::Egal | O::Ajuste | O::Tarif, [nom, vaut]) => out.push(Dite { sous: sous.to_vec(), nom, vaut }),
+        (O::Si, [c, r]) => dites(r, &[sous, &[c]].concat(), au_lieu, out),
+        (O::Deroge, [a, r]) => dites(r, sous, Some(a), out),
+        (O::Egal | O::Ajuste | O::Tarif, [nom, vaut]) => out.push(Dite { sous: sous.to_vec(), nom, vaut, pose: *o != O::Ajuste, au_lieu }),
         _ => {}
     }
 }
@@ -111,10 +123,35 @@ struct Marche<'a> {
     dites: Vec<Dite<'a>>,
     /// Le texte dit ou va une moitie ; sinon un arrondi pile au milieu se refuse.
     demi_monte: bool,
+    /// Le chemin des renvois qui a mene a ce texte.
+    par: Vec<String>,
+    /// Les conditions de chacune de ses regles.
+    posees: Vec<Vec<&'a Arbre>>,
 }
 
 fn manque(a: &Arbre) -> String {
     format!("il manque « {} »", a)
+}
+
+/// Les conditions de chaque regle d'un texte.
+fn conditions<'a>(a: &'a Arbre, sous: &[&'a Arbre], out: &mut Vec<Vec<&'a Arbre>>) {
+    match a {
+        Arbre::Fait(Operation::Et, p) => p.iter().for_each(|r| conditions(r, sous, out)),
+        Arbre::Fait(Operation::Deroge, p) => conditions(&p[1], sous, out),
+        Arbre::Fait(Operation::Si, p) => conditions(&p[1], &[sous, &[&p[0]]].concat(), out),
+        _ => out.push(sous.to_vec()),
+    }
+}
+
+impl<'a> Marche<'a> {
+    fn neuve(lues: &'a [Lecture], connu: &'a dyn Connu, par: Vec<String>) -> Marche<'a> {
+        let (mut toutes, mut posees) = (Vec::new(), Vec::new());
+        for l in lues {
+            dites(&l.regle, &[], None, &mut toutes);
+            conditions(&l.regle, &[], &mut posees);
+        }
+        Marche { connu, dites: toutes, demi_monte: lues.iter().any(|l| l.regle.contient(Operation::DemiMonte)), par, posees }
+    }
 }
 
 impl Marche<'_> {
@@ -125,11 +162,35 @@ impl Marche<'_> {
             Some((_, i)) => *i,
             None => self.dites.len(),
         };
-        for (i, d) in self.dites[..fin].iter().enumerate().rev().filter(|(_, d)| d.nom == nom) {
+        let element = nom.element();
+        // Le meme nom se reconnait a ses mots : sa mesure suit la phrase qui le dit.
+        let du_meme = |d: &Dite| d.nom == nom || element.is_some_and(|(_, u)| d.nom.hors_de(u).to_string() == nom.hors_de(u).to_string());
+        for (i, d) in self.dites[..fin].iter().enumerate().rev().filter(|(_, d)| du_meme(d)) {
             let dedans = [en_cours, &[(nom, i)]].concat();
-            if d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && self.vrai(c, &dedans)?))? {
-                return self.valeur(d.vaut, &dedans);
+            let Some((e, u)) = element.filter(|_| d.nom != nom) else {
+                if d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && self.vrai(c, &dedans)?))? {
+                    match self.valeur(d.vaut, &dedans) {
+                        // « le salaire est reduit d'un abattement ; l'abattement est egal a 10 % du salaire » : du salaire d'avant.
+                        Err(Faute::Cercle(n)) if !d.pose && en_cours.iter().any(|(x, _)| x.to_string() == n) => {}
+                        v => return v,
+                    }
+                }
+                continue;
+            };
+            let tous = d.nom.hors_de(u) == *d.nom;
+            if d.sous.iter().filter(|c| !c.est_pour_chaque(u)).try_fold(true, |oui, c| Ok::<_, String>(oui && self.vrai(&c.pour(u, e, tous), &dedans)?))? {
+                return self.valeur(&d.vaut.pour(u, e, tous), &dedans);
             }
+        }
+        // « la prime est egale a l'assiette ; l'assiette est egale a la prime ».
+        if en_cours.iter().rev().any(|(n, i)| *n == nom && self.dites[*i].pose) {
+            return Err(Faute::Cercle(nom.to_string()));
+        }
+        if let Some(a) = self.dites.iter().filter(|d| du_meme(d)).find_map(|d| d.au_lieu) {
+            return self.chez(a, nom, en);
+        }
+        if let Some((nu, article)) = nom.renvoi() {
+            return self.chez(article, &nu, en);
         }
         if let Some(u) = en {
             let demande = format!("{}, en {}", nom, u);
@@ -147,9 +208,16 @@ impl Marche<'_> {
         use Operation as O;
         let non = || format!("« {} » ne se calcule pas", a);
         let trop = || Faute::Refus(non());
+        if let Arbre::Fait(o @ (O::Total | O::Moyenne | O::Maximum | O::Minimum | O::Nombre), p) = a {
+            if *o != O::Nombre || matches!(p[0], Arbre::Fait(O::Parmi, _)) {
+                if let Some(v) = self.de_la_serie(*o, &p[0], en_cours)? {
+                    return Ok(v);
+                }
+            }
+        }
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE, None)),
-            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne | O::Total) => (*o, p),
+            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne | O::Total | O::Maximum | O::Minimum | O::Chaque) => (*o, p),
             nom => return self.nom(nom, en_cours, None),
         };
         if let (O::Mesure, [n, unite]) = (o, &p[..]) {
@@ -208,6 +276,98 @@ impl Marche<'_> {
             }
             _ => return Err(trop()),
         })
+    }
+
+    /// Le texte auquel un autre renvoie, ouvert ; celui qui y renvoie a son tour se refuse.
+    fn ouvre(&self, article: &Arbre, pour: &str) -> Result<Marche<'_>, Faute> {
+        let a = article.to_string();
+        let ici = format!("« {} » à {}", pour, a);
+        if self.par.contains(&ici) {
+            return Err(Faute::Refus(format!("les textes se renvoient l'un à l'autre : {}", [&self.par[..], &[ici]].concat().join(", puis "))));
+        }
+        let lues = self.connu.article(&a).ok_or_else(|| Faute::Manque(format!("il manque le texte « {} »", a)))?;
+        Ok(Marche::neuve(lues, self.connu, [&self.par[..], &[ici]].concat()))
+    }
+
+    /// Ce nom, tel que cet autre texte le dit : mot pour mot, ou le seul de cette sorte.
+    fn chez(&self, article: &Arbre, nom: &Arbre, en: Option<&'static str>) -> Result<Fraction, Faute> {
+        let la = self.ouvre(article, &nom.to_string())?;
+        let mut noms: Vec<&Arbre> = la.dites.iter().map(|d| d.nom).filter(|n| *n == nom).collect();
+        if noms.is_empty() {
+            noms = la.dites.iter().map(|d| d.nom).filter(|n| n.coeur().is_some() && n.coeur() == nom.coeur()).collect();
+        }
+        noms.sort();
+        noms.dedup();
+        match &noms[..] {
+            [seul] => la.nom(seul, &[], en),
+            [] => Err(Faute::Manque(format!("{} ne dit pas « {} »", article, nom))),
+            _ => Err(Faute::Refus(format!("{} dit plusieurs « {} »", article, nom))),
+        }
+    }
+
+    /// Les conditions que pose un autre texte sont-elles remplies ?
+    fn remplies(&self, article: &Arbre) -> Result<bool, Faute> {
+        let la = self.ouvre(article, "les conditions")?;
+        let mut posees = la.posees.clone();
+        posees.sort();
+        posees.dedup();
+        match &posees[..] {
+            [seules] if !seules.is_empty() => Ok(seules.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && la.vrai(c, &[])?))?),
+            [] | [_] => Err(Faute::Refus(format!("{} ne pose pas de condition", article))),
+            _ => Err(Faute::Refus(format!("{} pose plusieurs conditions, et le renvoi ne dit pas laquelle", article))),
+        }
+    }
+
+    /// Les elements d'une serie, ceux-la seuls qui remplissent sa condition.
+    fn elements(&self, serie: &Arbre, sorte: &str, en_cours: EnCours<'_>) -> Result<Option<Vec<Arbre>>, Faute> {
+        let un = |e: String| Arbre::Fait(Operation::Chaque, vec![Arbre::Mot(sorte.to_string(), None), Arbre::Mot(e, None)]);
+        match serie {
+            Arbre::Fait(Operation::Parmi, p) => {
+                let tous = self.elements(&p[0], sorte, en_cours)?.ok_or_else(|| Faute::Manque(format!("il manque la liste « {} »", p[0])))?;
+                let mut gardes = Vec::new();
+                for e in tous {
+                    if self.vrai(&p[1].pour(sorte, &e, true), en_cours)? {
+                        gardes.push(e);
+                    }
+                }
+                Ok(Some(gardes))
+            }
+            _ => Ok(self.connu.liste(&serie.to_string()).map(|l| l.into_iter().map(un).collect())),
+        }
+    }
+
+    /// Un compte, une somme, une moyenne, un plus eleve : element par element. Rien, quand la paie donne le tout d'un nom.
+    fn de_la_serie(&self, o: Operation, tout: &Arbre, en_cours: EnCours<'_>) -> Result<Option<Fraction>, Faute> {
+        use Operation as O;
+        let Some((serie, sorte)) = tout.serie() else { return Ok(None) };
+        let Some(elements) = self.elements(serie, sorte, en_cours)? else {
+            let nu = tout.hors_de(sorte).to_string();
+            return match self.dites.iter().any(|d| d.nom.hors_de(sorte).to_string() == nu) {
+                true => Err(Faute::Manque(format!("il manque la liste « {} »", serie))),
+                false => Ok(None),
+            };
+        };
+        let compte = Decimal::from(elements.len());
+        if o == O::Nombre {
+            return Ok(Some(Fraction(compte, Decimal::ONE, duree(sorte))));
+        }
+        let non = || format!("« {} » ne se calcule pas", tout);
+        let mut valeurs = elements.iter().map(|e| self.valeur(&tout.pris_en(sorte, e), en_cours));
+        let Some(premiere) = valeurs.next() else {
+            return if o == O::Total { Ok(Some(Fraction(Decimal::ZERO, Decimal::ONE, None))) } else { Err(Faute::Refus(format!("« {} » : il n'y en a aucun", tout))) };
+        };
+        let Fraction(h, b, m) = valeurs.try_fold(premiere?, |x, y| {
+            let (x, y) = x.ensemble(y?)?;
+            match o {
+                O::Maximum | O::Minimum => Ok(if self.au_plus(x, y, &non)? == (o == O::Minimum) { x } else { y }),
+                _ => {
+                    let fois = |a: Decimal, b: Decimal| a.checked_mul(b).ok_or_else(|| Faute::Refus(non()));
+                    let haut = fois(x.0, y.1)?.checked_add(fois(y.0, x.1)?).ok_or_else(|| Faute::Refus(non()))?;
+                    Ok::<_, Faute>(Fraction(haut, fois(x.1, y.1)?, x.2.or(y.2)))
+                }
+            }
+        })?;
+        Ok(Some(if o == O::Moyenne { Fraction(h, b * compte, m) } else { Fraction(h, b, m) }))
     }
 
     /// Une date comptee d'une autre. Ce qu'est un jour ouvrable, la paie le dit, jour par jour.
@@ -316,6 +476,7 @@ impl Marche<'_> {
             (O::Et, [x, y]) => Ok(self.vrai(x, en_cours)? && self.vrai(y, en_cours)?),
             (O::Ou, [x, y]) => Ok(self.vrai(x, en_cours)? || self.vrai(y, en_cours)?),
             (O::Non, [x]) => Ok(!self.vrai(x, en_cours)?),
+            (O::Conditions, [a]) => self.remplies(a).map_err(Faute::dite),
             (O::Est | O::Pour, _) => self.connu.fait(&a.to_string()).ok_or_else(|| manque(a)),
             (O::Depuis | O::Jusque, [d]) => {
                 let (le, d) = (Fraction(self.connu.valeur(LE_JOUR).ok_or_else(|| format!("il manque « {} »", LE_JOUR))?, Decimal::ONE, None), self.valeur(d, en_cours).map_err(Faute::dite)?);
@@ -344,6 +505,7 @@ impl Marche<'_> {
         let Arbre::Fait(o, p) = a else { return Ok(()) };
         match (o, &p[..]) {
             (O::Et, [x, y]) => self.faits(x, out).and_then(|()| self.faits(y, out)),
+            (O::Deroge, [_, r]) => self.faits(r, out),
             (O::Si, [c, r]) => if matches!(r, Arbre::Fait(O::Egal | O::Ajuste | O::Tarif, _)) || self.vrai(c, &[])? { self.faits(r, out) } else { Ok(()) },
             // « est transmise au plus tard le 15 » : le fait, et son jour.
             (O::AuPlusTard | O::AuPlusTot, [r, d]) => {
@@ -363,13 +525,12 @@ impl Marche<'_> {
 
 /// Ce que les regles d'un texte donnent avec ce que la paie sait ; rien, quand aucune ne s'applique.
 pub fn calcule(lues: &[Lecture], connu: &dyn Connu) -> Result<Vec<(String, Reponse)>, String> {
-    let mut toutes = Vec::new();
-    lues.iter().for_each(|l| dites(&l.regle, &[], &mut toutes));
-    let demi_monte = lues.iter().any(|l| l.regle.contient(Operation::DemiMonte));
-    let marche = Marche { connu, dites: toutes, demi_monte };
+    let marche = Marche::neuve(lues, connu, Vec::new());
     let (mut noms, mut out) = (Vec::<&Arbre>::new(), Vec::new());
     for d in &marche.dites {
-        if !noms.contains(&d.nom) && d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, &[])?))? {
+        // « le salaire retenu de chaque mois » n'a pas une valeur : il en a une par mois.
+        let par_element = d.nom.serie().is_some() || d.sous.iter().any(|c| matches!(c, Arbre::Fait(Operation::Pour, p) if p[0].serie().is_some()));
+        if !par_element && !noms.contains(&d.nom) && (d.au_lieu.is_some() || d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, &[])?))?) {
             noms.push(d.nom);
             let Fraction(h, b, _) = marche.valeur(d.nom, &[]).map_err(Faute::dite)?;
             out.push((d.nom.to_string(), Reponse::Valeur(h / b)));

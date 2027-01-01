@@ -151,7 +151,6 @@
   {"mot":"porter","nature":"verbe"},
   {"mot":"fournir","nature":"verbe","aussi":["fournies","fournit","fournira","fournie","fourni","fournis","fournissant","fournissent","fournissait","fournissaient","fourniront","fournirait","fourniraient"]},
   {"mot":"regagner","nature":"verbe"},
-  {"mot":"chaque","nature":"déterminant"},
   {"mot":"son","nature":"déterminant","aussi":["sa","ses","leur","leurs"]},
   {"mot":"suivant","nature":"relation"},
   {"mot":"protection","nature":"nom","genre":"f"},
@@ -319,7 +318,7 @@
   {"mot":"service de mobilité","nature":"nom","genre":"m"},
   {"mot":"fondation","nature":"nom","genre":"m"},
   {"mot":"fonctionnement","nature":"nom","genre":"m"},
-  {"mot":"exonération","nature":"nom","genre":"m"},
+  {"mot":"exonération","nature":"nom","genre":"m","unite":"€"},
   {"mot":"mode","nature":"nom","genre":"m"},
   {"mot":"embauche","nature":"nom","genre":"m"},
   {"mot":"signature","nature":"nom","genre":"f"},
@@ -4484,5 +4483,6 @@
   {"mot":"fin","nature":"lien"},
   {"mot":"attribuer","nature":"lien"},
   {"mot":"accord","nature":"nom","genre":"m"},
-  {"mot":"dépassant","nature":"lien"}
+  {"mot":"dépassant","nature":"lien"},
+  {"mot":"nonobstant","nature":"lien"}
 ]
