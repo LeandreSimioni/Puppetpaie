@@ -1,6 +1,6 @@
 //! LA LANGUE : le vocabulaire et la grammaire, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
 
-use crate::arbre::{Arbre, Operation};
+use crate::arbre::{Arbre, Operation, SUJET};
 use crate::mots;
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -135,6 +135,7 @@ fn modele(t: &str) -> Result<Modele, String> {
 impl Modele {
     fn pieces(&self) -> Vec<&str> {
         match self {
+            Modele::Piece(n) if n == SUJET => Vec::new(),
             Modele::Piece(n) => vec![n],
             Modele::Nombre(_) => Vec::new(),
             Modele::Fait(_, p) => p.iter().flat_map(Modele::pieces).collect(),
@@ -149,8 +150,14 @@ impl Modele {
     }
     pub fn monte(&self, pieces: &[(&str, &Arbre)]) -> Option<Arbre> {
         match self {
+            Modele::Piece(n) if n == SUJET => Some(Arbre::Mot(SUJET.to_string(), None)),
             Modele::Piece(n) => pieces.iter().find(|(m, _)| m == n).map(|(_, a)| (*a).clone()),
             Modele::Nombre(n) => Some(Arbre::Nombre(*n)),
+            Modele::Fait(Operation::Dit, p) => {
+                let [sujet, dit] = &p[..] else { return None };
+                let sujet = sujet.monte(pieces)?;
+                Some(dit.monte(pieces)?.partout(&|a| matches!(a, Arbre::Mot(m, _) if m == SUJET).then(|| sujet.clone())))
+            }
             Modele::Fait(o, p) => Some(Arbre::Fait(*o, p.iter().map(|m| m.monte(pieces)).collect::<Option<_>>()?)),
         }
     }

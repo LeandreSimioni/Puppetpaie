@@ -72,6 +72,8 @@ pub enum Operation {
     Apropos,
     /// La phrase dit qu'une moitie compte pour un entier.
     DemiMonte,
+    /// Un groupe verbal pose sur son sujet : il n'en reste rien dans ce qui sort.
+    Dit,
     /// Plusieurs choses nommees ensemble : « les cotisations et les contributions ».
     Liste,
 }
@@ -127,7 +129,12 @@ pub enum Sorte {
     Chose,
     Fait,
     Regle,
+    /// Un groupe verbal, qui attend son sujet : « est fixe a 5 % ».
+    Predicat,
 }
+
+/// La place du sujet dans un groupe verbal.
+pub const SUJET: &str = "ø";
 
 /// Les mots qui reprennent ce qui est deja dit.
 pub const IL: &str = "il";
@@ -148,6 +155,7 @@ impl Arbre {
         use Operation as O;
         let (o, pieces) = match self {
             Arbre::Nombre(_) => return Some(Sorte::Valeur(Unite::AUCUNE)),
+            Arbre::Mot(m, _) if m == SUJET => return Some(Sorte::Predicat),
             Arbre::Mot(_, u) => return Some(match u {
                     Some(u) => Sorte::Valeur(u.clone()),
                     None => Sorte::Chose,
@@ -156,6 +164,9 @@ impl Arbre {
         };
         let sortes = pieces.iter().map(Arbre::sorte).collect::<Option<Vec<_>>>()?;
         use Sorte::{Chose, Fait, Regle, Valeur};
+        if sortes.contains(&Sorte::Predicat) {
+            return Some(Sorte::Predicat);
+        }
         match (o, &sortes[..]) {
             (O::Fois, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(b))),
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
@@ -230,7 +241,7 @@ impl Arbre {
         })
     }
 
-    fn partout(&self, f: &dyn Fn(&Arbre) -> Option<Arbre>) -> Arbre {
+    pub(crate) fn partout(&self, f: &dyn Fn(&Arbre) -> Option<Arbre>) -> Arbre {
         match (f(self), self) {
             (Some(neuf), _) => neuf,
             (None, Arbre::Fait(o, p)) => Arbre::Fait(*o, p.iter().map(|a| a.partout(f)).collect()),
