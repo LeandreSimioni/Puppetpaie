@@ -1441,6 +1441,9 @@ lisent au-dessus du type, dans le code.
 | un tableau d'un texte, ses cases, et ce que chacune a donné | `compilateur::tableau::Tableau`, `Case`, `CaseLue` | `sources/compilateur/src/tableau.rs` |
 | ce qu'une règle répond : une valeur ou un fait | `compilateur::calcul::Reponse` | `sources/compilateur/src/calcul.rs` |
 | la redite : une formule redite en français, sans regarder sa phrase | `Langue::redite` | `sources/compilateur/src/redite.rs` |
+| une formule, la même en français typé et en Rust ; ses pas, ses valeurs, ses conditions, ce qu'elle rend | `equivalence::Formule`, `Pas`, `Valeur`, `Condition`, `Comparaison`, `Resultat` | `sources/equivalence/src/formule.rs` |
+| le nom en français de chaque type du logiciel, et ce qu'il désigne | `equivalence::Mots`, `Sorte` | `sources/equivalence/src/mots.rs` |
+| ce qu'une formule rend quand rien n'est dû, et pourquoi | `PasDu` | `sources/socle/src/grandeurs/formule.rs` |
 | ce qu'un nom de phrase désigne dans la paie, et une façon de le dire | `compilateur::notions::Designation`, `Facon` | `sources/compilateur/src/notions.rs` |
 | une règle branchée : ce qu'un endroit de la paie lui donne, ce qu'elle rend | `compilateur::branche::Branchee`, `Donne` | `sources/compilateur/src/branche.rs` |
 

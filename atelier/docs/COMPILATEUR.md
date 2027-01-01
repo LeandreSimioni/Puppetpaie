@@ -30,6 +30,9 @@ français vulgaire  →  français typé  =  code Rust  →  paie
   face. Elle ne s'occupe pas du Rust.
 - **Du français typé au Rust** : on ne comprend plus rien, on transcrit. Elle ne regarde jamais l'article, n'interprète pas, et réussit à
   tous les coups, ou nomme le mot qui n'a pas de type. Ce qui manque au français typé se corrige dans le français typé, jamais ici.
+  C'est un module à part, `atelier/sources/equivalence/` : il va dans les deux sens, ne prend rien au compilateur, et ses mots
+  (`mots.json`) donnent à chaque type du logiciel un nom, un seul. Son écriture est celle du compilateur (SI, ALORS, SINON, PAS, =, ×) ; l'une
+  ou l'autre se change, jamais les deux en même temps.
 
 **Chaque règle a son français typé, pour de bon.** Qu'il soit écrit par nous ou par le compilateur ne change rien : c'est le même objet, il
 vaut autant, et le logiciel n'a pas à le savoir. La différence ne compte que quand on travaille sur le compilateur, dont le but est

@@ -1,0 +1,20 @@
+[
+  {"rust": "IndemniteDeFinDeContrat", "francais": "indemnité de fin de contrat", "sorte": "montant"},
+  {"rust": "RemunerationTotaleDuContrat", "francais": "rémunération totale brute du contrat", "sorte": "montant"},
+
+  {"rust": "NatureDeContrat", "francais": "nature du contrat", "sorte": "choix"},
+  {"rust": "NatureDeContrat::CdduSpectacle", "francais": "contrat à durée déterminée d'usage", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Cdi", "francais": "contrat à durée indéterminée", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Cdd", "francais": "contrat à durée déterminée", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Apprentissage", "francais": "contrat d'apprentissage", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Professionnalisation", "francais": "contrat de professionnalisation", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Stage", "francais": "convention de stage", "sorte": "valeur"},
+
+  {"rust": "MotifDeRupture", "francais": "motif de la rupture", "sorte": "choix"},
+  {"rust": "MotifDeRupture::RuptureAnticipeeParLeSalarie", "francais": "rupture anticipée à l'initiative du salarié", "sorte": "valeur"},
+  {"rust": "MotifDeRupture::RuptureAnticipeeFauteGrave", "francais": "rupture anticipée pour faute grave", "sorte": "valeur"},
+  {"rust": "MotifDeRupture::RuptureAnticipeeFauteLourde", "francais": "rupture anticipée pour faute lourde", "sorte": "valeur"},
+  {"rust": "MotifDeRupture::ForceMajeure", "francais": "force majeure", "sorte": "valeur"},
+
+  {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition"}
+]
