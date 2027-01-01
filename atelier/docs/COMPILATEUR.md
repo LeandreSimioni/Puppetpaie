@@ -34,34 +34,50 @@ français vulgaire  →  français typé  =  code Rust  →  paie
   (`mots.json`) donnent à chaque type du logiciel un nom, un seul. Son écriture est celle du compilateur (SI, ALORS, SINON, PAS, =, ×) ; l'une
   ou l'autre se change, jamais les deux en même temps.
 
-**Un français typé est entier, ou ce n'en est pas un** : le texte et son article, les dates où il vaut, chaque nom par son type, et tous les cas,
-jusqu'au dernier. Il se tire de l'article complet, notes de date comprises, jamais d'un extrait. Le module refuse celui à qui il manque son
-texte ou sa date.
-
 **Chaque règle a son français typé, pour de bon.** Qu'il soit écrit par nous ou par le compilateur ne change rien : c'est le même objet, il
 vaut autant, et le logiciel n'a pas à le savoir. La différence ne compte que quand on travaille sur le compilateur, dont le but est
 d'écrire lui-même, petit à petit, le français typé de tous les articles.
 
+### Ce qu'un français typé porte, toujours
 
-Un exemple entier, le mois incomplet d'un artiste (convention 1285) :
+Il se tire de l'**article complet**, notes de date comprises, jamais d'un extrait. Il est entier, ou ce n'en est pas un :
 
-**Le français vulgaire.** « Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en
-multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti)
-par le nombre de jours ouvrés figurant au contrat. »
+1. **son texte** : le code ou la convention, et l'article ;
+2. **ses dates** : ce qui se date (le jour du versement, la fin du contrat…), à partir de quand, jusqu'à quand ;
+3. **de quoi il parle** : la notion entière (« taxe sur les salaires de l'année », pas « taxe »), et chaque nom est celui d'un type ;
+4. **ce qu'il faut pour le calculer** ;
+5. **tous les cas, jusqu'au dernier**, celui que l'article laisse entendre compris ;
+6. **quand rien n'est dû, pourquoi** : la condition elle-même le dit.
 
-**Le français typé**, d'abord en phrases. « Si le premier ou le dernier mois du contrat est incomplet, alors le salaire de ce mois est égal au
-salaire mensuel du contrat, divisé par 21, multiplié par le nombre de jours ouvrés du contrat dans ce mois. Le salaire
-mensuel du contrat est au moins égal au minimum mensuel garanti. »
+Le module refuse celui à qui il manque son texte, sa date ou un type. Il ne voit pas un cas oublié ni un extrait : cela se relit, l'article
+en face. **Des SI et des ALORS avec les mots de la loi dedans ne sont pas du français typé** : c'est ce que le compilateur sort encore
+aujourd'hui, du français vulgaire mis en ordre.
 
-**Le même, tel que le compilateur le redit** : chaque condition et chaque calcul à sa place, prêt à se transcrire en Rust.
+**Ce qui manque au format se trouve en déroulant un article entier, jamais de tête** : les dates, le texte et les fractions n'y sont
+entrés qu'au premier article complet.
+
+L'article 1679 du code général des impôts, le premier passé d'un bout à l'autre :
 
 ```
-SI    (le mois est le premier du contrat OU le dernier du contrat)
-  ET  le mois est incomplet
-ALORS salaire du mois = le plus grand de (salaire mensuel du contrat, minimum mensuel garanti)
-                        ÷ 21 × jours ouvrés du contrat dans ce mois
-SINON cette phrase ne dit rien : une autre règle donne le salaire du mois
+SELON code général des impôts, article 1679
+VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
+taxe sur les salaires à payer IL FAUT taxe sur les salaires de l'année
+SI taxe sur les salaires de l'année ≤ 1 200 €
+  ALORS rien n'est dû
+SI taxe sur les salaires de l'année ≤ 2 040 €
+  ALORS taxe sur les salaires à payer = taxe sur les salaires de l'année − 3/4 × (2 040 € − taxe sur les salaires de l'année)
+SINON taxe sur les salaires à payer = taxe sur les salaires de l'année
 ```
+
+Son Rust, dans l'ordre : le texte au-dessus de la fonction, la date d'abord (`HorsDeSaDate`), puis un `if` par SI, et le dernier cas.
+
+### L'ordre du travail : une règle à la fois
+
+1. Le texte de loi, son français typé et son Rust se posent côte à côte.
+2. Le français typé ou le Rust s'améliorent, jusqu'à être propres, équivalents et fidèles à l'article. **Le compilateur ne se touche pas.**
+3. La fonction se branche à sa place unique, et l'ancienne formule disparaît.
+4. Alors seulement : qu'apprend cette règle pour traduire **en général** ? Jamais pour elle, qui a déjà son français typé. Si rien ne
+   vient, on passe à la suivante.
 
 ## Ce qui sort se branche à la place de la formule
 
@@ -205,21 +221,10 @@ Une règle est **lue** quand ces quatre réponses sont oui. Une seule qui manque
 3. Si l'on change un mot qui compte dans la phrase, le résultat change-t-il, ou la phrase est-elle refusée ?
 4. Le code ajouté pour elle ne nomme-t-il aucun sujet de paie ?
 
-## L'ordre du travail
-
-1. **Ce qui doit sortir, d'abord** (Léandre, 01/01/2027 : « Il doit déjà capable être de sortir tout. Et après, on lui fera rentrer
-   des trucs. ») : chaque formule du logiciel s'écrit en mots, et ce que le compilateur n'en comprend pas dit le lien qui manque.
-   Ces phrases sont une épreuve, jamais une source.
-2. **Le compilateur**, à part, mais branchable : ses mots désignent dès maintenant les valeurs de la paie.
-3. **Toutes les citations dedans**, d'un coup : celles qui passent, celles à qui il manque un mot ou un lien, celles qu'on
-   réécrit.
-4. **Le branchement**, sujet par sujet. Le calcul d'aujourd'hui sert de contrôle ; quand les deux diffèrent, on cherche
-   lequel a raison dans le texte. L'ancien calcul s'efface dans le commit qui branche le nouveau.
-
 ## Ce que le logiciel fait aujourd'hui
 
 `droit::grammaire` prend dans les phrases les nombres, les taux, les dates et une partie des conditions. La formule et le
 reste des conditions sont le plus souvent écrits en Rust, sujet par sujet (`droit/src/grammaire/mesures/`) : pour le mois
-incomplet ci-dessus, seul le 21 est lu. Une seule règle va de la phrase à la formule, celle de la réduction générale
+incomplet d'un artiste (convention 1285), seul le 21 est lu. Une seule règle va de la phrase à la formule, celle de la réduction générale
 (`droit/src/grammaire/formule_ecrite.rs`). La grammaire est dans le code, et environ la moitié de ses règles sont en fait des
 mots. Tout cela tient jusqu'au branchement, et rien de neuf ne s'y ajoute.
