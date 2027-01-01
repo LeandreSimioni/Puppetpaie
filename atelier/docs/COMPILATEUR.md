@@ -38,6 +38,20 @@ ALORS salaire du mois = le plus grand de (salaire mensuel du contrat, minimum me
 SINON cette phrase ne dit rien : une autre règle donne le salaire du mois
 ```
 
+## Ce qui sort se branche à la place de la formule
+
+Léandre, 01/01/2027 : « Qu'il puisse remplacer la formule à son endroit. » La règle sortie est du Rust de la paie ; le français qu'on
+relit n'en est qu'une autre écriture.
+
+- **On part du logiciel** : chaque endroit où une formule est écrite à la main, ce qu'elle reçoit, ce qu'elle rend. C'est la liste de ce
+  qui doit sortir.
+- **Un mot qui entre dans un calcul désigne une valeur de la paie**, à sa place et dans son type. Un mot attaché à rien se refuse à la
+  fabrication du logiciel.
+- **Ce que cela montre de trous se règle** : une formule qu'aucun texte ne remplit, un mot sans valeur, une valeur sans mot, deux valeurs
+  pour une même notion.
+
+Rust tient le branchement ; le sens d'une phrase se relit au début, la phrase, la règle et la formule d'aujourd'hui côte à côte.
+
 ## Un tableau se lit comme une phrase
 
 Chaque case chiffrée est une règle : sa ligne et sa colonne en disent les conditions, le titre de la colonne dit ce qu'elle vaut, et
@@ -150,7 +164,7 @@ Une règle est **lue** quand ces quatre réponses sont oui. Une seule qui manque
 1. **Ce qui doit sortir, d'abord** (Léandre, 01/01/2027 : « Il doit déjà capable être de sortir tout. Et après, on lui fera rentrer
    des trucs. ») : chaque formule du logiciel s'écrit en mots, et ce que le compilateur n'en comprend pas dit le lien qui manque.
    Ces phrases sont une épreuve, jamais une source.
-2. **Le compilateur**, à part, branché à rien.
+2. **Le compilateur**, à part, mais branchable : ses mots désignent dès maintenant les valeurs de la paie.
 3. **Toutes les citations dedans**, d'un coup : celles qui passent, celles à qui il manque un mot ou un lien, celles qu'on
    réécrit.
 4. **Le branchement**, sujet par sujet. Le calcul d'aujourd'hui sert de contrôle ; quand les deux diffèrent, on cherche
