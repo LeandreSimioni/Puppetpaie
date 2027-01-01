@@ -223,7 +223,6 @@ pub struct Mesures {
     pub affectation_sur_un_lieu: AffectationSurUnLieu,
     pub cddu_audiovisuel_2642: CdduAudiovisuel,
     pub declarations_de_l_annee: DeclarationsDeLAnnee,
-    pub majoration_du_chomage: MajorationDuChomage,
     pub contrat_court: ContratCourt,
     pub proratas: Proratas,
     pub versements_de_la_taxe_sur_les_salaires: VersementsDeLaTaxe,
@@ -811,7 +810,6 @@ impl<'a> Lecteur<'a> {
         let affectation_sur_un_lieu = f.note(self.affectation_sur_un_lieu(&t.affectation_sur_un_lieu, ensemble(&[&t.affectation_sur_un_lieu.seconde_baisse, &t.affectation_sur_un_lieu.fin])?, &mut formules));
         let cddu_audiovisuel_2642 = f.note(self.cddu_audiovisuel(&t.cddu_audiovisuel_2642, &mut formules));
         let declarations_de_l_annee = f.note(self.declarations_de_l_annee(&t.declarations_de_l_annee, &mut formules));
-        let majoration_du_chomage = f.note(self.majoration_du_chomage(&mut formules));
         let contrat_court = f.note(self.contrat_court(&t.contrat_court, &mut formules));
         let proratas = f.note(self.proratas(&t.proratas, &mut formules));
         let versements_de_la_taxe_sur_les_salaires = f.note(self.versements_de_la_taxe(du_versement, ensemble(&[&du_versement.annuel, &du_versement.mensuel])?, &mut formules));
@@ -874,7 +872,6 @@ impl<'a> Lecteur<'a> {
                 affectation_sur_un_lieu: affectation_sur_un_lieu?,
                 cddu_audiovisuel_2642: cddu_audiovisuel_2642?,
                 declarations_de_l_annee: declarations_de_l_annee?,
-                majoration_du_chomage: majoration_du_chomage?,
                 contrat_court: contrat_court?,
                 proratas: proratas?,
                 versements_de_la_taxe_sur_les_salaires: versements_de_la_taxe_sur_les_salaires?,

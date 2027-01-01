@@ -1099,7 +1099,6 @@ lisent au-dessus du type, dans le code.
 | la limite d'un grand déplacement qui dure au même endroit, et quand elle baisse | `droit::grammaire::mesures::AffectationSurUnLieu` | `droit/src/grammaire/mesures/loi.rs` |
 | le salaire minimum d'un CDDU court ou long de l'audiovisuel (2642) | `droit::grammaire::mesures::CdduAudiovisuel` | `droit/src/grammaire/mesures/loi.rs` |
 | le mois d'une déclaration qui se fait une fois l'an | `droit::grammaire::mesures::DeclarationsDeLAnnee` | `droit/src/grammaire/mesures/loi.rs` |
-| la durée des CDD d'usage dont le chômage est majoré | `droit::grammaire::mesures::MajorationDuChomage` | `droit/src/grammaire/mesures/loi.rs` |
 | ligne prévue qui compte entière, faute de dire son début | `LimiteSupposee` | `routes/src/accueil/droits_des_pieces.rs` |
 | contrats que l'effectif ne compte pas | `ContratsExclus` | `droit/src/regles.rs` |
 | fin de contrat qui ne laisse au salarié ni santé ni prévoyance | `GarantiesMaintenues` | `droit/src/regles.rs` |
@@ -1389,6 +1388,7 @@ lisent au-dessus du type, dans le code.
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
 | taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
+| la part des salaires que la taxe frappe, selon les recettes hors TVA | `droit::regles::PartTaxeeDesSalaires` | `droit/src/regles.rs` |
 | la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
 | ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `ModificationDUnTexte`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
 | valeurs de la réduction générale (T, Tmin et Tdelta) | `droit::grammaire::reduction_generale::ValeursDeLaReduction` | `droit/src/grammaire/reduction_generale.rs` |

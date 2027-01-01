@@ -970,6 +970,29 @@ impl Calculs {
         self.part(self.retraite.get(&(tableau.clone(), cotisation.clone())), cotisation, part, jour)
     }
 
+    /// CETTE COTISATION EST-ELLE DUE POUR CE CONTRAT, selon les conditions que sa phrase dit ? La section du bareme dit pour qui.
+    pub fn due_pour_le_contrat(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition, motif: crate::natures::MotifDeRecours, contrat: &socle::date::PeriodeOuverte) -> R<bool> {
+        use crate::natures::MotifDeRecours as M;
+        let parts = self.cotisations.get(&(cotisation.clone(), definition.clone())).into_iter().flat_map(|c| c.versions.iter().flat_map(|v| &v.parts));
+        let mut conditions = parts.flat_map(|p| &p.cas).peekable();
+        if conditions.peek().is_none() {
+            return Err(socle::refus!("La phrase de cette cotisation ne dit aucune condition : {} ({}).", cotisation, definition));
+        }
+        for (cas, vrai) in conditions {
+            let tient = match (cas, contrat.fin()) {
+                (Cas::EnCddDUsage, _) => motif == M::ContratDUsage,
+                (Cas::Saisonnier, _) => motif == M::Saisonnier,
+                (Cas::DUneDureeAuPlus(mois), Some(fin)) => Borne::au_plus(mois.en_mois_entiers().map_err(|_| socle::refus!("La phrase de cette cotisation ne dit pas des mois entiers : {}.", cas))?).retient_du_au(&contrat.debut(), &fin)?,
+                (Cas::DUneDureeAuPlus(_), None) => false,
+                _ => return Err(socle::refus!("Le contrat ne dit pas cette condition : {}.", cas)),
+            };
+            if tient != *vrai {
+                return Ok(false);
+            }
+        }
+        Ok(true)
+    }
+
     /// L'EFFECTIF SOUS LEQUEL CETTE COTISATION CHANGE, tel que ses phrases le disent.
     pub fn seuil_d_effectif(&self, cotisation: &NomDeCotisation) -> R<&SeuilDEffectif> {
         self.seuils.get(cotisation).ok_or_else(|| socle::refus!("Aucune phrase de cette cotisation ne dit d'effectif : {}.", cotisation))

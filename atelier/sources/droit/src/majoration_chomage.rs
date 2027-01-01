@@ -1,17 +1,18 @@
-//! LA MAJORATION DE LA CONTRIBUTION CHOMAGE D'UN CDD D'USAGE COURT (`mesures::MajorationDuChomage`).
+//! LA MAJORATION DE LA CONTRIBUTION CHOMAGE D'UN CDD D'USAGE COURT (`Calculs::due_pour_le_contrat`).
 
 use socle::date::PeriodeOuverte;
 use socle::echec::R;
 
+use crate::mots::{NomDeCotisation, NomDeDefinition};
 use crate::natures::Nature;
+
+const ASSURANCE_CHOMAGE: NomDeCotisation = NomDeCotisation::du_moteur("assurance_chomage");
+const MAJORATION_DES_CDDU: NomDeDefinition = NomDeDefinition::du_moteur("majoration_des_cddu");
 
 pub fn due(nat: &Nature, motif_recours: Option<crate::natures::MotifDeRecours>, contrat: &PeriodeOuverte) -> R<bool> {
     let (nature, _, motif) = crate::cpf_cdd::codes_de(nat, motif_recours)?;
-    if nature != Some(crate::natures::NatureDuContratDsn::CddDroitPrive) || motif != Some(crate::natures::MotifDeRecours::ContratDUsage) {
-        return Ok(false);
-    }
-    match contrat.fin() {
-        Some(fin) => crate::grammaire::calculs()?.mesures.majoration_du_chomage.duree.retient_du_au(&contrat.debut(), &fin),
-        None => Ok(false),
+    match motif {
+        Some(motif) if nature == Some(crate::natures::NatureDuContratDsn::CddDroitPrive) => crate::grammaire::calculs()?.due_pour_le_contrat(&ASSURANCE_CHOMAGE, &MAJORATION_DES_CDDU, motif, contrat),
+        _ => Ok(false),
     }
 }

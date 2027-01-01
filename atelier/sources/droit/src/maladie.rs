@@ -189,5 +189,5 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         let brute = p.indemnite_d_un_jour(g, plafond);
         (brute, retenues.nette(brute))
     });
-    Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond.smic, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
+    Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond.fois, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
 }

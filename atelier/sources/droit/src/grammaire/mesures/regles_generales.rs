@@ -131,7 +131,7 @@ impl<'a> Lecteur<'a> {
             Some(Regles {
                 effectifs: SeuilsDEffectif { contrats_exclus: contrats_exclus?, versement_mobilite: versement_mobilite? },
                 emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes { declaration: declaration? },
-                taxe_sur_les_salaires: TaxeSurLesSalaires { hors_de_la_taxe: hors_de_la_taxe?, rapport_reduit: rapport_reduit? },
+                taxe_sur_les_salaires: PartTaxeeDesSalaires { hors_de_la_taxe: hors_de_la_taxe?, rapport_reduit: rapport_reduit? },
                 nationalites: Nationalites { union_europeenne: union_europeenne?, hors_des_traites: hors_des_traites?, espace_economique_europeen: espace? },
                 grille_audiovisuelle_2642: grille?,
                 taxe_d_apprentissage_des_associations: associations?,

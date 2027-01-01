@@ -52,7 +52,7 @@ pub fn textes() -> R<Arc<TextesDesRegles>> {
 pub struct Regles {
     pub effectifs: SeuilsDEffectif,
     pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
-    pub taxe_sur_les_salaires: TaxeSurLesSalaires,
+    pub taxe_sur_les_salaires: PartTaxeeDesSalaires,
     pub nationalites: Nationalites,
     pub grille_audiovisuelle_2642: HeuresDeLaGrille,
     pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
@@ -78,7 +78,7 @@ pub struct EmploiDesTravailleursHandicapes {
 }
 
 #[derive(Debug, Clone)]
-pub struct TaxeSurLesSalaires {
+pub struct PartTaxeeDesSalaires {
     pub hors_de_la_taxe: PartSoumiseALaTva,
     pub rapport_reduit: RapportReduit,
 }
