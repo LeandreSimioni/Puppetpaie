@@ -295,6 +295,7 @@ impl Arbre {
             (O::Liste, _) if pieces.iter().any(|p| p.contient(O::Tel)) && !pieces.iter().all(|p| p.contient(O::Tel)) => None,
             (O::Liste, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
             (O::Liste, [Chose, Chose]) => Some(Chose),
+            (O::Avec | O::De, _) if pieces[1].a_un_montant() => None,
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
             (O::Ce, [n @ (Valeur(_) | Chose)]) => Some(n.clone()),
             (O::Intitule, [Valeur(_) | Chose]) => Some(Regle),
@@ -378,21 +379,18 @@ impl Arbre {
         }
     }
 
-    /// Un montant ou un pourcentage pris dans un nom (« la limite de 85 euros ») : il ne compterait dans aucun calcul.
-    pub(crate) fn enferme(&self) -> Option<&Arbre> {
-        let compte = |a: &Arbre| match a.chiffre() {
-            Some(u) => u == Unite::lue("€") || matches!(a, Arbre::Fait(Operation::Divise, _)),
+    /// Un montant ou un pourcentage pris dans un nom (« la limite de 85 euros ») ne compterait dans aucun calcul ; une condition, si.
+    fn a_un_montant(&self) -> bool {
+        use Operation as O;
+        let seul = match self.chiffre() {
+            Some(u) => u == Unite::lue("€") || matches!(self, Arbre::Fait(O::Divise, _)),
             None => false,
         };
-        match self {
-            Arbre::Fait(Operation::De | Operation::Avec, p) if p[1].cherche(&compte) => Some(self),
-            Arbre::Fait(_, p) => p.iter().find_map(Arbre::enferme),
-            _ => None,
+        seul || match self {
+            Arbre::Fait(O::Tel | O::Parmi, p) => p[0].a_un_montant(),
+            Arbre::Fait(_, p) => p.iter().any(Arbre::a_un_montant),
+            _ => false,
         }
-    }
-
-    fn cherche(&self, est: &dyn Fn(&Arbre) -> bool) -> bool {
-        est(self) || matches!(self, Arbre::Fait(_, p) if p.iter().any(|a| a.cherche(est)))
     }
 
     /// Chaque nom reduit a ses mots, sans dire auquel chacun se rattache : c'est le meme calcul.

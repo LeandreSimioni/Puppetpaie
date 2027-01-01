@@ -403,7 +403,6 @@ impl Langue {
                     let regle = regle.conditions_sorties().resolu();
                     // « elle est comprise entre 50 % et… » : une fois « elle » nommee, des euros ne se comparent pas a un pourcentage.
                     match regle.sorte() {
-                        Some(Sorte::Regle) if regle.enferme().is_some() => fautes.extend(regle.enferme().map(|n| format!("« {} » : ce chiffre ne compterait dans aucun calcul", n))),
                         Some(Sorte::Regle) => lues.push((Lecture { regle, sans_effet: l.sans_effet.clone(), autres_sens: Vec::new() }, poids.pres)),
                         _ => fautes.push(format!("« {} » : les mesures ne vont pas ensemble", regle)),
                     }
