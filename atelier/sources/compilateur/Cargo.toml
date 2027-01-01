@@ -5,7 +5,7 @@ workspace = true
 name = "compilateur"
 version = "0.1.0"
 edition = "2021"
-description = "Le compilateur des textes : une phrase entre, une regle entiere en sort (atelier/docs/COMPILATEUR.md). Ses mots et ses liens sont dans `langue/` ; il ne connait aucun sujet de paie. Branche a rien pour l'instant."
+description = "Le compilateur des textes : une phrase entre, une regle entiere en sort (atelier/docs/COMPILATEUR.md). Ses mots et ses liens sont dans `langue/` ; il ne connait aucun sujet de paie."
 license = "EUPL-1.2"
 publish = false
 

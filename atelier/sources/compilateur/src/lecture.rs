@@ -7,7 +7,7 @@ use rust_decimal::Decimal;
 use std::collections::{BTreeMap, BTreeSet};
 
 /// Ce qu'une phrase a donne : sa regle, les morceaux qu'un lien a lus sans leur donner d'effet, et ce qu'elle pouvait dire d'autre.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct Lecture {
     pub regle: Arbre,
     pub sans_effet: Vec<String>,

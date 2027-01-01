@@ -320,6 +320,7 @@ grandeurs! {
     CotisationsDeLEmployeur, ["€"], "un montant en euros", "LES COTISATIONS DE L'EMPLOYEUR : le total de ses parts, allègements déduits.", fractionnable;
     CoutEmployeur, ["€"], "un montant en euros", "LE COUT EMPLOYEUR : le brut et les cotisations de l'employeur.", fractionnable;
     ImpotPreleve, ["€"], "un montant en euros", "L'IMPOT PRELEVE : ce que la paie retient au salarié pour l'impôt, prélèvement à la source ou retenue d'un non-résident.", fractionnable;
+    IndemniteDeFinDeContrat, ["€"], "un montant en euros", "L'INDEMNITE DE FIN DE CONTRAT : celle qu'un contrat à durée déterminée ouvre à son terme.", fractionnable;
     AssietteDeLaCsg, ["€"], "un montant en euros", "L'ASSIETTE DE LA CSG : ce sur quoi la CSG et la CRDS se calculent.", fractionnable;
     Smic, ["€"], "un montant en euros", "LE SMIC : celui d'une heure (`Par<Smic, Heures>`), et ce qu'il fait sur un mois, une année, des heures.", fractionnable;
     PlafondDeLaSecuriteSociale, ["€"], "un montant en euros", "LE PLAFOND DE LA SECURITE SOCIALE : celui d'une année, d'un mois, d'un jour, d'une heure, et ce qu'une paie en prend.", fractionnable;

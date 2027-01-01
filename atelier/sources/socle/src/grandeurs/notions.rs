@@ -3,7 +3,7 @@
 //! qu'une ligne montree tire son nom (`Notion::nom`).
 
 use super::{
-    AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresSupplementaires, ImpotPreleve, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
+    AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresSupplementaires, ImpotPreleve, IndemniteDeFinDeContrat, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
     PlafondDeLaSecuriteSociale, SalaireDeReferenceDeLaRupture, SalaireDeReferenceDuChomage, Smic,
 };
 
@@ -16,7 +16,7 @@ pub trait DeLaPaie: EnCentimes {
 }
 
 /// Ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantite. Une regle recoit et rend ces types-la, et eux seuls.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum TypeDUnMot {
     Notion(Notion),
@@ -37,7 +37,7 @@ pub trait Nommee: Grandeur {
 macro_rules! quantites {
     ($($nom:ident),*) => {
         /// Les quantites qui ont leur nom dans les textes ; « heure », « jour », « mois » seuls sont des unites.
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
         pub enum Quantite {
             $($nom,)*
         }
@@ -69,7 +69,7 @@ impl EnCentimes for Montant {
 
 macro_rules! notions {
     ($($nom:ident = $cle:literal, $dit:literal;)*) => {
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
         pub enum Notion {
             $($nom,)*
         }
@@ -144,6 +144,7 @@ notions! {
     CotisationsDeLEmployeur = "cotisations_patronales", "Cotisations patronales";
     CoutEmployeur = "cout_employeur", "Coût employeur";
     ImpotPreleve = "pas", "Prélèvement à la source";
+    IndemniteDeFinDeContrat = "indemnite_de_fin_de_contrat", "Indemnité de fin de contrat";
     AssietteDeLaCsg = "base_csg", "Base de la CSG";
     Smic = "smic", "SMIC";
     PlafondDeLaSecuriteSociale = "plafond", "Plafond de la Sécurité sociale";

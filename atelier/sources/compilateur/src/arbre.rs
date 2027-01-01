@@ -5,7 +5,7 @@ use rust_decimal::Decimal;
 use std::collections::BTreeMap;
 
 /// Les operations de base. Aucune ne sait de quoi la phrase parle.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Operation {
     Plus,
@@ -115,7 +115,7 @@ pub enum Operation {
 }
 
 /// Une unite : ce qui se multiplie, ce qui divise.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub struct Unite {
     pub haut: Vec<String>,
     pub bas: Vec<String>,
@@ -196,7 +196,7 @@ pub const CELUI: &str = "celui";
 pub const SON: &str = "son";
 pub const MONTANT: &str = "montant";
 
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub enum Arbre {
     Nombre(Decimal),
     /// Un mot du vocabulaire ; son unite quand il se mesure.

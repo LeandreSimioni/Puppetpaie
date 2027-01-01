@@ -1,7 +1,7 @@
 # Le compilateur : une phrase entre, une règle de paie en sort
 
 Cette page dit ce qu'on construit. Elle fait foi sur la lecture des textes. **Il est dans
-`atelier/sources/compilateur/`, et branché à rien** : la dernière partie dit ce que le logiciel fait aujourd'hui à la place.
+`atelier/sources/compilateur/`, et ses premières règles arrivent à la paie** : la dernière partie dit ce que le logiciel fait aujourd'hui à la place.
 
 Léandre, 01/01/2027 : « on passe d'une phrase à du Rust. Direct, il n'y a pas d'autre entrée. » ; « Le lecteur, pour moi, il
 doit tout faire. Il n'y a pas de code écrit à la main. » ; « C'est la phrase qui décide de tout. »
@@ -43,6 +43,9 @@ SINON cette phrase ne dit rien : une autre règle donne le salaire du mois
 Léandre, 01/01/2027 : « Qu'il puisse remplacer la formule à son endroit. » La règle sortie est du Rust de la paie ; le français qu'on
 relit n'en est qu'une autre écriture.
 
+- **Une règle entre par une seule liste**, `droit/src/regles_des_textes/liste.rs` : son nom, ce qu'elle reçoit, ce qu'elle rend, et la
+  donnée qui cite son texte. `droit/build.rs` prend la citation dans le texte déposé, ou sa réécriture écrite en face d'elle, et la
+  compile ; **le logiciel ne se fabrique pas** si la règle n'en sort pas avec ces types-là. Aucun texte ne se relit chez la compagnie.
 - **On part du logiciel** : chaque endroit où une formule est écrite à la main, ce qu'elle reçoit, ce qu'elle rend. C'est la liste de ce
   qui doit sortir.
 - **Les types se font dans le logiciel, et la liste est fermée** : le brut, chacun des nets, les cotisations du salarié, celles de

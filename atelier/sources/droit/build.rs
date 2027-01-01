@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
-//! LES DONNEES LIVREES, chaque phrase qu'elles designent prise entiere dans son texte.
+//! LES DONNEES LIVREES, chaque phrase qu'elles designent prise entiere dans son texte, et les regles que ces phrases disent.
 use std::path::{Path, PathBuf};
 
+use compilateur::{Branchee, Langue};
 use officiel::depot::{Depot, Donnee};
+use socle::grandeurs::{Brut, IndemniteDeFinDeContrat};
 
 fn suivi(chemin: PathBuf) -> PathBuf {
     println!("cargo:rerun-if-changed={}", chemin.display());
@@ -23,6 +25,18 @@ fn donnees(racine: &Path, dossier: PathBuf, out: &mut Vec<Donnee>) {
     }
 }
 
+/// Chaque regle de la liste, lue dans le texte que sa donnee cite : son nom, et ce qui en part avec le logiciel.
+macro_rules! regles_des_textes {
+    ($($nom:ident: $recoit:ty => $rend:ty, $donnee:literal, $ou:literal;)*) => {
+        fn regles(langue: &Langue, donnees: &[Donnee]) -> Vec<(&'static str, Result<String, String>)> {
+            let texte = |nom: &str| donnees.iter().find(|d| d.nom == nom).map(|d| d.texte.as_str()).ok_or_else(|| format!("{} n'est pas une donnée livrée", nom));
+            vec![$((stringify!($nom), texte($donnee).and_then(|t| Branchee::<$recoit, $rend>::de_la_donnee(langue, t, $ou)))),*]
+        }
+    };
+}
+
+include!("src/regles_des_textes/liste.rs");
+
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     let depot = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..");
@@ -34,6 +48,7 @@ fn main() {
         Ok(citees) => citees,
         Err(fautes) => panic!("LE LOGICIEL NE SE FABRIQUE PAS : {} phrase(s) que leur texte ne porte pas.\n{}", fautes.len(), fautes.join("\n")),
     };
+    let langue = Langue::du_depot().unwrap();
     let sortie = PathBuf::from(std::env::var_os("OUT_DIR").unwrap());
     let mut liste = String::new();
     for d in &citees {
@@ -41,6 +56,14 @@ fn main() {
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, &d.texte).unwrap();
         liste.push_str(&format!("({:?}, include_str!(concat!(env!(\"OUT_DIR\"), \"/donnees/{}\"))),\n", d.nom, d.nom));
+    }
+    std::fs::create_dir_all(sortie.join("regles")).unwrap();
+    suivi(PathBuf::from("src/regles_des_textes/liste.rs"));
+    for (nom, regle) in regles(&langue, &citees) {
+        match regle {
+            Ok(r) => std::fs::write(sortie.join("regles").join(format!("{}.json", nom)), r).unwrap(),
+            Err(e) => panic!("LE LOGICIEL NE SE FABRIQUE PAS : la règle « {} » ne sort pas de son texte.\n{}", nom, e),
+        }
     }
     std::fs::write(sortie.join("donnees.rs"), format!("&[\n{}]", liste)).unwrap();
 }

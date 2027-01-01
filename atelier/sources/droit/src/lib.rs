@@ -136,6 +136,7 @@ pub mod plafond;
 pub mod preavis;
 pub mod reduction;
 pub mod regles;
+pub mod regles_des_textes;
 pub mod forme_bareme;
 pub mod source;
 pub mod spst;

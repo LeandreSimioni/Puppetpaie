@@ -12,6 +12,7 @@ pub mod langue;
 pub mod lecture;
 pub mod mots;
 pub mod notions;
+pub mod reecritures;
 mod redite;
 mod series;
 pub mod tableau;

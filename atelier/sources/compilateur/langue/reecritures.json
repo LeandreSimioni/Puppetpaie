@@ -618,5 +618,10 @@
   "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement au sens de l'article L. 136-1-2 du code de la sécurité sociale et est assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8 dudit code.",
   "reecriture": "L'indemnité d'activité partielle est assujettie à la contribution sociale généralisée.",
   "motif": "la phrase est tordue"
+ },
+ {
+  "citation": "Cette indemnité est égale à 10 % de la rémunération totale brute versée au salarié. Elle s'ajoute à la rémunération totale brute due au salarié. Elle est versée à l'issue du contrat en même temps que le dernier salaire et figure sur le bulletin de salaire correspondant.",
+  "reecriture": "L'indemnité de fin de contrat est égale à 10 % de la rémunération totale brute versée au salarié. L'indemnité de fin de contrat s'ajoute à la rémunération totale brute due au salarié. L'indemnité de fin de contrat est versée avec le dernier salaire du contrat. L'indemnité de fin de contrat figure sur le bulletin de salaire correspondant.",
+  "motif": "le texte sous-entend ce dont il parle"
  }
 ]

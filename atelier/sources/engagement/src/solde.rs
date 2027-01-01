@@ -512,7 +512,7 @@ pub(crate) fn solde_de_tout_compte(
         let conges = stc.conges.insert(CongesDuSolde {
             compteur: crate::conges::CompteurConges {
                 acquis: gagnes.jours()?,
-                remuneration_periode: cpt.remuneration_periode + brut_des_lignes(ctx, deja)?,
+                remuneration_periode: cpt.remuneration_periode + brut_des_lignes(ctx, deja)?.montant(),
                 ..cpt
             },
             gagnes,
@@ -541,21 +541,21 @@ pub(crate) fn solde_de_tout_compte(
                 });
             } else {
                 let total = remuneration_du_contrat(ctx, compagnie, e, mois, brut_des_lignes(ctx, deja)?)?;
-                let montant = permanents::indemnite_precarite(total)?;
+                let montant = permanents::indemnite_precarite(total.montant())?;
                 if montant > Montant::ZERO {
                     // Une ligne en pourcentage : sa base, la remuneration totale, et le taux de la loi en pourcentage ; elle
                     // paie le montant de `indemnite_precarite`.
                     let pourcentage = precarite.indemnite.taux;
                     stc.lignes.push(LignePaie::en_pourcentage(
                         regles.indemnite_precarite.indemnite.montant.rubrique.clone(),
-                        courte(total),
+                        courte(total.montant()),
                         courte(pourcentage),
                     ));
                     let pour_cent = socle::texte::virgule(pourcentage);
-                    stc.avertissements.push(Avis::info(dit!("Indemnité de fin de contrat : {}, {} % de {}.", euros(montant), pour_cent, euros(total)), fin_de_cdd));
+                    stc.avertissements.push(Avis::info(dit!("Indemnité de fin de contrat : {}, {} % de {}.", euros(montant), pour_cent, euros(total.montant())), fin_de_cdd));
                 } else {
                     // Une indemnite nulle ne s'ecrit pas : la norme refuse `0.00`.
-                    stc.avertissements.push(Avis::avertir(dit!("Indemnité de fin de contrat nulle : le contrat a payé {} en tout.", euros(total)), fin_de_cdd));
+                    stc.avertissements.push(Avis::avertir(dit!("Indemnité de fin de contrat nulle : le contrat a payé {} en tout.", euros(total.montant())), fin_de_cdd));
                 }
             }
         }
@@ -1769,7 +1769,7 @@ fn absence_qui_deplace_la_reference(ctx: &Contexte, compagnie: &VariablesDeLaCom
 
 /// Le brut que portent des lignes deja construites, sans les charger : la
 /// meme somme que `calcul.calculer`.
-fn brut_des_lignes(ctx: &Contexte, lignes: &[LignePaie]) -> R<Montant> {
+fn brut_des_lignes(ctx: &Contexte, lignes: &[LignePaie]) -> R<Brut> {
     let mut total = Montant::ZERO;
     for l in lignes {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
@@ -1778,13 +1778,13 @@ fn brut_des_lignes(ctx: &Contexte, lignes: &[LignePaie]) -> R<Montant> {
         }
         total += r.sens.de(l.paiement(r.unite)?.montant().au_centime());
     }
-    Ok(total)
+    Ok(Brut::dit(total))
 }
 
 /// La remuneration totale brute versee pendant le contrat (L1243-8, « la rémunération totale brute versée au salarié »,
 /// que l'employeur l'ait payee ici ou dans l'ancien logiciel) : le brut verse chaque mois d'avant depuis le debut du
 /// contrat (`brut_d_un_mois_de_service`), plus le mois courant, dont le brut arrive tout calcule.
-fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, ce_mois: Montant) -> R<Montant> {
+fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, mois: Mois, ce_mois: Brut) -> R<Brut> {
     let salarie = salarie_de(e)?;
     let mut total = ce_mois;
     let debut = debut_de(e)?;
@@ -1797,7 +1797,7 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
     if !lus.is_empty() {
         let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
         for m in lus {
-            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.1.montant();
+            total = total + brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.1;
         }
     }
     Ok(total)
