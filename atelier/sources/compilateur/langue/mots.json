@@ -4487,5 +4487,9 @@
   {"mot":"pourvu","nature":"lien"},
   {"mot":"hypothèse","nature":"lien"},
   {"mot":"seulement","nature":"lien"},
-  {"mot":"loisible","nature":"lien"}
+  {"mot":"loisible","nature":"lien"},
+  {"mot":"saisonnier","nature":"qualité","aussi":["saisonnière","saisonniers","saisonnières"]},
+  {"mot":"détachement","nature":"nom","genre":"m"},
+  {"mot":"prévention","nature":"nom","genre":"f"},
+  {"mot":"au-dessous","nature":"lien"}
 ]
