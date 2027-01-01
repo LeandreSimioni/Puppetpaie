@@ -262,7 +262,7 @@
   {"mot":"annexe","nature":"texte"},
   {"mot":"alinéa","nature":"texte"},
   {"mot":"accord","nature":"texte"},
-  {"mot":"décret en conseil d'état","nature":"texte"},
+  {"mot":"décret en conseil d'état","nature":"texte","aussi":["décret en conseil d'etat"]},
   {"mot":"règlement","nature":"texte"},
   {"mot":"fraction","nature":"nom","unite":"€","genre":"f"},
   {"mot":"frais professionnels","nature":"nom","unite":"€","genre":"m"},
@@ -1113,7 +1113,7 @@
   {"mot":"en outre","nature":"liaison"},
   {"mot":"en pratique","nature":"liaison"},
   {"mot":"pour rappel","nature":"liaison"},
-  {"mot":"de même","nature":"liaison"},
+  {"mot":"de même ,","nature":"liaison"},
   {"mot":"dans tous les cas","nature":"liaison"},
   {"mot":"autrement dit","nature":"liaison"},
   {"mot":"en d'autres termes","nature":"liaison"},
@@ -4469,5 +4469,8 @@
   {"mot":"heures d'absence","nature":"expression","type":"HeuresDAbsence"},
   {"mot":"assiette de l'assurance chômage","nature":"expression","type":"AssietteDuChomage"},
   {"mot":"salaire de base","nature":"expression","type":"SalaireDeBase"},
-  {"mot":"salaire rétabli","nature":"expression","type":"SalaireRetabli"}
+  {"mot":"salaire rétabli","nature":"expression","type":"SalaireRetabli"},
+  {"mot":"abusif","nature":"qualité","aussi":["abusive","abusives","abusifs"]},
+  {"mot":"abusif","nature":"état","aussi":["abusive","abusives","abusifs"]},
+  {"mot":"plus favorable","nature":"état","aussi":["plus favorables"]}
 ]

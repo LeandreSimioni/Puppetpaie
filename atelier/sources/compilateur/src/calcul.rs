@@ -82,6 +82,14 @@ fn du_mois(date: Decimal, jour: Decimal) -> Decimal {
 struct Fraction(Decimal, Decimal, Option<(&'static str, u8)>);
 
 impl Fraction {
+    /// Ce qu'un nom compte : « le nombre d'annees » dit en mois se compte en annees.
+    fn dans(self, voulue: Option<(&'static str, u8)>) -> Fraction {
+        match (self.2, voulue) {
+            (Some((a, m)), Some((b, n))) if a == b => Fraction(self.0 * Decimal::from(m), self.1 * Decimal::from(n), voulue),
+            _ => self,
+        }
+    }
+
     /// Deux durees se comptent dans la meme : « 2 ans » et « 18 mois ».
     fn ensemble(self, autre: Fraction) -> Result<(Fraction, Fraction), String> {
         match (self.2, autre.2) {
@@ -177,7 +185,7 @@ impl Marche<'_> {
                     match self.valeur(d.vaut, &dedans) {
                         // « le salaire est reduit d'un abattement ; l'abattement est egal a 10 % du salaire » : du salaire d'avant.
                         Err(Faute::Cercle(n)) if !d.pose && en_cours.iter().any(|(x, _)| x.to_string() == n) => {}
-                        v => return v,
+                        v => return v.map(|f| f.dans(nom.compte().and_then(duree))),
                     }
                 }
                 continue;

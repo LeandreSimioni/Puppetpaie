@@ -251,6 +251,7 @@ impl Arbre {
             // « deux semaines lorsque…, un mois sinon » : deux durees, et une seule vaut.
             (O::Sinon, [Valeur(a), Valeur(b)]) => (a.se_compare(b) || a.est_une_duree() && b.est_une_duree()).then(|| Valeur(a.clone())),
             // « jusqu'a 1 000 euros » : des euros se comparent, ils ne se comptent pas.
+            (O::Sinon, [Chose, Chose]) => Some(Chose),
             (O::Nombre, [Valeur(a)]) if pieces[0].to_string() == a.to_string() && *a == Unite::lue("€") => None,
             // « le nombre de cachets » compte des cachets, pas des euros.
             (O::Nombre, [Valeur(a)]) => Some(Valeur(if *a == Unite::lue("€") { Unite::AUCUNE } else { a.clone() })),
@@ -615,8 +616,8 @@ impl Arbre {
                 }
                 Ok(Arbre::Fait(o, vec![de(nom, &[])?]))
             }
-            // « la prime est versee au salarie si son anciennete… » : celle de la personne que la phrase nomme, et non de la prime.
-            (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON && nom.coeur().and_then(|n| langue.nom(n)).is_some_and(|n| n.chez.is_some()) => {
+            // « la prime est versee au salarie si son anciennete… », « s'il justifie d'une anciennete » : celle de la personne que la phrase nomme, et non de la prime.
+            (O::Avec | O::De, [nom, Arbre::Mot(m, _)]) if (o == O::Avec && m == SON || o == O::De && (m == IL || m == ELLE)) && nom.coeur().and_then(|n| langue.nom(n)).is_some_and(|n| n.chez.is_some()) => {
                 let mut noms = Vec::new();
                 connus.iter().for_each(|s| s.nommes(&mut noms));
                 let va = |s: &&&Arbre| matches!((nom.coeur(), s.coeur()), (Some(n), Some(de)) if langue.se_dit_de(n, de) == Some(true));
