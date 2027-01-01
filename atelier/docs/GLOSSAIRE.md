@@ -73,20 +73,7 @@ lisent au-dessus du type, dans le code.
 | notion | son type | déclaré dans |
 |---|---|---|
 | montant | `Montant` | `socle/src/grandeurs.rs` |
-| le brut | `Brut` | `socle/src/grandeurs/notions.rs` |
-| le net imposable, ou rémunération nette fiscale | `NetImposable` | `socle/src/grandeurs/notions.rs` |
-| le montant net social | `NetSocial` | `socle/src/grandeurs/notions.rs` |
-| le net avant impôt | `NetAvantImpot` | `socle/src/grandeurs/notions.rs` |
-| le net après impôt : ce que le salarié reçoit | `NetApresImpot` | `socle/src/grandeurs/notions.rs` |
-| le net déclaré en DSN, que la norme nomme « montant net versé » | `NetDeclareEnDsn` | `socle/src/grandeurs/notions.rs` |
-| le total des cotisations du salarié ; celui de l'employeur | `CotisationsDuSalarie`, `CotisationsDeLEmployeur` | `socle/src/grandeurs/notions.rs` |
-| le coût employeur | `CoutEmployeur` | `socle/src/grandeurs/notions.rs` |
-| l'impôt que la paie retient : prélèvement à la source, ou retenue d'un non-résident | `ImpotPreleve` | `socle/src/grandeurs/notions.rs` |
-| l'assiette de la CSG et de la CRDS | `AssietteDeLaCsg` | `socle/src/grandeurs/notions.rs` |
-| le SMIC : celui d'une heure (`Par<Smic, Heures>`), et ce qu'il fait sur des heures, un mois, une année | `Smic` | `socle/src/grandeurs/notions.rs` |
-| le plafond de la Sécurité sociale : d'une année, d'un mois, d'un jour, d'une heure, et ce qu'une paie en prend | `PlafondDeLaSecuriteSociale` | `socle/src/grandeurs/notions.rs` |
-| le salaire de référence du chômage ; celui de l'indemnité de fin de contrat | `SalaireDeReferenceDuChomage`, `SalaireDeReferenceDeLaRupture` | `socle/src/grandeurs/notions.rs` |
-| la liste fermée des notions de la paie, leur nom et leur clé, et ce qui en est une | `Notion`, `DeLaPaie`, `EnCentimes` | `socle/src/grandeurs/notions.rs` |
+| les notions de la paie (brut, nets, SMIC, plafond…) : leurs mots et leur type se lisent dans `compilateur/langue/mots.json` ; leur liste fermée, leur nom et leur clé, et ce qui en est une | `Notion`, `DeLaPaie`, `EnCentimes` | `socle/src/grandeurs/notions.rs` |
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
 | taux | `Taux` | `socle/src/grandeurs.rs` |
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |

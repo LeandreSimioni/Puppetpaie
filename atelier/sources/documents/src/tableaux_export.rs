@@ -256,8 +256,8 @@ macro_rules! colonnes_des_etats {
         /// effacé après coup ; ses sortes : `ColonneDeTexte`, `ColonneADroite`, `ColonneDeMontant`, `ColonneDHeures`,
         /// `ColonneDeCachets`, `ColonneDeJoursTravailles`, `ColonneDeJours`, `ColonneDeCompte`,
         /// `ColonneDeCompteSansTotal`, `ColonneDeMontantSansTotal`, `DuMois`, `DeLAssiette`, `DeLaNotion` ; une colonne d'un tableau
-        /// exporté, la case d'une de ses lignes, et ce sous quoi le livre de paie nomme ses totaux et compte ce qu'un
-        /// bulletin ne déclare pas. Déclarées une fois (`colonnes_des_etats!`) : sa clé écrite, ce qu'elle porte
+        /// exporté, la case d'une de ses lignes, et ce qu'un état pose sous elle. Déclarées une fois
+        /// (`colonnes_des_etats!`) : sa clé écrite, ce qu'elle porte
         /// (`tableaux_export::Genre`), son en-tête, qu'un état peut titrer autrement. Une clé écrite peut porter deux
         /// notions (`mois`, `base`, `assiette`, `du`) : deux variantes, qu'aucun état ne pose ensemble ; un état nomme
         /// toujours sa colonne par sa variante.

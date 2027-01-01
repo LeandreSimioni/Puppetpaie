@@ -3305,7 +3305,7 @@ pub fn bases_et_cotisations(
                 // une base 03 sans ce composant.
                 if !p.engagement.nat()?.stage() {
                     f.add(droit::rubrique!("S21.G00.79.001"), "01");
-                    // Le SMIC de reference de la reduction generale, sinon le plafond de la periode.
+                    // Le SMIC de reference de la reduction generale, sinon celui de ses heures.
                     let v = match p.reduction_generale.as_ref() {
                         Some(rg) => rg.smic_reference,
                         None => p.smic_des_heures,

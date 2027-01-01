@@ -4456,6 +4456,6 @@
   {"mot":"cotisations de l'employeur","nature":"expression","type":"CotisationsDeLEmployeur","aussi":["cotisations patronales"]},
   {"mot":"impôt prélevé","nature":"expression","type":"ImpotPreleve","aussi":["prélèvement à la source"]},
   {"mot":"assiette de la contribution sociale généralisée","nature":"expression","type":"AssietteDeLaCsg"},
-  {"mot":"salaire de référence","nature":"expression","type":"SalaireDeReferenceDuChomage"},
-  {"mot":"salaire à prendre en considération","nature":"expression","type":"SalaireDeReferenceDeLaRupture"}
+  {"mot":"salaire de référence du chômage","nature":"expression","type":"SalaireDeReferenceDuChomage"},
+  {"mot":"salaire de référence de la rupture","nature":"expression","type":"SalaireDeReferenceDeLaRupture","aussi":["salaire à prendre en considération"]}
 ]
