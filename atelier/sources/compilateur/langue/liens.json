@@ -1,0 +1,60 @@
+[
+  {"fait": "nom-précisé", "dit": ["[nom N]"], "donne": "N"},
+  {"fait": "nom-précisé", "dit": ["[nom-précisé N] [qualité Q]"], "donne": "avec(N, Q)"},
+  {"fait": "nom-précisé", "dit": ["[rang R] [nom N]"], "donne": "avec(N, R)"},
+
+  {"fait": "groupe", "dit": ["[nom-précisé N]"], "donne": "N"},
+  {"fait": "groupe", "dit": ["[nom-précisé N] de [chose C]", "[nom-précisé N] de [groupe C]", "[nom-précisé N] à [chose C]", "[nom-précisé N] sur [chose C]"], "donne": "de(N, C)"},
+
+  {"fait": "chose", "dit": ["[article -] [groupe G]"], "donne": "G"},
+  {"fait": "groupe", "dit": ["[nom-précisé N] [relation R] [chose C]"], "donne": "de(avec(N, R), C)"},
+  {"fait": "chose", "dit": ["[déterminant D] [groupe G]"], "donne": "avec(G, D)"},
+  {"fait": "chose", "dit": ["ce [groupe G]"], "donne": "ce(G)"},
+  {"fait": "chose", "dit": ["le [rang A] ou le [rang B] [nom-précisé N] de [chose C]"], "donne": "ou(de(avec(N, A), C), de(avec(N, B), C))"},
+
+  {"fait": "terme", "dit": ["[chose C]"], "donne": "C"},
+  {"fait": "terme", "dit": ["[nombre N]"], "donne": "N"},
+  {"fait": "terme", "dit": ["[nombre N] [nom-précisé M]"], "donne": "mesure(N, M)"},
+  {"fait": "terme", "dit": ["[nombre N] %"], "donne": "divise(N, 100)"},
+  {"fait": "terme", "dit": ["[nombre N] % de [terme T]"], "donne": "fois(divise(N, 100), T)"},
+  {"fait": "terme", "dit": ["[nombre N] fois [terme T]"], "donne": "fois(N, T)"},
+  {"fait": "terme", "dit": ["[nombre N] [nom M] par [groupe G]"], "donne": "fois(mesure(N, M), nombre(G))"},
+  {"fait": "terme", "dit": ["le nombre de [groupe G]"], "donne": "nombre(G)"},
+  {"fait": "terme", "dit": ["le nombre de [groupe G] dans [chose C]"], "donne": "nombre(de(G, C))"},
+  {"fait": "terme", "dit": ["la part de [terme X] jusqu'à [terme Y]"], "donne": "plus_petit(X, Y)"},
+  {"fait": "terme", "dit": ["la part de [terme X] au-delà de [terme Y]"], "donne": "moins(X, plus_petit(X, Y))"},
+  {"fait": "terme", "dit": ["la part de [terme X] au-delà de [terme Y] et jusqu'à [terme Z]"], "donne": "moins(plus_petit(X, Z), plus_petit(X, Y))"},
+
+  {"fait": "valeur", "dit": ["[terme T]"], "donne": "T"},
+  {"fait": "valeur", "dit": ["[valeur V] divisé par [terme T]", "[valeur V], divisé par [terme T]"], "donne": "divise(V, T)"},
+  {"fait": "valeur", "dit": ["[valeur V] multiplié par [terme T]", "[valeur V], multiplié par [terme T]"], "donne": "fois(V, T)"},
+  {"fait": "valeur", "dit": ["[valeur V] plus [terme T]", "[valeur V], plus [terme T]"], "donne": "plus(V, T)"},
+  {"fait": "valeur", "dit": ["[valeur V], dans la limite de [terme T]"], "donne": "plus_petit(V, T)"},
+
+  {"fait": "date", "dit": ["le [nombre J] [nom-de-mois M] [nombre A]", "le [nombre J] er [nom-de-mois M] [nombre A]"], "donne": "date(J, M, A)"},
+
+  {"fait": "état", "dit": ["[qualité Q] de [chose C]"], "donne": "de(Q, C)"},
+  {"fait": "état", "dit": ["en [groupe G]"], "donne": "G"},
+  {"fait": "action", "dit": ["[verbe V] [chose C]"], "donne": "de(V, C)"},
+  {"fait": "état", "dit": ["[tenu T] de [action A]"], "donne": "de(T, A)"},
+  {"fait": "fait", "dit": ["[chose C] être [qualité Q]", "[chose C] être [état Q]"], "donne": "est(C, Q)"},
+  {"fait": "fait", "dit": ["[terme X] être inférieur à [terme Y]"], "donne": "inferieur(X, Y)"},
+  {"fait": "fait", "dit": ["[terme X] être supérieur à [terme Y]"], "donne": "depasse(X, Y)"},
+  {"fait": "fait", "dit": ["[terme X] être inférieur ou égal à [terme Y]"], "donne": "au_plus(X, Y)"},
+  {"fait": "fait", "dit": ["[terme X] être supérieur ou égal à [terme Y]"], "donne": "au_moins(X, Y)"},
+  {"fait": "fait", "dit": ["[terme X] être supérieur à [terme Y] et inférieur ou égal à [terme Z]"], "donne": "et(depasse(X, Y), au_plus(X, Z))"},
+  {"fait": "fait", "dit": ["[chose C] être [état P] et [état Q]"], "donne": "et(est(C, P), est(C, Q))"},
+  {"fait": "condition", "dit": ["[fait F]"], "donne": "F"},
+  {"fait": "condition", "dit": ["[condition C] et si [fait F]", "[condition C], et si [fait F]"], "donne": "et(C, F)"},
+
+  {"fait": "cadre", "dit": ["si [condition C]"], "donne": "C"},
+  {"fait": "cadre", "dit": ["à compter de [date D]"], "donne": "depuis(D)"},
+  {"fait": "cadre", "dit": ["en [nombre A]"], "donne": "et(depuis(date(1, 1, A)), jusque(date(31, 12, A)))"},
+  {"fait": "cadre", "dit": ["pour [chose C]", "en [groupe C]"], "donne": "pour(C)"},
+
+  {"fait": "règle", "dit": ["[terme T] être égal à [valeur V]"], "donne": "egal(T, V)"},
+  {"fait": "règle", "dit": ["[terme T] être au moins égal à [valeur V]"], "donne": "ajuste(T, plus_grand(T, V))"},
+  {"fait": "règle", "dit": ["[terme T] être arrondi à le [nom P] le plus proche, le demi comptant pour un"], "donne": "ajuste(T, arrondi(T, mesure(1, P)))"},
+  {"fait": "règle", "dit": ["[chose C] être [état Q]", "[chose C] rester [état Q]"], "donne": "affirme(est(C, Q))"},
+  {"fait": "règle", "dit": ["[cadre C], alors [règle R]", "[cadre C], [règle R]"], "donne": "si(C, R)"}
+]

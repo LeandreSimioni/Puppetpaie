@@ -1,0 +1,83 @@
+//! LES MOTS D'UNE PHRASE : le decoupage, et l'accord d'un mot avec celui du vocabulaire.
+
+/// Un morceau de la phrase, et sa place dans elle (en octets).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Morceau {
+    pub mot: String,
+    pub debut: usize,
+    pub fin: usize,
+}
+
+/// Les contractions et les elisions : un morceau ecrit, les mots qu'il dit.
+const CONTRACTIONS: [(&str, &[&str]); 14] = [
+    ("du", &["de", "le"]), ("des", &["de", "le"]), ("au", &["à", "le"]), ("aux", &["à", "le"]),
+    ("l'", &["le"]), ("la", &["le"]), ("les", &["le"]), ("d'", &["de"]), ("n'", &["ne"]), ("s'", &["se"]),
+    ("qu'", &["que"]), ("lorsqu'", &["lorsque"]), ("une", &["un"]), ("euros", &["€"]),
+];
+
+fn chiffre_ou_blanc(t: &[(usize, char)], i: usize) -> bool {
+    // Un blanc entre deux groupes de chiffres est dans le nombre : « 17 275 ».
+    let trois = (1..=3).all(|k| t.get(i + k).is_some_and(|(_, c)| c.is_ascii_digit()));
+    let quatrieme = t.get(i + 4).is_some_and(|(_, c)| c.is_ascii_digit());
+    trois && !quatrieme
+}
+
+pub fn decoupe(phrase: &str) -> Vec<Morceau> {
+    let t: Vec<(usize, char)> = phrase.char_indices().collect();
+    let place = |i: usize| match t.get(i) {
+        Some((o, _)) => *o,
+        None => phrase.len(),
+    };
+    let mut dits = Vec::new();
+    let mut i = 0;
+    while let Some((_, c)) = t.get(i).copied() {
+        let depart = i;
+        i += 1;
+        if c.is_whitespace() || "«»\"".contains(c) {
+            continue;
+        }
+        if c.is_ascii_digit() {
+            while let Some((_, d)) = t.get(i).copied() {
+                let suit = t.get(i + 1).is_some_and(|(_, n)| n.is_ascii_digit());
+                match d {
+                    _ if d.is_ascii_digit() => i += 1,
+                    ',' | '.' if suit => i += 1,
+                    _ if d.is_whitespace() && chiffre_ou_blanc(&t, i) => i += 1,
+                    _ => break,
+                }
+            }
+        } else if c.is_alphabetic() {
+            while t.get(i).is_some_and(|(_, d)| d.is_alphanumeric() || *d == '-') {
+                i += 1;
+            }
+            if t.get(i).is_some_and(|(_, d)| matches!(d, '\'' | '’')) {
+                i += 1;
+            }
+        }
+        let (debut, fin) = (place(depart), place(i));
+        let ecrit: String = t[depart..i].iter().filter(|(_, d)| !d.is_whitespace()).flat_map(|(_, d)| d.to_lowercase()).collect::<String>().replace('’', "'");
+        match CONTRACTIONS.iter().find(|(e, _)| *e == ecrit) {
+            Some((_, mots)) => dits.extend(mots.iter().map(|m| Morceau { mot: (*m).to_string(), debut, fin })),
+            None => dits.push(Morceau { mot: ecrit, debut, fin }),
+        }
+    }
+    dits
+}
+
+/// « ouvrés » est « ouvré » accorde : le feminin et le pluriel reguliers.
+pub fn s_accorde(mot: &str, ecrit: &str) -> bool {
+    if mot == ecrit {
+        return true;
+    }
+    let sur = |fin: &str, autres: &[&str]| mot.strip_suffix(fin).is_some_and(|r| autres.iter().any(|a| ecrit.strip_prefix(r) == Some(a)));
+    ecrit.strip_prefix(mot).is_some_and(|r| ["s", "e", "es", "x"].contains(&r))
+        || sur("al", &["aux"])
+        || sur("el", &["elle", "elles"])
+        || sur("eur", &["rice", "rices", "euse", "euses"])
+        || sur("teur", &["trice", "trices"])
+        || sur("if", &["ive", "ives"])
+        || sur("ier", &["ière", "ières"])
+        || sur("eux", &["euse", "euses"])
+        || sur("ien", &["ienne", "iennes"])
+        || sur("e", &["es"])
+}
