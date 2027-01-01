@@ -18,7 +18,7 @@ use socle::date::{Jour, Periode};
 use engagement::Engagement;
 use engagement::numeros::NumeroDeCertificat;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Cachets, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Jours, Montant};
 use socle::echec::{Classe, R};
 
 // ------------------------------------------------- le numero d'adherent, et le code que la DSN en tire
@@ -215,7 +215,7 @@ pub struct MoisPaye {
     pub fin: Jour,
     pub cachets: Cachets,
     pub jours: Jours,
-    pub brut: Montant,
+    pub brut: Brut,
     pub base_conge: Montant,
 }
 
@@ -331,7 +331,7 @@ impl NombreDuCertificat {
 pub struct PartDuContrat {
     pub periode: Periode,
     pub nombre: NombreDuCertificat,
-    pub brut: Montant,
+    pub brut: Brut,
     pub base: Montant,
 }
 
@@ -367,7 +367,7 @@ pub struct Certificat {
     pub numero: Option<NumeroDeCertificat>,
     pub periode: Periode,
     pub nb_jours_ou_cachets: NombreDuCertificat,
-    pub brut: Montant,
+    pub brut: Brut,
     pub base: Montant,
     pub emission: Jour,
 }

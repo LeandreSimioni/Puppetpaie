@@ -20,7 +20,7 @@ use droit::contexte::Contexte;
 use socle::texte::euros;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{courte, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, SorteDHeures};
+use socle::grandeurs::{Brut, Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, SorteDHeures, courte};
 use socle::texte::virgule;
 
 /// Les rubriques que le moteur compose (`rubriques-base.json`).
@@ -419,7 +419,7 @@ fn complementaires_payees(lb: &[LigneBrut], regles: &Regles) -> R<Heures> {
     payees(&HEURE_COMPLEMENTAIRE, regles, lb.iter().map(|l| (&l.code, l.paiement.quantite())))
 }
 
-pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[LigneBrut], brut: Montant, deja: impl FnOnce() -> R<Montant>) -> R<Option<HeuresEnPlus>> {
+pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[LigneBrut], brut: Brut, deja: impl FnOnce() -> R<Montant>) -> R<Option<HeuresEnPlus>> {
     let regles = ctx.lu.regles()?;
     let mut remuneration = Montant::ZERO;
     let mut lignes: Vec<&crate::LignePaie> = lignes.iter().collect();

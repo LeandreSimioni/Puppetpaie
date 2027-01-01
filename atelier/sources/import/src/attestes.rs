@@ -34,7 +34,7 @@ use engagement::importe::{Attestation, ContratAtteste, ContratLu};
 use crate::reponse::{Attestant, Source};
 use socle::date::Periode;
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant};
 
 /// Un contrat atteste : de qui (NIR), quand, d'ou, et sa ligne, qui dit par quoi il l'est et ce qu'il compte.
 #[derive(Clone, Debug)]
@@ -124,7 +124,7 @@ fn compteur<G: socle::grandeurs::Grandeur>(x: Option<G>, mot: &str) -> String {
 }
 
 /// Des compteurs et un brut, en mots.
-pub fn en_mots(heures: Option<Heures>, cachets: Option<Cachets>, jours: Option<Jours>, brut: Option<Montant>) -> String {
+pub fn en_mots(heures: Option<Heures>, cachets: Option<Cachets>, jours: Option<Jours>, brut: Option<Brut>) -> String {
     let brut = match brut {
         Some(b) => format!("{} de brut", socle::texte::euros(b)),
         None => "brut illisible".to_string(),
@@ -177,7 +177,7 @@ fn reste_du_certificat(c: &Atteste, par: &[&Atteste]) -> R<Reste> {
         coupants.iter().map(|p| f(p)).sum()
     }
     let (heures, cachets, jours) = (somme(&coupants, |p| p.contrat().heures), somme(&coupants, |p| p.contrat().cachets), somme(&coupants, |p| p.contrat().jours));
-    let brut: Option<Montant> = coupants.iter().map(|p| p.contrat().brut).try_fold(Montant::ZERO, |a, b| b.map(|b| a + b));
+    let brut: Option<Brut> = coupants.iter().map(|p| p.contrat().brut).try_fold(Montant::ZERO, |a, b| b.map(|b| a + b));
     let sien = c.contrat();
     // Le certificat compte dans une seule unite (des cachets ou des jours) : le reste se compte dans la sienne ; l'autre
     // reste ce que le certificat en dit.

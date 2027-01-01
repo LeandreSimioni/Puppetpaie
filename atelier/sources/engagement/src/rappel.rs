@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable, NetSocial, Taux};
 use socle::mois::Mois;
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation, Paie};
@@ -44,7 +44,7 @@ pub struct RappelCotise {
     /// Ses lignes de remuneration, telles que le calcul de ce mois les compose.
     pub remuneration: Vec<LigneBrut>,
     #[serde(with = "nombre")]
-    pub brut: Montant,
+    pub brut: Brut,
     #[serde(with = "nombre")]
     pub base_csg: Montant,
     /// Ce qu'il ajoute a la part du brut que l'abattement de la CSG abat (`calcul::Contenu::part_abattue_csg`), que la
@@ -68,17 +68,17 @@ pub struct RappelCotise {
     #[serde(deserialize_with = "lignes_relues")]
     pub lignes: Vec<LigneCotisation>,
     #[serde(with = "nombre")]
-    pub total_pat: Montant,
+    pub total_pat: CotisationsDeLEmployeur,
     #[serde(with = "nombre")]
-    pub total_sal: Montant,
+    pub total_sal: CotisationsDuSalarie,
     #[serde(with = "nombre")]
-    pub net_a_payer: Montant,
+    pub net_a_payer: NetAvantImpot,
     #[serde(with = "nombre")]
-    pub net_social: Montant,
+    pub net_social: NetSocial,
     #[serde(with = "nombre")]
-    pub net_imposable: Montant,
+    pub net_imposable: NetImposable,
     #[serde(with = "nombre")]
-    pub cout_employeur: Montant,
+    pub cout_employeur: CoutEmployeur,
     /// LA SITUATION DU MOIS QU'IL CORRIGE, telle que le calcul de ce mois l'a lue : la nature de son contrat, le statut
     /// du salarie et la deduction forfaitaire specifique (sa `montant` : ce que le rappel y ajoute). Le rappel « est
     /// rattaché au mois d'avril » (guide Urssaf des regularisations v5.2, § 3.1, l. 651-654) : ce que sa paie en dit
@@ -186,23 +186,23 @@ impl RappelCotise {
 
     /// Son montant net verse (S21.G00.50.004), comme celui d'une paie (`calcul::Paie::net_verse`) : son net imposable,
     /// moins ce que ses lignes reintegrent dans la base fiscale.
-    pub fn net_verse(&self) -> Montant {
-        self.net_imposable + crate::apprentissage::non_imposable_de(&self.bases) - crate::calcul::reintegrations(&self.lignes)
+    pub fn net_verse(&self) -> NetVerse {
+        NetVerse::dit(self.net_imposable.montant() + crate::apprentissage::non_imposable_de(&self.bases) - crate::calcul::reintegrations(&self.lignes))
     }
 
     /// Le net imposable des rappels `rappels`, qui s'ajoute a celui du mois ou ils sont verses (son prelevement a la
     /// source, son bloc 50).
-    pub fn net_imposable_de(rappels: &[RappelCotise]) -> Montant {
+    pub fn net_imposable_de(rappels: &[RappelCotise]) -> NetImposable {
         rappels.iter().map(|r| r.net_imposable).sum()
     }
 
     /// Leur net a payer, qui se verse avec la paie du mois.
-    pub fn net_a_payer_de(rappels: &[RappelCotise]) -> Montant {
+    pub fn net_a_payer_de(rappels: &[RappelCotise]) -> NetAvantImpot {
         rappels.iter().map(|r| r.net_a_payer).sum()
     }
 
     /// Leur net social (S21.G00.58, type 03, du mois ou ils sont verses).
-    pub fn net_social_de(rappels: &[RappelCotise]) -> Montant {
+    pub fn net_social_de(rappels: &[RappelCotise]) -> NetSocial {
         rappels.iter().map(|r| r.net_social).sum()
     }
 }
@@ -283,33 +283,33 @@ impl VersementDeRappels {
         self.rappels == autre.rappels && self.date_du_versement == autre.date_du_versement && self.pas == autre.pas
     }
 
-    pub fn brut(&self) -> Montant {
+    pub fn brut(&self) -> Brut {
         self.rappels.iter().map(|r| r.brut).sum()
     }
-    pub fn total_sal(&self) -> Montant {
+    pub fn total_sal(&self) -> CotisationsDuSalarie {
         self.rappels.iter().map(|r| r.total_sal).sum()
     }
-    pub fn total_pat(&self) -> Montant {
+    pub fn total_pat(&self) -> CotisationsDeLEmployeur {
         self.rappels.iter().map(|r| r.total_pat).sum()
     }
-    pub fn cout_employeur(&self) -> Montant {
+    pub fn cout_employeur(&self) -> CoutEmployeur {
         self.rappels.iter().map(|r| r.cout_employeur).sum()
     }
-    pub fn net_imposable(&self) -> Montant {
+    pub fn net_imposable(&self) -> NetImposable {
         RappelCotise::net_imposable_de(&self.rappels)
     }
-    pub fn net_a_payer(&self) -> Montant {
+    pub fn net_a_payer(&self) -> NetAvantImpot {
         RappelCotise::net_a_payer_de(&self.rappels)
     }
-    pub fn net_social(&self) -> Montant {
+    pub fn net_social(&self) -> NetSocial {
         RappelCotise::net_social_de(&self.rappels)
     }
-    pub fn net_verse(&self) -> Montant {
+    pub fn net_verse(&self) -> NetVerse {
         self.rappels.iter().map(RappelCotise::net_verse).sum()
     }
     /// Le net paye : le net a payer moins l'impot retenu (`droit::pas::Versement::impot_retenu`).
-    pub fn net_paye(&self) -> Montant {
-        self.net_a_payer() - self.pas.impot_retenu()
+    pub fn net_paye(&self) -> NetApresImpot {
+        self.net_a_payer().apres(self.pas.impot_retenu())
     }
 }
 

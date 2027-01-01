@@ -65,12 +65,12 @@ impl<'a> Entrees<'a> {
     }
 
     /// LE BRUT de la paie : la somme de ses lignes soumises.
-    pub fn brut(&self) -> Montant {
+    pub fn brut(&self) -> Brut {
         brut(self.remuneration)
     }
 
     /// Celui que l'abattement de la CSG compte : sans les lignes qui n'en ont pas (`Remuneration::csg_sans_abattement`).
-    pub(crate) fn brut_qui_s_abat(&self) -> Montant {
+    pub(crate) fn qui_s_abat(&self) -> Montant {
         self.soumises().filter(|l| !l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant)
     }
 
@@ -95,8 +95,8 @@ impl<'a> Entrees<'a> {
 }
 
 /// Le brut soumis que paient les lignes `lignes`.
-pub fn brut(lignes: &[Remuneration]) -> Montant {
-    lignes.iter().filter(|l| l.soumis).fold(Montant::ZERO, |a, l| a + l.montant)
+pub fn brut(lignes: &[Remuneration]) -> Brut {
+    Brut::dit(lignes.iter().filter(|l| l.soumis).fold(Montant::ZERO, |a, l| a + l.montant))
 }
 
 /// Ce que le calcul lit du salarie : son statut, son domicile fiscal, s'il est cadre.

@@ -10,16 +10,16 @@ use crate::plafonds::{plafonnees, Journalier};
 
 pub(crate) type Bases = BTreeMap<Assiette, Montant>;
 
-pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegree, retraite: Option<&Regularisees>, brut_abattu: Option<Montant>, journalier: &Journalier) -> R<Bases> {
+pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegree, retraite: Option<&Regularisees>, apres_deduction: Option<Montant>, journalier: &Journalier) -> R<Bases> {
     let (nat, bar) = (e.nature, e.bareme);
-    let (brut, brut_csg, cotise, plafond_urssaf) = (a.brut, a.brut_csg, r.cotise, e.plafond_urssaf);
+    let (brut, qui_s_abat, cotise, plafond_urssaf) = (a.brut.montant(), a.qui_s_abat, r.cotise, e.plafond_urssaf);
     let regularisees = r.plafonnees.regularisees;
     let (pj, maj115, maj110) = (bar.plafond_journalier, bar.majoration_des_contributions()?, bar.majoration_de_l_apprentissage()?);
     let brut_chomage = droit::plafond::chomage(cotise + e.frais_reintegres(), plafond_urssaf)?;
     let calculs = droit::grammaire::calculs()?;
     let mut bases = Bases::new();
     bases.insert(Assiette::Brut, cotise);
-    bases.insert(Assiette::BrutCs, a.brut_cs);
+    bases.insert(Assiette::BrutCs, a.des_conges);
     bases.insert(Assiette::Csg, base_csg);
     bases.insert(Assiette::BrutX115, majoree(cotise, maj115)?);
     bases.insert(Assiette::BrutX110, majoree(cotise, maj110)?);
@@ -55,7 +55,7 @@ pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegre
         bases.insert(Assiette::CetMensuelle, regularisees.cet);
         bases.insert(Assiette::T1T2Mensuelle, regularisees.t1_t2);
     } else {
-        let t1 = if brut_abattu.is_some() { brut.min(plafond_urssaf) } else { regularisees.t1 };
+        let t1 = if apres_deduction.is_some() { brut.min(plafond_urssaf) } else { regularisees.t1 };
         bases.insert(Assiette::BrutPlafonne, t1);
         bases.insert(Assiette::BrutX115Plafonne, majoree(t1, maj115)?);
         bases.insert(Assiette::BrutChomage, brut_chomage);
@@ -65,12 +65,12 @@ pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegre
             bases.insert(Assiette::CetAnnuelle, t.cet);
         }
     }
-    if let Some(s) = brut_abattu {
+    if let Some(s) = apres_deduction {
         bases.insert(Assiette::BrutDfs, s);
         bases.insert(Assiette::BrutX115Dfs, majoree(s, maj115)?);
         bases.insert(Assiette::BrutX110Dfs, majoree(s, maj110)?);
         if !nat.mensuelle() {
-            let t1 = plafonnees(e, s, brut_csg)?.regularisees.t1;
+            let t1 = plafonnees(e, s, qui_s_abat)?.regularisees.t1;
             bases.insert(Assiette::BrutPlafonneDfs, t1);
             bases.insert(Assiette::BrutX115PlafonneDfs, majoree(t1, maj115)?);
         }

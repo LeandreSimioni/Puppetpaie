@@ -48,7 +48,7 @@ use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use socle::grandeurs::{sans_zero, Cachets, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, NetVerse, Taux, sans_zero};
 
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
@@ -115,7 +115,7 @@ pub struct ContratAtteste {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub heures_enseignement: Option<Heures>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// La base conge qu'un certificat Congés Spectacles porte, pour le contrat entier.
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
     pub base_conge: Option<Montant>,
@@ -213,21 +213,21 @@ pub struct PaieVersee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nature: Option<NatureDeContrat>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Ses nets et son prelevement a la source, que la DSN deposee (bloc 50) ou son bulletin disent.
     pub nets: Nets,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_a_payer: Option<Montant>,
+    pub net_a_payer: Option<NetApresImpot>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_avant_impot: Option<Montant>,
+    pub net_avant_impot: Option<NetAvantImpot>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_social: Option<Montant>,
+    pub net_social: Option<NetSocial>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub cotisations_salariales: Option<Montant>,
+    pub cotisations_salariales: Option<CotisationsDuSalarie>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub cotisations_patronales: Option<Montant>,
+    pub cotisations_patronales: Option<CotisationsDeLEmployeur>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub cout_employeur: Option<Montant>,
+    pub cout_employeur: Option<CoutEmployeur>,
     pub verse_le: Option<Jour>,
     /// Le depot de la DSN qui la declare, et la copie de son fichier.
     pub depose_le: Option<Jour>,
@@ -348,10 +348,10 @@ pub struct PaieVersee {
 #[serde(deny_unknown_fields)]
 pub struct Nets {
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_imposable: Option<Montant>,
+    pub net_imposable: Option<NetImposable>,
     /// Le net verse (50.004), qui n'est pas le net a payer.
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_verse: Option<Montant>,
+    pub net_verse: Option<NetVerse>,
     pub taux_pas: Option<droit::pas::TauxDePas>,
     pub type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     pub identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
@@ -473,20 +473,20 @@ pub struct GraineDUnePaie {
     #[serde(skip_serializing_if = "Option::is_none")]
     nature: Option<NatureDeContrat>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    brut: Option<Montant>,
+    brut: Option<Brut>,
     nets: GraineDesNets,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_a_payer: Option<Montant>,
+    net_a_payer: Option<NetApresImpot>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_avant_impot: Option<Montant>,
+    net_avant_impot: Option<NetAvantImpot>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_social: Option<Montant>,
+    net_social: Option<NetSocial>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    cotisations_salariales: Option<Montant>,
+    cotisations_salariales: Option<CotisationsDuSalarie>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    cotisations_patronales: Option<Montant>,
+    cotisations_patronales: Option<CotisationsDeLEmployeur>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    cout_employeur: Option<Montant>,
+    cout_employeur: Option<CoutEmployeur>,
     verse_le: Option<Jour>,
     depose_le: Option<Jour>,
     fichier: Option<NomDeFichier>,
@@ -515,9 +515,9 @@ pub struct GraineDUnePaie {
 #[derive(Serialize)]
 struct GraineDesNets {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_imposable: Option<Montant>,
+    net_imposable: Option<NetImposable>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_verse: Option<Montant>,
+    net_verse: Option<NetVerse>,
     taux_pas: Option<droit::pas::TauxDePas>,
     type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
@@ -1174,7 +1174,7 @@ impl Importe {
         Ok(None)
     }
 
-    fn deduction(&self, mois: Mois, p: &PaieVersee, brut: Montant, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
+    fn deduction(&self, mois: Mois, p: &PaieVersee, brut: Brut, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
         let jour = mois.dernier_jour();
         let limite = droit::grammaire::calculs()?.mesures.deduction_des_professions.par_annee;
         let activite = self.activite_du_mois(mois)?;
@@ -1343,16 +1343,16 @@ pub struct PaieImportee {
     /// L'assiette de sa taxe d'apprentissage, que sa DSN deposee declare (`PaieVersee::assiette_taxe_apprentissage`) ;
     /// `None` : ses pieces ne la disent pas, et elle ne se devine pas (regle 1).
     pub assiette_taxe_apprentissage: Option<Montant>,
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Le plafond applique : la base plafonnee que les pieces disent, quand elle est sous le brut.
     pub plafond: Option<Montant>,
-    pub total_sal: Option<Montant>,
-    pub total_pat: Option<Montant>,
+    pub total_sal: Option<CotisationsDuSalarie>,
+    pub total_pat: Option<CotisationsDeLEmployeur>,
     /// Le net avant impot : celui que le bulletin imprime, sinon le net paye ou verse plus l'impot preleve.
-    pub net_a_payer: Option<Montant>,
-    pub net_social: Option<Montant>,
-    pub net_imposable: Option<Montant>,
-    pub cout_employeur: Option<Montant>,
+    pub net_a_payer: Option<NetAvantImpot>,
+    pub net_social: Option<NetSocial>,
+    pub net_imposable: Option<NetImposable>,
+    pub cout_employeur: Option<CoutEmployeur>,
     pub numero_bulletin: Option<String>,
     /// Le prelevement a la source que les pieces disent ; `None` : elles n'en disent pas.
     pub pas: Option<PasImporte>,
@@ -2045,7 +2045,7 @@ pub enum SortDuBrut {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChiffresDits {
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     pub base_csg: Option<Option<Montant>>,
     pub base_cotisations: Option<Option<Montant>>,
 }

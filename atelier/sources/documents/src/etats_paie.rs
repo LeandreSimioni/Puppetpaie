@@ -27,7 +27,7 @@ use droit::detail;
 use socle::echec::{erreur, Classe};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois, PeriodeDemandee};
-use socle::grandeurs::{nulle, Grandeur, Montant};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Montant, NetAvantImpot, NetImposable, nulle};
 use engagement::ligne::PaiementDeLigne;
 use crate::prelevement::Prelevement;
 use crate::plan_comptable::{EtatDExport, FormatDExport, LogicielComptable, RegroupementDEtat};
@@ -441,11 +441,11 @@ pub struct LigneLivre {
     pub libelle_nature: String,
     /// Le titre du spectacle ; vide (`""`) sans spectacle, tant que `fiche_recapitulative` le lit en texte.
     pub spectacle: String,
-    pub brut: Option<Montant>,
-    pub cotisations_salariales: Option<Montant>,
-    pub cotisations_patronales: Option<Montant>,
-    pub net_imposable: Option<Montant>,
-    pub net_a_payer: Option<Montant>,
+    pub brut: Option<Brut>,
+    pub cotisations_salariales: Option<CotisationsDuSalarie>,
+    pub cotisations_patronales: Option<CotisationsDeLEmployeur>,
+    pub net_imposable: Option<NetImposable>,
+    pub net_a_payer: Option<NetAvantImpot>,
     pub pas: Option<Montant>,
     /// CE QUI PART AU SALARIE : d'une paie, son net a payer, son prelevement deduit (vide quand le bulletin ne dit pas
     /// son net) ; d'un ecart, ce qu'il verse (`engagement::etats::EcartDeclare::a_verser`, le meme que le bulletin
@@ -454,7 +454,7 @@ pub struct LigneLivre {
     /// La ligne est un ecart qui reprend un trop-verse (`engagement::etats::EcartDeclare::indu`) : ce qu'elle verse est a
     /// recuperer sur le salarie. L'etat des virements le lit ; il ne s'ecrit pas au livre.
     pub indu: bool,
-    pub cout_employeur: Option<Montant>,
+    pub cout_employeur: Option<CoutEmployeur>,
     /// Le jour du versement (`Engagement::versement_dit`) ; vide pour une paie importee dont les pieces ne le disent pas.
     pub verse_le: Option<Jour>,
     /// Le mois d'origine, quand la ligne est un ecart que la DSN de son mois porte (`engagement::etats::EcartDeclare`) :

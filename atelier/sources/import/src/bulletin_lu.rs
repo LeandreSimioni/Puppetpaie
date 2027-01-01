@@ -3,7 +3,7 @@ use declarations::identite::{EmployeurLu, IdentiteDeclaree, NaissanceDeclaree};
 use socle::date::{Jour, Periode};
 use socle::echec::{Echec, R};
 use socle::forme::Nombre as Imprime;
-use socle::grandeurs::{sans_zero, Cachets, Grandeur, Heures, HeuresParUnite, Jours, Montant, Taux};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Heures, HeuresParUnite, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, Taux, sans_zero};
 use fabrique_pdf::mesure;
 use crate::releve::Mesure;
 use droit::catalogue::{Catalogues, CodeDeRubrique};
@@ -1176,26 +1176,26 @@ pub struct BulletinLu {
     pub abattement: Option<socle::grandeurs::Taux>,
     pub lignes: Vec<LignePaie>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    pub brut: Montant,
+    pub brut: Brut,
     pub cotisations: Vec<Cotisation>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub total_employeur: Option<Montant>,
+    pub total_employeur: Option<CotisationsDeLEmployeur>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub total_salarie: Option<Montant>,
+    pub total_salarie: Option<CotisationsDuSalarie>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub net_social: Option<Montant>,
+    pub net_social: Option<NetSocial>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub net_avant_impot: Option<Montant>,
+    pub net_avant_impot: Option<NetAvantImpot>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub net_imposable: Option<Montant>,
+    pub net_imposable: Option<NetImposable>,
     pub pas: Option<Pas>,
     /// La somme versee (R. 3243-1, 10°) : une page d'un PDF la porte toujours (sans elle, elle ne se lit pas) ; aucune :
     /// une page lue sur une image ou elle ne se reconnait pas (`lire_sur_image` : les droits ne la lisent pas).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub net_a_payer: Option<Montant>,
+    pub net_a_payer: Option<NetApresImpot>,
     /// « Total verse par l'employeur ».
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub cout_employeur: Option<Montant>,
+    pub cout_employeur: Option<CoutEmployeur>,
     pub regle_le: Option<Jour>,
     pub mode_reglement: Option<String>,
     /// Les cumuls, dans l'ordre de la page : `cachets`, `jours`, `heures`, `brut`, `plafond`, `cout_employeur`...
@@ -1782,7 +1782,7 @@ impl<'a> Lecteur<'a> {
             }
         }
         let mut pas: Option<Pas> = None;
-        let mut net_imposable: Option<Montant> = None;
+        let mut net_imposable: Option<NetImposable> = None;
         let mut cumuls: Vec<(NomDeCumul, Cumul)> = Vec::new();
         if let Some(p) = pied {
             self.grilles(p, &mut pas, &mut net_imposable, &mut cumuls)?;
@@ -2709,12 +2709,12 @@ impl Lecteur<'_> {
 #[derive(Default)]
 struct Corps {
     lignes: Vec<LignePaie>,
-    brut: Option<Montant>,
+    brut: Option<Brut>,
     cotisations: Vec<Cotisation>,
-    total_employeur: Option<Montant>,
-    total_salarie: Option<Montant>,
-    net_social: Option<Montant>,
-    net_avant_impot: Option<Montant>,
+    total_employeur: Option<CotisationsDeLEmployeur>,
+    total_salarie: Option<CotisationsDuSalarie>,
+    net_social: Option<NetSocial>,
+    net_avant_impot: Option<NetAvantImpot>,
 }
 
 /// Le corps lu, et le milieu du rang qui le ferme (le net avant impot) : le pied commence sous lui.

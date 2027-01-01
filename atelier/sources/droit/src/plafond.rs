@@ -163,7 +163,7 @@ impl Regularisees {
             t2_conventionnelle: au_dela,
             t1_t2: r.cotisations,
             cet: if t1 < r.cotisations { r.cotisations } else { Montant::ZERO },
-            abattue_csg: r.brut,
+            abattue_csg: r.qui_s_abat,
         }
     }
 
@@ -172,12 +172,13 @@ impl Regularisees {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct RemunerationsRegularisees {
     pub cotisations: Montant,
-    pub brut: Montant,
+    /// Ce que l'abattement de la CSG compte.
+    pub qui_s_abat: Montant,
 }
 
 impl RemunerationsRegularisees {
     pub fn la_meme(remuneration: Montant) -> RemunerationsRegularisees {
-        RemunerationsRegularisees { cotisations: remuneration, brut: remuneration }
+        RemunerationsRegularisees { cotisations: remuneration, qui_s_abat: remuneration }
     }
 }
 
@@ -238,7 +239,7 @@ impl AnneeAnterieure {
     }
 
     pub fn ajouter(&mut self, portees: PorteesParLaPaie, remunerations: RemunerationsRegularisees, plafond: Montant, appliquees: Regularisees) {
-        let (c, b) = (remunerations.cotisations, remunerations.brut);
+        let (c, b) = (remunerations.cotisations, remunerations.qui_s_abat);
         self.t1.ajouter(c, plafond, appliquees.t1);
         self.abattue_csg.ajouter(b, plafond, appliquees.abattue_csg);
         if portees == PorteesParLaPaie::Toutes {
@@ -332,7 +333,7 @@ impl BasculeDeLaCet {
 }
 
 pub fn assiettes_plafonnees(remunerations: RemunerationsRegularisees, plafond: Montant, plafonnement: &Plafonnement) -> R<AssiettesPlafonnees> {
-    let (c, b) = (remunerations.cotisations, remunerations.brut);
+    let (c, b) = (remunerations.cotisations, remunerations.qui_s_abat);
     let calculs = calculs()?;
     let de = |calcul: &Calcul, r: Montant, cumul: fn(&AnneeAnterieure) -> &CumulDeLAssiette| match plafonnement {
         Plafonnement::ParPaie => calcul.sous(r, plafond),

@@ -54,7 +54,7 @@ pub(crate) struct Garanties {
     pub contributions: Montant,
 }
 
-pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees, journalier: &Journalier) -> R<Garanties> {
+pub(crate) fn garanties(e: &Entrees, brut: Brut, regularisees: &Regularisees, journalier: &Journalier) -> R<Garanties> {
     let (nat, bar) = (e.nature, e.bareme);
     let pj = bar.plafond_journalier;
     let calculs = droit::grammaire::calculs()?;
@@ -74,9 +74,9 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
     };
     let base_prevoyance = match prev.map(|p| p.base) {
         None => Montant::ZERO,
-        Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => journalier.part(&calculs.tranche_1, brut, pj, |d| d.t1),
+        Some(Some(Assiette::T1Journaliere)) if !nat.mensuelle() => journalier.part(&calculs.tranche_1, brut.montant(), pj, |d| d.t1),
         Some(Some(Assiette::T1Mensuelle)) if nat.mensuelle() => regularisees.t1,
-        Some(Some(Assiette::Brut)) => brut,
+        Some(Some(Assiette::Brut)) => brut.montant(),
         Some(autre) => {
             return Err(refus_detaille(socle::du_logiciel!("Le barème de l'année porte une prévoyance que le calcul de la CSG ne sait pas lire."), None, format!(
                 "Barème {} : la ligne `prevoyance` porte l'assiette {:?}, que le calcul de l'assiette CSG ne sait pas lire pour ce contrat.",
@@ -91,7 +91,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees,
         let (id, Some(_)) = (&r.id, part_patronale(r)) else { continue };
         let base = base_de(r)?;
         let base_t2 = if base == Assiette::T2PrevoyanceJournaliere && !nat.mensuelle() {
-            Some(journalier.part(&calculs.tranche_2_de_la_prevoyance, brut, pj, |d| d.t1_et_tranche_b))
+            Some(journalier.part(&calculs.tranche_2_de_la_prevoyance, brut.montant(), pj, |d| d.t1_et_tranche_b))
         } else if base == Assiette::T2Conventionnelle && nat.mensuelle() {
             Some(regularisees.t2_conventionnelle)
         } else {

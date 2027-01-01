@@ -30,8 +30,8 @@ pub fn assiette_de_la_ligne(r: &Rubrique, dfs: Option<&DeductionForfaitaire>, a_
 /// Les cotisations d'une paie, et leur somme de part et d'autre.
 pub(crate) struct Cotisations {
     pub lignes: Vec<LigneCotisation>,
-    pub patronales: Montant,
-    pub salariales: Montant,
+    pub patronales: CotisationsDeLEmployeur,
+    pub salariales: CotisationsDuSalarie,
 }
 
 /// 7.7 : LA BOUCLE DES COTISATIONS de la paie `e` sur ses `bases`, les `garanties` posees telles quelles. `cotise` est la
@@ -115,5 +115,5 @@ pub(crate) fn cotisations(e: &Entrees, bases: &Bases, mut lignes_des_garanties: 
                     .iter()
                     .any(|id| l.est(id))))
     });
-    Ok(Cotisations { lignes, patronales: tot_pat, salariales: tot_sal })
+    Ok(Cotisations { lignes, patronales: CotisationsDeLEmployeur::dit(tot_pat), salariales: CotisationsDuSalarie::dit(tot_sal) })
 }

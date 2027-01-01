@@ -9,7 +9,7 @@ use socle::echec::R;
 use droit::avis::{Avis, Detail, Selon};
 use droit::{detail, dit};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::{Brut, Montant, Taux};
 
 /// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
 pub const CHAMP_TAXE_SUR_LES_SALAIRES: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::TaxeSurLesSalaires;
@@ -65,7 +65,7 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
     }
 }
 
-pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
+pub fn assiette_d_une_reprise(brut: Option<Brut>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     let Some(brut) = brut else { return Ok(None) };
     let Some(base) = base_csg else { return Ok(Some(brut)) };
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;

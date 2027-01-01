@@ -7,7 +7,7 @@ use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
 use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NonNul, Par};
 use socle::mois::Mois;
 use socle::valeur_de_texte::Borne;
 
@@ -65,7 +65,7 @@ pub struct Declare {
     pub heures: Heures,
     pub cachets: Cachets,
     /// Son brut.
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Part de `heures` qui est de l'enseignement.
     pub heures_enseignement: Heures,
     /// Les heures de formation suivies.
@@ -634,7 +634,7 @@ pub struct Colonne {
     pub cachets: Cachets,
     pub heures: Heures,
     pub heures_equivalentes: Heures,
-    pub brut: Montant,
+    pub brut: Brut,
     pub enseignement: Heures,
     pub heures_ouverture: Option<Heures>,
 }

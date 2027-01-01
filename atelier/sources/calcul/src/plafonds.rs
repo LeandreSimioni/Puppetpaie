@@ -6,8 +6,8 @@ use socle::grandeurs::{Coefficient, Jours, Montant, Par};
 
 use crate::entrees::{DejaDansLeMois, Entrees};
 
-pub(crate) fn plafonnees(e: &Entrees, cotisations: Montant, brut_csg: Montant) -> R<AssiettesPlafonnees> {
-    droit::plafond::assiettes_plafonnees(RemunerationsRegularisees { cotisations, brut: brut_csg }, e.plafond_urssaf, &e.plafonnement)
+pub(crate) fn plafonnees(e: &Entrees, cotisations: Montant, qui_s_abat: Montant) -> R<AssiettesPlafonnees> {
+    droit::plafond::assiettes_plafonnees(RemunerationsRegularisees { cotisations, qui_s_abat }, e.plafond_urssaf, &e.plafonnement)
 }
 
 pub(crate) struct Journalier<'a> {

@@ -21,7 +21,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Jours, Montant, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, NonNul, Par, courte};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -329,7 +329,7 @@ pub struct Contenu {
     pub salarie: SalarieDuContrat,
     /// La fiche du spectacle telle que le calcul l'a lue ; `None` pour un contrat paye au mois.
     pub spectacle: Option<droit::fiche::Spectacle>,
-    pub brut: Montant,
+    pub brut: Brut,
     pub base_csg: Montant,
     pub plafond: Montant,
     /// Le « Plafond Urssaf » du bas de bulletin, tel que le calcul l'a pose (`plafond_urssaf`) et que la paie ecrite le
@@ -351,20 +351,20 @@ pub struct Contenu {
     pub smic: Par<Montant, Heures>,
     pub heures: Heures,
     pub lignes: Vec<LigneCotisation>,
-    pub total_pat: Montant,
-    pub total_sal: Montant,
+    pub total_pat: CotisationsDeLEmployeur,
+    pub total_sal: CotisationsDuSalarie,
     /// Ce qui se paie au salarie avant impot : le brut, moins les cotisations salariales, plus ou moins TOUTES les
     /// lignes hors assiette (defraiements, acompte retenu, indemnites), moins les avantages en nature, recus en nature
     /// (C. trav. R. 3243-1, 9° : « la somme qui aurait été versée au salarié en l'absence de retenue à la source »).
-    pub net_a_payer: Montant,
+    pub net_a_payer: NetAvantImpot,
     /// Le montant net social (S21.G00.58.004 de type 03, « Montant net social » du bulletin) : voir `calculer`
     /// (7.10). Le brut, moins les cotisations salariales, plus les lignes hors assiette qui sont un revenu ; ni
     /// remboursement de frais, ni mouvement de tresorerie (acompte).
-    pub net_social: Montant,
+    pub net_social: NetSocial,
     /// La remuneration nette fiscale (S21.G00.50.002, « Net imposable » du bulletin, base du PAS) : voir
     /// `calculer` (7.10) ; les lignes hors assiette n'y entrent que si le catalogue les dit imposables.
-    pub net_imposable: Montant,
-    pub cout_employeur: Montant,
+    pub net_imposable: NetImposable,
+    pub cout_employeur: CoutEmployeur,
     pub numero_bulletin: Option<crate::numeros::NumeroDeBulletin>,
     /// Les assiettes du calcul, que la DSN declare telles quelles, chacune dans ce qu'elle compte.
     pub bases: BTreeMap<Assiette, BaseDeCotisation>,
@@ -410,15 +410,15 @@ pub struct Contenu {
 impl Paie {
     /// Les champs sans valeur par defaut ; les autres partent a zero ou vides.
     pub(crate) fn nouveau(
-        engagement: Engagement, salarie: SalarieDuContrat, spectacle: Option<droit::fiche::Spectacle>, brut: Montant,
+        engagement: Engagement, salarie: SalarieDuContrat, spectacle: Option<droit::fiche::Spectacle>, brut: Brut,
         base_csg: Montant, plafond: Montant, plafond_urssaf: Montant, part_abattue_csg: Montant, smic: Par<Montant, Heures>, heures: Heures,
         plafond_temps_partiel: PlafondTempsPartiel,
     ) -> Paie {
         Paie(Contenu {
             compte_du_mois: None,
             engagement, salarie, spectacle, brut, base_csg, plafond, plafond_urssaf, part_abattue_csg, smic, heures,
-            lignes: Vec::new(), total_pat: Montant::ZERO, total_sal: Montant::ZERO, net_a_payer: Montant::ZERO, net_social: Montant::ZERO,
-            net_imposable: Montant::ZERO, cout_employeur: Montant::ZERO, numero_bulletin: None,
+            lignes: Vec::new(), total_pat: CotisationsDeLEmployeur::ZERO, total_sal: CotisationsDuSalarie::ZERO, net_a_payer: NetAvantImpot::ZERO, net_social: NetSocial::ZERO,
+            net_imposable: NetImposable::ZERO, cout_employeur: CoutEmployeur::ZERO, numero_bulletin: None,
             bases: BTreeMap::new(), remuneration: Vec::new(), reduction_generale: None,
             deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: Montant::ZERO,
             salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO, heures_de_la_reduction: Heures::ZERO,
@@ -439,7 +439,7 @@ impl Paie {
         let mut engagement = self.engagement.clone();
         engagement.lignes.clear();
         (engagement.jours, engagement.cachets, engagement.heures) = (socle::grandeurs::Jours::ZERO, socle::grandeurs::Cachets::ZERO, None);
-        let mut p = Paie::nouveau(engagement, self.salarie.clone(), self.spectacle.clone(), Montant::ZERO, Montant::ZERO, Montant::ZERO, self.plafond_urssaf, Montant::ZERO, self.smic, Heures::ZERO, self.plafond_temps_partiel);
+        let mut p = Paie::nouveau(engagement, self.salarie.clone(), self.spectacle.clone(), Brut::ZERO, Montant::ZERO, Montant::ZERO, self.plafond_urssaf, Montant::ZERO, self.smic, Heures::ZERO, self.plafond_temps_partiel);
         p.0.bases = self.bases.keys().map(|k| (*k, BaseDeCotisation::nulle(*k))).collect();
         p
     }
@@ -456,9 +456,9 @@ impl Paie {
     /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
     /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de rupture au-dela du du
     /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
-    pub fn net_verse(&self) -> R<Montant> {
+    pub fn net_verse(&self) -> R<NetVerse> {
         let au_dela = sans_abattement(&self.remuneration, |l| !l.imposable)?;
-        Ok(self.net_imposable + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?)
+        Ok(NetVerse::dit(self.net_imposable.montant() + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?))
     }
 
     /// Le salaire non imposable d'un apprenti, de la paie seule.
@@ -474,43 +474,43 @@ impl Paie {
     /// CE QUE VERSE LA PAIE, SES RAPPELS DE SALAIRE COMPRIS (`Contenu::rappels`) : son net imposable (S21.G00.50.002), son
     /// net verse (50.004), son net a payer et son montant net social (58 de type 03). Les rappels sont du versement du
     /// mois (BOI-IR-PAS-30-10-50, § 1) ; une correction de ce mois les redit (`dsn::bloc_regularisation`).
-    pub fn net_imposable_verse(&self) -> Montant {
+    pub fn net_imposable_verse(&self) -> NetImposable {
         self.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&self.rappels)
     }
 
-    pub fn net_verse_avec_les_rappels(&self) -> R<Montant> {
-        Ok(self.net_verse()? + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<Montant>())
+    pub fn net_verse_avec_les_rappels(&self) -> R<NetVerse> {
+        Ok(self.net_verse()? + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<NetVerse>())
     }
 
-    pub fn net_a_payer_verse(&self) -> Montant {
+    pub fn net_a_payer_verse(&self) -> NetAvantImpot {
         self.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&self.rappels)
     }
 
     /// LE NET A PAYER APRES IMPOT, « MONTANT NET À PAYER (en Euros) » du bulletin (`documents::bulletin`) : le net avant
     /// impot que la paie verse, rappels compris (`net_a_payer_verse`), moins l'impot que retient le prelevement `pas`
     /// imprime sur son bulletin (`documents::prelevement::des_paies`).
-    pub fn net_paye(&self, pas: &droit::pas::Versement) -> Montant {
+    pub fn net_paye(&self, pas: &droit::pas::Versement) -> NetApresImpot {
         self.apres_l_impot(pas.impot_retenu())
     }
 
-    fn apres_l_impot(&self, impot: Montant) -> Montant {
-        self.net_a_payer_verse() - impot
+    fn apres_l_impot(&self, impot: Montant) -> NetApresImpot {
+        self.net_a_payer_verse().apres(impot)
     }
 
-    pub fn brut_verse(&self) -> Montant {
-        self.brut + self.rappels.iter().map(|r| r.brut).sum::<Montant>()
+    pub fn brut_verse(&self) -> Brut {
+        self.brut + self.rappels.iter().map(|r| r.brut).sum::<Brut>()
     }
 
-    pub fn cotisations_salariales_versees(&self) -> Montant {
-        self.total_sal + self.rappels.iter().map(|r| r.total_sal).sum::<Montant>()
+    pub fn cotisations_salariales_versees(&self) -> CotisationsDuSalarie {
+        self.total_sal + self.rappels.iter().map(|r| r.total_sal).sum::<CotisationsDuSalarie>()
     }
 
-    pub fn cotisations_patronales_versees(&self) -> Montant {
-        self.total_pat + self.rappels.iter().map(|r| r.total_pat).sum::<Montant>()
+    pub fn cotisations_patronales_versees(&self) -> CotisationsDeLEmployeur {
+        self.total_pat + self.rappels.iter().map(|r| r.total_pat).sum::<CotisationsDeLEmployeur>()
     }
 
-    pub fn cout_employeur_verse(&self) -> Montant {
-        self.cout_employeur + self.rappels.iter().map(|r| r.cout_employeur).sum::<Montant>()
+    pub fn cout_employeur_verse(&self) -> CoutEmployeur {
+        self.cout_employeur + self.rappels.iter().map(|r| r.cout_employeur).sum::<CoutEmployeur>()
     }
 
     /// LE MONTANT DE CE TOTAL ; le brut et les cotisations sont ceux du mois, que le bulletin separe de ceux de chaque

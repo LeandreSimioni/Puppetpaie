@@ -17,6 +17,8 @@ use crate::num::{self, Decimal};
 use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
+mod notions;
+pub use notions::{DeLaPaie, Notion};
 pub use par::{aux_heures_de_sa_case, au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert
@@ -308,6 +310,15 @@ grandeurs! {
     // `change.csv` ; `TauxDeChange::UN` : l'euro.
     TauxDeChange, [], "un taux de change", "UN TAUX DE CHANGE : des euros pour une unité d'une monnaie (`0.92` : le taux de chancellerie d'une monnaie pour un lieu) ; montant en devise x taux de change = montant.", fractionnable;
     Minutes, [], "un nombre de minutes", "DES MINUTES : une durée en minutes (`20` : la pause d'une journée de travail de six heures, C. trav. L. 3121-16) ; des heures s'y comptent exactement (`Heures::en_minutes`), sans le tiers d'heure qu'un decimal n'écrit pas.", fractionnable;
+    Brut, ["€"], "un montant en euros", "LE BRUT : ce que paient les lignes soumises aux cotisations.", fractionnable;
+    NetImposable, ["€"], "un montant en euros", "LE NET IMPOSABLE : la rémunération nette fiscale.", fractionnable;
+    NetSocial, ["€"], "un montant en euros", "LE NET SOCIAL : le montant net social.", fractionnable;
+    NetAvantImpot, ["€"], "un montant en euros", "LE NET AVANT IMPOT : ce qui se paierait sans le prélèvement à la source.", fractionnable;
+    NetApresImpot, ["€"], "un montant en euros", "LE NET APRES IMPOT : ce que le salarié reçoit, le prélèvement à la source retenu.", fractionnable;
+    NetVerse, ["€"], "un montant en euros", "LE NET VERSE, celui que la DSN déclare.", fractionnable;
+    CotisationsDuSalarie, ["€"], "un montant en euros", "LES COTISATIONS DU SALARIE : le total de ses parts.", fractionnable;
+    CotisationsDeLEmployeur, ["€"], "un montant en euros", "LES COTISATIONS DE L'EMPLOYEUR : le total de ses parts, allègements déduits.", fractionnable;
+    CoutEmployeur, ["€"], "un montant en euros", "LE COUT EMPLOYEUR : le brut et les cotisations de l'employeur.", fractionnable;
     Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant.", fractionnable;
 }
 

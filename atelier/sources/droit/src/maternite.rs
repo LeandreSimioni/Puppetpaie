@@ -4,7 +4,7 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::{regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::{Annee, Mois};
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, JourDUneAnnee, Rang};
 
@@ -125,7 +125,7 @@ impl ConditionDOuverture {
 #[derive(Debug, Clone, Copy)]
 pub struct PaieDuGain {
     pub fin: Jour,
-    pub brut: Montant,
+    pub brut: Brut,
     pub retenu: Montant,
 }
 

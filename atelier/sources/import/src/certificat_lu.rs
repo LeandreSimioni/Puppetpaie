@@ -28,7 +28,7 @@ use std::path::Path;
 use declarations::identite::{EmployeurLu, IdentiteDeclaree};
 use droit::fiche::Nir;
 use socle::date::{Jour, Periode};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant};
 use crate::releve::Mesure;
 
 /// Deux mots sont sur le meme rang quand leurs milieux verticaux sont a moins de cela.
@@ -134,7 +134,7 @@ pub struct Certificat {
     /// Le « NB JOURS OU CACHETS » (des chiffres seuls), lu une fois, a la lecture de la piece.
     pub nombre: Option<JoursOuCachetsLus>,
     pub base_conge: Option<Montant>,
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// La date de signature.
     pub signe_le: Option<Jour>,
 }

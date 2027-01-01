@@ -11,7 +11,7 @@ use crate::grammaire::mesures::{ApprentissageDeLaLoi, PartDuMinimum};
 use crate::source::{regles as groupe, Fondement};
 use socle::date::{Anciennete, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Heures, Jours, Montant, NonNul, Par, Taux};
 use socle::valeur_de_texte::{Ages, AuProrata};
 
 socle::noms_fermes! {
@@ -139,25 +139,25 @@ pub struct Exoneration {
 }
 
 impl Exoneration {
-    pub fn au_dela(&self, brut: Montant) -> Montant {
-        (brut - self.plafond).max(Montant::ZERO)
+    pub fn au_dela(&self, brut: Brut) -> Montant {
+        (brut.montant() - self.plafond).max(Montant::ZERO)
     }
 
-    pub fn heures_en_plus_au_dela(&self, heures_en_plus: Montant, brut: NonNul<Montant>) -> Montant {
+    pub fn heures_en_plus_au_dela(&self, heures_en_plus: Montant, brut: NonNul<Brut>) -> Montant {
         self.de_ses_heures_en_plus.de(self.au_dela(brut.grandeur()), heures_en_plus, brut)
     }
 
     /// La part du brut `brut` qui ne cotise pas.
-    pub fn exonere(&self, brut: Montant) -> Montant {
-        brut.min(self.plafond).max(Montant::ZERO)
+    pub fn exonere(&self, brut: Brut) -> Montant {
+        brut.montant().min(self.plafond).max(Montant::ZERO)
     }
 
     /// La CSG et la CRDS sont-elles dues sur une remuneration `brut` ?
-    pub fn csg_due(&self, brut: Montant) -> bool {
-        self.csg_au_dela && brut > self.plafond
+    pub fn csg_due(&self, brut: Brut) -> bool {
+        self.csg_au_dela && brut.montant() > self.plafond
     }
 
-    pub fn soumis_a_la_csg(&self, brut: Montant) -> Montant {
+    pub fn soumis_a_la_csg(&self, brut: Brut) -> Montant {
         match self.csg_au_dela {
             true => self.au_dela(brut),
             false => Montant::ZERO,

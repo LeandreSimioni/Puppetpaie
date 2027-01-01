@@ -8,10 +8,10 @@ use crate::entrees::{Entrees, Remuneration};
 
 /// Ce que la paie verse et declare.
 pub(crate) struct Nets {
-    pub a_payer: Montant,
-    pub social: Montant,
-    pub imposable: Montant,
-    pub cout_employeur: Montant,
+    pub a_payer: NetAvantImpot,
+    pub social: NetSocial,
+    pub imposable: NetImposable,
+    pub cout_employeur: CoutEmployeur,
 }
 
 /// La somme des lignes de remuneration que `f` retient.
@@ -21,7 +21,8 @@ fn somme(e: &Entrees, f: impl Fn(&Remuneration) -> bool) -> Montant {
 
 /// 7.10 : LES NETS de la paie `e`, de `brut` soumis, ses cotisations `tot_sal` et `tot_pat` par ses `lignes`, `exonere` le
 /// net de ses heures en plus.
-pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_sal: Montant, tot_pat: Montant, exonere: Montant) -> R<Nets> {
+pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal: CotisationsDuSalarie, tot_pat: CotisationsDeLEmployeur, exonere: Montant) -> R<Nets> {
+    let (brut, tot_sal) = (brut.montant(), tot_sal.montant());
     // Ce qui est hors assiette se paie ou se retient quand meme.
     let hors_assiette = somme(e, |l| !l.soumis);
     let en_nature = somme(e, |l| l.en_nature);
@@ -63,11 +64,11 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Montant, tot_s
     let soumise_non_imposable = somme(e, |l| l.soumis && !l.imposable);
     let imposable = brut - soumise_non_imposable - tot_sal + hors_assiette_imposable + reintegrations(lignes) + csg_non_admise_en_deduction(lignes, non_imposable)? - exonere;
     Ok(Nets {
-        a_payer: net,
-        social: brut - tot_sal + hors_assiette_revenu,
-        imposable,
+        a_payer: NetAvantImpot::dit(net),
+        social: NetSocial::dit(brut - tot_sal + hors_assiette_revenu),
+        imposable: NetImposable::dit(imposable),
         // La gratification d'un stagiaire dans la franchise se paie sans etre au brut soumis.
-        cout_employeur: brut + tot_pat + somme(e, |l| l.gratification),
+        cout_employeur: CoutEmployeur::dit(brut + tot_pat.montant() + somme(e, |l| l.gratification)),
     })
 }
 
@@ -80,8 +81,8 @@ pub(crate) struct Remunerations51 {
 
 /// Le 51 de type 002 (« Salaire brut soumis à contributions d'Assurance chômage ») : sous deduction forfaitaire
 /// specifique, les frais reintegres y entrent avec le brut (fiche net-entreprises 484, `bases::bases`).
-pub(crate) fn remunerations_51(e: &Entrees, brut: Montant, cotise: Montant) -> Remunerations51 {
-    let nat = e.nature;
+pub(crate) fn remunerations_51(e: &Entrees, brut: Brut, cotise: Montant) -> Remunerations51 {
+    let (nat, brut) = (e.nature, brut.montant());
     let soumis_au_chomage = cotise + e.frais_reintegres();
     if nat.remunerations_au_brut() {
         return Remunerations51 { base: brut, retabli: brut, chomage: soumis_au_chomage };

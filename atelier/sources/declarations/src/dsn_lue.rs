@@ -18,7 +18,7 @@ use droit::nature_declaration::NatureDeLaDeclaration;
 use droit::natures::{DispositifDePolitiquePublique, Fraction, IdentifiantDeDeclaration, ListeDeLaNorme, ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NumeroDOrdre, RubriqueDeLaNorme, TypeDActivite, TypeDeRemuneration, UniteDeMesure, VersionDeLaNorme};
 use droit::type_taux_pas::TypeDeTauxPas;
 use droit::pas::TauxDePas;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, Taux};
 use droit::organismes::IdentifiantDOrganisme;
 use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::importe::Nets;
@@ -593,7 +593,7 @@ pub struct Adhesion {
 /// type 01).
 #[derive(Clone, Debug)]
 pub struct Mesures {
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Les remunerations de type 010 qui disent leur montant, chacune avec sa periode (51.001, .002).
     salaires_de_base: Vec<Remuneration>,
     pub jours: Jours,

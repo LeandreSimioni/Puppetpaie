@@ -30,7 +30,7 @@ use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
 use socle::echec::{refus_avec, Lieu, R};
-use socle::grandeurs::{ecrit::norme, Cachets, Heures, Jours, Montant, Signe, Taux, Unites};
+use socle::grandeurs::{Cachets, Heures, Jours, Montant, NetImposable, Signe, Taux, Unites, ecrit::norme};
 use socle::refus;
 use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, OrganismeDeLaDsn, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
 use engagement::numeros::NumeroContrat;
@@ -427,7 +427,7 @@ pub fn bloc_individu(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, s: &dro
 /// salaire d'un apprenti n'est pas impose : « Plusieurs abattements et exonérations (déterminées en fonction d'un seuil) ne
 /// sont pas à déduire : cas des [...] apprentis et stagiaires. [...] Si le revenu [...] est intégralement non imposable, la
 /// rubrique est renseignée à zéro » (`bloc-S21.G00.50.txt`).
-fn remuneration_nette_fiscale(net_imposable: Montant, non_imposable: Montant) -> Montant {
+fn remuneration_nette_fiscale(net_imposable: NetImposable, non_imposable: Montant) -> Montant {
     match net_imposable.est_nul() {
         true => Montant::ZERO,
         false => net_imposable + non_imposable,

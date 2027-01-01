@@ -25,7 +25,7 @@ use engagement::{self, LignePaie, PlaceDuMois};
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, MontantUnitaire, NetApresImpot, NombreDeMois, Par};
 
 use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
@@ -5135,7 +5135,7 @@ pub(crate) const NET_PAYE: &str = "Net à payer";
 /// brut et son cout employeur. Se visent ceux que la carte offre (`engagement::viser::DE_LA_CARTE`), quand elle a de
 /// quoi faire varier (`la_carte_se_vise`, `engagement::viser::la_carte_se_vise`) ; le net paye jamais : il depend du
 /// prelevement a la source du salarie.
-fn montants_de_la_carte(net: Montant, net_paye: Option<Montant>, brut: Montant, cout: Montant, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
+fn montants_de_la_carte(net: Montant, net_paye: Option<NetApresImpot>, brut: Brut, cout: Montant, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
     let si = |c: Cible| (la_carte_se_vise && engagement::viser::DE_LA_CARTE.contains(&c)).then_some(c);
     let mut out = vec![MontantDeLaCarte { libelle: "Net", montant: net, se_vise: si(Cible::Net) }];
     if let Some(m) = net_paye {
@@ -5484,9 +5484,9 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
 #[derive(Debug, Clone)]
 struct Trois {
     /// Vide tant que le net paye d'une de ces paies ne l'est (`Chiffres::net_paye`).
-    net_paye: Option<Montant>,
-    brut: Montant,
-    cout_employeur: Montant,
+    net_paye: Option<NetApresImpot>,
+    brut: Brut,
+    cout_employeur: CoutEmployeur,
     engagements: usize,
 }
 
@@ -5497,12 +5497,12 @@ struct Chiffres {
     salarie: SalarieVu,
     /// Le nom du salarie tel que la colonne « Le mois » l'ecrit.
     nom: String,
-    brut: Montant,
+    brut: Brut,
     /// CE QUE LA COMPAGNIE VIRE : la somme effectivement recue par le salarie (C. trav. R. 3243-1, 10°,
     /// `atelier/reference/sources/code-du-travail/articles-20261029.md`), le « MONTANT NET À PAYER » du bulletin : le net
     /// a payer moins l'impot preleve a la source. Une paie que rien n'a encore validee n'en a pas (`Paie::pas`) : vide.
-    net_paye: Option<Montant>,
-    cout_employeur: Montant,
+    net_paye: Option<NetApresImpot>,
+    cout_employeur: CoutEmployeur,
 }
 
 impl Chiffres {
@@ -5578,7 +5578,7 @@ struct ParSalarie {
     salarie: IdSalarie,
     nom: String,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_paye: Option<Montant>,
+    net_paye: Option<NetApresImpot>,
     engagements_dit: String,
     survol_dit: String,
 }
@@ -5646,7 +5646,7 @@ pub(crate) struct PaieFermee {
     #[serde(skip_serializing_if = "Option::is_none")]
     bulletin_dit: Option<String>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_paye: Option<Montant>,
+    net_paye: Option<NetApresImpot>,
     #[serde(skip_serializing_if = "Chevrons::aucun")]
     chevrons: Chevrons,
     #[serde(skip_serializing_if = "Option::is_none")]

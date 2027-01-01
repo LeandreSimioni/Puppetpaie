@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, Par};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};
@@ -226,9 +226,9 @@ pub struct FormeDePaie<A> {
     #[serde(with = "bases")]
     pub bases: BTreeMap<droit::assiette::Assiette, BaseDeCotisation>,
     #[serde(with = "nombre")]
-    pub brut: Montant,
+    pub brut: Brut,
     #[serde(with = "nombre")]
-    pub cout_employeur: Montant,
+    pub cout_employeur: CoutEmployeur,
     pub deduction_forfaitaire: Option<crate::calcul::DeductionForfaitaire>,
     pub engagement: FormeDEngagement,
     #[serde(with = "nombre")]
@@ -240,11 +240,11 @@ pub struct FormeDePaie<A> {
     #[serde(deserialize_with = "lignes_relues")]
     pub lignes: Vec<LigneCotisation>,
     #[serde(with = "nombre")]
-    pub net_a_payer: Montant,
+    pub net_a_payer: NetAvantImpot,
     #[serde(with = "nombre")]
-    pub net_imposable: Montant,
+    pub net_imposable: NetImposable,
     #[serde(with = "nombre")]
-    pub net_social: Montant,
+    pub net_social: NetSocial,
     pub numero_bulletin: Option<crate::numeros::NumeroDeBulletin>,
     pub reduction_generale: Option<droit::reduction::ReductionGenerale>,
     pub remuneration: Vec<LigneBrut>,
@@ -258,9 +258,9 @@ pub struct FormeDePaie<A> {
     pub smic: Par<Montant, Heures>,
     pub spectacle: Option<Cle<droit::contexte::IdSpectacle>>,
     #[serde(with = "nombre")]
-    pub total_pat: Montant,
+    pub total_pat: CotisationsDeLEmployeur,
     #[serde(with = "nombre")]
-    pub total_sal: Montant,
+    pub total_sal: CotisationsDuSalarie,
     #[serde(with = "nombre")]
     pub plafond: Montant,
     #[serde(with = "nombre")]

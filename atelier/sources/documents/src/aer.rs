@@ -54,7 +54,7 @@ use crate::cachet;
 use socle::date::{Jour, Periode};
 use socle::echec::refus;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant};
 use engagement::calcul::Paie;
 
 /// Les champs du cadre 5, et rien d'autre.
@@ -250,7 +250,7 @@ pub struct Ligne {
     /// Le numero d'objet du contrat ; hors de sa forme, aucun (`NumeroObjetSpectacle::d_une_piece`).
     pub objet: Option<droit::fiche::NumeroObjetSpectacle>,
     pub jours: Option<Jours>,
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// La page de la case du debut de la periode ; aucune quand le formulaire ne la pose sur aucune page.
     pub page: Option<usize>,
 }

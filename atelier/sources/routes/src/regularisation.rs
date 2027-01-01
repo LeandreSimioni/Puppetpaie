@@ -15,7 +15,7 @@ use engagement::numeros::NumeroContrat;
 use droit::avis::Avis;
 use droit::contexte::Contexte;
 use socle::echec::R;
-use socle::grandeurs::{ecrit, Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetAvantImpot, NetImposable, ecrit};
 use socle::mois::{Graphie, Mois};
 use crate::etapes::Moteur;
 
@@ -25,17 +25,17 @@ use crate::etapes::Moteur;
 #[derive(Debug, Serialize)]
 pub(crate) struct Resume {
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    brut: Montant,
+    brut: Brut,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    net_a_payer: Montant,
+    net_a_payer: NetAvantImpot,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    net_imposable: Montant,
+    net_imposable: NetImposable,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    cotisations_salariales: Montant,
+    cotisations_salariales: CotisationsDuSalarie,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    cotisations_patronales: Montant,
+    cotisations_patronales: CotisationsDeLEmployeur,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    cout_employeur: Montant,
+    cout_employeur: CoutEmployeur,
     #[serde(serialize_with = "ecrit::entier::serialize")]
     cachets: Cachets,
     /// Les heures au centieme ; `None` : un engagement qui ne compte pas d'heures.
@@ -50,17 +50,17 @@ pub(crate) struct Resume {
 #[derive(Debug, Serialize)]
 pub(crate) struct Ecart {
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    brut: Montant,
+    brut: Brut,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    net_a_payer: Montant,
+    net_a_payer: NetAvantImpot,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    net_imposable: Montant,
+    net_imposable: NetImposable,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    cotisations_salariales: Montant,
+    cotisations_salariales: CotisationsDuSalarie,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    cotisations_patronales: Montant,
+    cotisations_patronales: CotisationsDeLEmployeur,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    cout_employeur: Montant,
+    cout_employeur: CoutEmployeur,
     #[serde(serialize_with = "ecrit::entier::serialize")]
     cachets: Cachets,
     /// `None` : l'une des deux paies ne compte pas d'heures.

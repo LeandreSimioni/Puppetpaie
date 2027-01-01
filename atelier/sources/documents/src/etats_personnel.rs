@@ -14,7 +14,7 @@ use socle::date::Jour;
 use socle::mois::Mois;
 use crate::etats_paie::{finir, titre_spectacle, Demande, Lecture, Periode};
 use crate::plan_comptable::EtatDExport;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant};
 use crate::tableaux_export::{au_rang, jj, qui, refus, section_du_mois, sections_de, colonne as C, Ligne, RangDansLEtat, Section, SourcesDeLEtat, Tableau, R};
 
 // ============================================================ 13. les contrats
@@ -36,7 +36,7 @@ struct ContratMois {
     debut: Jour,
     /// La fin du contrat, sinon son dernier jour travaille.
     fin: Option<Jour>,
-    brut: Option<Montant>,
+    brut: Option<Brut>,
 }
 
 /// Chaque contrat de la periode, une ligne par mois de paie, lu dans les paies du mois (`Lecture::paies` : la paie

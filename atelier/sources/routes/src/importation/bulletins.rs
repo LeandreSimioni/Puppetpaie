@@ -74,7 +74,7 @@ use socle::echec::erreur;
 use crate::importation::completer as completer;
 use import::proposee;
 use import::tri::Sorte;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant};
 use socle::texte::euros;
 use import::attestes::{Atteste, BlocDImport, Registre, Reste};
 use engagement::importe::{Attestation, CleDePaieVersee, ContratAtteste, ContratLu, PaieLue, PaieVersee};
@@ -98,7 +98,7 @@ pub(crate) struct Compte {
     heures: Heures,
     cachets: Cachets,
     jours: Jours,
-    brut: Montant,
+    brut: Brut,
 }
 
 /// Le compte rendu d'une page de PDF.
@@ -1403,7 +1403,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
     struct Prise {
         chemin: CheminRelatif,
         page: usize,
-        brut: Montant,
+        brut: Brut,
         net: Option<Montant>,
         numero: Option<String>,
         fichier: usize,

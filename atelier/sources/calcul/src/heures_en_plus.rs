@@ -99,11 +99,11 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
     let calculs = droit::grammaire::calculs()?;
-    let abattue = a.brut_csg - calculs.abattement_de_la_csg.de_la_part(a.abattue);
+    let abattue = a.qui_s_abat - calculs.abattement_de_la_csg.de_la_part(a.abattue);
     let assiette_csg = match apprenti {
         Some(e) if !e.csg_due(a.brut) => Montant::ZERO,
         Some(_) => abattue.par(entier) * remuneration,
-        None => match NonNul::de(a.brut_csg) {
+        None => match NonNul::de(a.qui_s_abat) {
             Some(s_abat) => abattue.par(s_abat) * remuneration,
             None => remuneration,
         },

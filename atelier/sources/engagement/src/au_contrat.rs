@@ -12,13 +12,13 @@ use crate::calcul::{LigneBrut, Paie};
 use crate::ligne::PaiementDeLigne;
 use droit::catalogue::Regles;
 use socle::date::Jour;
-use socle::grandeurs::{Montant, NonNul};
+use socle::grandeurs::{Brut, Montant, NonNul};
 
 /// Les lignes que le contrat cite, chaque frais entier, et le brut qu'il dit : celui de la paie, sans la part des frais
 /// qui depasse leur limite.
 pub struct RemunerationDuContrat {
     pub lignes: Vec<LigneBrut>,
-    pub brut: Montant,
+    pub brut: Brut,
 }
 
 /// Une ligne citee, et ses jours : ils disent quel frais une part au-dela complete.

@@ -18,7 +18,7 @@ use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, 
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::valeur_de_texte::Fois;
 use socle::mois::Annee;
 use socle::texte::euros;
@@ -226,7 +226,7 @@ struct CorrectionDUnePaie<F = Jour> {
     #[serde(serialize_with = "a_lire")]
     heures: Option<Heures>,
     #[serde(serialize_with = "en_euros_a_lire")]
-    brut: Option<Montant>,
+    brut: Option<Brut>,
 }
 
 /// UN MONTANT DANS LA VALEUR D'UNE CASE, au centime comme le bulletin l'imprime (« 1 244,20 »,
@@ -328,7 +328,7 @@ struct LignePrevue<F = Jour> {
     heures: Option<Heures>,
     nature: Option<NatureDUneLigne>,
     #[serde(serialize_with = "a_lire")]
-    brut: Option<Montant>,
+    brut: Option<Brut>,
 }
 
 /// LA NATURE D'UNE LIGNE PREVUE (Léandre, 27/11/2026 : « un seul déroulant : Artiste, Technicien, Enseignement,
@@ -987,7 +987,7 @@ enum PaieDeLaPiece {
     Attestee { ligne: ContratLu, source: Source, bloc: BlocDImport },
     /// Un contrat depose : ses heures et ses cachets (ses lignes de travail qui se declarent en heures ou en cachets),
     /// son brut, son numero d'objet ; chacun vide quand il ne se lit pas. Il ne dit ni ses jours, ni son enseignement.
-    Contrat { heures: Option<Heures>, cachets: Option<Cachets>, brut: Option<Montant>, numero_objet: Option<NumeroObjetSpectacle> },
+    Contrat { heures: Option<Heures>, cachets: Option<Cachets>, brut: Option<Brut>, numero_objet: Option<NumeroObjetSpectacle> },
 }
 
 impl PaieDeLaPiece {
@@ -1020,7 +1020,7 @@ enum DejaAtteste {
 /// aucun pour une attestation employeur, une image ou une ligne prévue.
 #[derive(Debug, Clone, Copy)]
 struct CoutDUnePaie {
-    brut: Montant,
+    brut: Brut,
     verse: Montant,
     net: Montant,
     base_conge: Option<Montant>,
@@ -1794,7 +1794,7 @@ fn bulletin_de_la_page(page: usize) -> String {
 
 /// LES CHIFFRES D'UNE PAIE, tels que la personne les lit (« 16 h, 2 cachets, 4 jours, 244,20 € ») : seulement ceux qui
 /// sont dits, au singulier sous deux ; « aucun chiffre » quand rien ne l'est.
-fn chiffres_dits(heures: Option<Heures>, cachets: Option<Cachets>, jours: Option<Jours>, brut: Option<Montant>) -> String {
+fn chiffres_dits(heures: Option<Heures>, cachets: Option<Cachets>, jours: Option<Jours>, brut: Option<Brut>) -> String {
     use socle::texte::{au_pluriel, par_milliers};
     let dits: Vec<String> = [
         heures.map(socle::texte::heures),
@@ -2858,7 +2858,7 @@ struct PaieComptee {
     /// Ses heures de formation, en plus des heures : une ligne prevue seule les dit.
     formation: Option<Heures>,
     jours: Option<Jours>,
-    brut: Option<Montant>,
+    brut: Option<Brut>,
     /// Le salaire de son enseignement, quand sa piece le dit a part (`Attestee::salaire_d_enseignement`).
     salaire_d_enseignement: Option<Montant>,
     dates_d_une_paie: bool,
@@ -5352,7 +5352,7 @@ fn estimer(
     let mut du_mois: BTreeMap<socle::mois::Mois, Montant> = BTreeMap::new();
     for g in &ensemble {
         let siens: Vec<(&PaieComptee, Montant)> = g.iter().filter_map(|x| x.brut_de_reference().map(|b| (*x, b))).collect();
-        let brut: Montant = siens.iter().map(|(_, b)| *b).sum();
+        let brut: Brut = siens.iter().map(|(_, b)| *b).sum();
         let periodes = g.iter().filter_map(|x| x.debut.map(|d| Periode::du_au(d, x.fin))).collect::<Result<Vec<_>, _>>()?;
         let Some(premiere) = g.first() else { continue };
         let (limite, note) = match periodes.is_empty() {
@@ -5750,7 +5750,7 @@ fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, jour: &AllocationDuJo
 /// travail `sans` ; « de moins » quand il donne moins), et de plus que sans le chomage (`avec` : le chomage avec ce
 /// travail, face au salaire brut de l'annee `brut` ; Léandre, 28/11/2026 : « je trouve ça bien d'écrire aussi sans le
 /// chômage vu qu'on écrit sans le travail »).
-fn de_plus_dit((ecart, ecart_haut): (Montant, Montant), sans: String, (avec, avec_haut): (Montant, Montant), brut: Montant) -> String {
+fn de_plus_dit((ecart, ecart_haut): (Montant, Montant), sans: String, (avec, avec_haut): (Montant, Montant), brut: Brut) -> String {
     let travail = match ecart.min(ecart_haut) >= Montant::ZERO {
         true => format!("{} de plus que sans travailler ({})", bouts(ecart, ecart_haut, environ), sans),
         false if ecart.max(ecart_haut) <= Montant::ZERO => format!("{} de moins que sans travailler ({})", bouts(ecart.abs(), ecart_haut.abs(), environ), sans),
@@ -6196,7 +6196,7 @@ struct CoutDuTravailDit {
 #[derive(Debug, Serialize)]
 struct PointDuCout {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    brut: Montant,
+    brut: Brut,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     verse: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
@@ -6227,7 +6227,7 @@ struct RepereDit {
     est: SorteDeRepere,
     titre: &'static str,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    brut: Montant,
+    brut: Brut,
     dit: String,
 }
 

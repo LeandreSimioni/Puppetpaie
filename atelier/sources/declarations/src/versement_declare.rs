@@ -15,7 +15,7 @@ use droit::pas::TauxDePas;
 use engagement::calcul::Paie;
 
 use socle::echec::{refus_avec, Lieu, Echec, R};
-use socle::grandeurs::{Montant, Signe};
+use socle::grandeurs::{Brut, Montant, NetImposable, NetSocial, NetVerse, Signe};
 use socle::mois::Mois;
 
 /// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant ou une quantite (a changer de
@@ -77,15 +77,15 @@ pub struct VersementDeclare {
     /// `dit`.
     pub declaree: Option<Mois>,
     /// Son net imposable ; la DSN y ajoute le salaire non imposable d'un apprenti (S21.G00.50.002, `dsn::remuneration_nette_fiscale`).
-    pub net_imposable: Montant,
+    pub net_imposable: NetImposable,
     /// S21.G00.50.011 : le salaire non imposable d'un apprenti.
     pub non_imposable: Montant,
     /// S21.G00.50.004 (le montant net verse de la norme : la RNF moins CSG/CRDS non deductible et sante patronale).
-    pub net_verse: Montant,
+    pub net_verse: NetVerse,
     /// S21.G00.58.004 du type 03 de la periode d'origine : le montant net social declare pour elle (`dsn::net_social`).
     /// Ni lui ni les frais ne disent ce qui a ete paye : le net deja verse se lit sur le bulletin
     /// (`produire_regularisations`).
-    pub net_social: Montant,
+    pub net_social: NetSocial,
     /// Les montants nets sociaux que des corrections deja portees ont declares aux dates du mois de leur versement (norme
     /// DSN 2026.1, S21.G00.58.003, p. 265 ; BOSS, montant net social, Q 35 et Q 41 : `dsn::blocs_58_de_la_correction`) :
     /// ils sont declares pour ce contrat, hors de la periode d'origine. Zero sans correction portee.
@@ -95,7 +95,7 @@ pub struct VersementDeclare {
     /// Les remboursements de frais declares : la somme des S21.G00.54.002 de type 07, 08 et 09 (`FRAIS_54`).
     pub frais: Montant,
     /// S21.G00.51.013 du type 001.
-    pub brut: Montant,
+    pub brut: Brut,
     /// Les rubriques 51, 53, 54, 58, 78, 79 et 81 du versement, dans l'ordre ecrit, valeurs telles quelles ; le bloc 58
     /// est celui de la periode d'origine (les rappels sont dans `rappels_net_social`).
     pub lignes: Vec<(RubriqueDeLaNorme, String)>,
@@ -160,7 +160,7 @@ pub(crate) fn illisible(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> Echec {
 /// Le brut (S21.G00.51.013 du type 001) de lignes de versement ; chaque rubrique y doit etre de celles que
 /// l'annulation sait reprendre, chaque montant lisible. Les lignes sont lues telles que la norme les ecrit : la porte.
 fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<Montant> {
-    let mut brut: Option<Montant> = None;
+    let mut brut: Option<Brut> = None;
     let mut type_51: Option<TypeDeRemuneration> = None;
     for (k, v) in lignes {
         let k = *k;

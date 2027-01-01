@@ -54,12 +54,12 @@ pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures
 }
 
 /// La ligne du bulletin qui porte la reduction generale `rg` d'un brut `brut`.
-pub fn ligne_de_reduction(rg: &ReductionGenerale, brut: Montant) -> LigneCotisation {
+pub fn ligne_de_reduction(rg: &ReductionGenerale, brut: Brut) -> LigneCotisation {
     LigneCotisation {
         id: droit::forme_bareme::REDUCTION_GENERALE,
         famille: droit::forme_bareme::FAMILLE_ALLEGEMENTS,
         libelle: "Réduction générale dégressive unique".into(),
-        base: BaseDeCotisation::Montant(brut),
+        base: BaseDeCotisation::Montant(brut.montant()),
         taux_pat: None,
         montant_pat: -rg.montant,
         taux_sal: None,
@@ -70,7 +70,7 @@ pub fn ligne_de_reduction(rg: &ReductionGenerale, brut: Montant) -> LigneCotisat
 
 /// 7.9 : LA REDUCTION GENERALE de la paie `e`, apres ses cotisations, sa ligne posee a leur suite ; et les heures de son
 /// SMIC de reference, qu'elle en donne une ou non (`Chiffres::heures_de_la_reduction`).
-pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut: Montant, cotise: Montant, brut_abattu: Option<Montant>) -> R<(Option<ReductionGenerale>, Heures)> {
+pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut: Brut, cotise: Montant, apres_deduction: Option<Montant>) -> R<(Option<ReductionGenerale>, Heures)> {
     let (bar, heures_annexes) = (e.bareme, e.heures());
     let caisse_conges = bases[&Assiette::BrutCs] > Montant::ZERO;
     // Sous DFS, la reduction se calcule sur le brut abattu, dans une limite de celle du brut seul, sans
@@ -84,7 +84,7 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
         bases.insert(Assiette::RemunerationPercueHorsEna, a.percue);
         bases.insert(Assiette::RemunerationHabituelleHorsEna, a.habituelle);
     }
-    let rg = match brut_abattu {
+    let rg = match apres_deduction {
         Some(abattu) => {
             let limite = droit::grammaire::calculs()?.mesures.deduction_des_professions.limite_de_la_reduction;
             reduction_generale_sous_dfs(bar, limite, cotise, abattu, heures_rg, caisse_conges)?
@@ -103,7 +103,7 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
     });
     if let Some(rg) = rg.as_ref().filter(|rg| !rg.montant.est_nul()) {
         c.lignes.push(ligne_de_reduction(rg, brut));
-        c.patronales -= rg.montant;
+        c.patronales -= CotisationsDeLEmployeur::dit(rg.montant);
     }
     Ok((rg, heures_rg))
 }

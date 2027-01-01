@@ -68,7 +68,7 @@ use droit::contexte::Contexte;
 use socle::date::{Duree, EnMois, Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant};
 use socle::echec::{refus, Echec, R};
 
 // ------------------------------------------------------------------ ce qui est parti
@@ -617,7 +617,7 @@ pub enum PourquoiDeCote {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChiffresDUneReprise {
     /// Le salaire brut (`PaieVersee::brut_lu`).
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     pub(crate) cotisee: Option<Montant>,
     pub base_csg: Option<Montant>,
     pub base_brute_deplafonnee: Option<Montant>,
