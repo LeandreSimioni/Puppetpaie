@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable, NetSocial, Taux};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Taux};
 use socle::mois::Mois;
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation, Paie};
@@ -348,7 +348,7 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
     c.engagement.cachets = socle::grandeurs::Cachets::ZERO;
     c.engagement.jours = socle::grandeurs::Jours::ZERO;
     c.engagement.heures = None;
-    c.brut = Montant::ZERO;
+    c.brut = Brut::ZERO;
     c.base_csg = Montant::ZERO;
     c.plafond = Montant::ZERO;
     c.plafond_urssaf = Montant::ZERO;
@@ -356,12 +356,12 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
     c.prevoyance_reintegree = Montant::ZERO;
     c.heures = socle::grandeurs::Heures::ZERO;
     c.lignes = Vec::new();
-    c.total_pat = Montant::ZERO;
-    c.total_sal = Montant::ZERO;
-    c.net_a_payer = Montant::ZERO;
-    c.net_social = Montant::ZERO;
-    c.net_imposable = Montant::ZERO;
-    c.cout_employeur = Montant::ZERO;
+    c.total_pat = CotisationsDeLEmployeur::ZERO;
+    c.total_sal = CotisationsDuSalarie::ZERO;
+    c.net_a_payer = NetAvantImpot::ZERO;
+    c.net_social = NetSocial::ZERO;
+    c.net_imposable = NetImposable::ZERO;
+    c.cout_employeur = CoutEmployeur::ZERO;
     c.numero_bulletin = None;
     c.bases = contrat.bases.keys().map(|a| (*a, BaseDeCotisation::nulle(*a))).collect();
     c.remuneration = Vec::new();

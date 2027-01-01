@@ -18,7 +18,7 @@ use droit::nature_declaration::NatureDeLaDeclaration;
 use droit::natures::{DispositifDePolitiquePublique, Fraction, IdentifiantDeDeclaration, ListeDeLaNorme, ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NumeroDOrdre, RubriqueDeLaNorme, TypeDActivite, TypeDeRemuneration, UniteDeMesure, VersionDeLaNorme};
 use droit::type_taux_pas::TypeDeTauxPas;
 use droit::pas::TauxDePas;
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NetDeclareEnDsn, NetImposable, Taux};
 use droit::organismes::IdentifiantDOrganisme;
 use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::importe::Nets;
@@ -754,7 +754,7 @@ impl DsnLue {
             if let Some(montant) = r.montant {
                 m.remunere = true;
                 match r.genre {
-                    Some(TypeDeRemuneration::Brute) => m.brut = Some(m.brut.into_iter().sum::<Montant>() + montant),
+                    Some(TypeDeRemuneration::Brute) => m.brut = Some(m.brut.into_iter().sum::<Brut>() + Brut::dit(montant)),
                     Some(TypeDeRemuneration::SalaireDeBase) => m.salaires_de_base.push(r.clone()),
                     _ => {}
                 }
@@ -1614,11 +1614,11 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 taxe_apprentissage = false;
             }
             S21_50_002 => {
-                let m = non_lues.euros(rub, &v);
+                let m = non_lues.euros(rub, &v).map(NetImposable::dit);
                 versement.into_iter().for_each(|x| x.nets.net_imposable = m);
             }
             S21_50_004 => {
-                let m = non_lues.euros(rub, &v);
+                let m = non_lues.euros(rub, &v).map(NetDeclareEnDsn::dit);
                 versement.into_iter().for_each(|x| x.nets.net_verse = m);
             }
             // Un taux ecrit en decimal simple (« 7 », « 7.5 », « 7.50 ») se lit, ses deux decimales ecrites

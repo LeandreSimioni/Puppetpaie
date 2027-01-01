@@ -128,7 +128,7 @@ impl crate::enveloppe::Dite for BrutDonne {
 /// `importation-brut` : le brut que la compagnie dit de la paie reprise que la charge designe
 /// (`engagement::importe::dire_le_brut`).
 pub(crate) fn dire(ctx: &Contexte, charge: &ChargeBrut) -> R<BrutDonne> {
-    let dits = engagement::importe::ChiffresDits { brut: charge.brut, base_csg: charge.base_csg, base_cotisations: charge.base_cotisations };
+    let dits = engagement::importe::ChiffresDits { brut: charge.brut.map(socle::grandeurs::Brut::dit), base_csg: charge.base_csg, base_cotisations: charge.base_cotisations };
     let sort = engagement::importe::dire_le_brut(&ctx.lu, &charge.salarie, charge.mois, &charge.paie, dits)?;
     let nom = super::nature::nom_du_salarie(&ctx.racine, &charge.salarie)?;
     let mois = charge.mois.libelle(Graphie::Accentuee);

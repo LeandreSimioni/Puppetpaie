@@ -73,11 +73,13 @@ pub struct Impose {
 }
 
 impl Impose {
-    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(Montant::ZERO), impot: Some(Montant::ZERO) };
+    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(NetImposable::ZERO), impot: Some(Montant::ZERO) };
     pub(crate) const NON_DIT: Impose = Impose { net_imposable: None, impot: None };
 
     pub(crate) fn plus(self, autre: Impose) -> Impose {
-        let somme = |a: Option<Montant>, b: Option<Montant>| Some(a? + b?);
+        fn somme<N: std::ops::Add<Output = N>>(a: Option<N>, b: Option<N>) -> Option<N> {
+            Some(a? + b?)
+        }
         Impose { net_imposable: somme(self.net_imposable, autre.net_imposable), impot: somme(self.impot, autre.impot) }
     }
 
@@ -186,7 +188,7 @@ impl EcritALaLimite {
                 let a = droit::assiette::Assiette::BrutDfs;
                 bases.get(&a).ok_or_else(|| socle::echec::paie_illisible(a.nom()))?.en_euros(a)? - reintegree
             }
-            false => brut,
+            false => brut.montant(),
         };
         Ok(EcritALaLimite { parts: vec![lignes.to_vec()], remuneration, reintegree })
     }

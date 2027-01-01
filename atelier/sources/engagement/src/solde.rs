@@ -17,7 +17,7 @@ use socle::mois::Mois;
 use crate::Avis;
 use socle::texte::euros;
 use socle::echec::R;
-use socle::grandeurs::{courte, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{Brut, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, courte};
 use socle::grandeurs::ecrit::texte;
 use droit::avis::{textes, Detail, Raison, Selon};
 use droit::grammaire::mesures::{LimitesDeLImpot, Regime};
@@ -1285,7 +1285,7 @@ fn partager(
         Exoneration::DansLaLimite { au_moins, .. } if v.total <= au_moins => v.total,
         Exoneration::DansLaLimite { au_moins, alinea } => {
             let annee = lu.insert(brut_de_l_annee(ctx, compagnie, e, avant)?);
-            plus_petit(v.total, plus_grand(au_moins, alinea.limites(limites).limite(v.total, annee.brut, annuel)))
+            plus_petit(v.total, plus_grand(au_moins, alinea.limites(limites).limite(v.total, annee.brut.montant(), annuel)))
         }
     };
     let hors_impot = if v.imposable { Montant::ZERO } else { nommee };
@@ -1466,7 +1466,7 @@ fn partager(
 
 /// Ce que le salarie a recu pendant une annee civile (`brut_de_l_annee`).
 struct BrutDeLAnnee {
-    brut: Montant,
+    brut: Brut,
     /// Les mois ou il etait dans la compagnie, dont aucune paie, ou aucun brut, n'est connu.
     inconnus: Vec<Mois>,
     /// Ce que disent les mois qui ne se lisent pas.
@@ -1481,7 +1481,7 @@ fn brut_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte
     let service = fiche.date_anciennete.dite().copied().into_iter().fold(service, std::cmp::min).mois_civil();
     let mois = annee.les_mois();
     let v = crate::variables::panier(ctx, compagnie, &fiche.id, mois.iter().copied().collect());
-    let (mut brut, mut inconnus, mut illisibles) = (Montant::ZERO, Vec::new(), Vec::new());
+    let (mut brut, mut inconnus, mut illisibles) = (Brut::ZERO, Vec::new(), Vec::new());
     for m in mois {
         let paies = match v.versees(m) {
             Ok(paies) => paies,
@@ -1490,7 +1490,7 @@ fn brut_de_l_annee(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte
                 continue;
             }
         };
-        brut += paies.iter().filter_map(crate::etats::PaieAnterieure::brut).sum::<Montant>();
+        brut += paies.iter().filter_map(crate::etats::PaieAnterieure::brut).sum::<Brut>();
         if m >= service && !sans_contrat.contains(&m) && (paies.is_empty() || paies.iter().any(|p| p.brut().is_none())) {
             inconnus.push(m);
         }
@@ -1797,7 +1797,7 @@ fn remuneration_du_contrat(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e
     if !lus.is_empty() {
         let v = crate::variables::panier(ctx, compagnie, &ctx.fiche_de(salarie)?.id, lus.iter().copied().collect());
         for m in lus {
-            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.1;
+            total += brut_d_un_mois_de_service(ctx, &v, e, m, debut)?.map_err(refus)?.1.montant();
         }
     }
     Ok(total)
@@ -1820,7 +1820,7 @@ fn brut_d_un_mois_de_service(
     e: &Carte,
     m: Mois,
     debut: socle::date::Jour,
-) -> R<Result<(Vec<crate::etats::PaieAnterieure>, Montant), String>> {
+) -> R<Result<(Vec<crate::etats::PaieAnterieure>, Brut), String>> {
     let paies = v.versees(m)?;
     if paies.is_empty() {
         return Ok(Err(format!(
@@ -1832,7 +1832,7 @@ fn brut_d_un_mois_de_service(
             debut.jj_mm_aaaa()
         )));
     }
-    let Some(brut) = paies.iter().map(crate::etats::PaieAnterieure::brut).sum::<Option<Montant>>() else {
+    let Some(brut) = paies.iter().map(crate::etats::PaieAnterieure::brut).sum::<Option<Brut>>() else {
         return Ok(Err(brut_non_dit(m)));
     };
     Ok(Ok((paies, brut)))
@@ -1842,7 +1842,7 @@ fn brut_d_un_mois_de_service(
 /// (`permanents::BrutDuMoisDeReference`) : ce que les lignes soumises d'une paie validee paient sous une rubrique de prime
 /// annuelle (`Rubrique::prime_annuelle`) est sa part de primes annuelles, le reste du brut est ordinaire. La paie reprise,
 /// telle que l'import la rend au solde (`importe::PaieReprise`), ne garde pas ses lignes : son brut entier est ordinaire.
-fn parts_du_mois_de_reference(ctx: &Contexte, paies: &[crate::etats::PaieAnterieure], brut: Montant) -> R<permanents::BrutDuMoisDeReference> {
+fn parts_du_mois_de_reference(ctx: &Contexte, paies: &[crate::etats::PaieAnterieure], brut: Brut) -> R<permanents::BrutDuMoisDeReference> {
     let catalogues = ctx.lu.catalogues()?;
     let mut primes_annuelles = Montant::ZERO;
     for p in paies {
@@ -1856,5 +1856,5 @@ fn parts_du_mois_de_reference(ctx: &Contexte, paies: &[crate::etats::PaieAnterie
             }
         }
     }
-    Ok(permanents::BrutDuMoisDeReference { ordinaire: brut - primes_annuelles, primes_annuelles })
+    Ok(permanents::BrutDuMoisDeReference { ordinaire: brut.montant() - primes_annuelles, primes_annuelles })
 }

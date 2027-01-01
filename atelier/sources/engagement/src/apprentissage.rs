@@ -35,11 +35,11 @@ fn brut_d_une_periode(p: &Paie) -> R<Montant> {
     let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else {
         // Sans l'indemnite de rupture au-dela du du, que rien n'abat (`RubriqueDuMois::csg_sans_abattement`).
         let sans_abattement = crate::calcul::sans_abattement(&p.remuneration, |l| l.soumis)?;
-        return Ok(p.brut - sans_abattement);
+        return Ok(p.brut.montant() - sans_abattement);
     };
     let exonere = base.en_euros(Assiette::ApprentiExonere)?;
     match exoneration(&p.engagement, p.smic)? {
-        Some(e) if e.csg_au_dela => Ok(p.brut - exonere),
+        Some(e) if e.csg_au_dela => Ok(p.brut.montant() - exonere),
         Some(_) | None => Ok(Montant::ZERO),
     }
 }

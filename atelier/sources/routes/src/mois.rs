@@ -25,7 +25,7 @@ use engagement::{self, LignePaie, PlaceDuMois};
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, MontantUnitaire, NetApresImpot, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, MontantUnitaire, NetApresImpot, NetAvantImpot, NombreDeMois, Par};
 
 use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
@@ -5135,14 +5135,14 @@ pub(crate) const NET_PAYE: &str = "Net à payer";
 /// brut et son cout employeur. Se visent ceux que la carte offre (`engagement::viser::DE_LA_CARTE`), quand elle a de
 /// quoi faire varier (`la_carte_se_vise`, `engagement::viser::la_carte_se_vise`) ; le net paye jamais : il depend du
 /// prelevement a la source du salarie.
-fn montants_de_la_carte(net: Montant, net_paye: Option<NetApresImpot>, brut: Brut, cout: Montant, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
+fn montants_de_la_carte(net: NetAvantImpot, net_paye: Option<NetApresImpot>, brut: Brut, cout: CoutEmployeur, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
     let si = |c: Cible| (la_carte_se_vise && engagement::viser::DE_LA_CARTE.contains(&c)).then_some(c);
-    let mut out = vec![MontantDeLaCarte { libelle: "Net", montant: net, se_vise: si(Cible::Net) }];
+    let mut out = vec![MontantDeLaCarte { libelle: "Net", montant: net.montant(), se_vise: si(Cible::Net) }];
     if let Some(m) = net_paye {
-        out.push(MontantDeLaCarte { libelle: NET_PAYE, montant: m, se_vise: None });
+        out.push(MontantDeLaCarte { libelle: NET_PAYE, montant: m.montant(), se_vise: None });
     }
-    out.push(MontantDeLaCarte { libelle: "Brut", montant: brut, se_vise: si(Cible::Brut) });
-    out.push(MontantDeLaCarte { libelle: "Coût employeur", montant: cout, se_vise: si(Cible::Cout) });
+    out.push(MontantDeLaCarte { libelle: "Brut", montant: brut.montant(), se_vise: si(Cible::Brut) });
+    out.push(MontantDeLaCarte { libelle: "Coût employeur", montant: cout.montant(), se_vise: si(Cible::Cout) });
     out
 }
 
@@ -5558,14 +5558,13 @@ impl Rendues<'_> {
 }
 
 /// Le net paye de `chiffres` : leur somme, quand chacun est connu ; vide sinon.
-fn net_paye_de<'a>(chiffres: impl Iterator<Item = &'a Chiffres>) -> Option<Montant> {
-    chiffres.map(|c| c.net_paye).sum::<Option<Montant>>().map(Montant::au_centime)
+fn net_paye_de<'a>(chiffres: impl Iterator<Item = &'a Chiffres>) -> Option<NetApresImpot> {
+    chiffres.map(|c| c.net_paye).sum::<Option<NetApresImpot>>().map(NetApresImpot::au_centime)
 }
 
 impl Trois {
     fn de(chiffres: &[&Chiffres]) -> Trois {
-        let somme = |f: fn(&Chiffres) -> Montant| chiffres.iter().fold(Montant::ZERO, |t, c| t + f(c)).au_centime();
-        Trois { net_paye: net_paye_de(chiffres.iter().copied()), brut: somme(|c| c.brut), cout_employeur: somme(|c| c.cout_employeur), engagements: chiffres.len() }
+        Trois { net_paye: net_paye_de(chiffres.iter().copied()), brut: chiffres.iter().map(|c| c.brut).sum::<Brut>().au_centime(), cout_employeur: chiffres.iter().map(|c| c.cout_employeur).sum::<CoutEmployeur>().au_centime(), engagements: chiffres.len() }
     }
 }
 
@@ -5707,9 +5706,9 @@ struct Calcul {
     paies: Vec<Option<PaieVue>>,
     /// Les cartes a completer, rendues ou non : elles ne comptent pas dans les chiffres (`phrase_du_mois`).
     a_completer: usize,
-    total_cout: Montant,
+    total_cout: CoutEmployeur,
     /// Vide tant qu'un net paye du mois ne l'est (`Chiffres::net_paye`).
-    total_net: Option<Montant>,
+    total_net: Option<NetApresImpot>,
     /// Au rang de chaque carte, ses chiffres ; vide pour une carte a completer. Ceux du mois s'en somment (`compter`).
     chiffres: Vec<Option<Chiffres>>,
     /// Au rang de chaque carte validee qu'on modifie, les chiffres de sa paie validee : la carte montre son brouillon, le
@@ -5729,10 +5728,10 @@ pub(crate) struct Apercu {
     #[serde(skip)]
     fermees: PaiesFermees,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    total_cout: Montant,
+    total_cout: CoutEmployeur,
     /// Vide tant qu'un net paye du mois ne l'est (`Chiffres::net_paye`).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    total_net: Option<Montant>,
+    total_net: Option<NetApresImpot>,
     /// Ce que disent les deux nombres du mois : le net des paies du mois (les virements y ajoutent les
     /// ecarts des rectificatifs et en retirent ce qui est deja verse), le cout employeur.
     total_net_dit: &'static str,
@@ -6180,7 +6179,7 @@ fn apercu_de(
             })
             .collect(),
         a_completer: 0,
-        total_cout: Montant::ZERO,
+        total_cout: CoutEmployeur::ZERO,
         total_net: None,
         chiffres: chiffres.into_iter().map(Some).collect(),
         sous_les_brouillons: sous_les_brouillons.iter().map(|p| p.as_ref().map(Chiffres::de).transpose()).collect::<R<Vec<_>>>()?,
@@ -6211,7 +6210,7 @@ impl Calcul {
                 _ => c.as_ref(),
             })
             .collect();
-        self.total_cout = comptees.iter().fold(Montant::ZERO, |t, c| t + c.cout_employeur).au_centime();
+        self.total_cout = comptees.iter().map(|c| c.cout_employeur).sum::<CoutEmployeur>().au_centime();
         self.total_net = net_paye_de(comptees.iter().copied());
         let mut salaries: Vec<Vec<&Chiffres>> = Vec::new();
         for c in &comptees {

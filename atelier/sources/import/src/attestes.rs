@@ -34,7 +34,7 @@ use engagement::importe::{Attestation, ContratAtteste, ContratLu};
 use crate::reponse::{Attestant, Source};
 use socle::date::Periode;
 use socle::echec::R;
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours};
 
 /// Un contrat atteste : de qui (NIR), quand, d'ou, et sa ligne, qui dit par quoi il l'est et ce qu'il compte.
 #[derive(Clone, Debug)]
@@ -73,7 +73,7 @@ impl Atteste {
     }
 
     /// Ce qu'il compte : ses heures, ses cachets, ses jours, son brut.
-    pub fn compte(&self) -> (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Montant>) {
+    pub fn compte(&self) -> (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Brut>) {
         let c = self.contrat();
         (c.heures, c.cachets, c.jours, c.brut)
     }
@@ -177,7 +177,7 @@ fn reste_du_certificat(c: &Atteste, par: &[&Atteste]) -> R<Reste> {
         coupants.iter().map(|p| f(p)).sum()
     }
     let (heures, cachets, jours) = (somme(&coupants, |p| p.contrat().heures), somme(&coupants, |p| p.contrat().cachets), somme(&coupants, |p| p.contrat().jours));
-    let brut: Option<Brut> = coupants.iter().map(|p| p.contrat().brut).try_fold(Montant::ZERO, |a, b| b.map(|b| a + b));
+    let brut: Option<Brut> = coupants.iter().map(|p| p.contrat().brut).sum();
     let sien = c.contrat();
     // Le certificat compte dans une seule unite (des cachets ou des jours) : le reste se compte dans la sienne ; l'autre
     // reste ce que le certificat en dit.
@@ -188,7 +188,7 @@ fn reste_du_certificat(c: &Atteste, par: &[&Atteste]) -> R<Reste> {
         }
     }
     let (reste_cachets, reste_jours) = (reste(sien.cachets, cachets, Cachets::ZERO), reste(sien.jours, jours, Jours::ZERO));
-    let reste_brut = sien.brut.zip(brut).map(|(a, b)| a - b).filter(|b| *b > Montant::ZERO);
+    let reste_brut = sien.brut.zip(brut).map(|(a, b)| a - b).filter(|b| *b > Brut::ZERO);
     let unite_lue = sien.cachets.is_none_or(|n| n.est_nul() || cachets.is_some_and(|x| x > Cachets::ZERO)) && sien.jours.is_none_or(|n| n.est_nul() || jours.is_some_and(|x| x > Jours::ZERO));
     // Un reste se compte dans une seule unite : des cachets restants, ou des jours restants.
     let positifs = matches!((reste_cachets, reste_jours), (Some(a), Some(b)) if a >= Cachets::ZERO && b >= Jours::ZERO && (a > Cachets::ZERO || b > Jours::ZERO));

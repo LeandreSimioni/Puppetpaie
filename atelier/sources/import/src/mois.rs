@@ -24,7 +24,7 @@ use socle::echec::R;
 use socle::ecran::{ColonneRendue, EtatDEcran, QuandDeLaCarte, RangeeRendue, SorteDeRangee, TableauRendu};
 use crate::reponse::Source;
 use socle::fichiers::{CheminRelatif, NomDeFichier};
-use socle::grandeurs::Cachets;
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, NetApresImpot, NetDeclareEnDsn, NetImposable};
 use socle::mois::{Graphie, Mois};
 use socle::grandeurs::Montant;
 use crate::proposee::A_COMPLETER;
@@ -367,14 +367,14 @@ fn carte(
     // Les montants, chacun sa case et d'ou il vient : le bulletin fait foi sur ceux qu'il imprime
     // (`import::bulletins::completer`).
     let lus: [(&str, &'static str, fn(&PaieVersee) -> Option<Montant>); 8] = [
-        ("brut", "Brut", |p| p.brut),
-        ("net_imposable", "Net imposable", |p| p.nets.net_imposable),
-        ("net_a_payer", "Net à payer", |p| p.net_a_payer),
+        ("brut", "Brut", |p| p.brut.map(Brut::montant)),
+        ("net_imposable", "Net imposable", |p| p.nets.net_imposable.map(NetImposable::montant)),
+        ("net_a_payer", "Net à payer", |p| p.net_a_payer.map(NetApresImpot::montant)),
         ("pas", "Prélèvement à la source", |p| p.nets.pas),
-        ("net_verse", "Net versé (DSN)", |p| p.nets.net_verse),
-        ("cotisations_salariales", "Cotisations salariales", |p| p.cotisations_salariales),
-        ("cotisations_patronales", "Cotisations patronales", |p| p.cotisations_patronales),
-        ("cout_employeur", "Coût employeur", |p| p.cout_employeur),
+        ("net_verse", "Net versé (DSN)", |p| p.nets.net_verse.map(NetDeclareEnDsn::montant)),
+        ("cotisations_salariales", "Cotisations salariales", |p| p.cotisations_salariales.map(CotisationsDuSalarie::montant)),
+        ("cotisations_patronales", "Cotisations patronales", |p| p.cotisations_patronales.map(CotisationsDeLEmployeur::montant)),
+        ("cout_employeur", "Coût employeur", |p| p.cout_employeur.map(CoutEmployeur::montant)),
     ];
     let montants: Vec<(&str, &'static str, Option<(Montant, Source)>)> = lus
         .into_iter()
@@ -382,7 +382,7 @@ fn carte(
             // Le montant que la paie porte ; sans paie, le brut que l'AEM atteste.
             let porte = match (p, k == "brut") {
                 (Some(p), _) => lu(p).map(|d| (d, if bulletin.is_some() && k != "net_verse" { Source::Bulletin } else { declaree_par(p) })),
-                (None, true) => c.and_then(|c| c.brut).map(|b| (b, Source::Aem)),
+                (None, true) => c.and_then(|c| c.brut).map(|b| (b.montant(), Source::Aem)),
                 (None, false) => None,
             };
             (k, libelle, porte)

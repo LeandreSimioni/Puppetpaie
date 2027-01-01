@@ -383,6 +383,12 @@ mod scelle {
         }
     }
 
+    impl<N: crate::grandeurs::DeLaPaie> EnEuros for N {
+        fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
+            crate::grandeurs::decimal(self)
+        }
+    }
+
     impl EnEuros for crate::grandeurs::MontantUnitaire {
         fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
             crate::grandeurs::decimal(self)
@@ -392,6 +398,7 @@ mod scelle {
 
 impl EnEuros for crate::grandeurs::Montant {}
 impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {}
+impl<N: crate::grandeurs::DeLaPaie> EnEuros for N {}
 impl EnEuros for crate::grandeurs::MontantUnitaire {}
 
 /// UN POURCENTAGE TEL QU'ON LE LIT, et le seul endroit qui en écrit un dans une phrase : « 1,50 % », à deux décimales (la

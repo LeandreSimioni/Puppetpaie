@@ -27,7 +27,7 @@ use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
 use socle::texte::euros;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::{JoursOuvrables, Montant};
+use socle::grandeurs::{Brut, JoursOuvrables, Montant};
 use crate::tableaux_export::{
     SourcesDeLEtat,
     ecrire as ecrire_tableau, format_possible, jj, libelle_mois, nom_compagnie, refus, totaliser, totaliser_general, colonne as C, AvertissementSitue, Ligne, Section, Tableau,
@@ -1387,7 +1387,7 @@ fn provision_d_une_annee_importee(
         for &mois in importes.iter().filter(|x| **x >= du.mois_civil() && **x <= au.mois_civil()) {
             for q in lecture.paies(mois)?.iter().filter_map(engagement::etats::PaieDuMois::importee).filter(|q| q.salarie.id == *cle) {
                 let Some(brut) = q.brut else { return Ok(None) };
-                total += brut;
+                total += brut.montant();
             }
         }
         Ok(Some((total, premier_importe <= du.mois_civil())))
@@ -1457,7 +1457,7 @@ fn provision_d_une_annee_importee(
         let dit = sa_reprise.and_then(|r| r.salaire_du_mois.dite()).copied();
         let salaire = match dit {
             Some(s) => Some(s),
-            None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?,
+            None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?.map(Brut::montant),
         };
         let Some(salaire) = salaire else {
             avert.push(format!(
@@ -1514,7 +1514,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     }
                 }
                 let cle = cle_de(pa);
-                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, pa.brut, e.salaire_mensuel.as_ref())? else { continue };
+                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, pa.brut.montant(), e.salaire_mensuel.as_ref())? else { continue };
                 a_provisionner.push((cle, e.numero.clone(), nat.libelle.clone(), cpt));
             }
             m
@@ -1666,7 +1666,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)?) {
                             (Some(brut), Some(base)) => {
                                 let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
-                                comptees.push((salarie.to_string(), nom, brut, base));
+                                comptees.push((salarie.to_string(), nom, brut.montant(), base));
                             }
                             _ => {
                                 ecartees = true;
@@ -1717,7 +1717,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 ));
                 continue;
             };
-            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()), brut, base));
+            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()), brut.montant(), base));
         }
         for (cle, nom, brut, base) in comptees {
             if !par.contains_key(&cle) {

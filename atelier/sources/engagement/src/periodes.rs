@@ -17,7 +17,7 @@ use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CoutEmployeur, Heures, Montant, NombreDeMois, Par, courte};
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
 /// avec ses termes d'avant (`droit::periodes::jour_de_l_avenant`), et la fin de l'apprentissage par lequel commence un CDI.
@@ -244,13 +244,13 @@ fn poser_reduction(p: &mut Paie, rg: Option<ReductionGenerale>) {
     let p = p.ecrire();
     if let Some(i) = p.lignes.iter().position(|l| l.est(&droit::forme_bareme::REDUCTION_GENERALE)) {
         let l = p.lignes.remove(i);
-        p.total_pat -= l.montant_pat;
+        p.total_pat -= CotisationsDeLEmployeur::dit(l.montant_pat);
     }
     if let Some(r) = rg.as_ref().filter(|r| !r.montant.est_nul()) {
         p.lignes.push(ligne_de_reduction(r, p.brut));
-        p.total_pat -= r.montant;
+        p.total_pat -= CotisationsDeLEmployeur::dit(r.montant);
     }
-    p.cout_employeur = p.brut + p.total_pat;
+    p.cout_employeur = CoutEmployeur::dit(p.brut.montant() + p.total_pat.montant());
     p.reduction_generale = rg;
 }
 
@@ -296,7 +296,7 @@ n'est calculé.",
         ));
     }
     // La reduction generale du mois, puis sa part dans chaque periode.
-    let brut_mois = parts.iter().fold(Montant::ZERO, |a, p| a + p.brut);
+    let brut_mois: Brut = parts.iter().map(|p| p.brut).sum();
     let heures_mois = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_travaillees);
     let brut_cs = parts.iter().filter_map(|p| p.bases.get(&Assiette::BrutCs)).map(|b| b.en_euros(Assiette::BrutCs)).collect::<R<Vec<Montant>>>()?;
     // Les heures du SMIC de reference : ce qu'une absence en laisse dans sa periode (`Contenu::heures_de_la_reduction`).
@@ -381,13 +381,12 @@ n'est calculé.",
         lignes.push(l);
     }
     m.lignes = lignes;
-    let montants = |f: &dyn Fn(&Paie) -> Montant| parts.iter().fold(Montant::ZERO, |a, p| a + f(p));
-    m.total_pat = montants(&|p| p.total_pat);
-    m.total_sal = montants(&|p| p.total_sal);
-    m.net_a_payer = montants(&|p| p.net_a_payer);
-    m.net_social = montants(&|p| p.net_social);
-    m.net_imposable = montants(&|p| p.net_imposable);
-    m.cout_employeur = montants(&|p| p.cout_employeur);
+    m.total_pat = parts.iter().map(|p| p.total_pat).sum();
+    m.total_sal = parts.iter().map(|p| p.total_sal).sum();
+    m.net_a_payer = parts.iter().map(|p| p.net_a_payer).sum();
+    m.net_social = parts.iter().map(|p| p.net_social).sum();
+    m.net_imposable = parts.iter().map(|p| p.net_imposable).sum();
+    m.cout_employeur = parts.iter().map(|p| p.cout_employeur).sum();
     let mut bases = BTreeMap::new();
     for p in &parts {
         for (k, v) in &p.bases {
@@ -410,6 +409,7 @@ n'est calculé.",
         }
     });
     m.deduction_forfaitaire = derniere.deduction_forfaitaire.clone();
+    let montants = |f: &dyn Fn(&Paie) -> Montant| parts.iter().fold(Montant::ZERO, |a, p| a + f(p));
     m.salaire_de_base = montants(&|p| p.salaire_de_base);
     m.salaire_retabli = montants(&|p| p.salaire_retabli);
     m.assiette_chomage = montants(&|p| p.assiette_chomage);

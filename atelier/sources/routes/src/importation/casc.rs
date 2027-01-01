@@ -4,7 +4,7 @@ use socle::echec::Classe;
 use std::path::Path;
 
 use engagement::importe::ActiviteDuMois;
-use socle::grandeurs::{nulle, Montant, Taux};
+use socle::grandeurs::{Brut, Montant, Taux, nulle};
 
 use droit::contexte::Contexte;
 use socle::date::{Jour, PeriodeOuverte};
@@ -38,7 +38,7 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
         let cle = &p.salarie;
         let plafonnee = p.paie.bases.get(&droit::base_assujettie::BaseAssujettie::BrutePlafonnee).copied();
-        let Some(tranche_a) = plafonnee.or_else(|| p.paie.brut_lu()) else {
+        let Some(tranche_a) = plafonnee.or_else(|| p.paie.brut_lu().map(Brut::montant)) else {
             return Err(refus(socle::mots!(
                 "La paie reprise {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),

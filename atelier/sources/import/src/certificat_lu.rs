@@ -423,7 +423,7 @@ fn lire_page(p: &crate::releve::PageRelevee, page: usize) -> Option<PageCertific
                     }
                 }
                 "base" => c.base_conge = montant(&v),
-                "brut" => c.brut = montant(&v),
+                "brut" => c.brut = montant(&v).map(Brut::dit),
                 "date" => c.signe_le = v.first().and_then(|m| crate::bulletin_lu::lire_date(m)),
                 _ => {}
             }

@@ -429,7 +429,7 @@ pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[Lign
             remuneration += remuneration_de(l, regle, &mut lignes)?;
         }
     }
-    if remuneration <= Montant::ZERO || brut <= Montant::ZERO {
+    if remuneration <= Montant::ZERO || brut <= Brut::ZERO {
         return Ok(None);
     }
     let supplementaires = supplementaires_payees(lb, &regles)?;

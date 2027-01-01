@@ -289,9 +289,9 @@ fn sans_la_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueD
 /// La `cible` de la paie `p`.
 fn montant_de(p: &Paie, cible: Cible) -> Montant {
     match cible {
-        Cible::Net => p.net_a_payer,
-        Cible::Brut => p.brut,
-        Cible::Cout => p.cout_employeur,
+        Cible::Net => p.net_a_payer.montant(),
+        Cible::Brut => p.brut.montant(),
+        Cible::Cout => p.cout_employeur.montant(),
     }
 }
 
@@ -529,7 +529,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     if cible != Cible::Cout {
         return Ok(fin);
     }
-    let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur).into_iter().sum::<Montant>();
+    let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur.montant()).into_iter().sum::<Montant>();
     let mut saisie = fin.saisie.clone();
     engagement_de(&mut saisie, i)?.cout_vise = Some(de_la_carte);
     let (paie, atteint) = atteint_par(&saisie)?;

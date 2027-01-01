@@ -15,7 +15,7 @@ use engagement::trop_percu::{DejaVerse, NotesDesTropPercus, Remboursement, TropP
 use engagement::variables::VariablesDeLaCompagnie;
 use socle::date::Jour;
 use socle::echec::{Classe, R};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, NetApresImpot};
 use socle::mois::{Graphie, Mois};
 use socle::texte::euros;
 
@@ -254,7 +254,7 @@ fn de_la_carte(
     // acompte deja retire du net ne laisse retenir que ce qui reste a payer.
     let limite = socle::echec::ou_son_refus(engagement::trop_percu::plafond(p, p.pas.as_ref(), socle::compte::Compte::AUCUN))?;
     let au_plus = match (&limite, versee) {
-        (Ok(m), false) => Some((*m).min(avant).min(net_a_payer(p) + retenu)).filter(|m| *m > Montant::ZERO),
+        (Ok(m), false) => Some((*m).min(avant).min(net_a_payer(p).montant() + retenu)).filter(|m| *m > Montant::ZERO),
         _ => None,
     };
     // Un net que la loi laisse entier : rien ne s'en retient.
@@ -330,10 +330,10 @@ pub(crate) fn de_la_carte_validee(ctx: &Contexte, compagnie: &VariablesDeLaCompa
 }
 
 /// La question, et ses deux reponses : `avant` est deja parti (la boite propose ce montant), ou pas encore.
-fn question(mois: Mois, id: &AdresseDeLaCarte, avant: Montant, phrase: String) -> TropPercuDeLaCarte {
+fn question(mois: Mois, id: &AdresseDeLaCarte, avant: NetApresImpot, phrase: String) -> TropPercuDeLaCarte {
     let charge = || ChargeDeLEncart::DejaVerse(ChargeDeLaCarteVersee { mois, engagement: id.clone() });
     let oui = GesteDeRoute::de(Route::TropPercuDejaVerse, charge(), DEJA_VERSE)
-        .saisissant(vec![case!(ChargeTropPercuDejaVerse, montant).chiffree(Some(avant))])
+        .saisissant(vec![case!(ChargeTropPercuDejaVerse, montant).chiffree(Some(avant.montant()))])
     .parti_par(NOTER);
     let non = GesteDeRoute::de(Route::TropPercuPasVerse, charge(), PAS_ENCORE_VERSE);
     TropPercuDeLaCarte { phrase, avis: None, retenir: None, gestes: vec![oui, non] }
@@ -404,10 +404,10 @@ fn deja_versee(
 }
 
 /// Ce que la paie `p` verse, son prelevement a la source retire.
-fn net_a_payer(p: &Paie) -> Montant {
+fn net_a_payer(p: &Paie) -> NetApresImpot {
     match &p.pas {
         Some(v) => p.net_paye(v),
-        None => p.net_a_payer_verse(),
+        None => p.net_a_payer_verse().apres(Montant::ZERO),
     }
 }
 
@@ -554,7 +554,7 @@ fn deja_verse(ctx: &Contexte, c: ChargeTropPercuDejaVerse) -> R<Note> {
     if let Some(d) = r.deja_verse(&c.engagement.engagement, c.mois) {
         return Err(manque(format!("{} sont déjà notés versés pour cette paie : retirez-les dans l'Historique pour noter un autre montant.", euros(d.montant))));
     }
-    let montant = c.montant.au_centime();
+    let montant = NetApresImpot::dit(c.montant.au_centime());
     r.deja_verses.push(DejaVerse { salarie: salarie.clone(), engagement: c.engagement.engagement, mois: c.mois, montant, saisi_le: compagnie::maintenant(), qui: compagnie::INTERFACE.to_string() });
     r.ecrire(&ctx.racine)?;
     Ok(Note { phrase: socle::phrase!("Noté : {} déjà versés à {} pour {}.", euros(montant), ctx.nomme(&salarie), c.mois.libelle(Graphie::Accentuee)) })

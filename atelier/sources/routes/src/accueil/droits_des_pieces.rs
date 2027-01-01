@@ -18,7 +18,7 @@ use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, 
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Brut, Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::valeur_de_texte::Fois;
 use socle::mois::Annee;
 use socle::texte::euros;
@@ -231,7 +231,7 @@ struct CorrectionDUnePaie<F = Jour> {
 
 /// UN MONTANT DANS LA VALEUR D'UNE CASE, au centime comme le bulletin l'imprime (« 1 244,20 »,
 /// `socle::texte::chiffres_en_euros`), que `tapee` relit tel quel. Vide, `null`.
-fn en_euros_a_lire<S: serde::Serializer>(m: &Option<Montant>, s: S) -> Result<S::Ok, S::Error> {
+fn en_euros_a_lire<S: serde::Serializer>(m: &Option<Brut>, s: S) -> Result<S::Ok, S::Error> {
     match m {
         Some(m) => s.serialize_str(&socle::texte::chiffres_en_euros(*m)),
         None => s.serialize_none(),
@@ -714,7 +714,7 @@ impl Ecartees {
                 let faute = [
                     (cle!(LignePrevue, cachets), l.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
                     (cle!(LignePrevue, heures), l.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
-                    (cle!(LignePrevue, brut), l.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                    (cle!(LignePrevue, brut), l.brut.filter(|x| *x < Brut::ZERO).map(socle::texte::virgule)),
                 ]
                 .into_iter()
                 .find_map(|(p, g)| g.map(|g| (p, g)));
@@ -739,7 +739,7 @@ impl Ecartees {
                 let faute = [
                     (cle!(CorrectionDUnePaie, cachets), c.cachets.filter(|x| *x < Cachets::ZERO).map(socle::texte::virgule)),
                     (cle!(CorrectionDUnePaie, heures), c.heures.filter(|x| *x < Heures::ZERO).map(socle::texte::virgule)),
-                    (cle!(CorrectionDUnePaie, brut), c.brut.filter(|x| *x < Montant::ZERO).map(socle::texte::virgule)),
+                    (cle!(CorrectionDUnePaie, brut), c.brut.filter(|x| *x < Brut::ZERO).map(socle::texte::virgule)),
                 ]
                 .into_iter()
                 .find_map(|(p, g)| g.map(|g| (p, g)));
@@ -992,7 +992,7 @@ enum PaieDeLaPiece {
 
 impl PaieDeLaPiece {
     /// Ce qu'elle compte : ses heures, ses cachets, ses jours, son brut.
-    fn compte(&self) -> (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Montant>) {
+    fn compte(&self) -> (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Brut>) {
         match self {
             PaieDeLaPiece::Attestee { ligne, .. } => (ligne.contrat.heures, ligne.contrat.cachets, ligne.contrat.jours, ligne.contrat.brut),
             PaieDeLaPiece::Contrat { heures, cachets, brut, .. } => (*heures, *cachets, None, *brut),
@@ -1030,7 +1030,7 @@ struct CoutDUnePaie {
 /// total des cotisations patronales, ou pas son net avant impot.
 fn cout_lu(b: &import::bulletin_lu::BulletinLu) -> Option<CoutDUnePaie> {
     use droit::bulletins::RegroupementDeComparaison;
-    let verse = b.cout_employeur.or(b.total_employeur.map(|t| b.brut + t))?;
+    let verse = b.cout_employeur.or(b.total_employeur.map(|t| CoutEmployeur::dit(b.brut.montant() + t.montant())))?;
     let net = b.net_avant_impot?;
     let caisse = RegroupementDeComparaison::Cotisation(droit::forme_bareme::CONGES_SPEC);
     let base_conge = b
@@ -1039,7 +1039,7 @@ fn cout_lu(b: &import::bulletin_lu::BulletinLu) -> Option<CoutDUnePaie> {
         .find(|c| c.cotisation.as_ref() == Some(&caisse))
         .and_then(|c| c.base)
         .and_then(|n| engagement::calcul::BaseDeCotisation::imprimee(Some(&droit::forme_bareme::CONGES_SPEC), n).montant());
-    Some(CoutDUnePaie { brut: b.brut, verse, net, base_conge })
+    Some(CoutDUnePaie { brut: b.brut, verse: verse.montant(), net: net.montant(), base_conge })
 }
 
 /// LE SALAIRE DE L'ENSEIGNEMENT QU'UN BULLETIN DIT A PART, qui sort du salaire de reference (guide de France Travail,
@@ -2972,8 +2972,8 @@ impl PaieComptee {
     /// a part (il sort du salaire de reference, comme une paie toute d'enseignement : `estimer`).
     fn brut_de_reference(&self) -> Option<Montant> {
         match (self.brut, self.salaire_d_enseignement) {
-            (Some(b), Some(e)) if !self.heures_d_enseignement().est_nul() => Some(b - e),
-            (b, _) => b,
+            (Some(b), Some(e)) if !self.heures_d_enseignement().est_nul() => Some(b.montant() - e),
+            (b, _) => b.map(Brut::montant),
         }
     }
 
@@ -4075,7 +4075,7 @@ fn maternite_dite(conge: &Jour, lignes: &[Declare], periodes: &[droit::cumul::Pe
     let mut attend = Vec::new();
     calcul.push(format!("Il faut aussi {} d'affiliation à la Sécurité sociale à la date prévue de l'accouchement : vos paies ne le disent pas.", x.affiliation));
     if let Ok(g) = &x.gain {
-        let bruts: Montant = g.paies.iter().map(|p| p.brut).sum();
+        let bruts: Brut = g.paies.iter().map(|p| p.brut).sum();
         calcul.push(format!(
             "Vos paies du {} au {} : {} paie{}, {} brut ; chacune compte au plus le plafond de la Sécurité sociale, {} par mois : {}.",
             g.reference.debut().jj_mm_aaaa(),
@@ -5293,7 +5293,7 @@ fn estimer(
         Ok(socle) => socle.plafond_securite_sociale.annuel(),
         Err(_) => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
-    for x in du_salaire.iter().filter(|x| x.brut_de_reference() != x.brut) {
+    for x in du_salaire.iter().filter(|x| x.brut_de_reference() != x.brut.map(Brut::montant)) {
         if let Some(e) = x.salaire_d_enseignement {
             notes.push(format!("Le salaire de l'enseignement de {} ({}) sort du salaire de référence.", x.en_mots(), euros(e)));
         }
@@ -5352,7 +5352,7 @@ fn estimer(
     let mut du_mois: BTreeMap<socle::mois::Mois, Montant> = BTreeMap::new();
     for g in &ensemble {
         let siens: Vec<(&PaieComptee, Montant)> = g.iter().filter_map(|x| x.brut_de_reference().map(|b| (*x, b))).collect();
-        let brut: Brut = siens.iter().map(|(_, b)| *b).sum();
+        let brut: Montant = siens.iter().map(|(_, b)| *b).sum();
         let periodes = g.iter().filter_map(|x| x.debut.map(|d| Periode::du_au(d, x.fin))).collect::<Result<Vec<_>, _>>()?;
         let Some(premiere) = g.first() else { continue };
         let (limite, note) = match periodes.is_empty() {
@@ -5750,7 +5750,7 @@ fn exemple_de_jours(t: &Allocation, annexe: AnnexeChomage, jour: &AllocationDuJo
 /// travail `sans` ; « de moins » quand il donne moins), et de plus que sans le chomage (`avec` : le chomage avec ce
 /// travail, face au salaire brut de l'annee `brut` ; Léandre, 28/11/2026 : « je trouve ça bien d'écrire aussi sans le
 /// chômage vu qu'on écrit sans le travail »).
-fn de_plus_dit((ecart, ecart_haut): (Montant, Montant), sans: String, (avec, avec_haut): (Montant, Montant), brut: Brut) -> String {
+fn de_plus_dit((ecart, ecart_haut): (Montant, Montant), sans: String, (avec, avec_haut): (Montant, Montant), brut: Montant) -> String {
     let travail = match ecart.min(ecart_haut) >= Montant::ZERO {
         true => format!("{} de plus que sans travailler ({})", bouts(ecart, ecart_haut, environ), sans),
         false if ecart.max(ecart_haut) <= Montant::ZERO => format!("{} de moins que sans travailler ({})", bouts(ecart.abs(), ecart_haut.abs(), environ), sans),
@@ -5777,9 +5777,9 @@ fn salaires_moyens(paies: &[&PaieComptee]) -> (Option<(Montant, Montant, Cachets
         let Some(brut) = p.brut else { continue };
         let (c, h) = (p.cachets.into_iter().sum::<Cachets>(), p.heures.into_iter().sum::<Heures>());
         if h.est_nul() && !c.est_nul() {
-            (en_cachets, cachets) = (en_cachets + brut, cachets + c);
+            (en_cachets, cachets) = (en_cachets + brut.montant(), cachets + c);
         } else if c.est_nul() && !h.est_nul() {
-            (en_heures, heures) = (en_heures + brut, heures + h);
+            (en_heures, heures) = (en_heures + brut.montant(), heures + h);
         }
     }
     (
@@ -5821,7 +5821,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
     let ar = &t.activite_reprise;
     let hpc = aff.position.constantes.heures_par_cachet;
     let a = t.activite(annexe);
-    let salaires = paies.iter().try_fold(Montant::ZERO, |s, p| p.brut.map(|b| s + b));
+    let salaires = paies.iter().try_fold(Montant::ZERO, |s, p| p.brut.map(|b| s + b.montant()));
     // Les jours de travail : ceux des pieces, exacts ; ceux des lignes prevues, environ, par mois et par annexe.
     let mut des_pieces = Some(Jours::ZERO);
     let mut des_lignes: Vec<(socle::mois::Mois, Option<AnnexeChomage>, Heures)> = Vec::new();
@@ -5901,7 +5901,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
             continue;
         }
         (cachets, heures) = (cachets + cs, heures + hs);
-        travail.push(TravailDuMois { mois: droit::annee_de_chomage::date_anniversaire(p.fin)?.mois_civil(), heures: h, salaire: p.brut });
+        travail.push(TravailDuMois { mois: droit::annee_de_chomage::date_anniversaire(p.fin)?.mois_civil(), heures: h, salaire: p.brut.map(Brut::montant) });
     }
     let comme = match travail.is_empty() {
         true => None,
@@ -6296,7 +6296,7 @@ fn cout_du_travail(
         return Ok(None);
     }
     let somme = |f: fn(&CoutDUnePaie) -> Montant| couts.iter().map(f).fold(Montant::ZERO, |a, b| a + b);
-    let (brut, verse, net) = (somme(|c| c.brut), somme(|c| c.verse), somme(|c| c.net));
+    let (brut, verse, net) = (somme(|c| c.brut.montant()), somme(|c| c.verse), somme(|c| c.net));
     let base_conge = couts.iter().filter_map(|c| c.base_conge).fold(Montant::ZERO, |a, b| a + b);
     let conges = base_conge.fois_taux(t.indemnite_conges.part_de_la_base);
     if brut <= Montant::ZERO {
@@ -6396,7 +6396,7 @@ fn cout_du_travail(
             _ => None,
         };
         points.push(PointDuCout {
-            brut: b,
+            brut: Brut::dit(b),
             verse: v,
             net: nt,
             conges: cg,
@@ -6429,7 +6429,7 @@ fn cout_du_travail(
         reperes.push(RepereDit {
             est: SorteDeRepere::Coude,
             titre: LE_COUDE,
-            brut: c,
+            brut: Brut::dit(c),
             dit: format!(
                 "Vers {} de brut sur l'année, votre salaire de référence atteint {} : jusque-là, 1 000 € de salaire de référence en plus donnent {} de plus par jour ; au-delà, {}.",
                 environ(c),
@@ -6444,7 +6444,7 @@ fn cout_du_travail(
             est: SorteDeRepere::Equilibre,
             titre: "L'équilibre",
             brut: points[i].brut,
-            dit: format!("Vers {} de brut sur l'année, vous recevez autant que ce que {} {} ; au-delà, moins.", environ(points[i].brut), qui, depense),
+            dit: format!("Vers {} de brut sur l'année, vous recevez autant que ce que {} {} ; au-delà, moins.", environ(points[i].brut.montant()), qui, depense),
         });
     }
     if let Some(i) = calcules.iter().position(|x| x.6) {
@@ -6454,7 +6454,7 @@ fn cout_du_travail(
             brut: points[i].brut,
             dit: format!(
                 "Dès {} de brut sur l'année, le plafond du cumul ramène le chômage d'un mois au moins : ce mois-là, un euro de salaire en plus retire un euro de chômage.",
-                environ(points[i].brut)
+                environ(points[i].brut.montant())
             ),
         });
     }

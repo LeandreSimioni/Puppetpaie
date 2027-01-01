@@ -17,7 +17,7 @@ use crate::tableaux_export::{pdf_tableau, qui, totaliser, Section, Tableau, R, T
 use droit::contexte::Contexte;
 use socle::echec::{erreur, Classe, Echec};
 use socle::mois::Mois;
-use socle::grandeurs::{Brut, Montant};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CoutEmployeur};
 
 /// Le refus d'un etat qui n'a rien sur sa periode : le fait, porte a part (`etats_paie::RienSurLaPeriode`).
 fn rien_sur_la_periode(e: &Echec) -> bool {
@@ -50,9 +50,9 @@ pub struct Cout {
     /// un salarie qui n'a dans l'annee qu'un ecart a un cout.
     pub lignes: usize,
     pub brut: Brut,
-    pub charges: Montant,
-    pub cout: Montant,
-    pub prevu: Montant,
+    pub charges: CotisationsDeLEmployeur,
+    pub cout: CoutEmployeur,
+    pub prevu: CoutEmployeur,
     pub incomplet: bool,
     /// Les paies de ce salarie, ou de ce spectacle, que le cout ne compte pas (`engagement::etats::PaieDeCote`) : sa ligne
     /// les dit.
@@ -125,7 +125,7 @@ impl<'a> Recapitulatifs<'a> {
                 Some((_, c)) => c.de_cote.push(d.clone()),
                 None => lignes.push((
                     cle,
-                    Cout { bulletins: 0, lignes: 0, brut: Montant::ZERO, charges: Montant::ZERO, cout: Montant::ZERO, prevu: Montant::ZERO, incomplet: false, de_cote: vec![d.clone()] },
+                    Cout { bulletins: 0, lignes: 0, brut: Brut::ZERO, charges: CotisationsDeLEmployeur::ZERO, cout: CoutEmployeur::ZERO, prevu: CoutEmployeur::ZERO, incomplet: false, de_cote: vec![d.clone()] },
                 )),
             }
         }

@@ -229,13 +229,13 @@ fn base_conge_de(bases: &std::collections::BTreeMap<droit::assiette::Assiette, e
 /// ceux dont le contrat est celui de la paie) : de la « rémunération brute versée au salarié au titre du contrat » (meme
 /// texte, l. 187-192), que la DSN declare aussi en base Conges Spectacles. Un rappel d'un autre contrat n'est pas de
 /// celui-ci. Une assiette que le rappel ne change pas n'y ajoute rien.
-fn des_rappels(rappels: &[engagement::rappel::RappelCotise]) -> R<(Montant, Montant)> {
+fn des_rappels(rappels: &[engagement::rappel::RappelCotise]) -> R<(Brut, Montant)> {
     somme_des_rappels(rappels.iter().filter(|r| r.contrat.is_none()))
 }
 
-fn somme_des_rappels<'a>(rappels: impl Iterator<Item = &'a engagement::rappel::RappelCotise>) -> R<(Montant, Montant)> {
+fn somme_des_rappels<'a>(rappels: impl Iterator<Item = &'a engagement::rappel::RappelCotise>) -> R<(Brut, Montant)> {
     let a = droit::assiette::Assiette::BrutCs;
-    let mut brut = Montant::ZERO;
+    let mut brut = Brut::ZERO;
     let mut base = Montant::ZERO;
     for r in rappels {
         brut += r.brut.au_centime();
@@ -347,12 +347,11 @@ fn parts(periode: Periode, mois_payes: &[MoisPaye]) -> R<Vec<PartDuContrat>> {
     let mut debut = periode.debut();
     for borne in bornes {
         let couverts: Vec<&MoisPaye> = mois_payes.iter().filter(|m| debut <= m.fin && (m.fin <= borne || borne == fin)).collect();
-        let somme = |f: fn(&MoisPaye) -> Montant| couverts.iter().fold(Montant::ZERO, |a, m| a + f(m));
         out.push(PartDuContrat {
             periode: Periode::du_au(debut, borne)?,
             nombre: NombreDuCertificat::de(couverts.iter().map(|m| m.cachets).sum::<Cachets>(), couverts.iter().map(|m| m.jours).sum::<Jours>()),
-            brut: somme(|m| m.brut),
-            base: somme(|m| m.base_conge),
+            brut: couverts.iter().map(|m| m.brut).sum(),
+            base: couverts.iter().fold(Montant::ZERO, |a, m| a + m.base_conge),
         });
         debut = borne.lendemain()?;
     }
@@ -461,7 +460,7 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     out.push(("fin", c.periode.fin().cases().join(" ")));
     out.push(("nb_cachets", c.nb_jours_ou_cachets.dit()));
     out.push(("base_conge", dit(a_l_euro(c.base)?)));
-    out.push(("salaire_brut", dit(a_l_euro(c.brut)?)));
+    out.push(("salaire_brut", dit(a_l_euro(c.brut.montant())?)));
     let e = c.emission;
     out.push(("date", e.jj_mm_aa()));
     out.push(("signataire", sig.nom.ecrite(&droit::fiche::LeSignataire, droit::fiche::CaseSignataire::Nom).map(str::to_string)?));
@@ -597,7 +596,7 @@ pub fn recapitulatif(paires: &[(&ContratDuCertificat, Option<NumeroDeCertificat>
                 c.periode.debut().jj_mm_aaaa(),
                 c.periode.fin().jj_mm_aaaa(),
                 c.nb_jours_ou_cachets.dit(),
-                dit(a_l_euro(c.brut)?),
+                dit(a_l_euro(c.brut.montant())?),
                 dit(a_l_euro(c.base)?)
             ));
         }

@@ -15,7 +15,7 @@ use droit::pas::TauxDePas;
 use engagement::calcul::Paie;
 
 use socle::echec::{refus_avec, Lieu, Echec, R};
-use socle::grandeurs::{Brut, Montant, NetImposable, NetSocial, NetDeclareEnDsn, Signe};
+use socle::grandeurs::{Brut, Montant, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Signe};
 use socle::mois::Mois;
 
 /// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant ou une quantite (a changer de
@@ -89,7 +89,7 @@ pub struct VersementDeclare {
     /// Les montants nets sociaux que des corrections deja portees ont declares aux dates du mois de leur versement (norme
     /// DSN 2026.1, S21.G00.58.003, p. 265 ; BOSS, montant net social, Q 35 et Q 41 : `dsn::blocs_58_de_la_correction`) :
     /// ils sont declares pour ce contrat, hors de la periode d'origine. Zero sans correction portee.
-    pub rappels_net_social: Montant,
+    pub rappels_net_social: NetSocial,
     /// De meme pour les autres elements calcules en net (S21.G00.58, `dsn::autres_elements_en_net`), par type.
     pub rappels_en_net: std::collections::BTreeMap<&'static str, Montant>,
     /// Les remboursements de frais declares : la somme des S21.G00.54.002 de type 07, 08 et 09 (`FRAIS_54`).
@@ -159,7 +159,7 @@ pub(crate) fn illisible(k: RubriqueDeLaNorme, v: &str, quoi: &str) -> Echec {
 
 /// Le brut (S21.G00.51.013 du type 001) de lignes de versement ; chaque rubrique y doit etre de celles que
 /// l'annulation sait reprendre, chaque montant lisible. Les lignes sont lues telles que la norme les ecrit : la porte.
-fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<Montant> {
+fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<Brut> {
     let mut brut: Option<Brut> = None;
     let mut type_51: Option<TypeDeRemuneration> = None;
     for (k, v) in lignes {
@@ -172,7 +172,7 @@ fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement:
             type_51 = TypeDeRemuneration::du_code(v);
         } else if k == droit::rubrique!("S21.G00.51.013") && type_51 == Some(TypeDeRemuneration::Brute) {
             let m = montant_ecrit(k, v, quoi)?;
-            brut = Some(brut.into_iter().sum::<Montant>() + m);
+            brut = Some(brut.into_iter().sum::<Brut>() + Brut::dit(m));
         }
     }
     brut.ok_or_else(|| socle::refus!("le versement du contrat {} ne déclare pas de brut (S21.G00.51.011 = 001) dans {}", numero, quoi))
@@ -180,7 +180,7 @@ fn verifier_et_brut(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement:
 
 /// Le montant net social declare : le S21.G00.58.004 du seul bloc 58 de type 03 de ces lignes ; aucun ou plusieurs
 /// refusent. Les lignes sont lues telles que la norme les ecrit : la porte.
-fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<Montant> {
+fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::numeros::NumeroContrat, quoi: &str) -> R<NetSocial> {
     let mut type_58: Option<&str> = None;
     let mut nets = Vec::new();
     for (k, v) in lignes {
@@ -191,7 +191,7 @@ fn net_social_de(lignes: &[(RubriqueDeLaNorme, String)], numero: &engagement::nu
         }
     }
     match nets[..] {
-        [n] => Ok(n),
+        [n] => Ok(NetSocial::dit(n)),
         _ => Err(socle::refus!(
             "le versement du contrat {} déclare {} montant(s) net social (S21.G00.58.003 = 03) dans {} : le net versé au salarié ne se lit pas",
             numero,
@@ -241,7 +241,7 @@ fn de_la_paie(ctx: &Contexte, p: &Paie, mois: Mois, taux_pas: Option<TauxDePas>)
         non_imposable: p.non_imposable_verse(),
         net_verse: p.net_verse_avec_les_rappels()?,
         net_social,
-        rappels_net_social: Montant::ZERO,
+        rappels_net_social: NetSocial::ZERO,
         rappels_en_net: Default::default(),
         frais,
         brut,
@@ -265,7 +265,7 @@ pub struct DernierDeclare {
     pub versement: VersementDeclare,
     /// Le net a payer avant impot de la derniere paie declaree, ses rappels de salaire compris : ce qui a ete paye au
     /// salarie.
-    pub net_deja_verse: Montant,
+    pub net_deja_verse: NetAvantImpot,
     /// La derniere paie declaree.
     pub avant: Paie,
     /// Le numero du dernier bulletin qu'une paie declaree de ce contrat porte : celui qu'une correction rectifie.
@@ -289,7 +289,7 @@ pub fn dernier_declare(
     let declarees = engagement::etats::paies_declarees(ctx, compagnie, o, departs, mois, Some(mois_courant))?;
     let Some(derniere) = declarees.last() else { return Ok(None) };
     let mut etat = de_la_paie(ctx, &derniere.paie, mois, engagement::etats::taux_de_pas_initial(&declarees))?;
-    let mut rappels = Montant::ZERO;
+    let mut rappels = NetSocial::ZERO;
     for paire in declarees.windows(2) {
         let (avant, puis) = (&paire[0].paie, &paire[1].paie);
         // Les rappels de salaire qu'une paie verse sont de son versement (`Paie::net_a_payer_verse`).
@@ -310,7 +310,7 @@ pub fn dernier_declare(
         for (k, v) in etat.lignes.iter_mut() {
             match *k {
                 TYPE_58 => type_03 = v == "03",
-                MONTANT_58 if type_03 => *v = socle::grandeurs::ecrit::norme::montant(origine_58),
+                MONTANT_58 if type_03 => *v = socle::grandeurs::ecrit::norme::montant(origine_58.montant()),
                 _ => {}
             }
         }

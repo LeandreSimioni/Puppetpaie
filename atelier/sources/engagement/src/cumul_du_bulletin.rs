@@ -8,7 +8,7 @@ use droit::contexte::{Contexte, IdSalarie};
 use droit::pas::Versement;
 use socle::date::Jour;
 use socle::echec::{de_cote, R};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, NetImposable};
 use socle::mois::Mois;
 use std::collections::BTreeMap;
 
@@ -28,7 +28,7 @@ impl DitALImpot {
     /// Le cumul de ce total ; vide : il ne se connait pas, ou le bulletin n'en a pas.
     pub fn du_total(&self, t: TotalDuBulletin) -> Option<Montant> {
         match t {
-            TotalDuBulletin::NetImposable => self.impose.net_imposable,
+            TotalDuBulletin::NetImposable => self.impose.net_imposable.map(NetImposable::montant),
             TotalDuBulletin::NetDesHeuresExonerees => self.heures_exonerees,
             TotalDuBulletin::Impot => self.impose.impot,
             TotalDuBulletin::CotisationsSalariales | TotalDuBulletin::CotisationsPatronales | TotalDuBulletin::Brut | TotalDuBulletin::NetSocial => None,

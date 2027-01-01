@@ -506,7 +506,7 @@ impl LecteurDeContrats {
             debut,
             fin,
             travail: uniques,
-            brut: self.brut(&mots, &prix_lus),
+            brut: self.brut(&mots, &prix_lus).map(Brut::dit),
         })
     }
 

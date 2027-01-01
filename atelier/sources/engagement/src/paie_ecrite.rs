@@ -294,7 +294,7 @@ impl<A> FormeDePaie<A> {
     pub fn part_abattue_csg(&self) -> Montant {
         match self.part_abattue_csg {
             Some(m) => m,
-            None => self.brut,
+            None => self.brut.montant(),
         }
     }
 }

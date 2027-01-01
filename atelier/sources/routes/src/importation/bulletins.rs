@@ -74,7 +74,7 @@ use socle::echec::erreur;
 use crate::importation::completer as completer;
 use import::proposee;
 use import::tri::Sorte;
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NetApresImpot};
 use socle::texte::euros;
 use import::attestes::{Atteste, BlocDImport, Registre, Reste};
 use engagement::importe::{Attestation, CleDePaieVersee, ContratAtteste, ContratLu, PaieLue, PaieVersee};
@@ -1404,7 +1404,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
         chemin: CheminRelatif,
         page: usize,
         brut: Brut,
-        net: Option<Montant>,
+        net: Option<NetApresImpot>,
         numero: Option<String>,
         fichier: usize,
     }
@@ -1751,7 +1751,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
             // L'ecart, quand les contrats confirmes tiennent dans les dates de la piece (un certificat coupe au 31 mars
             // n'en porte qu'une part).
             if pareils.iter().all(|a| a.tient_dans(&periode)) {
-                let somme: Option<Montant> = pareils.iter().map(|a| a.contrat().brut).try_fold(Montant::ZERO, |s, b| b.map(|b| s + b));
+                let somme: Option<Montant> = pareils.iter().map(|a| a.contrat().brut).try_fold(Montant::ZERO, |s, b| b.map(|b| s + b.montant()));
                 let (cachets, jours): (Option<Cachets>, Option<Jours>) = (pareils.iter().map(|a| a.contrat().cachets).sum(), pareils.iter().map(|a| a.contrat().jours).sum());
                 fn n<G: socle::grandeurs::Grandeur>(x: Option<G>) -> String {
                     match x {
@@ -1761,7 +1761,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                 }
                 match &cl.aem {
                     Some(a) => {
-                        if let Some(s) = somme.filter(|s| *s != brut) {
+                        if let Some(s) = somme.filter(|s| *s != brut.montant()) {
                             phrases.push(format!("écart noté : l'{} dit {} de brut, les contrats {}", cl.nom(), euros(brut), euros(s)));
                         }
                         // Les jours, l'AEM ne les dit que si sa colonne se lit : seuls ceux qu'elle dit se comparent.
@@ -1778,7 +1778,7 @@ fn apercu_des_pieces(ctx: &Contexte, travail: &Path, p: PiecesLues, choisie: Opt
                     }
                     None => {
                         if let Some(s) = somme {
-                            if (s - brut).abs() >= Montant::UN_EURO {
+                            if (s - brut.montant()).abs() >= Montant::UN_EURO {
                                 phrases.push(format!("écart noté : le certificat dit {} de brut, les contrats {}", euros(brut), euros(s)));
                             }
                         }
@@ -2630,18 +2630,17 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
     use engagement::importe::BulletinSource;
     let mut ecarts = Vec::new();
     let pas = b.pas.as_ref().and_then(|p| p.montant);
-    for (champ, place, v) in [
-        (ChampDEcart::Brut, &mut ligne.brut, Some(b.brut)),
-        (ChampDEcart::NetImposable, &mut ligne.nets.net_imposable, b.net_imposable),
-        (ChampDEcart::NetAPayer, &mut ligne.net_a_payer, b.net_a_payer),
-        (ChampDEcart::Pas, &mut ligne.nets.pas, pas),
-    ] {
-        let Some(v) = v else { continue };
+    fn l_emporte<N: Copy + PartialEq + socle::texte::EnEuros>(ecarts: &mut Vec<(ChampDEcart, String, bool, String)>, champ: ChampDEcart, place: &mut Option<N>, v: Option<N>) {
+        let Some(v) = v else { return };
         if let Some(avant) = place.filter(|a| *a != v) {
             ecarts.push((champ, socle::texte::euros(avant), true, socle::texte::euros(v)));
         }
         *place = Some(v);
     }
+    l_emporte(&mut ecarts, ChampDEcart::Brut, &mut ligne.brut, Some(b.brut));
+    l_emporte(&mut ecarts, ChampDEcart::NetImposable, &mut ligne.nets.net_imposable, b.net_imposable);
+    l_emporte(&mut ecarts, ChampDEcart::NetAPayer, &mut ligne.net_a_payer, b.net_a_payer);
+    l_emporte(&mut ecarts, ChampDEcart::Pas, &mut ligne.nets.pas, pas);
     let plein = |x: &Option<String>| x.clone().filter(|s| !s.trim().is_empty());
     match (&ligne.numero_objet, objet_imprime(b)) {
         (None, o) => ligne.numero_objet = o,
@@ -2660,17 +2659,11 @@ fn completer(ligne: &mut PaieVersee, b: &BulletinLu, lignes: Vec<engagement::imp
             *place = Some(x);
         }
     }
-    for (place, x) in [
-        (&mut ligne.cotisations_salariales, b.total_salarie),
-        (&mut ligne.cotisations_patronales, b.total_employeur),
-        (&mut ligne.cout_employeur, b.cout_employeur),
-        (&mut ligne.net_social, b.net_social),
-        (&mut ligne.net_avant_impot, b.net_avant_impot),
-    ] {
-        if x.is_some() {
-            *place = x;
-        }
-    }
+    ligne.cotisations_salariales = b.total_salarie.or(ligne.cotisations_salariales);
+    ligne.cotisations_patronales = b.total_employeur.or(ligne.cotisations_patronales);
+    ligne.cout_employeur = b.cout_employeur.or(ligne.cout_employeur);
+    ligne.net_social = b.net_social.or(ligne.net_social);
+    ligne.net_avant_impot = b.net_avant_impot.or(ligne.net_avant_impot);
     ligne.lignes = lignes;
     ligne.dates = b.dates_travaillees.clone();
     ligne.duree_du_travail = b.duree_du_travail;
@@ -2767,7 +2760,7 @@ pub(crate) fn contrat_d_une_image(b: &BulletinLu, page: usize, v: &bulletin_lu::
     let cachets = v.cachets.valeur().and_then(socle::grandeurs::entiere).map(socle::grandeurs::sans_zero);
     let jours = v.jours.sure().and_then(socle::grandeurs::entiere);
     let heures = v.heures.valeur();
-    let brut = v.brut.valeur().map(Montant::au_centime);
+    let brut = v.brut.valeur().map(Brut::au_centime);
     contrat_atteste(b, page, (heures, cachets, jours, brut), v.heures_enseignement, &None, copie)
 }
 
@@ -2776,7 +2769,7 @@ pub(crate) fn contrat_d_une_image(b: &BulletinLu, page: usize, v: &bulletin_lu::
 fn contrat_atteste(
     b: &BulletinLu,
     page: usize,
-    (heures, cachets, jours, brut): (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Montant>),
+    (heures, cachets, jours, brut): (Option<Heures>, Option<Cachets>, Option<Jours>, Option<Brut>),
     enseignement: Option<Heures>,
     salarie: &Option<IdSalarie>,
     copie: &NomDeFichier,
@@ -2985,7 +2978,7 @@ pub(crate) fn contrat_de_l_aem(a: &import::aem_lu::Aem, salarie: Option<IdSalari
     // Une AER, un feuillet du GUSO comptent zero cachet quand leur case est vide ; une AEM dont aucune colonne de cachets ne se lit ne les dit pas.
     let cachets = (a.formulaire != Formulaire::Aem || a.cachets_isoles.is_some() || a.cachets_groupes.is_some()).then(|| a.cachets());
     let (heures, jours) = (a.heures, a.jours);
-    let brut = a.brut.map(socle::grandeurs::Montant::au_centime);
+    let brut = a.brut.map(Brut::au_centime);
     let pluriel = |n: String, plus_d_un: bool, mot: &str| format!("{} {}{}", n, mot, if plus_d_un { "s" } else { "" });
     use socle::grandeurs::ecrit::sans_zero::dit as nombre;
     let quoi: Vec<String> = [

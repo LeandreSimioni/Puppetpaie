@@ -17,7 +17,7 @@ use std::sync::Arc;
 use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
-use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Coefficient, CotisationsDeLEmployeur, CotisationsDuSalarie, Heures, Montant, NetImposable, NetSocial, NombreDeMois, NonNul, Par, Taux};
 
 /// Ce que l'on compare d'une ligne, et qui differe (`MesureDeLEcart::ce_qui_differe`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -1081,10 +1081,10 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         nos.iter().filter(|(k, _)| hors_total.contains(k)).flat_map(|(_, v)| v.iter()).fold(Montant::ZERO, |a, l| a + f(l))
     };
     for (cle, leur) in [
-        (TotalDuBulletin::CotisationsSalariales, p.cotisations_salariales),
-        (TotalDuBulletin::CotisationsPatronales, p.cotisations_patronales),
-        (TotalDuBulletin::NetSocial, p.net_social),
-        (TotalDuBulletin::NetImposable, p.nets.net_imposable),
+        (TotalDuBulletin::CotisationsSalariales, p.cotisations_salariales.map(CotisationsDuSalarie::montant)),
+        (TotalDuBulletin::CotisationsPatronales, p.cotisations_patronales.map(CotisationsDeLEmployeur::montant)),
+        (TotalDuBulletin::NetSocial, p.net_social.map(NetSocial::montant)),
+        (TotalDuBulletin::NetImposable, p.nets.net_imposable.map(NetImposable::montant)),
     ] {
         let Some(leur) = leur else { continue };
         // Un total de cotisations est leur somme : ce qu'une cotisation imprimee a tort, deja relevee, y fait cotiser n'en

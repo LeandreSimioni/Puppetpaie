@@ -509,7 +509,7 @@ fn verse_par_l_ancien_logiciel(i: &engagement::importe::Importe, regles: &droit:
     // d'appliquer la règle générale ») ; sous un plafond, la base ne se lit pas : le mois reste parmi les manquants.
     let base_conge = match p.bases.get(&droit::base_assujettie::BaseAssujettie::CongesSpectacles) {
         Some(b) => *b,
-        None if !plafonne => brut,
+        None if !plafonne => brut.montant(),
         None => return None,
     };
     Some(MoisPaye { fin: mois.dernier_jour(), cachets, jours, brut: brut.au_centime(), base_conge: base_conge.au_centime() })

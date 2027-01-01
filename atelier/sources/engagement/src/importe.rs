@@ -264,7 +264,7 @@ pub struct PaieVersee {
         serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
-    pub brut_dit: Option<Montant>,
+    pub brut_dit: Option<Brut>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -755,7 +755,7 @@ impl<S: Clone> PaieLue<S> {
 impl PaieVersee {
     /// SON SALAIRE BRUT : celui que ses pieces disent, qui fait foi ; sinon celui que la compagnie a dit (`brut_dit`) ;
     /// vide quand personne ne le dit.
-    pub fn brut_lu(&self) -> Option<Montant> {
+    pub fn brut_lu(&self) -> Option<Brut> {
         self.brut.or(self.brut_dit)
     }
 
@@ -1137,7 +1137,7 @@ impl Importe {
             brut: p.brut_lu(),
             cotisee: match (p.base_cotisations_lue(), p.abattement) {
                 (Some(base), _) => Some(base),
-                (None, None) => p.brut_lu(),
+                (None, None) => p.brut_lu().map(Brut::montant),
                 (None, Some(_)) => socle::echec::de_cote(self.brut_abattu(ctx, mois, p))?.flatten(),
             },
             base_csg: p.base_csg_lue()?,
@@ -1159,7 +1159,7 @@ impl Importe {
         for (m, i, x) in de_l_annee {
             let Some(brut) = x.brut_lu() else { continue };
             let deduite = match (x.base_cotisations_lue(), x.abattement) {
-                (Some(base), _) => (brut - base).max(Montant::ZERO),
+                (Some(base), _) => (brut.montant() - base).max(Montant::ZERO),
                 (None, Some(taux)) => match i.deduction(m, x, brut, taux, deja)? {
                     Some(d) => d,
                     None => return Ok(None),
@@ -1167,7 +1167,7 @@ impl Importe {
                 (None, None) => continue,
             };
             if m == mois && x.contrat == p.contrat {
-                return Ok(Some(brut - deduite));
+                return Ok(Some(brut.montant() - deduite));
             }
             deja += deduite;
         }
@@ -1185,7 +1185,7 @@ impl Importe {
             (None, None, None) => return Ok(None),
         };
         let minimum = (heures * droit::contexte::smic(&jour)?).au_centime();
-        Ok(Some(::calcul::deduction::retenue(taux, limite, brut, deja, minimum).retenue))
+        Ok(Some(::calcul::deduction::retenue(taux, limite, brut.montant(), deja, minimum).retenue))
     }
 
     /// La nature dite (l'engagement) ou attestee (la piece), sinon le contrat d'usage que la derniere DSN deposee qui
@@ -1423,7 +1423,7 @@ impl Importe {
         let mut lignes_lues = p.lignes.clone();
         if lignes_lues.is_empty() {
             let libelle = if p.brut.is_some() { "brut déclaré" } else { "brut dit par la compagnie" };
-            lignes_lues.push(LigneImprimee { libelle: libelle.into(), montant: brut, soumis: true, rubrique: None, paiement: None, heures: None, heures_imprimees: None });
+            lignes_lues.push(LigneImprimee { libelle: libelle.into(), montant: brut.map(Brut::montant), soumis: true, rubrique: None, paiement: None, heures: None, heures_imprimees: None });
         }
         // La quotite que la DSN declare (40.013) est, pour un salarie au mois, ses heures par mois (`quotite_contrat`) ; pour
         // un contrat d'usage, ses jours, que les jours du contrat disent (`Engagement::quotite`).
@@ -1524,7 +1524,7 @@ impl Importe {
 
         let mut bases: BTreeMap<Assiette, crate::calcul::BaseDeCotisation> = BTreeMap::new();
         if let Some(b) = brut {
-            bases.insert(Assiette::Brut, crate::calcul::BaseDeCotisation::Montant(b));
+            bases.insert(Assiette::Brut, crate::calcul::BaseDeCotisation::Montant(b.montant()));
         }
         for (id, base) in p.cotisations.iter().flatten().filter_map(|l| de_cotisation(l).zip(l.base)).filter(|(_, b)| !b.est_nulle()) {
             if let Some(cle) = bar.as_ref().and_then(|b| b.rubrique(id)).and_then(|r| r.base) {
@@ -1547,15 +1547,15 @@ impl Importe {
         }
         // Le plafond applique : la base plafonnee, quand elle est sous le brut.
         let plafonnee = [Assiette::BrutPlafonne, Assiette::T1Mensuelle].into_iter().find_map(|k| bases.get(&k).map(|t| t.en_euros(k))).transpose()?;
-        let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b).then_some(t));
+        let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b.montant()).then_some(t));
         // Le net avant impot : celui que le bulletin imprime, sinon le net paye ou le net verse plus l'impot preleve.
         let n = &p.nets;
-        let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.or(n.net_verse).zip(n.pas).map(|(net, pas)| net + pas));
+        let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.map(NetApresImpot::montant).or(n.net_verse.map(NetDeclareEnDsn::montant)).zip(n.pas).map(|(net, pas)| NetAvantImpot::dit(net + pas)));
         // Les cotisations de la paie : le total que le bulletin imprime, et celles qu'il imprime apres lui (`hors_total` : les
         // facultatives, la prevoyance), dont le net est ote comme des autres.
         let apres_le_total = |part: fn(&CotisationImprimee) -> Option<Montant>| cotisations.iter().filter(|c| c.hors_total).filter_map(part).sum::<Montant>();
-        let total_sal = p.cotisations_salariales.map(|t| t + apres_le_total(|c| c.montant_salarie));
-        let total_pat = p.cotisations_patronales.map(|t| t + apres_le_total(|c| c.montant_employeur));
+        let total_sal = p.cotisations_salariales.map(|t| t + CotisationsDuSalarie::dit(apres_le_total(|c| c.montant_salarie)));
+        let total_pat = p.cotisations_patronales.map(|t| t + CotisationsDeLEmployeur::dit(apres_le_total(|c| c.montant_employeur)));
 
         Ok(PaieImportee {
             le: self.le(),
@@ -2052,7 +2052,7 @@ pub struct ChiffresDits {
 
 pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, dits: ChiffresDits) -> R<SortDuBrut> {
     let racine = &lu.racine;
-    for m in [dits.brut, dits.base_csg.flatten(), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
+    for m in [dits.brut.map(Brut::montant), dits.base_csg.flatten(), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
         return Err(socle::refus!("« {} » n'est pas un salaire : rien n'est écrit.", socle::texte::virgule(m)));
     }
     let i = la_reprise(lu, salarie, mois, cle)?;

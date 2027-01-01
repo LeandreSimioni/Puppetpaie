@@ -15,7 +15,7 @@ use crate::{Avis, LignePaie};
 use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
-use socle::grandeurs::{au_centieme_au_pair, courte, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{Brut, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, au_centieme_au_pair, courte};
 use droit::avis::textes;
 use droit::conges::{jours_ouvrables, IndemniteDesJours};
 use droit::{detail, dit};
@@ -345,7 +345,7 @@ fn lue(ctx: &Contexte, imprevus: &crate::imprevus::ImprevusLus, mois: Mois, p: &
     }
     let indemnite = &droit::permanents::regles()?.conges_payes.indemnite_compensatrice.rubrique;
     Ok(Some(ApportDUnePaie {
-        brut: p.brut,
+        brut: p.brut.montant(),
         avant: p.conges_avant.clone(),
         presence: eng.periode_payee()?,
         contrat_debut: eng.contrat().debut(),
@@ -785,7 +785,7 @@ fn cle_de_fiche(ctx: &Contexte, cle: &IdSalarie) -> R<IdSalarie> {
 /// (`VariablesDUnePaie::versees`) ; `None` : une paie reprise de ce mois ne dit pas son brut (`importe::PaieVersee::brut`),
 /// et rien ne le remplace. Aucune paie, `Some(0)` : le lecteur qui distingue un mois sans paie d'un mois paye zero lit
 /// `versees`.
-pub(crate) fn brut_verse(v: &VariablesDUnePaie, mois: Mois) -> R<Option<Montant>> {
+pub(crate) fn brut_verse(v: &VariablesDUnePaie, mois: Mois) -> R<Option<Brut>> {
     Ok(v.versees(mois)?.iter().map(PaieAnterieure::brut).sum())
 }
 
@@ -993,7 +993,7 @@ pub(crate) fn masse_des_reprises(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mo
         let cotisations = brut - deduction.into_iter().sum::<Montant>();
         comptees.push(RepriseComptee {
             portees,
-            remunerations: RemunerationsRegularisees { cotisations, brut },
+            remunerations: RemunerationsRegularisees { cotisations, qui_s_abat: brut },
             t1: cotisations.min(plafond),
             plafond,
             plafond_entier: plafond,
@@ -1026,7 +1026,7 @@ struct RepriseComptee {
 
 fn somme_des_reprises(portees: droit::plafond::PorteesParLaPaie, paies: &[&RepriseComptee], toutes: bool) -> droit::plafond::AnneeAnterieure {
     let somme = |de: fn(&RepriseComptee) -> Montant| paies.iter().map(|c| de(c)).sum::<Montant>();
-    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: somme(|c| c.remunerations.cotisations), brut: somme(|c| c.remunerations.brut) };
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: somme(|c| c.remunerations.cotisations), qui_s_abat: somme(|c| c.remunerations.qui_s_abat) };
     let (t1, corriges) = (somme(|c| c.t1), somme(|c| c.plafond));
     let plafond = if toutes && t1 < remunerations.cotisations {
         t1
@@ -1076,14 +1076,14 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
     let cotisations = match p.bases.get(&BaseAssujettie::BruteDeplafonnee) {
         Some(b) => *b,
         None if p.abattement.is_some() => return Ok(DansLaMasse::Muette),
-        None => brut,
+        None => brut.montant(),
     };
     let t1 = match p.bases.get(&BaseAssujettie::BrutePlafonnee) {
         Some(b) => *b,
         None if cotisations <= plafond => cotisations,
         None => return Ok(DansLaMasse::Muette),
     };
-    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut };
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, qui_s_abat: brut.montant() };
     Ok(DansLaMasse::Comptee(RepriseComptee { portees, remunerations, t1, plafond, plafond_entier }))
 }
 
@@ -1970,7 +1970,7 @@ pub fn compteur_a_la_reprise(ctx: &Contexte, compagnie: &crate::variables::Varia
     Ok(Some(avant_le_mois(ctx, compagnie, &compte, &date, date.mois_civil())?.compteur))
 }
 
-pub fn salaire_a_la_reprise(ctx: &Contexte, salarie: &IdSalarie, date: &Jour) -> R<Option<Montant>> {
+pub fn salaire_a_la_reprise(ctx: &Contexte, salarie: &IdSalarie, date: &Jour) -> R<Option<Brut>> {
     let importes = crate::importe::tous(&ctx.lu)?;
     let siennes = || importes.iter().filter(|i| i.objet().carte().salarie.as_ref() == Some(salarie)).flat_map(|i| i.paies()).filter(|(m, _)| **m < date.mois_civil());
     let Some(dernier) = siennes().map(|(m, _)| *m).max() else { return Ok(None) };

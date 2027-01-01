@@ -68,7 +68,7 @@ use droit::contexte::Contexte;
 use socle::date::{Duree, EnMois, Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
-use socle::grandeurs::{Brut, Montant};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable};
 use socle::echec::{refus, Echec, R};
 
 // ------------------------------------------------------------------ ce qui est parti
@@ -1712,7 +1712,7 @@ impl PaieDuMois {
     /// Un montant de la paie : celui d'une paie validee (`validee`), celui que les pieces d'une importee disent
     /// (`importee`), ou, d'un ecart, la difference du montant de la paie validee entre ce que sa DSN declare et la
     /// precedente declaree.
-    fn montant(&self, validee: fn(&Paie) -> Montant, importee: fn(&crate::importe::PaieImportee) -> Option<Montant>) -> Option<Montant> {
+    fn montant<N: std::ops::Sub<Output = N>>(&self, validee: fn(&Paie) -> N, importee: fn(&crate::importe::PaieImportee) -> Option<N>) -> Option<N> {
         match self {
             PaieDuMois::Validee(p) => Some(validee(p)),
             PaieDuMois::Importee(p) => importee(p),
@@ -1722,27 +1722,27 @@ impl PaieDuMois {
 
     // LE BRUT, LES COTISATIONS, LES NETS ET LE COUT d'une paie validee comptent les rappels de salaire verses avec elle
     // (`calcul::Contenu::rappels`) : le livre et le virement du mois les versent avec elle.
-    pub fn brut(&self) -> Option<Montant> {
+    pub fn brut(&self) -> Option<Brut> {
         self.montant(Paie::brut_verse, |p| p.brut)
     }
 
-    pub fn total_sal(&self) -> Option<Montant> {
+    pub fn total_sal(&self) -> Option<CotisationsDuSalarie> {
         self.montant(Paie::cotisations_salariales_versees, |p| p.total_sal)
     }
 
-    pub fn total_pat(&self) -> Option<Montant> {
+    pub fn total_pat(&self) -> Option<CotisationsDeLEmployeur> {
         self.montant(Paie::cotisations_patronales_versees, |p| p.total_pat)
     }
 
-    pub fn net_a_payer(&self) -> Option<Montant> {
+    pub fn net_a_payer(&self) -> Option<NetAvantImpot> {
         self.montant(Paie::net_a_payer_verse, |p| p.net_a_payer)
     }
 
-    pub fn net_imposable(&self) -> Option<Montant> {
+    pub fn net_imposable(&self) -> Option<NetImposable> {
         self.montant(Paie::net_imposable_verse, |p| p.net_imposable)
     }
 
-    pub fn cout_employeur(&self) -> Option<Montant> {
+    pub fn cout_employeur(&self) -> Option<CoutEmployeur> {
         self.montant(Paie::cout_employeur_verse, |p| p.cout_employeur)
     }
 
@@ -2066,7 +2066,7 @@ fn lire_les_apports(ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaC
                 }
             });
         }
-        out.extend(versements.iter().map(|(_, fait)| Impose::d_une_paie(Montant::ZERO, &fait.rappels, Some(&fait.pas))));
+        out.extend(versements.iter().map(|(_, fait)| Impose::d_une_paie(NetImposable::ZERO, &fait.rappels, Some(&fait.pas))));
         out.extend(reprises.as_ref().map_err(Clone::clone)?.iter().map(Impose::d_une_reprise));
         Ok(out)
     })();
@@ -2215,7 +2215,7 @@ pub enum PaieAnterieure {
 
 impl PaieAnterieure {
     /// Son brut ; `None` : une paie reprise dont ni les pieces ni la compagnie ne le disent (`PaieVersee::brut_lu`).
-    pub fn brut(&self) -> Option<Montant> {
+    pub fn brut(&self) -> Option<Brut> {
         match self {
             PaieAnterieure::Validee(p) => Some(p.brut),
             PaieAnterieure::Reprise(r) => r.paie.brut_lu(),
@@ -2677,7 +2677,7 @@ fn base_de_la_retenue(p: &Paie) -> R<droit::pas::BaseDeLaRetenue> {
     let rien = droit::pas::BaseDeLaRetenue::RIEN;
     use droit::fiche::Lue;
     Ok(if *p.salarie.statut.exigee(&p.salarie, droit::fiche::CaseSalarie::Statut)? == droit::fiche::Statut::Artiste {
-        droit::pas::BaseDeLaRetenue { artistes: p.brut - p.total_sal, ..rien }
+        droit::pas::BaseDeLaRetenue { artistes: p.brut.montant() - p.total_sal.montant(), ..rien }
     } else {
         droit::pas::BaseDeLaRetenue { salaires: assiette_du_pas(p)?, ..rien }
     })
@@ -2692,7 +2692,7 @@ fn assiette_du_pas(p: &Paie) -> R<Montant> {
     let avance = p.bases.get(&droit::assiette::Assiette::IjSubrogeesAssiettePas).map(|b| b.en_euros(droit::assiette::Assiette::IjSubrogeesAssiettePas)).transpose()?;
     // Les rappels de salaire verses avec la paie y sont preleves (`rappel`, BOI-IR-PAS-30-10-50, § 1).
     let net_imposable = p.net_imposable_verse();
-    Ok(avance.into_iter().fold(net_imposable, |a, m| a + m))
+    Ok(avance.into_iter().fold(net_imposable.montant(), |a, m| a + m))
 }
 
 /// LE PRELEVEMENT SUR LA PAIE `p` AU TAUX `taux` qu'un bulletin imprime (une paie importee, que ce moteur refait :
@@ -2718,11 +2718,11 @@ pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant,
 ///
 /// Un jour sans grille refuse, comme pour une paie (regle 1).
 pub fn prelevement_de_la_correction(
-    ctx: &Contexte, apres: &Paie, net_imposable_declare: Montant, taux_origine: Option<&droit::pas::TauxDePas>, versement: Mois,
+    ctx: &Contexte, apres: &Paie, net_imposable_declare: NetImposable, taux_origine: Option<&droit::pas::TauxDePas>, versement: Mois,
 ) -> R<PrelevementDeLaCorrection> {
     let fin = versement.dernier_jour();
     // Le net imposable declare comptait les rappels de salaire que la paie versait : la paie corrigee les compte aussi.
-    let difference = apres.net_imposable_verse() - net_imposable_declare;
+    let difference = (apres.net_imposable_verse() - net_imposable_declare).montant();
     let e = &apres.engagement;
     let taux = droit::pas::taux_dgfip(ctx, &apres.salarie.id, Some(fin), Some(versement))?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
@@ -2773,8 +2773,8 @@ pub fn phrase_sans_taux_d_origine(mois: Mois, qui: &str) -> String {
 /// `atelier/reference/sources/bofip/BOI-IR-PAS-30-10-50-extrait-regularisation.md`).
 #[derive(Debug, Clone)]
 pub struct EcartDeNet {
-    pub net_avant: Montant,
-    pub net_apres: Montant,
+    pub net_avant: NetAvantImpot,
+    pub net_apres: NetAvantImpot,
     /// La difference de net imposable (S21.G00.50.002 du versement de la correction).
     pub difference_net_imposable: Montant,
     pub mois_versement: Mois,
@@ -2794,7 +2794,7 @@ impl EcartDeNet {
 
     /// La difference de net a payer.
     pub fn difference_net(&self) -> Montant {
-        self.net_apres - self.net_avant
+        (self.net_apres - self.net_avant).montant()
     }
 
     /// Le prelevement reprend-il un trop-verse (au taux du mois de l'indu) ? La difference de net imposable baisse.
@@ -3087,7 +3087,7 @@ fn calculer_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     let taux = droit::pas::taux_dgfip(ctx, &salarie, Some(date), Some(mois))?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), e.periode_payee()?.fin())?;
     let net_imposable = crate::rappel::RappelCotise::net_imposable_de(&rappels);
-    let pas = droit::pas::du_versement(taux.as_ref(), net_imposable, date, court, droit::pas::ZoneDuPas::Metropole)?;
+    let pas = droit::pas::du_versement(taux.as_ref(), net_imposable.montant(), date, court, droit::pas::ZoneDuPas::Metropole)?;
     Ok(crate::rappel::VersementDeRappels { rappels, date_du_versement: date, pas, bulletin: None, le: maintenant() })
 }
 

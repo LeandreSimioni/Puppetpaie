@@ -54,7 +54,7 @@ use crate::cachet;
 use socle::date::{Jour, Periode};
 use socle::echec::refus;
 use socle::mois::Mois;
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours};
 use engagement::calcul::Paie;
 
 /// Les champs du cadre 5, et rien d'autre.

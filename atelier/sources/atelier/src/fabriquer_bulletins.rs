@@ -1152,7 +1152,7 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };
         b.pas = Some(engagement::etats::pas_au_taux_imprime(&paie, taux)?.1);
-        b.net_imposable = Some(paie.net_imposable);
+        b.net_imposable = Some(paie.net_imposable.montant());
         b.cotisations = Some(
             paie.lignes
                 .iter()

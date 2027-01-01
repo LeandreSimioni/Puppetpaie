@@ -14,7 +14,7 @@ use droit::grammaire::{RetenuesDUnRevenuDeRemplacement, RevenuDeRemplacement};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Coefficient, Heures, Jours, Montant, NonNul, nulle, Par, sans_zero};
+use socle::grandeurs::{Brut, Coefficient, Heures, Jours, Montant, NonNul, Par, nulle, sans_zero};
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique des indemnites journalieres brutes que la compagnie subrogee deduit ; les nettes qu'elle reverse sont de la
@@ -721,7 +721,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let panier = |lus: std::collections::BTreeSet<Mois>| -> R<crate::variables::VariablesDUnePaie> { Ok(crate::variables::panier(ctx, compagnie, &ctx.fiche_de(&salarie)?.id, lus)) };
     let paie = |v: &crate::variables::VariablesDUnePaie, mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
         Ok(match crate::conges::brut_verse(v, mois)? {
-            Some(brut) if brut > Montant::ZERO => Ok(brut),
+            Some(brut) if brut > Brut::ZERO => Ok(brut.montant()),
             Some(_) => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : aucune paie en {}.", mois.libelle(Graphie::Accentuee)))),
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),
         })
@@ -948,8 +948,8 @@ pub fn au_net(
         Ok(out)
     };
     let sans_absence: Vec<LignePaie> = avec(None)?.into_iter().filter(|l| !l.est_retenue_arret()).collect();
-    let net0 = paie(sans_absence, &spec.arrets)?.net_a_payer;
-    let net_abs = paie(avec(None)?, &spec.arrets)?.net_a_payer;
+    let net0 = paie(sans_absence, &spec.arrets)?.net_a_payer.montant();
+    let net_abs = paie(avec(None)?, &spec.arrets)?.net_a_payer.montant();
     let aucun = std::collections::BTreeSet::new();
     let autres = spec.hors_du_net;
     let retire = parts.iter().map(|p| p.0).sum::<Montant>() + autres.retire;
@@ -974,7 +974,7 @@ pub fn au_net(
     let mut calculs = 2usize;
     let mut recu = |a: Montant, calculs: &mut usize| -> R<Montant> {
         *calculs += 1;
-        Ok(paie(avec(Some(a))?, &aucun)?.net_a_payer + hors_bulletin + autres.ij_nettes_hors_bulletin)
+        Ok(paie(avec(Some(a))?, &aucun)?.net_a_payer.montant() + hors_bulletin + autres.ij_nettes_hors_bulletin)
     };
     let resoudre = |cible: Montant, recu: &mut dyn FnMut(Montant, &mut usize) -> R<Montant>, calculs: &mut usize| -> R<Option<Montant>> {
         let (mut lo, mut flo) = (plancher, recu(plancher, calculs)? - cible);

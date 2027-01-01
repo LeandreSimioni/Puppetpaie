@@ -67,9 +67,9 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
 
 pub fn assiette_d_une_reprise(brut: Option<Brut>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     let Some(brut) = brut else { return Ok(None) };
-    let Some(base) = base_csg else { return Ok(Some(brut)) };
+    let Some(base) = base_csg else { return Ok(Some(brut.montant())) };
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
-    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.mensuel());
+    let abattue = abattement.assiette.sous(brut.montant(), bar.plafond_securite_sociale.mensuel());
     Ok(Some((base + abattement.de_la_part(abattue)).au_centime()))
 }
 

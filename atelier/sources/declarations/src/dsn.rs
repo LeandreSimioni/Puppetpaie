@@ -30,7 +30,7 @@ use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
 use socle::echec::{refus_avec, Lieu, R};
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, NetImposable, Signe, Taux, Unites, ecrit::norme};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NetAvantImpot, NetImposable, NetSocial, Signe, Taux, Unites, ecrit::norme};
 use socle::refus;
 use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, OrganismeDeLaDsn, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
 use engagement::numeros::NumeroContrat;
@@ -430,7 +430,7 @@ pub fn bloc_individu(f: &mut Fichier, nature_dsn: NatureDeLaDeclaration, s: &dro
 fn remuneration_nette_fiscale(net_imposable: NetImposable, non_imposable: Montant) -> Montant {
     match net_imposable.est_nul() {
         true => Montant::ZERO,
-        false => net_imposable + non_imposable,
+        false => net_imposable.montant() + non_imposable,
     }
 }
 
@@ -629,7 +629,7 @@ pub struct Regularisation {
     /// Le net a payer avant impot deja verse au salarie pour ce contrat, lu dans la derniere paie declaree
     /// (`produire_regularisations::versement_declare_de`) : ce qui dit si la correction verse ou reprend quelque chose,
     /// et a quel montant net social correspondait ce qui a ete paye (`blocs_58_de_la_correction`).
-    pub net_deja_verse: Montant,
+    pub net_deja_verse: NetAvantImpot,
     /// Le jour ou la correction a ete ecrite (`decidee_le`) : la date de la modification (S21.G00.41.001) quand elle
     /// change la date de debut du contrat (`changements_contrat::ancienne_date_de_debut`). `None` : inconnu.
     pub decidee_le: Option<Jour>,
@@ -874,7 +874,7 @@ pub fn brut_du_51(p: &Paie) -> R<Montant> {
         // Le brut abattu porte la prevoyance reintegree (`calcul::Contenu::prevoyance_reintegree`), qui n'est pas versee :
         // elle se declare en composant de la base 03, pas en revenu.
         (Some(_), Some(abattu)) => abattu - p.prevoyance_reintegree,
-        _ => p.brut + p.gratification_exoneree().into_iter().sum::<Montant>(),
+        _ => p.brut.montant() + p.gratification_exoneree().into_iter().sum::<Montant>(),
     })
 }
 
@@ -1004,7 +1004,7 @@ pub fn base_declaree_importee(p: &engagement::importe::PaieImportee, bar: &Barem
         return Ok(Some(Montant::ZERO));
     };
     Ok(match cle {
-        Assiette::Brut => p.brut,
+        Assiette::Brut => p.brut.map(Brut::montant),
         k => p.bases.get(&k).map(|b| b.en_euros(k)).transpose()?,
     })
 }
@@ -3128,7 +3128,7 @@ fn elements_en_net(f: &Fichier, p: &Paie) -> R<Vec<(&'static str, Montant)>> {
     }
     // Les rappels de salaire verses avec la paie y comptent : leur net social se declare au mois du versement
     // (`engagement::rappel::RappelCotise`).
-    out.push((NET_SOCIAL, p.net_social_verse()));
+    out.push((NET_SOCIAL, p.net_social_verse().montant()));
     // Les indemnites journalieres que la compagnie subrogee reverse, comptees dans le montant net social : « 10 - IJSS
     // subrogees prises en compte dans le calcul du MNS » (S21.G00.58.003, `norme-dsn/texte/bloc-S21.G00.60.txt`, p. 265).
     if let Some(ij) = base_de_la_paie(p, Assiette::IjSubrogeesNettes)?.filter(|m| !m.est_nul()) {
@@ -3452,12 +3452,12 @@ fn bloc_versement(
     f.add(droit::rubrique!("S21.G00.50.001"), e.date_du_versement()?.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(remuneration_nette_fiscale(p.net_imposable_verse(), p.non_imposable_verse())));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse_avec_les_rappels()?));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(p.net_verse_avec_les_rappels()?.montant()));
     // Le prelevement d'une paie validee est celui qu'elle a ecrit (`Paie::pas`) : la DSN ne le recalcule pas. Un mois
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
         Some(v) => v.clone(),
-        None if p.sans_paie() => pas_du_versement(taux_pas, p.net_imposable, e.date_du_versement()?, court(p, fin)?)?,
+        None if p.sans_paie() => pas_du_versement(taux_pas, p.net_imposable.montant(), e.date_du_versement()?, court(p, fin)?)?,
         None => {
             return Err(socle::echec::cle(socle::mots!(
                 "La paie de {} pour {} ne porte pas de prélèvement à la source. Revalider l'engagement.",
@@ -3498,7 +3498,7 @@ fn bloc_versement(
         dater_le_58(f, dates);
         f.add(droit::rubrique!("S21.G00.58.003"), "03");
         // Un mois sans cachet qui verse un rappel de salaire : son net social (`rappels_du_versement`).
-        f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(engagement::rappel::RappelCotise::net_social_de(&p.rappels)));
+        f.add(droit::rubrique!("S21.G00.58.004"), norme::montant(engagement::rappel::RappelCotise::net_social_de(&p.rappels).montant()));
         if fini {
             return rappels_du_versement(f, p, bar_de, orgs);
         }
@@ -3560,7 +3560,7 @@ fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar_de: &mut dyn FnMut(Mois) 
         let (debut, fin) = (r.periode.debut(), r.periode.fin());
         for &t in e.nat()?.types_remuneration() {
             let montant = match t {
-                RemunerationDeChaquePaie::Brute => r.brut,
+                RemunerationDeChaquePaie::Brute => r.brut.montant(),
                 RemunerationDeChaquePaie::AssietteChomage => r.assiette_chomage,
                 RemunerationDeChaquePaie::SalaireRetabli => r.salaire_retabli,
                 RemunerationDeChaquePaie::SalaireDeBase => Montant::ZERO,
@@ -3764,7 +3764,7 @@ fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Peri
     let montant_de = |de: &BTreeMap<&'static str, Montant>, t: &str| de.get(t).copied().into_iter().sum::<Montant>();
     // Le 58 de la paie d'origine se date de son versement (sa fin de periode, 50.001 de la DSN d'origine) en norme 2027.
     let d_origine = dates_du_58(f, periode, &periode.fin())?;
-    let origine = |f: &mut Fichier, montant: Montant, autres: &BTreeMap<&'static str, Montant>| {
+    let origine = |f: &mut Fichier, montant: NetSocial, autres: &BTreeMap<&'static str, Montant>| {
         let dates = dates_du_58_declare(r, d_origine);
         for t in &types {
             let declare = montant_de(&declares, t) - des_rappels(t);
@@ -3772,14 +3772,14 @@ fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Peri
                 ecrire_le_58_annule(f, &dates, t, declare);
             }
         }
-        ecrire_le_58_annule(f, &dates, NET_SOCIAL, r.declare.net_social);
+        ecrire_le_58_annule(f, &dates, NET_SOCIAL, r.declare.net_social.montant());
         for t in &types {
             let juste = montant_de(autres, t) - des_rappels(t);
             if !juste.est_nul() {
                 bloc_58(f, Some(d_origine), t, juste, Signe::Plus);
             }
         }
-        bloc_58(f, Some(d_origine), NET_SOCIAL, montant, Signe::Plus);
+        bloc_58(f, Some(d_origine), NET_SOCIAL, montant.montant(), Signe::Plus);
     };
     // UN CONTRAT AJOUTE (rien de declare, rien de verse : `produire_regularisations::ajout`) : pas de 58 d'origine a
     // annuler ni a redeclarer ; tout son montant net social est verse par la correction, aux dates du mois du versement
@@ -3790,7 +3790,7 @@ fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Peri
         origine(f, apres.net_social_verse() - rappels, &justes);
         return Ok(());
     }
-    let paye = if ajoute { Montant::ZERO } else { r.net_deja_verse - (avant.net_a_payer_verse() - avant.net_social_verse()) };
+    let paye = if ajoute { NetSocial::ZERO } else { NetSocial::dit((r.net_deja_verse - avant.net_a_payer_verse()).montant()) + avant.net_social_verse() };
     if !ajoute && paye - rappels != r.declare.net_social {
         origine(f, paye - rappels, &declares);
     }
@@ -3801,7 +3801,7 @@ fn blocs_58_de_la_correction(f: &mut Fichier, r: &Regularisation, periode: &Peri
             bloc_58(f, Some(d_versement), t, difference, Signe::Plus);
         }
     }
-    bloc_58(f, Some(d_versement), NET_SOCIAL, apres.net_social_verse() - paye, Signe::Plus);
+    bloc_58(f, Some(d_versement), NET_SOCIAL, (apres.net_social_verse() - paye).montant(), Signe::Plus);
     Ok(())
 }
 
@@ -3849,7 +3849,7 @@ fn bloc_regularisation(
     f.add(droit::rubrique!("S21.G00.50.001"), fin_mois.jjmmaaaa());
     f.add(droit::rubrique!("S21.G00.50.002"), norme::montant(d_ni));
     f.add(droit::rubrique!("S21.G00.50.003"), numero);
-    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(d_net));
+    f.add(droit::rubrique!("S21.G00.50.004"), norme::montant(d_net.montant()));
     let v = &pas_c.versement;
     f.add(droit::rubrique!("S21.G00.50.006"), v.taux.to_string());
     let type_taux = v.type_taux.ok_or_else(|| absente(droit::rubrique!("S21.G00.50.007")))?;

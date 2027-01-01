@@ -11,7 +11,7 @@ use droit::contexte::{Contexte, IdSalarie};
 use droit::dit;
 use socle::date::Jour;
 use socle::echec::{Classe, R};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Montant, NetApresImpot};
 use socle::mois::Mois;
 
 use crate::calcul::{LigneBrut, Paie};
@@ -42,8 +42,8 @@ pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: socle::c
         Some(v) => v.impot_retenu(),
         None => Montant::ZERO,
     };
-    let des_rappels = p.net_a_payer_verse() - p.net_a_payer;
-    let net = p.brut - p.total_sal + des_rappels - preleve;
+    let des_rappels = (p.net_a_payer_verse() - p.net_a_payer).montant();
+    let net = p.brut.montant() - p.total_sal.montant() + des_rappels - preleve;
     droit::trop_percu::plafond(net, p.engagement.date_du_versement()?, a_charge)
 }
 
@@ -96,7 +96,7 @@ pub struct DejaVerse {
     pub engagement: NumeroDEngagement,
     pub mois: Mois,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub montant: Montant,
+    pub montant: NetApresImpot,
     #[serde(with = "socle::paris::ecrit::saisie")]
     pub saisi_le: socle::paris::Moment,
     pub qui: String,
@@ -112,7 +112,7 @@ pub struct PaieBaissee {
     pub engagement: NumeroDEngagement,
     pub mois: Mois,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub versait: Montant,
+    pub versait: NetApresImpot,
     /// Le mois ou etait cette paie, quand la modification a fait passer l'engagement a `mois` : la question se pose alors
     /// meme si le montant n'a pas baisse, et jusqu'a sa reponse.
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -164,11 +164,11 @@ impl NotesDesTropPercus {
 }
 
 /// Le net paye que la page `p` a ecrit, son prelevement retire (`Paie::net_paye`).
-fn net_paye_ecrit(p: &PaieEcrite) -> Montant {
+fn net_paye_ecrit(p: &PaieEcrite) -> NetApresImpot {
     let net = p.paie.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&p.paie.rappels);
     match &p.pas {
-        Some(v) => net - v.impot_retenu(),
-        None => net,
+        Some(v) => net.apres(v.impot_retenu()),
+        None => net.apres(Montant::ZERO),
     }
 }
 
@@ -183,14 +183,14 @@ fn pas_commence(ctx: &Contexte, o: &crate::stock::Objet) -> bool {
 #[derive(Debug, Clone, Copy)]
 pub struct PaieVersee {
     pub mois: Mois,
-    pub versait: Montant,
+    pub versait: NetApresImpot,
     pub le: Option<Jour>,
 }
 
 /// CE QUE VERSE LA PAIE VALIDEE de `mois` de l'engagement `engagement` : pendant qu'on le modifie, ce que versait la paie
 /// d'avant. `None` : aucune paie validee, ou un contrat qui n'a pas commence (`pas_commence`), ou un
 /// brouillon qui la donne a un autre salarie.
-pub fn net_valide(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<Option<Montant>> {
+pub fn net_valide(ctx: &Contexte, engagement: &NumeroDEngagement, mois: Mois) -> R<Option<NetApresImpot>> {
     let stock = Stock::du_dossier(&ctx.racine, &ctx.lu.catalogues)?;
     let Some((_, o)) = stock.du_numero(mois, engagement)? else { return Ok(None) };
     let au_brouillon = o.brut.brouillon.as_ref().filter(|b| b.mois == mois).is_some_and(|b| b.carte.salarie != o.carte().salarie);
@@ -230,7 +230,7 @@ pub fn nets_valides(ctx: &Contexte, o: &crate::stock::Objet, mois: Mois) -> R<Ve
 pub struct DejaParti {
     pub salarie: IdSalarie,
     pub contrat: Option<NumeroContrat>,
-    pub montant: Montant,
+    pub montant: NetApresImpot,
     pub note: bool,
 }
 
@@ -291,7 +291,7 @@ pub fn garder_les_baisses(
 
 /// LA PAIE DE L'ENGAGEMENT `engagement` PASSE DU MOIS `de` AU MOIS `vers` : le montant deja verse qu'on en avait note la
 /// suit ; sinon, elle versait `versait`, et la carte demande si c'est deja parti. `None` : la compagnie a deja repondu non.
-fn demenager(ctx: &Contexte, engagement: &NumeroDEngagement, de: Mois, vers: Mois, versait: Option<Montant>) -> R<()> {
+fn demenager(ctx: &Contexte, engagement: &NumeroDEngagement, de: Mois, vers: Mois, versait: Option<NetApresImpot>) -> R<()> {
     let Some(mut notes) = socle::echec::de_cote(NotesDesTropPercus::lire(&ctx.racine))? else { return Ok(()) };
     let mut avait = notes.baissee(engagement, de).cloned();
     notes.baissees.retain(|b| !(b.engagement == *engagement && b.mois == de));
@@ -356,11 +356,11 @@ fn garder_la_baisse(ctx: &Contexte, engagement: &NumeroDEngagement, paie: &PaieV
 /// change est un `EcartDeclare`, le contrat qui manquait a sa DSN compris. D'ici la, la paie presente. Un engagement
 /// retire ou efface ne paie rien ; une paie corrigee qui verse autant ou plus ne laisse rien a rendre.
 fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, departs: &Departs, ailleurs: bool, d: &DejaVerse) -> R<Montant> {
-    let Some((_, o)) = stock.du_numero(d.mois, &d.engagement)? else { return Ok(d.montant) };
+    let Some((_, o)) = stock.du_numero(d.mois, &d.engagement)? else { return Ok(d.montant.montant()) };
     let paye = match ailleurs {
         true => crate::etats::paies_declarees(ctx, compagnie, o, departs, d.mois, None)?.iter().find(|x| x.par.is_none()).map(|x| match &x.paie.pas {
             Some(v) => x.paie.net_paye(v),
-            None => x.paie.net_a_payer_verse(),
+            None => x.paie.net_a_payer_verse().apres(Montant::ZERO),
         }),
         false if o.est_non_actif() => None,
         false => match crate::paies::chapitre(&ctx.racine, o, d.mois)? {
@@ -372,9 +372,9 @@ fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, de
         },
     };
     Ok(match paye {
-        Some(p) if p < d.montant => (d.montant - p).au_centime(),
+        Some(p) if p < d.montant => (d.montant - p).montant().au_centime(),
         Some(_) => Montant::ZERO,
-        None => d.montant,
+        None => d.montant.montant(),
     })
 }
 

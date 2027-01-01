@@ -1147,7 +1147,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
-        avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut))
+        avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut.montant()))
     };
     Ok(Some(fq::ExempleDfs {
         annee: mois.annee(),
@@ -1155,12 +1155,12 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         taux: d.taux,
         plafond_annuel: deduction.par_annee,
         nulle_en,
-        brut: avec.brut,
-        net_sans: sans.net_a_payer,
-        net_avec: avec.net_a_payer,
-        cout_sans: sans.cout_employeur,
-        cout_avec: avec.cout_employeur,
-        base_abattue: avec.brut - d.montant,
+        brut: avec.brut.montant(),
+        net_sans: sans.net_a_payer.montant(),
+        net_avec: avec.net_a_payer.montant(),
+        cout_sans: sans.cout_employeur.montant(),
+        cout_avec: avec.cout_employeur.montant(),
+        base_abattue: avec.brut.montant() - d.montant,
         chomage_au_brut: au_brut(&droit::forme_bareme::CHOMAGE),
         conges_spectacles_au_brut: au_brut(&droit::forme_bareme::CONGES_SPEC),
     }))
@@ -1826,7 +1826,7 @@ fn couts(ctx: &Contexte, annee: Annee) -> R<CoutsEnPhrases> {
     };
     let mut total = socle::grandeurs::Montant::ZERO;
     for (_, x) in &couts.spectacles {
-        total += x.cout;
+        total += x.cout.montant();
     }
     // Ce que le cout ne compte pas (`engagement::etats::PaieDeCote`) se dit a sa suite, court : leur nombre et les
     // contrats ; la ligne de chaque salarie dit les siennes et ce qui leur manque. Une paie dont l'engagement ne dit pas

@@ -43,7 +43,7 @@ impl RemunerationDuContrat {
                 citees.push(Citee { ligne: b.clone(), jours });
                 continue;
             };
-            brut = brut - b.montant;
+            brut -= Brut::dit(b.montant);
             if autres.is_empty() {
                 completer(&mut citees[premier].ligne, b);
                 reunir_au_meme_prix(&mut citees, premier);

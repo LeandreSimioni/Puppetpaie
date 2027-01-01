@@ -15,7 +15,7 @@ use engagement::etats::RemunerationDuMois;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::Mois;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, CotisationsDuSalarie, Montant, NetAvantImpot};
 
 use crate::plan_comptable::{compte_du_salarie, Plan, Refus};
 use crate::tableaux_export::AvertissementSitue;
@@ -363,7 +363,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
             m.map(Montant::au_centime).ok_or_else(|| refus(socle::mots!("les pièces importées ne disent pas {}.", quoi)))
         };
-        let brut = dit(p.brut(), "le brut")?;
+        let brut = dit(p.brut().map(Brut::montant), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
         // LES AVANTAGES EN NATURE : du salaire, dans le brut ou dans la franchise d'un stagiaire (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
         // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
@@ -446,7 +446,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 (net + prelevement, net)
             }
             None => {
-                let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
+                let net_a_payer = dit(p.net_a_payer().map(NetAvantImpot::montant), "le net à payer")?;
                 let prelevement = match pas {
                     Some(v) => v.impot_retenu().au_centime(),
                     None => zero,
@@ -455,7 +455,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 (net_a_payer, net_a_payer - prelevement)
             }
         };
-        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature - gratification;
+        let hors_brut = net_a_payer - (brut - dit(p.total_sal().map(CotisationsDuSalarie::montant), "les cotisations salariales")?) - retenu + en_nature - gratification;
         if !gratification.est_nul() {
             ajouter(&mut brut_par_spectacle, titre.clone(), gratification);
         }

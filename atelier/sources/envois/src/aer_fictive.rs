@@ -39,7 +39,7 @@ use declarations::dsn_lue::{ContratDeclare, DsnLue, Mesures};
 use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours};
 
 /// Le « code » du nom d'archive (`AER_<siret>__<MMAAAA>_<code>_<JJMMAAAA>_<NOM>_<rang>_<id>.pdf`) : celui d'une fictive.
 const CODE: &str = "FICTIVE";
@@ -179,7 +179,7 @@ fn colonne(c: &ContratDeclare, numero: &engagement::numeros::NumeroContrat, x: &
         heures: x.heures,
         cachets: x.cachets,
         jours: x.jours,
-        brut: x.brut,
+        brut: x.brut.map(Brut::montant),
         paiement: paiement.map(|j| j.jj_mm_aaaa()),
     })
 }

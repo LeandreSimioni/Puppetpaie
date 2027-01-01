@@ -21,7 +21,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, NonNul, Par, courte};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, NombreDeMois, NonNul, Par, courte};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -519,20 +519,20 @@ impl Paie {
         use droit::bulletins::TotalDuBulletin;
         let retenu = || impot.ok_or_else(|| socle::refus!("L'impôt de cette paie n'est pas encore connu."));
         Ok(match t {
-            TotalDuBulletin::CotisationsSalariales => self.total_sal,
-            TotalDuBulletin::CotisationsPatronales => self.total_pat,
-            TotalDuBulletin::Brut => self.brut,
-            TotalDuBulletin::NetSocial => self.net_social_verse(),
-            TotalDuBulletin::NetAvantImpot => self.net_a_payer_verse(),
-            TotalDuBulletin::NetImposable => self.net_imposable_verse(),
+            TotalDuBulletin::CotisationsSalariales => self.total_sal.montant(),
+            TotalDuBulletin::CotisationsPatronales => self.total_pat.montant(),
+            TotalDuBulletin::Brut => self.brut.montant(),
+            TotalDuBulletin::NetSocial => self.net_social_verse().montant(),
+            TotalDuBulletin::NetAvantImpot => self.net_a_payer_verse().montant(),
+            TotalDuBulletin::NetImposable => self.net_imposable_verse().montant(),
             TotalDuBulletin::NetDesHeuresExonerees => crate::annee::heures_exonerees(&self.bases, &self.rappels)?,
             TotalDuBulletin::Impot => retenu()?,
-            TotalDuBulletin::NetAPayer => self.apres_l_impot(retenu()?),
-            TotalDuBulletin::CoutEmployeur => self.cout_employeur_verse(),
+            TotalDuBulletin::NetAPayer => self.apres_l_impot(retenu()?).montant(),
+            TotalDuBulletin::CoutEmployeur => self.cout_employeur_verse().montant(),
         })
     }
 
-    pub fn net_social_verse(&self) -> Montant {
+    pub fn net_social_verse(&self) -> NetSocial {
         self.net_social + crate::rappel::RappelCotise::net_social_de(&self.rappels)
     }
 
@@ -968,12 +968,12 @@ fn calculer_du_mois(ctx: &Contexte, eng: &Engagement, v: &VariablesDUnePaie) -> 
     if let Some(vise) = eng.cout_vise {
         let p = paie.ecrire();
         let lu = &droit::grammaire::calculs()?.arrondis.cout_vise;
-        let pose = ::calcul::cout_vise::poser_les_centimes(lu, &mut p.lignes, vise - p.cout_employeur);
-        p.total_pat += pose;
-        p.cout_employeur += pose;
-        if p.cout_employeur != vise {
+        let pose = ::calcul::cout_vise::poser_les_centimes(lu, &mut p.lignes, vise - p.cout_employeur.montant());
+        p.total_pat += CotisationsDeLEmployeur::dit(pose);
+        p.cout_employeur += CoutEmployeur::dit(pose);
+        if p.cout_employeur.montant() != vise {
             let euros = socle::texte::euros;
-            p.avertissements.push(Avis::avertir(dit!("Le coût employeur visé était de {}, cette paie coûte {} : le viser de nouveau.", euros(vise), euros(p.cout_employeur)), lu.source()));
+            p.avertissements.push(Avis::avertir(dit!("Le coût employeur visé était de {}, cette paie coûte {} : le viser de nouveau.", euros(vise), euros(p.cout_employeur.montant())), lu.source()));
         }
     }
     Ok(paie)
@@ -1468,7 +1468,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         };
         // La base de calcul des cotisations que la paie porte (`Paie::base_des_cotisations`) ; le brut, que compte la part
         // abattue de la CSG.
-        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, brut: crate::apprentissage::brut_de_la_csg(p)? };
+        let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: p.base_des_cotisations()?, qui_s_abat: crate::apprentissage::brut_de_la_csg(p)? };
         annee.ajouter(droit::plafond::PorteesParLaPaie::Toutes, remunerations, p.plafond_urssaf, appliquees);
         return Ok(());
     }
@@ -1478,7 +1478,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         (p.base_des_cotisations()?, lue(Assiette::BrutPlafonne)?)
     };
     let appliquees = droit::plafond::Regularisees { t1, abattue_csg: p.part_abattue_csg, ..droit::plafond::Regularisees::ZERO };
-    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, brut: crate::apprentissage::brut_de_la_csg(p)? };
+    let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, qui_s_abat: crate::apprentissage::brut_de_la_csg(p)? };
     annee.ajouter(droit::plafond::PorteesParLaPaie::SecuriteSociale, remunerations, p.plafond_urssaf, appliquees);
     Ok(())
 }
@@ -1574,7 +1574,7 @@ fn tranches_de_l_annee_appliquees(p: &Paie) -> R<Option<(Montant, Montant, Monta
 /// comme `calculer` compose le net (7.10) : les cotisations salariales, les avantages recus en nature, et les lignes hors
 /// assiette qui retiennent (un acompte retenu).
 pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
-    if p.net_a_payer >= Montant::ZERO {
+    if p.net_a_payer >= NetAvantImpot::ZERO {
         return Ok(None);
     }
     let mut retires = vec![format!("les cotisations salariales ({})", euros(p.total_sal))];
@@ -1678,7 +1678,7 @@ pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &Vari
     let mensuel = plafond_de_la_periode(&Periode::du_mois(p.engagement.mois), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))?;
     let mut au_dela = p.base_des_cotisations()? > p.plafond_urssaf;
     for m in &muets {
-        au_dela |= v.reprises(*m)?.iter().any(|r| r.paie.brut_lu().is_none_or(|b| b > mensuel));
+        au_dela |= v.reprises(*m)?.iter().any(|r| r.paie.brut_lu().is_none_or(|b| b.montant() > mensuel));
     }
     if muets.is_empty() || !au_dela {
         return Ok(None);

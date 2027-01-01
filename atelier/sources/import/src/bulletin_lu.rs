@@ -1809,7 +1809,7 @@ impl<'a> Lecteur<'a> {
         // La somme recue (10°) est le net avant impot moins l'impot preleve (R. 3243-1, 9° et 10° ; le modele de
         // l'arrete du 25/02/2016 les imprime l'un sous l'autre) : un bulletin qui imprime les deux termes sans la
         // somme (un impot nul) la dit par cette identite, et le compte rendu dit qu'elle a ete lue ainsi.
-        let net_a_payer = match (nombre(&valeurs, "net_a_payer").map(en_euros), corps.lu.net_avant_impot, pas.as_ref().and_then(|p| p.montant)) {
+        let net_a_payer = match (nombre(&valeurs, "net_a_payer").map(en_euros).map(NetApresImpot::dit), corps.lu.net_avant_impot, pas.as_ref().and_then(|p| p.montant)) {
             (Some(n), _, _) => Some(n),
             (None, Some(avant), Some(impot)) => {
                 self.avertissements.push(Avertissement::Lecture(format!(
@@ -1817,7 +1817,7 @@ impl<'a> Lecteur<'a> {
                     tel_que_lu(avant),
                     tel_que_lu(impot)
                 )));
-                Some(avant - impot)
+                Some(avant.apres(impot))
             }
             _ if self.support == Support::Image => None,
             _ => {
@@ -1865,7 +1865,7 @@ impl<'a> Lecteur<'a> {
             net_imposable,
             pas,
             net_a_payer,
-            cout_employeur: nombre(&valeurs, "cout_employeur").map(en_euros),
+            cout_employeur: nombre(&valeurs, "cout_employeur").map(en_euros).map(CoutEmployeur::dit),
             regle_le: date(&valeurs, "regle_le"),
             mode_reglement,
             cumuls,
@@ -2473,10 +2473,10 @@ impl<'a> Lecteur<'a> {
         for r in rangs {
             let cl = canon(&r.libelle);
             if resume(&cl, &r_.net_avant_impot) {
-                lu.net_avant_impot = r.dernier();
+                lu.net_avant_impot = r.dernier().map(NetAvantImpot::dit);
                 // « NET SOCIAL / NET A PAYER AVANT IMPÔT » : un rang pour deux nets egaux.
                 if lu.net_social.is_none() && cl.split(" / ").any(|p| r_.net_social.iter().any(|x| x == p)) {
-                    lu.net_social = r.dernier();
+                    lu.net_social = r.dernier().map(NetSocial::dit);
                 }
                 fin = Some(r.cy);
                 break;
@@ -2496,12 +2496,12 @@ impl<'a> Lecteur<'a> {
                     if !seule.is_empty() && canon(&seule) != "salaire" {
                         lu.lignes.push(ligne(&seule, quantite, &r, true, &mut avertissements));
                     }
-                    lu.brut = r.dernier();
+                    lu.brut = r.dernier().map(Brut::dit);
                     phase = Phase::Cotisations;
                     continue;
                 }
                 if est(&cl, &r_.brut) {
-                    lu.brut = r.dernier();
+                    lu.brut = r.dernier().map(Brut::dit);
                     phase = Phase::Cotisations;
                 } else {
                     lu.lignes.push(ligne(&libelle, quantite, &r, true, &mut avertissements));
@@ -2513,15 +2513,15 @@ impl<'a> Lecteur<'a> {
             }
             match phase {
                 Phase::Lignes => {}
-                Phase::NonSoumis if est(&cl, &r_.net_social) => lu.net_social = r.dernier(),
+                Phase::NonSoumis if est(&cl, &r_.net_social) => lu.net_social = r.dernier().map(NetSocial::dit),
                 Phase::NonSoumis => {
                     let (libelle, quantite) = de_ligne(&r);
                     lu.lignes.push(ligne(&libelle, quantite, &r, false, &mut avertissements));
                 }
                 Phase::Cotisations | Phase::ApresTotal => {
                     if phase == Phase::Cotisations && est(&cl, &r_.total) {
-                        lu.total_employeur = r.montant(Genre::Montant, Some(Part::Employeur));
-                        lu.total_salarie = r.montant(Genre::Montant, Some(Part::Salarie));
+                        lu.total_employeur = r.montant(Genre::Montant, Some(Part::Employeur)).map(CotisationsDeLEmployeur::dit);
+                        lu.total_salarie = r.montant(Genre::Montant, Some(Part::Salarie)).map(CotisationsDuSalarie::dit);
                         phase = Phase::ApresTotal;
                         if let Some((_, ecrit)) = titre_en_cours.take() {
                             avertissements.push(Avertissement::Lecture(format!("rang sans montant : « {} »", ecrit)));
@@ -2529,7 +2529,7 @@ impl<'a> Lecteur<'a> {
                         continue;
                     }
                     if est(&cl, &r_.net_social) {
-                        lu.net_social = r.dernier();
+                        lu.net_social = r.dernier().map(NetSocial::dit);
                         phase = Phase::NonSoumis;
                         continue;
                     }
@@ -2584,7 +2584,7 @@ impl<'a> Lecteur<'a> {
 
     /// Les grilles du pied, chacune sous son rang d'en-tetes : l'impot preleve et le net imposable (« base »,
     /// « taux », « montant »), les cumuls (« Période », « Cumul »).
-    fn grilles(&mut self, pied: Mesure, pas: &mut Option<Pas>, net_imposable: &mut Option<Montant>, cumuls: &mut Vec<(NomDeCumul, Cumul)>) -> Result<(), Refus> {
+    fn grilles(&mut self, pied: Mesure, pas: &mut Option<Pas>, net_imposable: &mut Option<NetImposable>, cumuls: &mut Vec<(NomDeCumul, Cumul)>) -> Result<(), Refus> {
         let p = &self.page;
         let t = self.t;
         let mots: Vec<&Mot> = p.mots.iter().filter(|m| m.cy() > pied + TOLERANCE).collect();
@@ -2657,14 +2657,14 @@ impl<'a> Lecteur<'a> {
                         }
                     }
                     if net_imposable.is_none() && t.resumes.net_imposable.contains(libelle) {
-                        *net_imposable = col(Genre::Periode).map(en_euros);
+                        *net_imposable = col(Genre::Periode).map(en_euros).map(NetImposable::dit);
                     }
                 } else if pas.is_none() && t.resumes.pas.contains(libelle) {
                     let euros = |g: Genre| col(g).map(en_euros);
                     let taux = col(Genre::Taux).map(en_taux).and_then(|lu| taux_de_pas(lu, &mut self.avertissements));
                     *pas = Some(Pas { base: euros(Genre::Base), taux, montant: euros(Genre::Montant), cumul: euros(Genre::Cumul) });
                 } else if net_imposable.is_none() && t.resumes.net_imposable.contains(libelle) {
-                    *net_imposable = col(Genre::Montant).map(en_euros);
+                    *net_imposable = col(Genre::Montant).map(en_euros).map(NetImposable::dit);
                 }
             }
         }
@@ -2676,7 +2676,7 @@ impl Lecteur<'_> {
     /// L'impot preleve et le net imposable ecrits sans grille, sur un rang du pied : « Net imposable 435,55 »,
     /// « Impôt sur le revenu prélevé à la source (taux 4,300 %) 18,73 ». Le montant est le dernier nombre du rang ; le
     /// taux, celui qui suit le mot « taux ».
-    fn sans_grille(&mut self, pied: Mesure, pas: &mut Option<Pas>, net_imposable: &mut Option<Montant>) -> Result<(), Refus> {
+    fn sans_grille(&mut self, pied: Mesure, pas: &mut Option<Pas>, net_imposable: &mut Option<NetImposable>) -> Result<(), Refus> {
         let p = &self.page;
         let r_ = &self.t.resumes;
         let mots: Vec<&Mot> = p.mots.iter().filter(|m| m.cy() > pied + TOLERANCE).collect();
@@ -2690,7 +2690,7 @@ impl Lecteur<'_> {
                 return Err(self.refus_inconnu(u, &texte_de(&libelle)));
             }
             if net_imposable.is_none() && r_.net_imposable.iter().any(|x| *x == cl) {
-                *net_imposable = Some(en_euros(dernier.valeur));
+                *net_imposable = Some(NetImposable::dit(en_euros(dernier.valeur)));
             }
             if pas.is_none() && r_.pas.iter().any(|x| cl.starts_with(x.as_str())) {
                 let taux = rang
@@ -2751,14 +2751,14 @@ fn controler(b: &mut BulletinLu) {
         b.avertissements.push(Avertissement::Lecture("une ligne soumise n'a pas de montant : le brut ne se contrôle pas".into()));
     } else if !soumises.is_empty() {
         let somme: Montant = soumises.iter().filter_map(|l| l.montant).sum();
-        if somme != b.brut {
+        if somme != b.brut.montant() {
             b.avertissements.push(Avertissement::Incoherence(format!("le brut lu ({}) n'est pas la somme des lignes soumises ({})", tel_que_lu(b.brut), tel_que_lu(somme))));
         }
     }
     if let (Some(avant), Some(salarie)) = (b.net_avant_impot, b.total_salarie) {
         let non_soumis: Montant = b.lignes.iter().filter(|l| !l.soumis).filter_map(|l| l.montant).sum();
         let hors_total: Montant = b.cotisations.iter().filter(|c| c.hors_total).filter_map(|c| c.montant_salarie).sum();
-        let attendu = b.brut - salarie - hors_total + non_soumis;
+        let attendu = NetAvantImpot::dit(b.brut.montant() - salarie.montant() - hors_total + non_soumis);
         if attendu != avant {
             b.avertissements.push(Avertissement::Incoherence(format!(
                 "le net avant impôt lu ({}) n'est pas brut - cotisations salariales + lignes non soumises ({})",
@@ -2769,11 +2769,11 @@ fn controler(b: &mut BulletinLu) {
     }
     match (b.net_avant_impot, b.pas.as_ref().and_then(|p| p.montant), b.net_a_payer) {
         (Some(avant), Some(impot), Some(net)) => {
-            if avant - impot != net {
+            if avant.apres(impot) != net {
                 b.avertissements.push(Avertissement::Incoherence(format!(
                     "le net à payer lu ({}) n'est pas le net avant impôt moins l'impôt prélevé ({})",
                     tel_que_lu(net),
-                    tel_que_lu(avant - impot)
+                    tel_que_lu(avant.apres(impot))
                 )));
             }
         }
@@ -3136,7 +3136,7 @@ impl<G: Copy> ValeurDUneImage<G> {
 #[derive(Clone, Debug, PartialEq)]
 pub struct ValeursDUneImage {
     pub periode: ValeurDUneImage<Periode>,
-    pub brut: ValeurDUneImage<Montant>,
+    pub brut: ValeurDUneImage<Brut>,
     pub cachets: ValeurDUneImage<Cachets>,
     pub heures: ValeurDUneImage<Heures>,
     /// La part des heures qui est de l'enseignement, quand les heures viennent des lignes ; aucune : elle ne se lit pas.
@@ -3214,13 +3214,13 @@ pub fn ce_qu_une_image_dit(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Vale
         _ => None,
     });
     let brut = match (somme, brut_du_cumul) {
-        (Some(s), _) if s != b.brut => Absente(format!("le brut lu ({}) n'est pas la somme des lignes ({})", euros(b.brut), euros(s))),
-        (_, Some(x)) if x != b.brut => Absente(format!("le brut lu ({}) n'est pas celui du cumul de la période ({})", euros(b.brut), euros(x))),
+        (Some(s), _) if s != b.brut.montant() => Absente(format!("le brut lu ({}) n'est pas la somme des lignes ({})", euros(b.brut.montant()), euros(s))),
+        (_, Some(x)) if x != b.brut.montant() => Absente(format!("le brut lu ({}) n'est pas celui du cumul de la période ({})", euros(b.brut.montant()), euros(x))),
         (Some(_), _) | (_, Some(_)) => Sure(b.brut),
         (None, None) => AVerifier(b.brut, "le brut se lit seul : aucune somme de lignes ni aucun cumul ne le recoupe".into(), OuElleSeLit::Brut),
     };
-    if somme.is_some_and(|s| s != b.brut) {
-        contredites.get_or_insert(format!("la somme des lignes ({}) n'est pas le brut lu ({})", euros(somme.into_iter().sum()), euros(b.brut)));
+    if somme.is_some_and(|s| s != b.brut.montant()) {
+        contredites.get_or_insert(format!("la somme des lignes ({}) n'est pas le brut lu ({})", euros(somme.into_iter().sum()), euros(b.brut.montant())));
     }
     if soumises.is_empty() {
         incompletes.get_or_insert("aucune ligne de salaire ne se lit".into());
