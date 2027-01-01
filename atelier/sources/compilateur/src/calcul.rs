@@ -325,7 +325,7 @@ impl Marche<'_> {
 
     /// Les elements d'une serie, ceux-la seuls qui remplissent sa condition.
     fn elements(&self, serie: &Arbre, sorte: &str, en_cours: EnCours<'_>) -> Result<Option<Vec<Arbre>>, Faute> {
-        let un = |e: String| Arbre::Fait(Operation::Chaque, vec![Arbre::Mot(sorte.to_string(), None), Arbre::Mot(e, None)]);
+        let un = |e: String| Arbre::Fait(Operation::Chaque, vec![Arbre::Mot(sorte.to_string(), None), Arbre::Mot(e, None)].into());
         match serie {
             Arbre::Fait(Operation::Parmi, p) => {
                 let tous = self.elements(&p[0], sorte, en_cours)?.ok_or_else(|| Faute::Manque(format!("il manque la liste « {} »", p[0])))?;
@@ -378,7 +378,7 @@ impl Marche<'_> {
     /// Une date comptee d'une autre. Ce qu'est un jour ouvrable, la paie le dit, jour par jour.
     fn date(&self, o: Operation, p: &[Arbre], en_cours: EnCours<'_>) -> Result<Jour, Faute> {
         use Operation as O;
-        let non = || Faute::Refus(format!("« {} » ne se compte pas", Arbre::Fait(o, p.to_vec())));
+        let non = || Faute::Refus(format!("« {} » ne se compte pas", Arbre::Fait(o, p.to_vec().into())));
         let jour = |a: &Arbre| Ok::<_, Faute>(en_jour(self.nombre(a, en_cours)?)?);
         let pas = |j: Jour, arriere: bool| if arriere { j.veille() } else { j.lendemain() }.map_err(|e| Faute::Refus(e.to_string()));
         let suivant = |mut j: Jour, sorte: &Arbre, arriere: bool| {

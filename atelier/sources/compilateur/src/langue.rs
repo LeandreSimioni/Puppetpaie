@@ -220,9 +220,9 @@ impl Langue {
                     return Some(p[1].clone());
                 }
                 let Some(dure) = self.nom(nom).and_then(|m| m.est.as_deref()).and_then(|e| self.nom(e)).and_then(|m| m.dure.clone()) else {
-                    return Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(DUREE.to_string(), Some(Unite::lue(DUREE))), p[1].clone()]));
+                    return Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(DUREE.to_string(), Some(Unite::lue(DUREE))), p[1].clone()].into()));
                 };
-                Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(dure, Some(Unite::lue(DUREE))), p[1].clone()]))
+                Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(dure, Some(Unite::lue(DUREE))), p[1].clone()].into()))
             }
             _ => None,
         })

@@ -3,7 +3,8 @@
 /// Une duree en heures, en jours ou en mois : une semaine en a sept, une annee douze. Un mois ne se compte pas en jours : c'est un texte qui le dit.
 pub fn duree(mot: &str) -> Option<(&'static str, u8)> {
     match mot {
-        "heure" => Some(("heure", 1)),
+        "minute" => Some(("minute", 1)),
+        "heure" => Some(("minute", 60)),
         "jour" => Some(("jour", 1)),
         "semaine" => Some(("jour", 7)),
         "mois" => Some(("mois", 1)),
@@ -23,10 +24,10 @@ pub struct Morceau {
 }
 
 /// Les contractions et les elisions : un morceau ecrit, les mots qu'il dit.
-const CONTRACTIONS: [(&str, &[&str]); 22] = [
+const CONTRACTIONS: [(&str, &[&str]); 25] = [
     ("du", &["de", "le"]), ("des", &["de", "le"]), ("au", &["à", "le"]), ("aux", &["à", "le"]),
     ("l'", &["le"]), ("la", &["le"]), ("les", &["le"]), ("d'", &["de"]), ("n'", &["ne"]), ("s'", &["se"]),
-    ("qu'", &["que"]), ("lorsqu'", &["lorsque"]), ("une", &["un"]), ("euros", &["€"]),
+    ("qu'", &["que"]), ("c'", &["ce"]), ("puisqu'", &["puisque"]), ("desdits", &["de", "ledit"]), ("lorsqu'", &["lorsque"]), ("une", &["un"]), ("euros", &["€"]),
     ("auquel", &["à", "lequel"]), ("auxquels", &["à", "lequel"]), ("auxquelles", &["à", "lequel"]), ("duquel", &["de", "lequel"]),
     ("desquels", &["de", "lequel"]), ("desquelles", &["de", "lequel"]), ("dudit", &["de", "ledit"]), ("desdites", &["de", "ledit"]),
 ];

@@ -48,9 +48,9 @@ impl Arbre {
     /// Le meme nom, pour cet element-la.
     fn accroche(&self, element: &Arbre) -> Arbre {
         match self {
-            Arbre::Fait(O::De, p) => Arbre::Fait(O::De, vec![p[0].clone(), p[1].accroche(element)]),
-            Arbre::Fait(O::Nombre, p) => Arbre::Fait(O::Nombre, vec![p[0].accroche(element)]),
-            _ => Arbre::Fait(O::De, vec![self.clone(), element.clone()]),
+            Arbre::Fait(O::De, p) => Arbre::Fait(O::De, vec![p[0].clone(), p[1].accroche(element)].into()),
+            Arbre::Fait(O::Nombre, p) => Arbre::Fait(O::Nombre, vec![p[0].accroche(element)].into()),
+            _ => Arbre::Fait(O::De, vec![self.clone(), element.clone()].into()),
         }
     }
 
@@ -65,7 +65,7 @@ impl Arbre {
             Arbre::Nombre(_) | Arbre::Fait(O::Mesure | O::Date | O::Total | O::Moyenne | O::Maximum | O::Minimum | O::Article, _) => self.clone(),
             Arbre::Mot(..) | Arbre::Fait(O::De | O::Avec | O::Ce | O::Nombre, _) if tous || self.est_de(sorte) || self.hors_de(sorte) != *self => self.pris_en(sorte, element),
             Arbre::Mot(..) | Arbre::Fait(O::De | O::Avec | O::Ce | O::Nombre, _) => self.clone(),
-            Arbre::Fait(O::Est, p) => Arbre::Fait(O::Est, vec![p[0].pour(sorte, element, tous), p[1].clone()]),
+            Arbre::Fait(O::Est, p) => Arbre::Fait(O::Est, vec![p[0].pour(sorte, element, tous), p[1].clone()].into()),
             Arbre::Fait(o, p) => Arbre::Fait(*o, p.iter().map(|x| x.pour(sorte, element, tous)).collect()),
         }
     }
@@ -91,6 +91,6 @@ impl Arbre {
             return Some((p[0].clone(), &p[1]));
         }
         let (nu, article) = p[1].renvoi()?;
-        Some((Arbre::Fait(O::De, vec![p[0].clone(), nu]), article))
+        Some((Arbre::Fait(O::De, vec![p[0].clone(), nu].into()), article))
     }
 }

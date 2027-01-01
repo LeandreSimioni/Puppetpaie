@@ -164,7 +164,7 @@ impl<'a> Table<'a> {
     }
 
     /// Chaque facon de poser les places d'un lien de `i` a `j`.
-    fn pose<'b>(&'b self, places: &'b [Place], i: usize, j: usize, ici: Option<&'b Case>, deja: &mut Vec<Posee<'b>>, rend: &mut dyn FnMut(&[Posee<'b>])) {
+    fn pose<'b>(&'b self, places: &'b [Place], i: usize, j: usize, deja: &mut Vec<Posee<'b>>, rend: &mut dyn FnMut(&[Posee<'b>])) {
         let Some((premiere, suite)) = places.split_first() else {
             if i == j {
                 rend(deja);
@@ -177,7 +177,7 @@ impl<'a> Table<'a> {
         match premiere {
             Place::Mot(m) => {
                 if self.ou_dits[m.as_str()][i] {
-                    self.pose(suite, i + 1, j, ici, deja, rend);
+                    self.pose(suite, i + 1, j, deja, rend);
                 }
             }
             Place::Accorde(m, avec) => {
@@ -192,7 +192,7 @@ impl<'a> Table<'a> {
                     _ => true,
                 };
                 if accorde && self.ou_dits[m.as_str()][i] {
-                    self.pose(suite, i + 1, j, ici, deja, rend);
+                    self.pose(suite, i + 1, j, deja, rend);
                 }
             }
             Place::Piece { nature, mesure, avec, nom } => {
@@ -200,16 +200,13 @@ impl<'a> Table<'a> {
                 if porte.is_some_and(|(_, l, _, d, f)| !self.se_rapporte(i, l.regle.coeur(), *d, *f)) {
                     return;
                 }
-                // Seul un lien d'une seule place relit la case qu'on remplit.
-                let seul = [j];
-                let bouts = if ici.is_some() { &seul[..] } else { &self.bouts[nature.as_str()][i][..] };
-                for k in bouts.iter().copied().filter(|k| if suite.is_empty() { *k == j } else { *k <= j - suite.len() }) {
-                    for (lu, dits) in ici.unwrap_or(&self.cases[i][k]).get(nature).into_iter().flatten() {
+                for k in self.bouts[nature.as_str()][i].iter().copied().filter(|k| if suite.is_empty() { *k == j } else { *k <= j - suite.len() }) {
+                    for (lu, dits) in self.cases[i][k].get(nature).into_iter().flatten() {
                         if mesure.as_ref().is_some_and(|m| !matches!(lu.regle.sorte(), Some(Sorte::Valeur(u)) if u.to_string() == *m)) {
                             continue;
                         }
                         deja.push((nom, lu, *dits, i, k));
-                        self.pose(suite, k, j, ici, deja, rend);
+                        self.pose(suite, k, j, deja, rend);
                         deja.pop();
                     }
                 }
@@ -268,35 +265,45 @@ impl<'a> Table<'a> {
             for i in 0..=n - longueur {
                 let j = i + longueur;
                 let mut case = self.mots_seuls(i, j);
+                // Un lien de plusieurs places ne lit que des morceaux plus courts, deja finis : il passe une fois.
+                let mut neuves = Vec::new();
+                for lien in self.liens.iter().filter(|l| (l.places.len() > 1 || l.places[0].mot().is_some()) && self.tient(l, i, j)) {
+                    self.pose(&lien.places, i, j, &mut Vec::new(), &mut |p| neuves.extend(self.monte(lien, p).map(|(l, dits)| (lien.fait.as_str(), l, dits))));
+                }
+                // Un lien d'une seule place relit chaque lecture neuve, jusqu'a ce qu'il n'y en ait plus.
+                let mut a_relire: Vec<(String, Lecture, Poids)> = case.iter().flat_map(|(n, s)| s.iter().map(|(l, d)| (n.clone(), l.clone(), *d))).collect();
                 loop {
-                    let mut neuves = Vec::new();
-                    for lien in self.liens.iter().filter(|l| self.tient(l, i, j)) {
-                        self.pose(&lien.places, i, j, (lien.places.len() == 1).then_some(&case), &mut Vec::new(), &mut |p| {
-                            if let Some((l, dits)) = self.monte(lien, p) {
-                                if case.get(&lien.fait).and_then(|s| s.get(&l)).is_none_or(|d| *d < dits) {
-                                    neuves.push((lien.fait.clone(), l, dits));
-                                }
-                            }
-                        });
+                    for (nature, l, dits) in neuves.drain(..) {
+                        let ici = case.entry(nature.to_string()).or_default();
+                        if ici.get(&l).is_none_or(|d| *d < dits) {
+                            ici.insert(l.clone(), dits);
+                            a_relire.push((nature.to_string(), l, dits));
+                        }
                     }
-                    if neuves.is_empty() {
+                    if a_relire.is_empty() {
                         break;
                     }
-                    for (nature, l, dits) in neuves {
-                        let d = case.entry(nature).or_default().entry(l).or_insert(dits);
-                        *d = dits.max(*d);
+                    for (lue, l, dits) in std::mem::take(&mut a_relire) {
+                        for lien in &self.liens {
+                            let [Place::Piece { nature, mesure, nom, .. }] = &lien.places[..] else { continue };
+                            if *nature == lue && mesure.as_ref().is_none_or(|m| matches!(l.regle.sorte(), Some(Sorte::Valeur(u)) if u.to_string() == *m)) {
+                                neuves.extend(self.monte(lien, &[(nom.as_str(), &l, dits, i, j)]).map(|(l, dits)| (lien.fait.as_str(), l, dits)));
+                            }
+                        }
                     }
                 }
                 // Le lien le plus precis l'emporte, morceau par morceau, parmi ce qui est de la meme sorte.
-                for lectures in case.values_mut() {
-                    let mut plus: BTreeMap<(Option<Sorte>, Vec<Sorte>), isize> = BTreeMap::new();
-                    for (l, d) in lectures.iter() {
-                        let p = plus.entry((l.regle.sorte(), l.regle.attendues())).or_insert(d.dits);
+                for lectures in case.values_mut().filter(|l| l.len() > 1) {
+                    let sortes: Vec<(Option<Sorte>, Vec<Sorte>)> = lectures.keys().map(|l| (l.regle.sorte(), l.regle.attendues())).collect();
+                    let mut plus: BTreeMap<&(Option<Sorte>, Vec<Sorte>), isize> = BTreeMap::new();
+                    for (s, d) in sortes.iter().zip(lectures.values()) {
+                        let p = plus.entry(s).or_insert(d.dits);
                         *p = (*p).max(d.dits);
                     }
                     // Un nom est la suite de ses mots : ou s'accroche un complement ne change ni le nom, ni le calcul.
                     let mut dites = BTreeSet::new();
-                    lectures.retain(|l, d| plus.get(&(l.regle.sorte(), l.regle.attendues())) == Some(&d.dits) && dites.insert((l.regle.sorte(), l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle), l.regle.attendues())));
+                    let mut sorte = sortes.iter();
+                    lectures.retain(|l, d| sorte.next().is_some_and(|s| plus.get(s) == Some(&d.dits) && dites.insert((s, l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle)))));
                 }
                 for nature in case.keys() {
                     if let Some(b) = self.bouts.get_mut(nature.as_str()) {

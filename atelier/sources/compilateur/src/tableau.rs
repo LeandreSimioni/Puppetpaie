@@ -133,7 +133,7 @@ impl Langue {
     fn valeur_d_une_case(&self, texte: &str, unite: Option<&Arbre>) -> Option<Arbre> {
         let lue = self.lit_comme(&sans_les_notes(texte), TERME)?;
         match (&lue, unite) {
-            (Arbre::Nombre(_), Some(u)) => Some(Arbre::Fait(Operation::Mesure, vec![lue, u.clone()])),
+            (Arbre::Nombre(_), Some(u)) => Some(Arbre::Fait(Operation::Mesure, vec![lue, u.clone()].into())),
             (Arbre::Nombre(_) | Arbre::Fait(Operation::Mesure | Operation::Divise | Operation::Fois, _), _) => Some(lue),
             _ => None,
         }
@@ -178,7 +178,7 @@ impl Langue {
 
 /// Un nom que le texte donne lui-meme, comme condition.
 fn nomme(dit: &str) -> Arbre {
-    Arbre::Fait(Operation::Pour, vec![Arbre::Mot(format!("« {} »", dit), None)])
+    Arbre::Fait(Operation::Pour, vec![Arbre::Mot(format!("« {} »", dit), None)].into())
 }
 
 fn regle_d_une_case(titres: &[(&Case, Place)], mut conditions: Vec<Arbre>, au_dessus: &[&str], lus: &Titres<'_>, valeur: &Arbre) -> Result<Arbre, String> {
@@ -228,12 +228,12 @@ fn regle_d_une_case(titres: &[(&Case, Place)], mut conditions: Vec<Arbre>, au_de
         _ => None,
     };
     let valeur = match par {
-        Some(u) => Arbre::Fait(Operation::Fois, vec![valeur.clone(), Arbre::Mot(u.to_string(), Some(u))]),
+        Some(u) => Arbre::Fait(Operation::Fois, vec![valeur.clone(), Arbre::Mot(u.to_string(), Some(u))].into()),
         None => valeur.clone(),
     };
-    let regle = Arbre::Fait(Operation::Egal, vec![mesure, valeur]);
-    let regle = match conditions.into_iter().reduce(|a, b| Arbre::Fait(Operation::Et, vec![a, b])) {
-        Some(c) => Arbre::Fait(Operation::Si, vec![c, regle]),
+    let regle = Arbre::Fait(Operation::Egal, vec![mesure, valeur].into());
+    let regle = match conditions.into_iter().reduce(|a, b| Arbre::Fait(Operation::Et, vec![a, b].into())) {
+        Some(c) => Arbre::Fait(Operation::Si, vec![c, regle].into()),
         None => regle,
     };
     match regle.sorte() {

@@ -201,11 +201,88 @@ pub enum Arbre {
     Nombre(Decimal),
     /// Un mot du vocabulaire ; son unite quand il se mesure.
     Mot(String, Option<Unite>),
-    Fait(Operation, Vec<Arbre>),
+    Fait(Operation, Pieces),
+}
+
+/// Les pieces d'un calcul : elles se partagent sans se recopier, et retiennent ce qu'elles font ensemble.
+#[derive(Clone)]
+pub struct Pieces(std::sync::Arc<Gardees>);
+
+struct Gardees {
+    pieces: Vec<Arbre>,
+    sorte: std::sync::OnceLock<(Operation, Option<Sorte>)>,
+}
+
+impl std::ops::Deref for Pieces {
+    type Target = [Arbre];
+    fn deref(&self) -> &[Arbre] {
+        &self.0.pieces
+    }
+}
+impl From<Vec<Arbre>> for Pieces {
+    fn from(pieces: Vec<Arbre>) -> Pieces {
+        Pieces(std::sync::Arc::new(Gardees { pieces, sorte: std::sync::OnceLock::new() }))
+    }
+}
+impl FromIterator<Arbre> for Pieces {
+    fn from_iter<I: IntoIterator<Item = Arbre>>(i: I) -> Pieces {
+        i.into_iter().collect::<Vec<_>>().into()
+    }
+}
+impl<'a> IntoIterator for &'a Pieces {
+    type Item = &'a Arbre;
+    type IntoIter = std::slice::Iter<'a, Arbre>;
+    fn into_iter(self) -> Self::IntoIter {
+        self.iter()
+    }
+}
+impl std::fmt::Debug for Pieces {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self[..].fmt(f)
+    }
+}
+impl Ord for Pieces {
+    fn cmp(&self, a: &Pieces) -> std::cmp::Ordering {
+        if std::sync::Arc::ptr_eq(&self.0, &a.0) {
+            return std::cmp::Ordering::Equal;
+        }
+        self[..].cmp(&a[..])
+    }
+}
+impl PartialOrd for Pieces {
+    fn partial_cmp(&self, a: &Pieces) -> Option<std::cmp::Ordering> {
+        Some(self.cmp(a))
+    }
+}
+impl PartialEq for Pieces {
+    fn eq(&self, a: &Pieces) -> bool {
+        std::sync::Arc::ptr_eq(&self.0, &a.0) || self[..] == a[..]
+    }
+}
+impl Eq for Pieces {}
+impl serde::Serialize for Pieces {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
+        self[..].serialize(s)
+    }
+}
+impl<'de> serde::Deserialize<'de> for Pieces {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Pieces, D::Error> {
+        Vec::<Arbre>::deserialize(d).map(Pieces::from)
+    }
 }
 
 impl Arbre {
     pub fn sorte(&self) -> Option<Sorte> {
+        match self {
+            Arbre::Fait(o, p) => match p.0.sorte.get_or_init(|| (*o, self.cherche_sorte())) {
+                (d, s) if d == o => s.clone(),
+                _ => self.cherche_sorte(),
+            },
+            _ => self.cherche_sorte(),
+        }
+    }
+
+    fn cherche_sorte(&self) -> Option<Sorte> {
         use Operation as O;
         let (o, pieces) = match self {
             Arbre::Nombre(_) => return Some(Sorte::Valeur(Unite::AUCUNE)),
@@ -262,6 +339,8 @@ impl Arbre {
             // Un nom dont le vocabulaire ne dit pas l'unite prend celle de la valeur qu'on lui donne.
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Chose, Valeur(_)]) => Some(Fait),
             (O::PlusPetit | O::PlusGrand, [Chose, Valeur(b)]) => Some(Valeur(b.clone())),
+            // « la periode est augmentee de la duree du conge » ; « de 25 % » est une part, et se compte sur le nom.
+            (O::Plus | O::Moins, [Chose, Valeur(b)]) if *b != Unite::AUCUNE => Some(Valeur(b.clone())),
             (O::Egal | O::Ajuste, [Chose, Valeur(_)]) => Some(Regle),
             (O::Egal, [Valeur(_), Chose]) if pieces[1].coeur() == Some(CELUI) => Some(Regle),
             // « le taux est fixe a 50 % » : un chiffre dit d'une valeur est un calcul, ou ne se lit pas.
@@ -274,7 +353,9 @@ impl Arbre {
             (O::Et | O::Ou, [Fait, Fait]) => Some(Fait),
             (O::Et, [Regle, Regle]) => Some(Regle),
             (O::Et | O::Ou, [Chose, Chose]) => Some(Chose),
-            (O::Et | O::Ou, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
+            (O::Et | O::Ou, [Valeur(a), Valeur(b)]) if a == b => Some(Valeur(a.clone())),
+            // « au cachet ou au mois ».
+            (O::Ou, [Valeur(_) | Chose, Valeur(_) | Chose]) => pieces.iter().all(|p| matches!(p, Arbre::Mot(..))).then_some(Chose),
             (O::Non | O::Permis | O::Doit, [Fait]) => Some(Fait),
             // Une echeance se pose sur un fait ; une valeur, elle, commence ou finit de valoir.
             (O::AuPlusTard | O::AuPlusTot, [Regle, _]) => pieces[0].affirme().map(|_| Regle),
@@ -496,20 +577,20 @@ impl Arbre {
         let nu = self.partout(&|a| match a {
             // « 5 % pour l'employeur qui… » : la condition reste a son cas.
             Arbre::Fait(O::Selon, p) => match (p[0].conditions_sorties(), p[1].sorti()) {
-                (c, Arbre::Fait(O::Et, q)) if p[1].contient(O::Tel) => Some(Arbre::Fait(O::Selon, vec![Arbre::Fait(O::Et, vec![c, q[0].clone()]), q[1].clone()])),
-                (c, v) => Some(Arbre::Fait(O::Selon, vec![c, v])),
+                (c, Arbre::Fait(O::Et, q)) if p[1].contient(O::Tel) => Some(Arbre::Fait(O::Selon, vec![Arbre::Fait(O::Et, vec![c, q[0].clone()].into()), q[1].clone()].into())),
+                (c, v) => Some(Arbre::Fait(O::Selon, vec![c, v].into())),
             },
             // « la remuneration qui a ete versee » dit laquelle ; « la remuneration qui depasse » est une condition.
             Arbre::Fait(O::Tel, p) if matches!(p[0].sorte(), Some(Sorte::Valeur(_))) => match &p[1] {
-                Arbre::Fait(O::Est, q) if q[0] == p[0] => Some(Arbre::Fait(O::De, vec![p[0].sorti(), q[1].sorti()])),
+                Arbre::Fait(O::Est, q) if q[0] == p[0] => Some(Arbre::Fait(O::De, vec![p[0].sorti(), q[1].sorti()].into())),
                 _ => p[0].sorti_de(&p[1], &conditions),
             },
             Arbre::Fait(O::Tel, p) => p[0].sorti_de(&p[1], &conditions),
             _ => None,
         });
         conditions.into_inner().into_iter().rev().fold(nu, |r, c| match r.sorte() {
-            Some(Sorte::Regle) => Arbre::Fait(O::Si, vec![c, r]),
-            _ => Arbre::Fait(O::Et, vec![c, r]),
+            Some(Sorte::Regle) => Arbre::Fait(O::Si, vec![c, r].into()),
+            _ => Arbre::Fait(O::Et, vec![c, r].into()),
         })
     }
 
@@ -614,7 +695,7 @@ impl Arbre {
                         _ => return Err(format!("« ce {} » : plusieurs le nomment", nom)),
                     }
                 }
-                Ok(Arbre::Fait(o, vec![de(nom, &[])?]))
+                Ok(Arbre::Fait(o, vec![de(nom, &[])?].into()))
             }
             // « la prime est versee au salarie si son anciennete… » : celle de la personne que la phrase nomme, et non de la prime.
             (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON && nom.coeur().and_then(|n| langue.nom(n)).is_some_and(|n| n.chez.is_some()) => {
@@ -622,14 +703,14 @@ impl Arbre {
                 connus.iter().for_each(|s| s.nommes(&mut noms));
                 let va = |s: &&&Arbre| matches!((nom.coeur(), s.coeur()), (Some(n), Some(de)) if langue.se_dit_de(n, de) == Some(true));
                 match noms.iter().find(va) {
-                    Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()])),
+                    Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()].into())),
                     None => Ok(self.clone()),
                 }
             }
             (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON => match connus.iter().find(|s| s.coeur().is_some()) {
                 // « le montant du salaire… son montant » : celui du salaire.
-                Some(Arbre::Fait(O::De, q)) if q[0].coeur() == nom.coeur() => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, q[1].clone()])),
-                Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()])),
+                Some(Arbre::Fait(O::De, q)) if q[0].coeur() == nom.coeur() => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, q[1].clone()].into())),
+                Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()].into())),
                 None => Ok(self.clone()),
             },
             (O::Apropos, [sujet, regle]) => {
@@ -639,7 +720,7 @@ impl Arbre {
             (O::Tel, [nom, fait]) => {
                 let nom = de(nom, &[])?;
                 let fait = de(fait, &[&nom])?;
-                Ok(Arbre::Fait(o, vec![nom, fait]))
+                Ok(Arbre::Fait(o, vec![nom, fait].into()))
             }
             (O::Si, [condition, regle]) => {
                 let mut dits = Vec::new();
@@ -649,13 +730,13 @@ impl Arbre {
                 let condition = de(condition, &deja.chain([regle]).collect::<Vec<_>>())?;
                 let mut lus = Vec::new();
                 condition.sujets(&mut lus);
-                Ok(Arbre::Fait(o, vec![condition.clone(), de(regle, &lus)?]))
+                Ok(Arbre::Fait(o, vec![condition.clone(), de(regle, &lus)?].into()))
             }
             (O::Selon, [condition, valeur]) => {
                 let condition = de(condition, &[])?;
                 let mut lus = Vec::new();
                 condition.sujets(&mut lus);
-                Ok(Arbre::Fait(o, vec![condition.clone(), de(valeur, &lus)?]))
+                Ok(Arbre::Fait(o, vec![condition.clone(), de(valeur, &lus)?].into()))
             }
             (O::Sinon, [a, b]) => {
                 let a = de(a, &[])?;
@@ -663,7 +744,7 @@ impl Arbre {
                 a.sujets(&mut lus);
                 lus.push(&a);
                 let b = de(b, &lus)?;
-                Ok(Arbre::Fait(o, vec![a, b]))
+                Ok(Arbre::Fait(o, vec![a, b].into()))
             }
             (O::Et | O::Ou | O::Autrement, [a, b]) => {
                 // « son taux est fixe a…, a la charge de… » : le meme nom, redit, reste celui qu'on a trouve.
@@ -686,7 +767,7 @@ impl Arbre {
                     Arbre::Fait(O::Si, q) if matches!(&q[0], Arbre::Fait(O::Non, _)) && a.sorte() == Some(Sorte::Regle) => {
                         let condition = de(&q[0], &lus)?;
                         lus.splice(0..0, a.sujet());
-                        Arbre::Fait(O::Si, vec![condition, de(&q[1], &lus)?])
+                        Arbre::Fait(O::Si, vec![condition, de(&q[1], &lus)?].into())
                     }
                     _ => de(&b, &lus)?,
                 };
@@ -694,7 +775,7 @@ impl Arbre {
                     Some(dit) => b.partout(&|x| (*x == garde).then(|| dit.clone())),
                     None => b,
                 };
-                Ok(Arbre::Fait(o, vec![a, b]))
+                Ok(Arbre::Fait(o, vec![a, b].into()))
             }
             (O::Egal | O::Ajuste | O::Est | O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus, [sujet, suite]) => {
                 // Le meme nom, redit dans la suite (« X est reduit de »), reste le meme nom.
@@ -706,7 +787,7 @@ impl Arbre {
                 if o == O::Egal && suite.nomme(&dit) {
                     return Err(format!("« {} » se définit par lui-même", dit));
                 }
-                Ok(Arbre::Fait(o, vec![dit, suite]))
+                Ok(Arbre::Fait(o, vec![dit, suite].into()))
             }
             _ => Ok(Arbre::Fait(o, p.iter().map(|x| de(x, &[])).collect::<Result<_, _>>()?)),
         }
@@ -717,30 +798,30 @@ impl Arbre {
         let Arbre::Fait(o, p) = self else { return self.clone() };
         // « pour les ouvriers et les employes » : pour les uns comme pour les autres.
         if let (Operation::Pour, [Arbre::Fait(Operation::Liste, l)]) = (*o, &p[..]) {
-            return Arbre::Fait(Operation::Ou, l.iter().map(|x| Arbre::Fait(Operation::Pour, vec![x.clone()]).resolu()).collect());
+            return Arbre::Fait(Operation::Ou, l.iter().map(|x| Arbre::Fait(Operation::Pour, vec![x.clone()].into()).resolu()).collect());
         }
         let fait = |x: &Arbre| x.contient(Operation::Ce);
         match (o, &p[..], self.deplie_un_nom()) {
             (Operation::Autrement, [a, b], _) => {
                 let (a, b) = (a.resolu(), b.resolu());
-                let aucun = a.cas().into_iter().cloned().reduce(|x, y| Arbre::Fait(Operation::Ou, vec![x, y])).map(|c| Arbre::Fait(Operation::Non, vec![c]));
+                let aucun = a.cas().into_iter().cloned().reduce(|x, y| Arbre::Fait(Operation::Ou, vec![x, y].into())).map(|c| Arbre::Fait(Operation::Non, vec![c].into()));
                 match aucun {
-                    Some(c) => Arbre::Fait(Operation::Et, vec![a, Arbre::Fait(Operation::Si, vec![c, b])]),
-                    None => Arbre::Fait(*o, vec![a, b]),
+                    Some(c) => Arbre::Fait(Operation::Et, vec![a, Arbre::Fait(Operation::Si, vec![c, b].into())].into()),
+                    None => Arbre::Fait(*o, vec![a, b].into()),
                 }
             }
             (Operation::Si, [condition, regle], _) if fait(regle) && condition.deplie_un_nom().is_some() => {
                 let suites = condition.deplie_un_nom().into_iter().flat_map(|(_, a, b)| [a, b]);
-                Arbre::Fait(Operation::Et, suites.map(|c| Arbre::Fait(Operation::Si, vec![c, regle.clone()]).resolu()).collect())
+                Arbre::Fait(Operation::Et, suites.map(|c| Arbre::Fait(Operation::Si, vec![c, regle.clone()].into()).resolu()).collect())
             }
             // « n'est du ni par l'un ni par l'autre » : pas par l'un, et pas par l'autre.
             (Operation::Affirme, [Arbre::Fait(Operation::Non, n)], _) if n[0].deplie_un_nom().is_some() => {
                 let suites = n[0].deplie_un_nom().into_iter().flat_map(|(_, a, b)| [a, b]);
-                Arbre::Fait(Operation::Et, suites.map(|x| Arbre::Fait(*o, vec![Arbre::Fait(Operation::Non, vec![x])]).resolu()).collect())
+                Arbre::Fait(Operation::Et, suites.map(|x| Arbre::Fait(*o, vec![Arbre::Fait(Operation::Non, vec![x].into())].into()).resolu()).collect())
             }
             // « calculee sur le bulletin d'artiste ou de technicien » : sur l'un comme sur l'autre.
-            (Operation::Affirme, _, Some((_, a, b))) => Arbre::Fait(Operation::Et, vec![a.resolu(), b.resolu()]),
-            (_, _, Some((lien, a, b))) if self.sorte() == Some(Sorte::Fait) => Arbre::Fait(lien, vec![a.resolu(), b.resolu()]),
+            (Operation::Affirme, _, Some((_, a, b))) => Arbre::Fait(Operation::Et, vec![a.resolu(), b.resolu()].into()),
+            (_, _, Some((lien, a, b))) if self.sorte() == Some(Sorte::Fait) => Arbre::Fait(lien, vec![a.resolu(), b.resolu()].into()),
             _ => Arbre::Fait(*o, p.iter().map(Arbre::resolu).collect()),
         }
     }
