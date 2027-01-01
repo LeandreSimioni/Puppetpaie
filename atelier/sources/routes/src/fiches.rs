@@ -542,19 +542,10 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
 
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
 /// `annee` : la case de la taxe que rend la route `fiche`.
-pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
-    let jour = annee.premier_jour();
-    // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif. Un bareme sans valeur au
-    // 1er janvier n'en dit aucun.
-    let bar = match ctx.bareme_fondu(&jour) {
-        Ok(Ok(b)) => Some(b),
-        Ok(Err(_sans_valeur)) => None,
-        Err(e) if e.dit_un_manque() => None,
-        Err(e) => return Err(e),
-    };
-    let q = documents::taxe_sur_les_salaires::question_franchise(bar.as_ref(), annee).map_err(|m| m.reclasser(Classe::Illisible))?;
+pub(crate) fn regime_de_la_taxe(ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
+    let q = documents::taxe_sur_les_salaires::question_franchise(annee).map_err(|m| m.reclasser(Classe::Illisible))?;
     // La conclusion nomme les deux plafonds.
-    let r = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, q.plafonds)?;
+    let r = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, Some(&q.plafonds))?;
     Ok((q, r))
 }
 

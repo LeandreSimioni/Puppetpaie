@@ -88,7 +88,7 @@ impl Lecteur<'_> {
         let mut p = paquet!(&t.par_mois);
         let sujets = [n("saisissable"), n("tranche"), n("ressources_mensuelles"), n("majore"), n("personne_a_charge")];
         let d_un_mois = p.dit(&sujets, |x| x.posee::<Montant>(Rapport::Vaut));
-        let d_une_annee = |b: &BaremeSaisissable, m: Montant| b.par_personne_a_charge * NonNul::<Effectif>::une().grandeur() == m.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
+        let d_une_annee = |b: &BaremeSaisissable, m: Montant| b.par_personne_a_charge * NonNul::<Effectif>::une().grandeur() == m.d_un_mois_a_l_annee();
         p.accord(d_un_mois.is_none_or(|m| baremes.iter().flatten().any(|b| d_une_annee(b, m))), "aucun barème n'est celui de douze de ses mois");
         let mois = p.source().map(|source| MoisDUnBareme { mois: NombreDeMois::D_UNE_ANNEE, source });
         let mut toujours_laisse = Vec::new();

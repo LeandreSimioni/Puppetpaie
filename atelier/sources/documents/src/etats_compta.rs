@@ -1619,11 +1619,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // NE PAS SAVOIR N'EST PAS UNE ERREUR : l'etat le dit, et dit quoi repondre.
     let jour = annee.premier_jour();
     let bar = ctx.bareme(&jour)?;
-    // Les plafonds de la franchise, que la conclusion nomme : ceux du bareme de l'annee.
-    let plafonds = crate::taxe_sur_les_salaires::plafonds_franchise(Some(&*bar));
+    // Les plafonds de la franchise, que la conclusion nomme : ceux de l'annee.
+    let calculs = droit::grammaire::calculs()?;
+    let plafonds = calculs.mesures.franchise_de_tva.au(jour);
     // La fiche telle qu'elle est au 31 decembre de l'annee : celle qu'`exports-periodes` lit pour proposer l'etat.
     let fin = annee.dernier_jour();
-    let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), plafonds)?;
+    let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), Some(plafonds))?;
     let p = Periode::nouvelle(ctx, d, None, Some(annee), false, true)?;
     let mut avert: Vec<String> = Vec::new();
     use crate::taxe_sur_les_salaires::Decision;

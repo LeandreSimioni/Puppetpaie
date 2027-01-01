@@ -18,9 +18,9 @@ use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use serde::Deserialize;
-use socle::grandeurs::{Coefficient, Heures, Jours, Kilometres, Montant, NombreDeMois, Par, Repas, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, Montant, NombreDeMois, Par, Taux};
 use socle::mois::Annee;
-use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
+use socle::valeur_de_texte::{Borne, Designation, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
 
 pub mod reduction;
 pub mod taux;
@@ -444,22 +444,8 @@ ligne! {
         pub par_organisation_patronale: BTreeMap<OrganisationPatronale, Organisation>,
         #[serde(deserialize_with = "datee::toutes")]
         pub smic_horaire: Vec<Datee<SmicHoraire>>,
-        #[serde(deserialize_with = "datee::regle")]
-        pub heures_d_un_jour_sans_horaire: HeuresDUnJourSansHoraire,
-        #[serde(deserialize_with = "datee::regle")]
-        pub forfait_mobilites_durables: ForfaitMobilitesDurables,
-        #[serde(deserialize_with = "datee::regle")]
-        pub bareme_kilometrique: BaremeKilometrique,
-        #[serde(deserialize_with = "datee::regle")]
-        pub frais_hors_metropole: FraisHorsMetropole,
-        pub taxe_sur_les_salaires: TaxeSurLesSalaires,
-        #[serde(deserialize_with = "datee::regle")]
-        pub taxe_apprentissage_alsace_moselle: TaxeApprentissageAlsaceMoselle,
         pub pas_taux_par_defaut: PasParDefaut,
         pub plafond_securite_sociale: PlafondSecuriteSociale,
-        #[serde(deserialize_with = "datee::regle")]
-        pub sante_obligatoire: SanteObligatoire,
-        pub activite_partielle: ActivitePartielle,
         #[serde(deserialize_with = "datee::regle")]
         pub regularisation_du_plafond: RegularisationDuPlafond,
         pub majorations_des_conges: MajorationsDesConges,
@@ -614,172 +600,6 @@ regle! {
     }
 }
 
-regle! {
-    pub struct HeuresDUnJourSansHoraire {
-        pub heures: Par<Heures, Jours>,
-    }
-}
-
-regle! {
-    /// LES LIMITES DE L'ANNEE CIVILE D'UN FORFAIT MOBILITES DURABLES, par salarie (CGI art. 81, 19° ter, b ; CSS
-    /// L. 136-1-1, III, 4°, e ; BOSS, Frais professionnels, § 1130 et 1140) : la sienne (`par_an`), et celle du forfait
-    /// et de la prise en charge obligatoire de l'abonnement de transport ensemble (`avec_l_abonnement`), quand celle-ci
-    /// ne la depasse pas deja.
-    pub struct ForfaitMobilitesDurables {
-        pub par_an: Montant,
-        pub avec_l_abonnement: Montant,
-    }
-}
-
-regles! {
-    /// LE BAREME KILOMETRIQUE : une ligne par vehicule et par puissance.
-    pub struct BaremeKilometrique {
-        pub lignes: Vec<LigneKilometrique>,
-        pub majoration_des_electriques: MajorationDesElectriques,
-    }
-}
-
-regle! {
-    pub struct MajorationDesElectriques {
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct LigneKilometrique {
-        pub tranches: Vec<TrancheKilometrique>,
-    }
-    designe {
-        pub vehicule: crate::fiche::VehiculePersonnel,
-        pub puissance: Option<crate::fiche::PuissanceAdministrative>,
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TrancheKilometrique {
-    pub jusqu_a: Option<Kilometres>,
-    pub par_km: Par<Montant, Kilometres>,
-    pub plus: Option<Montant>,
-}
-
-impl TrancheKilometrique {
-    pub fn montant(&self, d: Kilometres) -> Montant {
-        let au_kilometre = self.par_km * d;
-        match self.plus {
-            Some(plus) => au_kilometre + plus,
-            None => au_kilometre,
-        }
-    }
-}
-
-impl ValeurDeTexte for TrancheKilometrique {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TrancheKilometrique, D::Error> {
-        TrancheKilometrique::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let texte = &texte.split_whitespace().collect::<String>();
-        let au_kilometre = format!("d*{}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km.dans_sa_case(), 3)));
-        let formule = match self.plus {
-            Some(plus) => format!("({})+{}", au_kilometre, socle::texte::virgule(plus)),
-            None => au_kilometre,
-        };
-        texte.match_indices(&formule).any(|(i, _)| !texte[..i].ends_with('(') && !texte[i + formule.len()..].starts_with(|c: char| c.is_ascii_digit()))
-    }
-
-    fn est_dite_par(&self, textes: &[&str]) -> bool {
-        self.jusqu_a.est_dite_par(textes) && textes.iter().any(|t| self.se_lit_dans(t))
-    }
-}
-
-regle! {
-    pub struct LogementEtRepas {
-        pub logement: MontantDUneCase,
-        pub repas: MontantDUneCase,
-    }
-}
-
-regle! {
-    pub struct SansForfait {}
-}
-
-regles! {
-    pub struct FraisHorsMetropole {
-        pub limite_du_logement: crate::minima::EnTete<Jours>,
-        pub limite_d_un_repas: crate::minima::EnTete<Repas>,
-        pub dom: LogementEtRepas,
-        pub pacifique: LogementEtRepas,
-        pub monaco: LogementEtRepas,
-        pub taaf: SansForfait,
-    }
-}
-
-regles! {
-    pub struct TaxeSurLesSalaires {
-        #[serde(deserialize_with = "datee::regle")]
-        pub plafonds_franchise: PlafondsFranchise,
-    }
-}
-
-regle! {
-    pub struct PlafondsFranchise {
-        pub prestations_de_services: MontantDUneCase<Montant>,
-        pub total: MontantDUneCase<Montant>,
-    }
-}
-
-regles! {
-    pub struct ActivitePartielle {
-        #[serde(deserialize_with = "datee::regle")]
-        pub indemnite: IndemniteDUneHeureChomee,
-        #[serde(deserialize_with = "datee::regle_facultative")]
-        pub minimum: Option<MinimumDUneHeureChomee>,
-        #[serde(deserialize_with = "datee::regle")]
-        pub remboursement: RemboursementDeLEtat,
-        #[serde(deserialize_with = "datee::regle")]
-        pub minimum_du_remboursement: MinimumDUneHeureChomee,
-        #[serde(deserialize_with = "datee::regle")]
-        pub contrat_d_usage: SpectacleAnnule,
-    }
-}
-
-regle! {
-    pub struct IndemniteDUneHeureChomee {
-        pub taux: Taux,
-        pub plafond: Fois,
-        pub moyenne_des_primes: socle::date::Duree<socle::date::EnMois>,
-    }
-}
-
-regle! {
-    pub struct MinimumDUneHeureChomee {
-        pub montant: MontantDUneCase<Montant>,
-    }
-}
-
-regle! {
-    pub struct RemboursementDeLEtat {
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct SpectacleAnnule {}
-}
-
-regle! {
-    /// La taxe d'apprentissage d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son taux unique, sans
-    /// solde (C. trav. L. 6241-1-1, II, al. 2 ; `bareme::bareme_taxe_apprentissage_en_zone`).
-    ///
-    /// Taxe d'apprentissage en Alsace-Moselle : le taux unique, sans solde, d'un salarié d'un établissement du
-    /// Bas-Rhin, du Haut-Rhin ou de la Moselle, C. trav. L. 6241-1-1, II ; la pile le pose sur la ligne du bulletin et
-    /// la cotisation 130, `droit::bareme::bareme_taxe_apprentissage_en_zone`.
-    pub struct TaxeApprentissageAlsaceMoselle {
-        pub taux: Taux,
-    }
-}
-
 regles! {
     pub struct PasParDefaut {
         #[serde(deserialize_with = "datee::regle")]
@@ -841,15 +661,6 @@ impl ValeurDeTexte for TranchePas {
         })
     }
 }
-
-regle! {
-    pub struct SanteObligatoire {
-        pub part_employeur_minimum: FractionDeTexte,
-    }
-}
-
-
-
 
 regle! {
     /// LES TEXTES DE LA REGULARISATION DU PLAFOND SUR L'ANNEE CIVILE (CSS R. 242-2, II ; BOSS, assiette generale,

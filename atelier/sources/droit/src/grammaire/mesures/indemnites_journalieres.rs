@@ -11,7 +11,7 @@ use crate::permanents::TextesDesIndemnitesJournalieres;
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, Taux};
 use socle::valeur_de_texte::{DernieresPaies, Diviseur, Fois, FractionDeTexte, Rang};
 
 mesures! {
@@ -107,7 +107,7 @@ impl Principe {
     }
 
     pub fn maximum_d_un_jour(&self, plafond: Montant) -> Par<Montant, Jours> {
-        let annuel = plafond.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
+        let annuel = plafond.d_un_mois_a_l_annee();
         self.maximum.part.de(annuel.par(NonNul::<Jours>::une())).au_centime()
     }
 }

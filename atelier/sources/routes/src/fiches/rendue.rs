@@ -1634,7 +1634,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             case.lire.push(droit::source::TexteALire::page(droit::naf::SIRENE_LIBELLE, &droit::naf::SIRENE));
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
-        let (q, r) = super::regime_de_la_taxe(ctx, e, ctx.aujourdhui.annee())?;
+        let (q, r) = super::regime_de_la_taxe(e, ctx.aujourdhui.annee())?;
         use documents::taxe_sur_les_salaires::CaseDeLaTaxe;
         let nom = |c: CaseDeLaTaxe| droit::fiche::NomDeCase::from(c).nom();
         if let Some(parties) = case.parties.as_mut() {
@@ -1643,9 +1643,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         for p in case.parties.iter_mut().flatten() {
             if p.cle == nom(CaseDeLaTaxe::SousFranchise) {
                 p.choix = Some(ChoixDeLaCase::Liste(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]));
-                if let Some(survol) = &q.survol {
-                    p.aide = Some(survol.clone());
-                }
+                p.aide = Some(q.survol.clone());
             }
         }
         case.dit = std::iter::once(r.consequence.texte()).chain(r.consequence.detail().lines()).map(str::to_string).collect();

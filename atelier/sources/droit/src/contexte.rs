@@ -2034,6 +2034,13 @@ impl Contexte {
         Ok(Ok(smic_en_vigueur(&seul.pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v))))
     }
 
+    /// LE SMIC A-T-IL CHANGE APRES `depuis`, et au plus tard ce jour ? Le premier que le bareme porte ouvre le bareme : il
+    /// n'est pas un changement.
+    pub fn smic_a_change(&self, depuis: Jour, jour: &Jour) -> R<bool> {
+        let seul = self.epoques(jour.annee(), &self.entreprise_au(jour))?.socle_seul(jour)??;
+        Ok(seul.pile.smic_horaire.iter().skip(1).any(|e| depuis < e.depuis && e.depuis <= *jour))
+    }
+
     /// Les autres etablissements que la fiche dit en dernier (ouverts ou fermes depuis), hors le siege : ce que l'ecran en
     /// montre.
     pub fn etablissements_dits(&self) -> Vec<crate::fiche::Etablissement> {

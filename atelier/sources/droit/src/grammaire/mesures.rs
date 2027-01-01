@@ -52,6 +52,16 @@ mod loi;
 pub use loi::*;
 mod bordereau;
 pub use bordereau::*;
+mod activite_partielle;
+pub use activite_partielle::*;
+mod hors_metropole;
+pub use hors_metropole::*;
+mod franchise;
+pub use franchise::*;
+mod transports;
+pub use transports::*;
+mod parts;
+pub use parts::*;
 mod plafond;
 pub use plafond::*;
 mod proratas;
@@ -206,6 +216,11 @@ pub struct Mesures {
     pub cessation_d_activite: CessationDActivite,
     pub decisions: Decisions,
     pub manieres: Manieres,
+    pub parts: Parts,
+    pub transports: Transports,
+    pub activite_partielle: ActivitePartielle,
+    pub franchise_de_tva: FranchiseDeTva,
+    pub frais_hors_metropole: FraisHorsMetropole,
     pub apprentissage: std::sync::Arc<ApprentissageDeLaLoi>,
     pub professionnalisation: ProfessionnalisationDeLaLoi,
     pub stage: StageDeLaLoi,
@@ -399,6 +414,7 @@ fn en_mots_du_calcul(lu: &Lu) -> Option<String> {
         Lu::Mois(n) => n.en_mois_entiers().ok()?.to_string(),
         Lu::Taux(t) => format!("{} %", virgule(*t)),
         Lu::Montant(m) => format!("{} €", virgule(*m)),
+        Lu::Kilometres(k) => format!("{} km", virgule(*k)),
         Lu::Annee(a) => a.to_string(),
         Lu::JourDeLAnnee(j) => j.to_string(),
         Lu::Nombre(n) => format!("{} fois", virgule(*n)),
@@ -483,9 +499,14 @@ const OUI_OU_NON: Lu = Lu::Regle(Regle::Ne);
 
 /// Une limite que le texte nomme sans la chiffrer ; une indemnite en est une quand aucune valeur ne la suit.
 fn limite_nommee(lu: &Lu, suite: impl Iterator<Item = Lu>) -> bool {
+    let mut suite = suite.peekable();
+    // « supérieure à un plafond de 33,78 € ».
+    if *lu == Lu::Mot(super::MotDeLaPaie::Plafond) && matches!(suite.peek(), Some(Lu::Montant(_))) {
+        return false;
+    }
     *lu == notion("indemnite") && !suite.into_iter().any(|l| en_mots_du_calcul(&l).is_some())
         || [Lu::Mot(super::MotDeLaPaie::Plafond), Lu::Regle(Regle::AuProrata), Lu::Regle(Regle::Divise)].contains(lu)
-        || ["accord_collectif", "duree_legale", "realite", "plus_petit_des_montants", "montants_prevus", "gain_net", "dernier", "saisissable", "forfaitaire", "obligation", "chiffre_determine"].iter().any(|nom| *lu == notion(nom))
+        || ["accord_collectif", "collectif", "duree_legale", "realite", "plus_petit_des_montants", "plus_grand_des_montants", "montants_prevus", "gain_net", "dernier", "saisissable", "forfaitaire", "obligation", "chiffre_determine"].iter().any(|nom| *lu == notion(nom))
 }
 
 impl<'a> Lecteur<'a> {
@@ -506,6 +527,15 @@ impl<'a> Lecteur<'a> {
                 // « dans la limite de A et de B » borne A et B.
                 let et_aussi = std::mem::replace(&mut suit_un_et, lu == Lu::Regle(Regle::Et));
                 let pose = match lu {
+                    // « ni être inférieure à A, ni être supérieure à B » : chaque « ni » nie.
+                    Lu::Regle(Regle::Ni) if matches!(lus.peek(), Some(Lu::Regle(Regle::InferieurA | Regle::AuDelaDe))) => {
+                        if !posees.is_empty() {
+                            nies += 1;
+                            avant_de_nier = combien(&posees);
+                            dits.push(notion("pouvoir"));
+                        }
+                        continue;
+                    }
                     Lu::Regle(Regle::Nie) => {
                         nies += 1;
                         avant_de_nier = combien(&posees);
@@ -568,7 +598,7 @@ impl<'a> Lecteur<'a> {
                         continue;
                     }
                     // De qui elle parle, ou a quel texte elle renvoie.
-                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Rubrique(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::EgaleAu | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
+                    Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_) | Lu::Rubrique(_) | Lu::Regle(Regle::Et | Regle::Ou | Regle::Fois | Regle::Plus | Regle::EgaleAu | Regle::Pendant | Regle::LeSien | Regle::En) => continue,
                     lu if en_mots_du_calcul(&lu).is_some() => {
                         match posees.last_mut() {
                             Some((Rapport::Sur, sur @ None, _)) => *sur = Some(lu),
@@ -577,8 +607,10 @@ impl<'a> Lecteur<'a> {
                                 let limite = (et_aussi && std::mem::take(&mut entre)).then_some(Rapport::AuPlus).or(limite);
                                 // « sur 90 % au moins ».
                                 let au_moins = rapport.is_none() && limite.is_none() && matches!(lu, Lu::Taux(_) | Lu::Mois(_)) && lus.peek() == Some(&Lu::Regle(Regle::AuMoins)) && !lus.clone().nth(1).is_some_and(|l| en_mots_du_calcul(&l).is_some());
-                                let limite = limite.or(au_moins.then_some(Rapport::AuMoins));
-                                if au_moins {
+                                // « 300 € au maximum ».
+                                let au_plus = rapport.is_none() && limite.is_none() && matches!(lu, Lu::Montant(_)) && lus.peek() == Some(&Lu::Regle(Regle::Maximale)) && !lus.clone().nth(1).is_some_and(|l| en_mots_du_calcul(&l).is_some());
+                                let limite = limite.or(au_moins.then_some(Rapport::AuMoins)).or(au_plus.then_some(Rapport::AuPlus));
+                                if au_moins || au_plus {
                                     lus.next();
                                 }
                                 let pose = match rapport.take().or(limite) {
@@ -731,7 +763,7 @@ impl<'a> Lecteur<'a> {
         let reponse_de_la_dgfip = ReponseDeLaDgfip { delai: lire!(&t.reponse_de_la_dgfip, [n("compte_rendu"), n("mois_du_depot"), n("dsn"), n("declaration"), n("apres"), n("reception"), n("autorite_administrative")], |x| x.posee(Rapport::AuPlus)?), source: t.reponse_de_la_dgfip.clone() };
         let handicapes = &t.travailleurs_handicapes;
         let obligation_d_emploi = PartDeLEffectif { taux: lire!(&handicapes.obligation, [Lu::DesSeuils(super::seuils::MotDesSeuils::EmploiDesTravailleursHandicapes), Lu::Effectif], |x| x.posee(Rapport::AuMoins)?), source: handicapes.obligation.clone() };
-        let depenses_deductibles = LimiteDesDepenses { limite: lire!(&handicapes.depenses, [n("pouvoir"), n("deduction"), n("contribution_annuelle"), n("depenses"), n("hors_taxes")], |x| x.posee(Rapport::AuPlus)?), source: handicapes.depenses.clone() };
+        let depenses_deductibles = LimiteDesDepenses { limite: lire!(&handicapes.depenses, [n("pouvoir"), n("deduction"), n("contribution_annuelle"), n("frais"), n("hors_taxes")], |x| x.posee(Rapport::AuPlus)?), source: handicapes.depenses.clone() };
 
         let du_depot = &t.depot_de_la_dsn;
         let du_cdd = &t.suite_d_un_cdd;
@@ -772,6 +804,11 @@ impl<'a> Lecteur<'a> {
         let suspensions = f.note(self.suspensions(&permanents.suspensions, &mut formules));
         let decisions = f.note(self.decisions(&t.decisions, &mut formules));
         let manieres = f.note(self.manieres(&t.manieres, heures_en_plus.as_ref(), &mut formules));
+        let parts = f.note(self.parts(&t.parts, &mut formules));
+        let transports = f.note(self.transports(&t.transports, &mut formules));
+        let activite_partielle = f.note(self.activite_partielle(&t.activite_partielle, &mut formules));
+        let frais_hors_metropole = f.note(self.frais_hors_metropole(&t.frais_hors_metropole, &mut formules));
+        let franchise_de_tva = f.note(self.franchise_de_tva(&t.franchise_de_tva, &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let trop_percu = f.note(self.trop_percu(&*crate::trop_percu::textes_livres()?, &mut formules));
         let fetes = f.note(self.fetes(&*crate::feries::textes_livres()?, &mut formules));
@@ -820,6 +857,11 @@ impl<'a> Lecteur<'a> {
                 suspensions: suspensions?.into(),
                 decisions: decisions?,
                 manieres: manieres?,
+                parts: parts?,
+                transports: transports?,
+                activite_partielle: activite_partielle?,
+                franchise_de_tva: franchise_de_tva?,
+                frais_hors_metropole: frais_hors_metropole?,
                 apprentissage: apprentissage?.into(),
                 professionnalisation: professionnalisation?,
                 stage: stage?,

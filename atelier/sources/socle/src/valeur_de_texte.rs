@@ -1015,6 +1015,11 @@ impl Fois {
         m * self.0
     }
 
+    /// Un prix, tant de fois.
+    pub fn le_prix_de<B: Grandeur>(self, p: Par<Montant, B>) -> Par<Montant, B> {
+        p.fois_part(self.0)
+    }
+
     pub fn le_prix<B: Grandeur>(self, p: Par<Montant, B>) -> Montant {
         p.tant_de_fois(crate::grandeurs::decimal(self.0))
     }

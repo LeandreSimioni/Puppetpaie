@@ -193,6 +193,10 @@ pub struct LimiteDUnFrais<B: Grandeur> {
 }
 
 impl<B: Grandeur> LimiteDUnFrais<B> {
+    pub(super) fn de(au_plus: Par<Montant, B>, source: Fondement) -> LimiteDUnFrais<B> {
+        LimiteDUnFrais { au_plus, source }
+    }
+
     pub fn au_plus(&self) -> Par<Montant, B> {
         self.au_plus
     }

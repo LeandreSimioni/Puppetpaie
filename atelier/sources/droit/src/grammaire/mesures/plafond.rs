@@ -52,8 +52,8 @@ impl LimiteDeLaPrevoyance {
 impl Lecteur<'_> {
     pub(super) fn autres_plafonds(&self, t: &TextesDesAutresPlafonds, source: Fondement, formules: &mut Vec<String>) -> R<AutresPlafonds> {
         let n = notion;
-        let annuel = self.selon(&t.annuel, &[PLAFOND, n("mensuel"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
-        let fois_le_mois = self.selon(&t.horaire, &[PLAFOND, n("horaire"), n("mensuel"), Lu::Regle(Regle::Divise), n("heure"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
+        let annuel = self.selon(&t.annuel, &[n("different"), PLAFOND, n("mensuel"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
+        let fois_le_mois = self.selon(&t.horaire, &[n("different"), PLAFOND, n("horaire"), n("mensuel"), Lu::Regle(Regle::Divise), n("heure"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
         let heures_de_l_annee = self.selon(&t.heures_de_l_annee, &[SI, ANNUEL, Lu::DesSeuils(MotDesSeuils::HeureSupplementaire), n("heure"), Lu::Regle(Regle::Effectue)], formules, |x| {
             NonNul::de(x.posee::<Heures>(Rapport::AuDela)?).ok_or_else(|| x.faute("rien ne se divise par zéro"))
         })?;

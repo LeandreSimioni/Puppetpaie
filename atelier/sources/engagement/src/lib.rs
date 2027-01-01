@@ -1565,7 +1565,7 @@ pub(crate) fn engagements(
                 lignes_des_periodes = m.des_periodes;
                 Some(m.lignes)
             } else {
-                dits.push(activite_partielle::avis_du_contrat_d_usage(ctx, carte.lignes(), &mois_dit.dernier_jour())?.into_iter().collect());
+                dits.push(activite_partielle::avis_du_contrat_d_usage(ctx, carte.lignes())?.into_iter().collect());
                 match &carte.lignes {
                     Some(l) => {
                         let l = frais_au_dela(entrees_des_frais(ctx, carte, l.clone(), mois_dit, &qui)?)?;
@@ -1947,6 +1947,7 @@ pub use ligne::CaseCochee;
 
 pub use ligne::{PalierDAffectation, TerritoireHorsMetropole};
 
+use droit::grammaire::mesures::{FraisHorsMetropole, LimitesDUnTerritoire};
 use droit::grammaire::{LimiteDUnFrais, LogementPris, RepasPris};
 
 struct Limites {
@@ -2042,7 +2043,7 @@ struct LimitesDUnDeplacement<B: socle::grandeurs::Grandeur> {
     metropole: fn(&LimitesDesFrais) -> &LimiteDUnFrais<B>,
     /// Celle que choisit la case `PARIS`.
     a_paris: Option<fn(&LimitesDesFrais) -> &LimiteDUnFrais<B>>,
-    hors_metropole: fn(&droit::forme_bareme::FraisHorsMetropole, &droit::forme_bareme::LogementEtRepas) -> Par<Montant, B>,
+    hors_metropole: fn(&LimitesDUnTerritoire) -> &LimiteDUnFrais<B>,
 }
 
 impl<B: socle::grandeurs::Grandeur> LimitesDUnDeplacement<B> {
@@ -2054,8 +2055,12 @@ impl<B: socle::grandeurs::Grandeur> LimitesDUnDeplacement<B> {
 const LOGEMENT: LimitesDUnDeplacement<Jours> = LimitesDUnDeplacement {
     metropole: |b| &b.logement_ailleurs,
     a_paris: Some(|b| &b.logement_a_paris),
-    hors_metropole: |zones, z| z.logement.du_tableau(zones.limite_du_logement.prix_de),
+    hors_metropole: |t| &t.logement,
 };
+
+fn dite<B: socle::grandeurs::Grandeur>(l: &LimiteDUnFrais<B>) -> (MontantUnitaire, Selon) {
+    (l.au_plus().dans_sa_case(), l.source().into())
+}
 
 impl Limites {
     fn unite(&self) -> UniteDUnFrais {
@@ -2085,21 +2090,18 @@ impl Limites {
         }
     }
 
-    fn hors_metropole(
-        &self,
-        zones: &droit::forme_bareme::FraisHorsMetropole,
-        ou: TerritoireHorsMetropole,
-    ) -> Option<MontantUnitaire> {
+    /// La limite et son texte hors de la metropole ; dans les terres australes, aucun forfait ne vaut.
+    fn hors_metropole(&self, zones: &FraisHorsMetropole, ou: TerritoireHorsMetropole) -> Option<(MontantUnitaire, Selon)> {
         let SorteDeLimite::Deplacement(limites) = &self.sorte else { return None };
-        let zone = match ou {
-            TerritoireHorsMetropole::Taaf => return Some(MontantUnitaire::ZERO),
+        let du_territoire = match ou {
+            TerritoireHorsMetropole::Taaf => return Some((MontantUnitaire::ZERO, (&zones.terres_australes.source).into())),
             TerritoireHorsMetropole::Dom => &zones.dom,
             TerritoireHorsMetropole::Pacifique => &zones.pacifique,
             TerritoireHorsMetropole::Monaco => &zones.monaco,
         };
         Some(match limites {
-            ParSonUnite::Nuit(l) | ParSonUnite::Jour(l) => (l.hors_metropole)(zones, zone).dans_sa_case(),
-            ParSonUnite::Repas(l) => (l.hors_metropole)(zones, zone).dans_sa_case(),
+            ParSonUnite::Nuit(l) | ParSonUnite::Jour(l) => dite((l.hors_metropole)(du_territoire)),
+            ParSonUnite::Repas(l) => dite((l.hors_metropole)(du_territoire)),
         })
     }
 
@@ -2121,7 +2123,7 @@ static FRAIS_LIMITES: [Limites; 6] = [
         sorte: SorteDeLimite::Deplacement(ParSonUnite::Repas(LimitesDUnDeplacement {
             metropole: |b| &b.repas,
             a_paris: None,
-            hors_metropole: |zones, z| z.repas.du_tableau(zones.limite_d_un_repas.prix_de),
+            hors_metropole: |t| &t.repas,
         })),
         regle_a_dire: Some(non_cumul_de_la_nourriture),
     },
@@ -2385,8 +2387,7 @@ pub(crate) fn forfait_mobilites_au_dela(
         return Ok(lignes);
     }
     let abonnement_du_mois = abonnement_du_mois?;
-    let bar = ctx.bareme(&mois.premier_jour())?;
-    let limites = &bar.forfait_mobilites_durables;
+    let limites = &droit::grammaire::calculs()?.mesures.transports.forfait_mobilites;
     let abonnement_de_l_annee = avant.abonnement + abonnement_du_mois;
     let seul = limites.par_an - avant.forfait;
     let avec_l_abonnement = limites.avec_l_abonnement.max(abonnement_de_l_annee) - abonnement_de_l_annee - avant.forfait;
@@ -2457,8 +2458,7 @@ pub(crate) fn kilometres_au_bareme(
         return Ok((lignes, None));
     }
     let salarie = carte.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
-    let bar = ctx.bareme(&mois.premier_jour())?;
-    let bareme = &bar.bareme_kilometrique;
+    let bareme = &droit::grammaire::calculs()?.mesures.transports.bareme_kilometrique;
     let ecrites = carte.valide.as_ref().and_then(|v| v.paie_ecrite.as_deref());
     // Ce qui empeche de compter les kilometres d'avant : il ne ferme que les lignes au bareme.
     let mut avant_inconnu: Option<Echec> = None;
@@ -2625,25 +2625,14 @@ pub(crate) struct LimitesDesFrais {
     repas_petit_deplacement: LimiteDUnFrais<Repas>,
     restauration_sur_le_lieu_de_travail: LimiteDUnFrais<Repas>,
     hebergement_provisoire: LimiteDUnFrais<Jours>,
-    frais_hors_metropole: droit::forme_bareme::FraisHorsMetropole,
+    hors_metropole: FraisHorsMetropole,
 }
 
-fn textes_de_la_limite(lim: &Limites, limites: &LimitesDesFrais, ou: Option<TerritoireHorsMetropole>) -> R<Selon> {
-    let zones = &limites.frais_hors_metropole;
-    let du_territoire = |zone: &droit::forme_bareme::LogementEtRepas| {
-        Selon::from(&zone.source).avec(match lim.unite() {
-            UniteDUnFrais::Repas => &zones.limite_d_un_repas.source,
-            UniteDUnFrais::Nuit | UniteDUnFrais::Jour => &zones.limite_du_logement.source,
-        })
-    };
-    let dite = match ou {
+fn textes_de_la_limite(lim: &Limites, limites: &LimitesDesFrais, ou: Option<TerritoireHorsMetropole>) -> Selon {
+    match ou.and_then(|t| lim.hors_metropole(&limites.hors_metropole, t)) {
+        Some((_, texte)) => texte,
         None => lim.source(limites),
-        Some(TerritoireHorsMetropole::Taaf) => return Ok((&zones.taaf.source).into()),
-        Some(TerritoireHorsMetropole::Dom) => du_territoire(&zones.dom),
-        Some(TerritoireHorsMetropole::Pacifique) => du_territoire(&zones.pacifique),
-        Some(TerritoireHorsMetropole::Monaco) => (&zones.monaco.source).into(),
-    };
-    Ok(dite)
+    }
 }
 
 /// CE QUI FONDE L'AIDE D'UNE LIGNE, a mesure que ses phrases s'ecrivent : rien tant qu'aucune ne dit une regle.
@@ -2669,8 +2658,8 @@ impl Fondee {
 }
 
 impl LimitesDesFrais {
-    /// Les limites des frais au jour `jour`, `bar` etant son bareme.
-    fn au(jour: Jour, bar: &droit::forme_bareme::Pile) -> R<LimitesDesFrais> {
+    /// Les limites des frais au jour `jour`.
+    fn au(jour: Jour) -> R<LimitesDesFrais> {
         let calculs = droit::grammaire::calculs()?;
         let repas = |pris| calculs.limite_d_un_repas(pris, jour);
         let logement = |pris| calculs.limite_d_un_logement(pris, jour);
@@ -2681,7 +2670,7 @@ impl LimitesDesFrais {
             repas_petit_deplacement: repas(RepasPris::PetitDeplacement)?,
             restauration_sur_le_lieu_de_travail: repas(RepasPris::SurLeLieuDeTravail)?,
             hebergement_provisoire: logement(LogementPris::Provisoire)?,
-            frais_hors_metropole: bar.frais_hors_metropole.clone(),
+            hors_metropole: calculs.mesures.frais_hors_metropole.clone(),
         })
     }
 }
@@ -2754,7 +2743,7 @@ pub(crate) fn entrees_des_frais<'a>(ctx: &Contexte, carte: &saisie::Carte, ligne
                 }
             }
         }
-        au_jour.insert(jour, AuJourDesFrais { limites: LimitesDesFrais::au(jour, &bar)?, hors_assiette, idcc, tarifs });
+        au_jour.insert(jour, AuJourDesFrais { limites: LimitesDesFrais::au(jour)?, hors_assiette, idcc, tarifs });
     }
     Ok(EntreesDesFrais { lignes, regles, mois, qui, au_jour })
 }
@@ -2924,8 +2913,8 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             if de_l_annexe || taux.is_none() {
                 return None;
             }
-            Some(match (ou.and_then(|t| lim.hors_metropole(&bar.frais_hors_metropole, t)), a_paris_et_ailleurs) {
-                (Some(l), _) => l,
+            Some(match (ou.and_then(|t| lim.hors_metropole(&bar.hors_metropole, t)), a_paris_et_ailleurs) {
+                (Some((l, _)), _) => l,
                 (None, Some((a_paris, _))) if coche => a_paris,
                 (None, _) => lim.en_metropole(bar),
             })
@@ -3003,7 +2992,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
                         Some(_) if ou.is_none() && coupes.iter().any(|(g, _, _)| !g.coche) => format!("« {} » si c'est le lieu", PARIS.libelle()?),
                         _ => String::new(),
                     };
-                    fondee.sur(textes_de_la_limite(lim, bar, ou)?);
+                    fondee.sur(textes_de_la_limite(lim, bar, ou));
                     aides.push(format!(
                         "{} de {} au-dessus des limites de ses jours : {} entrent dans le brut. {}",
                         quoi,
@@ -3093,7 +3082,7 @@ pub(crate) fn frais_au_dela(e: EntreesDesFrais) -> R<Vec<LignePaie>> {
             } else {
                 format!("de la limite de {}", socle::texte::euros(limite))
             };
-            fondee.sur(textes_de_la_limite(lim, bar, ou)?);
+            fondee.sur(textes_de_la_limite(lim, bar, ou));
             aides.push(format!(
                 "{} de {} au-dessus {} : {} par {} entrent dans le brut. {}",
                 quoi,
@@ -3679,8 +3668,7 @@ fn forfaits_et_jours(ctx: &Contexte, p: &calcul::Paie) -> R<Vec<Avis>> {
         let (Some(false), Some(q)) = (l.autant_que_de_jours(&r)?, l.quantite(r.unite)) else { continue };
         let sa_limite = match FRAIS_LIMITES.iter().find(|x| x.rubrique == r.regle()) {
             Some(x) => {
-                let bareme = ctx.bareme(&mois)?;
-                x.source(&LimitesDesFrais::au(mois, &bareme)?)
+                x.source(&LimitesDesFrais::au(mois)?)
             }
             None => (&droit::avis::textes()?.journee_a_l_etranger).into(),
         };
@@ -3697,9 +3685,8 @@ fn forfait_mobilites_repris(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>>
     if repris.est_nul() {
         return Ok(None);
     }
-    let bar = ctx.bareme(&p.engagement.mois.premier_jour())?;
     Ok(Some(
-        Avis::info(dit!("Avec cet abonnement, {} de forfait mobilités déjà versés cette année deviennent du salaire.", socle::texte::euros(repris)), &bar.forfait_mobilites_durables.source)
+        Avis::info(dit!("Avec cet abonnement, {} de forfait mobilités déjà versés cette année deviennent du salaire.", socle::texte::euros(repris)), &droit::grammaire::calculs()?.mesures.transports.forfait_mobilites.source)
             .en_detail(detail!("Ce que vous avez versé ne change pas : cette part passe la limite de l'année, et elle cotise.")),
     ))
 }

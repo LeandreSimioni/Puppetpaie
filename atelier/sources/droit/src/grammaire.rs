@@ -20,7 +20,7 @@ use socle::echec::R;
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
 use socle::paris::HeureDuJour;
-use socle::grandeurs::{Coefficient, Effectif, JoursOuvrables, Montant, NombreDeMois, NonNul, Taux};
+use socle::grandeurs::{Kilometres, Coefficient, Effectif, JoursOuvrables, Montant, NombreDeMois, NonNul, Taux};
 use faits::Faits;
 use socle::texte::COUPURE;
 use socle::valeur_de_texte::{Ages, Borne, DernieresPaies, FractionDeTexte, JourDUneAnnee, RangDit, TempsDit};
@@ -288,6 +288,11 @@ enum Regle {
     ParTant,
     /// « 50 ans et plus » : au moins ce qui le precede.
     EtPlus,
+    /// « d * 0,529 ».
+    FoisLaDistance,
+    Plus,
+    /// L'unite d'une colonne (« Plafond national (€) »).
+    EnEuros,
     /// « âgés de seize à dix-sept ans ».
     LesAges,
     UnJour,
@@ -348,9 +353,12 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Et, &["et", "mais"]),
     (Regle::EtQue, &["et que"]),
     (Regle::PourLAssietteDe, &["pour le calcul de l'assiette de la"]),
-    (Regle::Fois, &["fois", "x", "multiplié par", "multipliée par"]),
+    (Regle::EnEuros, &["€"]),
+    (Regle::FoisLaDistance, &["d *"]),
+    (Regle::Plus, &["+"]),
+    (Regle::Fois, &["fois", "x", "*", "multiplié par", "multipliée par"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "égale au montant", "égal au montant", "équivalent de", "équivalent à", "équivalentes à", "soit"]),
-    (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au"]),
+    (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au", "A compter du", "A partir du"]),
     (Regle::Au, &["au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
     (Regle::Reparti, &["réparti entre l'"]),
@@ -365,7 +373,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ColonneQuiNomme, &["organisation patronale", "source", "bloc", "rubrique", "rubriques", "libellé"]),
     (Regle::Colonne(ColonneDeTaux::Legal), &["taux légal"]),
     (Regle::Colonne(ColonneDeTaux::Conventionnel), &["taux conventionnel"]),
-    (Regle::Numero, &["cch", "numerogrp", "changement", "tableau n°", "échelon", "jorf n°"]),
+    (Regle::Numero, &["section", "cch", "numerogrp", "changement", "tableau n°", "échelon", "jorf n°"]),
     (Regle::DuPresent, &["premier alinéa du présent"]),
     (Regle::VerseAuMoins, &["verse au moins les contributions suivantes"]),
     (Regle::ReduitDe, &["est réduit de", "sont réduits de", "réduite de"]),
@@ -384,7 +392,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
     (Regle::FixeParDecret, &["n'excèdent pas un montant, fixé par décret, qui ne peut être inférieur à"]),
     (Regle::LeMontantLaisseAuDecret, &["le montant prévu à l'article"]),
-    (Regle::LeSmic, &["salaire minimum de croissance", "SMIC"]),
+    (Regle::LeSmic, &["salaire minimum de croissance", "salaire minimum interprofessionnel de croissance", "SMIC"]),
     (Regle::ApplicableAu, &["applicable au"]),
     (Regle::LesPlafondsDe, &["les valeurs du plafond de la sécurité sociale pour"]),
     (Regle::En, &["en"]),
@@ -405,7 +413,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::Technicien), &["techniciens"]),
     (Regle::Dit(Cas::Permanent), &["permanents"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
-    (Regle::AuMoins, &[">=", "d'au moins", "au moins", "supérieur ou égal à", "égale ou supérieure à"]),
+    (Regle::AuMoins, &[">=", "d'au moins", "au moins", "au minimum", "supérieur ou égal à", "égale ou supérieure à"]),
     (Regle::Lorsque, &["en cas de", "en cas d'", "lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de", "en cas d'application de", "en cas d'application du"]),
     (Regle::Ou, &["ou", "et/ou", "soit que", "soit qu'", "soit avoir"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
@@ -424,7 +432,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
     (Regle::Renvoi, &["article", "articles", "cet article", "art"]),
-    (Regle::TexteNumerote, &["décret n°", "loi n°"]),
+    (Regle::TexteNumerote, &["décret n°", "loi n°", "ordonnance n°"]),
     (Regle::PrevuPar, &["prévu à l'article", "prévue à l'article", "prévu par l'article", "règlement général annexé à la convention du 15/11/2024 relative à l'assurance chômage, art"]),
     (
         Regle::ToutLePersonnel,
@@ -449,7 +457,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::NEst, &["n'est"]),
     (Regle::QueSi, &["que si"]),
     (Regle::Effet(seuils::Effet::Assujetti), &["assujettis", "assujetties", "soumises", "appliquent", "doivent", "redevables de la", "redevables", "assujetti", "assujettie", "soumis"]),
-    (Regle::Effet(seuils::Effet::Exonere), &["exonérées", "exonérée", "exonérés", "exonérée fiscalement"]),
+    (Regle::Effet(seuils::Effet::Exonere), &["exonérées", "exonérée", "exonérés", "exonérée fiscalement", "affranchis"]),
     (Regle::Effet(seuils::Effet::OuvreDroit), &["ouvre droit", "ouvrant droit"]),
     (Regle::Effet(seuils::Effet::Obligatoire), &["obligatoire"]),
     (Regle::Effet(seuils::Effet::Renouvele), &["renouvelée"]),
@@ -466,7 +474,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dispose, &["disposent"]),
     (Regle::YCompris, &["y compris"]),
     (Regle::SousReserveQue, &["sous réserve des dispositions suivantes", "sous réserve que", "à condition que", "à condition"]),
-    (Regle::AuMoinsEgale, &["au moins égale à"]),
+    (Regle::AuMoinsEgale, &["au moins égale à", "au moins égal aux"]),
     (Regle::ExerciceEcoule, &["au cours de l'exercice écoulé"]),
     (Regle::ALExpirationDuMandat, &["a l'expiration du mandat"]),
     (Regle::Ni, &["ni"]),
@@ -480,7 +488,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::UnMois, &["un mois"]),
     (Regle::UnAn, &["un an"]),
     (Regle::UneSemaine, &["une semaine"]),
-    (Regle::LeSmicHoraire, &["salaire horaire minimum de croissance", "salaire horaire minimum de croissance brut"]),
+    (Regle::LeSmicHoraire, &["salaire horaire minimum de croissance", "salaire horaire minimum de croissance brut", "taux horaire du salaire minimum interprofessionnel de croissance"]),
     (Regle::NAyantPas, &["n'ayant pas", "n'ayant"]),
     (Regle::Excede, &["excède"]),
     (Regle::ReduitA, &["réduits à"]),
@@ -510,6 +518,7 @@ enum Lu {
     Taux(Taux),
     Points(Taux),
     Montant(Montant),
+    Kilometres(Kilometres),
     Mois(NombreDeMois),
     /// Pendant tout ce temps, sans interruption.
     Pendant(Duree<EnMois>),
@@ -1669,7 +1678,7 @@ impl<'a> Lecteur<'a> {
             }
             Regle::LesAges => Ok(suivi(Ages::d_un_age_a_l_autre(reste).map(|(ages, suite)| (Lu::Ages(ages), suite)), Some(mesures::notion("age")), reste)),
             // « ne peut être inférieure ni au ... ni à ».
-            Regle::DesArrondis(arrondis::MotDesArrondis::Vers(socle::arrondi::Vers::LeBas)) if reste.first().is_some_and(|m| m == "ni") => Ok((Some(Lu::Regle(Regle::InferieurA)), reste)),
+            Regle::DesArrondis(arrondis::MotDesArrondis::Vers(socle::arrondi::Vers::LeBas)) if reste.first().is_some_and(|m| m == "ni" || m == "la") => Ok((Some(Lu::Regle(Regle::InferieurA)), reste)),
             Regle::Pendant => Ok(suivi(duree_en_tete(reste).map(|(d, suite)| (Lu::Pendant(d), suite)), Some(Lu::Regle(Regle::Pendant)), reste)),
             Regle::EluPour => duree_en_tete(reste).map(|(d, suite)| (Some(Lu::EluPour(d)), suite)).ok_or(DUREE),
             Regle::Dit(cas) => Ok((Some(Lu::Cas(*cas, true)), reste)),
@@ -1680,6 +1689,10 @@ impl<'a> Lecteur<'a> {
                 let (alinea, _) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(alinea).ok_or("elle renvoie à un alinéa qui ne se lit pas")?;
                 Ok((Some(Lu::DeLAlinea(alinea)), suite))
             }
+            Regle::EnEuros => match un_nombre(reste) {
+                Some((Lu::Nombre(n), suite)) => Ok((Some(Lu::Montant(Montant::UN_EURO * n)), suite)),
+                _ => Err("une colonne en euros ne dit pas son montant"),
+            },
             Regle::Numero => match un_nombre(reste) {
                 Some((Lu::Nombre(_), suite)) => Ok((None, suite)),
                 _ => Err("un numéro ne se lit pas"),
@@ -2280,8 +2293,9 @@ fn en_tete(rangee: &[(&str, Range<usize>)], colonne: usize, dessous: Option<&[(&
 
 /// Une rangee sans nombre est un en-tete.
 fn est_une_rangee_de_nombres(passage: &str) -> bool {
+    let dit_une_formule = |c: &str| en_mots(c).windows(2).any(|m| m[0] == "*" && m[1].starts_with(|c: char| c.is_ascii_digit()));
     let dit_un_taux = |c: &str| c.split('%').rev().skip(1).any(|avant| avant.trim_end().ends_with(|c: char| c.is_ascii_digit()));
-    cases(passage).iter().any(|(c, _)| c.trim_start().starts_with(|c: char| c.is_ascii_digit()) || dit_un_taux(c))
+    cases(passage).iter().any(|(c, _)| c.trim_start().starts_with(|c: char| c.is_ascii_digit()) || dit_un_taux(c) || dit_une_formule(c))
 }
 
 /// Les mots de chacun des passages d'une citation, sans le numero de son alinea ; une case se lit apres les en-tetes de sa
@@ -2452,7 +2466,7 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         let diviseur = mot.strip_prefix("1/").is_some_and(|d| !d.is_empty() && d.chars().all(|c| c.is_ascii_digit()));
         let decimale = [',', '.'].contains(&c) && (diviseur || mot.chars().all(|c| c.is_ascii_digit())) && !mot.is_empty() && lettres.peek().is_some_and(|(_, c)| c.is_ascii_digit());
         // « par 4, 5 » : une decimale que la virgule ecarte.
-        let ecartee = c == ',' && !mot.is_empty() && mot.chars().all(|c| c.is_ascii_digit()) && mots.last().is_some_and(|(m, _)| m == "par") && texte[i + 1..].strip_prefix(' ').is_some_and(|apres| apres.starts_with(|c: char| c.is_ascii_digit()));
+        let ecartee = c == ',' && !mot.is_empty() && mot.chars().all(|c| c.is_ascii_digit()) && mots.last().is_some_and(|(m, _)| m == "par" || m == "*") && texte[i + 1..].strip_prefix(' ').is_some_and(|apres| apres.starts_with(|c: char| c.is_ascii_digit()));
         if ecartee {
             lettres.next();
         }
@@ -2509,7 +2523,10 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         if divise {
             mots.push(("/".to_string(), i..i + 1));
         }
-        if ['%', '‰', '€', '÷', '≤', '−'].contains(&c) || (c == '=' && texte[i + 1..].chars().next().is_none_or(|c| c == ' ')) || (c == '<' && lettres.peek().is_none_or(|(_, c)| *c == ' ' || c.is_ascii_digit())) {
+        // « d * 0,529 », « (d * 0,340) + 1330 » : une operation ; une etoile collee a un mot est l'appel d'une note.
+        let suite = texte[i + c.len_utf8()..].trim_start();
+        let opere = ['*', '+'].contains(&c) && (texte[..i].is_empty() || texte[..i].ends_with(' ')) && (suite.is_empty() || suite.starts_with(|c: char| c.is_ascii_digit()));
+        if opere || ['%', '‰', '€', '÷', '≤', '−'].contains(&c) || (c == '=' && texte[i + 1..].chars().next().is_none_or(|c| c == ' ')) || (c == '<' && lettres.peek().is_none_or(|(_, c)| *c == ' ' || c.is_ascii_digit())) {
             mots.push((c.to_string(), i..i + c.len_utf8()));
         }
         if c == '>' {
@@ -2602,6 +2619,7 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
     let unite: fn(Taux) -> Lu = match reste.first().map(String::as_str) {
         Some("%") => Lu::Taux,
         Some("point" | "points") => Lu::Points,
+        Some("km") => return Some((Lu::Kilometres(Kilometres::dits(n)), reste.get(1..)?)),
         Some("euros" | "€") => return Some((Lu::Montant(socle::valeur_de_texte::nombre_en_tete::<Montant>(&texte)?.0), reste.get(1..)?)),
         _ => return Some((Lu::Nombre(n), reste)),
     };

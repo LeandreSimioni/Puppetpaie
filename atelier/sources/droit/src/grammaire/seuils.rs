@@ -131,7 +131,7 @@ impl Calculs {
     }
 }
 
-const TAXE_D_APPRENTISSAGE: NomDeCotisation = NomDeCotisation::du_moteur("taxe_d_apprentissage");
+pub(super) const TAXE_D_APPRENTISSAGE: NomDeCotisation = NomDeCotisation::du_moteur("taxe_d_apprentissage");
 const ACTIVITES_SOCIALES: NomDeCotisation = NomDeCotisation::du_moteur("activites_sociales");
 
 impl Lecteur<'_> {

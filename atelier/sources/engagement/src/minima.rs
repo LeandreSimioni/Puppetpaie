@@ -485,8 +485,7 @@ impl<'a> Cx<'a> {
         };
         let semaine = semaine.montant;
         let jours = jours_du_contrat(&self.paie.engagement);
-        let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
-        let grille = &regle.grille;
+        let grille = &droit::regles::regles()?.grille_audiovisuelle_2642;
         let droit::grammaire::mesures::CdduAudiovisuel { court, au_mois } = &droit::grammaire::calculs()?.mesures.cddu_audiovisuel_2642;
         let long = match self.paie.engagement.contrat().fermee() {
             Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
@@ -496,7 +495,7 @@ impl<'a> Cx<'a> {
         let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, au_mois.semaines);
         let (h, regle, dite) = match jours {
             Some(j) if court.contrat.retient(j) => (
-                par_heure(ParUnite::Jour((semaine * Semaines::UNE).par(court.diviseur.nombre())), grille.journee, "cddu_audiovisuel_2642.grille")?,
+                par_heure(ParUnite::Jour((semaine * Semaines::UNE).par(court.diviseur.nombre())), grille.journee, "grille_audiovisuelle_2642")?,
                 format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur.nombre().grandeur()), virgule(grille.journee)),
                 &court.source,
             ),
@@ -509,7 +508,7 @@ impl<'a> Cx<'a> {
                 )
             }
             None => (au_mois_a_l_heure, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string(), &au_mois.source),
-            Some(_) => (par_heure(ParUnite::Semaine(semaine), grille.semaine, "cddu_audiovisuel_2642.grille")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
+            Some(_) => (par_heure(ParUnite::Semaine(semaine), grille.semaine, "grille_audiovisuelle_2642")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
         };
         textes.push(dite);
         Ok(plancher(

@@ -3,7 +3,7 @@
 //! processus (`socle::forme::livree`). Le catalogue porte le minimum de la branche ; ce que la compagnie souscrit se dit sur sa fiche
 //! (`prevoyance_permanents`), et le moteur le confronte a ce minimum.
 
-use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, Pile, SalarieDuContrat};
+use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, SalarieDuContrat};
 use socle::date::{Anciennete, Duree, EnMois};
 use socle::echec::{Classe, Lieu, R};
 use crate::assiette::Assiette;
@@ -21,18 +21,12 @@ use socle::valeur_de_texte::{FractionDeTexte, Lue as ValeurLue, PriseDEffet, Val
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
+use crate::grammaire::mesures::PrevoyanceDesCadres;
 use crate::source::{regle, regles};
 
 regles! {
     pub struct Catalogue {
-        pub obligation_cadre: ObligationCadre,
         pub conventions: BTreeMap<Idcc, Regime>,
-    }
-}
-
-regle! {
-    pub struct ObligationCadre {
-        pub taux: Taux,
     }
 }
 
@@ -194,7 +188,7 @@ pub fn a_un_regime_de_sante(ent: &ChampsEntreprise) -> R<bool> {
 
 /// La complementaire sante que la CONVENTION fixe, quand elle en fixe une ; `None` si la convention n'a pas de section
 /// `sante`.
-pub(crate) fn sante_conventionnelle(bar: &Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &socle::date::Periode, fin: Option<&Jour>) -> R<Option<Mutuelle>> {
+pub(crate) fn sante_conventionnelle(ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &socle::date::Periode, fin: Option<&Jour>) -> R<Option<Mutuelle>> {
     let c = catalogue()?;
     let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
     let Some(sante) = c.conventions.get(idcc).and_then(|r| r.sante.as_ref()) else { return Ok(None) };
@@ -213,7 +207,7 @@ en vigueur au {} dans le catalogue de branche.",
             }
         ));
     };
-    let (pat, sous_un_minimum) = super::part_de_l_employeur_a_la_sante(bar, ent.permanent.ouvrir(au_mois).sante_permanents.dite())?;
+    let (pat, sous_un_minimum) = super::part_de_l_employeur_a_la_sante(ent.permanent.ouvrir(au_mois).sante_permanents.dite())?;
     Ok(Some(Mutuelle::Pose { total: t.taux, pat, source: t.source.clone(), sous_un_minimum }))
 }
 
@@ -303,7 +297,7 @@ impl Minimum {
     }
 }
 
-fn minimum_t1(reg: &Regime, obligation: &ObligationCadre, annexe: Option<&AnnexeConvention>, cadre: bool, an: Option<Annee>) -> R<Option<Minimum>> {
+fn minimum_t1(reg: &Regime, obligation: &PrevoyanceDesCadres, annexe: Option<&AnnexeConvention>, cadre: bool, an: Option<Annee>) -> R<Option<Minimum>> {
     let convention = match reg.du(&reg.tranche_1, cadre, an) {
         Some(t) => Minimum::de(t, "la convention".to_string())?,
         None => None,
@@ -386,7 +380,8 @@ le contrat ou l'appel de cotisations.",
         }
     }
 
-    let minimum = minimum_t1(reg, &c.obligation_cadre, entreprise.annexe_convention.dite(), cadre, an)?;
+    let obligation = &crate::grammaire::calculs()?.mesures.parts.prevoyance_des_cadres;
+    let minimum = minimum_t1(reg, obligation, entreprise.annexe_convention.dite(), cadre, an)?;
     let mut sous_un_minimum = Vec::new();
     let (taux, part, source) = if contrat {
         let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
@@ -409,7 +404,7 @@ minimum de la branche.",
                 .en_detail(crate::detail!("Ce minimum : {}.", m.origine)),
             );
         }
-        let seul = c.obligation_cadre.taux.rapportee_a(propose).filter(|_| cadre).map(|p| p.en_coefficient().min(Coefficient::UN));
+        let seul = obligation.taux.rapportee_a(propose).filter(|_| cadre).map(|p| p.en_coefficient().min(Coefficient::UN));
         let part = match (part_du_contrat, du_texte, seul) {
             (Some(p), _, _) => p,
             (None, Some(t), Some(seul)) => t.part()?.max(seul),
@@ -436,11 +431,11 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
     };
 
     let de_l_employeur = taux * part;
-    let exigee = c.obligation_cadre.taux;
+    let exigee = obligation.taux;
     if cadre && de_l_employeur < exigee {
         sous_un_minimum.push(Avis::avertir(
             dit!("Pour un cadre, la compagnie paie {} de prévoyance sur la tranche 1, elle en doit au moins {} (fiche Employeur).", pourcent(de_l_employeur), pourcent(exigee)),
-            &c.obligation_cadre.source,
+            &obligation.source,
         ));
     }
 

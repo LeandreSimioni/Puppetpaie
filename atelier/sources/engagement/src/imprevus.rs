@@ -963,9 +963,9 @@ pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     for a in &arrets {
         let compte = match droit::arrets::motif_d_arret(a.motif)?.and_then(|m| m.rubrique) {
             None => CompteDuSalairePerdu::Inconnu,
-            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.part_perdue_aux_conges {
-                Some(part) => CompteDuSalairePerdu::Part(part),
-                None => CompteDuSalairePerdu::Entier,
+            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.perdue_en_partie_aux_conges {
+                true => CompteDuSalairePerdu::Part(droit::grammaire::calculs()?.mesures.parts.salaire_perdu.part.nombre()),
+                false => CompteDuSalairePerdu::Entier,
             },
         };
         if !comptes.contains(&compte) {
@@ -1257,15 +1257,14 @@ impl AbsenceCoupee {
 fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &SuspensionSaisie, m: &MoisDuContrat, heures: Heures) -> R<(Option<crate::LignePaie>, Vec<Avis>)> {
     use crate::activite_partielle as ap;
     let jour = s.debut.max(m.presence.debut());
-    let bareme = ctx.bareme(&jour)?;
-    let regle = &bareme.activite_partielle;
-    let Some(h) = ap::heure_chomee(regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
+    let regle = ap::RegleDuJour::au(ctx, jour)?;
+    let Some(h) = ap::heure_chomee(&regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
     let taux = match s.taux {
         Some(dit) => dit,
         None => h.indemnite,
     };
     let paiement = crate::ligne::PaiementDeLigne::Heures(socle::grandeurs::courte(heures), socle::grandeurs::courte(taux));
-    let mut avis = ap::avis(regle, &h, s.taux, heures)?;
+    let mut avis = ap::avis(&regle, &h, s.taux, heures)?;
     let fiche = fiche_du_salarie(ctx, s)?;
     let hors_de_france = !fiche.domicile_fiscal().assujetti_a_la_csg();
     avis.extend(ap::avis_des_cotisations(droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()), hors_de_france)?);

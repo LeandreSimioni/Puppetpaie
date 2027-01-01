@@ -11,7 +11,7 @@ use socle::mois::Annee;
 use socle::arrondi::Arrondi;
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Par, Semaines, Taux};
 
 #[derive(Debug, Clone)]
 pub struct Allocation {
@@ -385,7 +385,7 @@ impl Allocation {
             let mensuel = regle.plafonds_par_paie.le_montant(pss.mensuel());
             limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
                 true => mensuel,
-                false => (mensuel.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE).par(regle.jours_de_l_annee.nombre()) * Jours::du_compte(socle::compte::Compte::de(jours)),
+                false => regle.plafonds_par_paie.le_montant(pss.annuel()).par(regle.jours_de_l_annee.nombre()) * Jours::du_compte(socle::compte::Compte::de(jours)),
             };
         }
         Ok(Ok(limite.au_centime()))

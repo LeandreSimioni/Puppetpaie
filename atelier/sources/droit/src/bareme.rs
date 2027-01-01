@@ -513,14 +513,7 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
     Ok(bar)
 }
 
-/// LA TAXE D'APPRENTISSAGE EN ALSACE-MOSELLE : « ce taux est fixé à 0,44 % pour les établissements situés dans les
-/// départements du Bas-Rhin, du Haut-Rhin et de la Moselle » (C. trav. L. 6241-1-1, II, al. 2,
-/// atelier/reference/sources/code-du-travail/articles-20261110.md l. 675), et « Le solde de la taxe d’apprentissage
-/// n’est pas dû dans ces départements » (guide Urssaf du 12/03/2026, l. 276). Pour un salarie de l'etablissement de la
-/// zone (`alsace_moselle`), la ligne du bulletin qui porte la taxe (`"taxe_apprentissage": true`, part principale et
-/// solde) et sa cotisation individuelle (81.001 = 130, que le CTP 993 reprend : table d'equivalence Urssaf, l. 1756)
-/// prennent le taux unique du bareme (`taxe_apprentissage_alsace_moselle`). Une pile sans la taxe (non due :
-/// `bareme_taxe_apprentissage`) n'a rien a changer ; une taxe en zone sans taux du bareme refuse (regle 1).
+/// Le taux de la taxe d'apprentissage d'un salarie dont l'etablissement est en Alsace-Moselle, sur sa ligne et sa cotisation.
 pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Pile> {
     if !alsace_moselle(ent, sal) {
         return Ok(bar);
@@ -530,7 +523,7 @@ pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, 
     if !portee {
         return Ok(bar);
     }
-    let zone = bar.taxe_apprentissage_alsace_moselle.clone();
+    let zone = &crate::grammaire::calculs()?.mesures.parts.apprentissage_en_alsace_moselle;
     // La ligne prend le taux de la zone avec son texte : la citation du taux hors zone ne la fonde plus.
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.taxe_apprentissage == Some(true)) {
         r.taux_pat = Some(TauxDeCotisation::de(zone.taux, Some(zone.source.clone())));
@@ -730,9 +723,9 @@ pub fn ayants_droit(sal: &SalarieDuContrat, choix: &crate::fiche::SanteSvp) -> R
     Ok(AyantsDroit { conjoint, enfants })
 }
 
-fn part_de_l_employeur_a_la_sante(bar: &Pile, choix: Option<&crate::fiche::SantePermanents>) -> R<(Coefficient, Option<Avis>)> {
-    let legale = &bar.sante_obligatoire;
-    let (minimum, source) = (legale.part_employeur_minimum.de(Taux::CENT_POUR_CENT), &legale.source);
+fn part_de_l_employeur_a_la_sante(choix: Option<&crate::fiche::SantePermanents>) -> R<(Coefficient, Option<Avis>)> {
+    let legale = &crate::grammaire::calculs()?.mesures.parts.sante;
+    let (minimum, source) = (legale.part.de(Taux::CENT_POUR_CENT), &legale.source);
     let Some(part) = choix.and_then(|c| c.part_patronale.dite()).copied() else {
         return Err(socle::refus!(
             "Fiche Employeur, « Santé des permanents », part employeur : à remplir (au moins {} %) ; elle est sur le contrat de complémentaire santé de la compagnie.",
@@ -767,7 +760,7 @@ pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContra
         return Ok(bar);
     };
     let au_mois = &au_mois;
-    match prevoyance::sante_conventionnelle(&bar, ent, sal, au_mois, du_contrat, fin)? {
+    match prevoyance::sante_conventionnelle(ent, sal, au_mois, du_contrat, fin)? {
         Some(Mutuelle::Sans) => return Ok(sans_mutuelle(bar)),
         Some(Mutuelle::Pose { total, pat, source, sous_un_minimum }) => {
             bar.sous_un_minimum.extend(sous_un_minimum);
@@ -793,7 +786,7 @@ salarié seul) et la part de l'employeur.",
             return Ok(sans_mutuelle(bar));
         }
         let total: Taux = *taux_contrat;
-        let (part, sous_un_minimum) = part_de_l_employeur_a_la_sante(&bar, choix)?;
+        let (part, sous_un_minimum) = part_de_l_employeur_a_la_sante(choix)?;
         bar.sous_un_minimum.extend(sous_un_minimum);
         return Ok(poser_mutuelle(bar, Some(Assiette::PssPeriode), total, part, Some("Complémentaire santé (contrat de l'entreprise)"), None));
     }
@@ -827,9 +820,9 @@ salarié seul) et la part de l'employeur.",
         total = total + taux.enfant.taux.taux().par(NonNul::une()) * Effectif::du_compte(ayants.enfants);
         textes.push(&taux.enfant.source);
     }
-    let legale = bar.sante_obligatoire.clone();
+    let legale = &crate::grammaire::calculs()?.mesures.parts.sante;
     textes.push(&legale.source);
-    let part = legale.part_employeur_minimum.de(Taux::CENT_POUR_CENT).en_coefficient();
+    let part = legale.part.de(Taux::CENT_POUR_CENT).en_coefficient();
     Ok(poser_mutuelle(bar, None, total, part, None, Fondement::reunis(textes)))
 }
 

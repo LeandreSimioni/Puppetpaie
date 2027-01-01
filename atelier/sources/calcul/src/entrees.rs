@@ -26,6 +26,7 @@ pub struct Entrees<'a> {
     pub remuneration: &'a [Remuneration],
     // Le droit du jour.
     pub bareme: &'a Pile,
+    pub heures_d_un_jour_sans_horaire: Par<Heures, Jours>,
     pub smic: Par<Montant, Heures>,
     // Les plafonds.
     /// Le plafond de la paie, corrige a la quotite d'un temps partiel.
@@ -80,7 +81,7 @@ impl<'a> Entrees<'a> {
 
     pub(crate) fn heures_du_smic(&self) -> Heures {
         let hors_cachets = self.heures_hors_cachets();
-        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.bareme.heures_d_un_jour_sans_horaire.heures * self.jours))
+        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.heures_d_un_jour_sans_horaire * self.jours))
     }
 
     pub(crate) fn heures_hors_cachets(&self) -> Heures {

@@ -502,8 +502,7 @@ lisent au-dessus du type, dans le code.
 | le texte qui fonde un refus | `socle::echec::TexteDuRefus` | `socle/src/echec.rs` |
 | faute d'une case saisie, avec son texte s'il y en a un | `declarations::champs::Faute` | `declarations/src/champs.rs` |
 | d'où viennent les chiffres d'un état exporté | `SourcesDeLEtat` | `documents/src/tableaux_export.rs` |
-| ce qu'une heure d'activité partielle donne, son moins, ce que l'État en rembourse | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat` | `droit/src/forme_bareme.rs` |
-| spectacle annulé d'un contrat d'usage, payé en entier | `SpectacleAnnule` | `droit/src/forme_bareme.rs` |
+| ce qu'une heure d'activité partielle donne, son moins à un jour, ce que l'État en rembourse | `IndemniteDUneHeureChomee`, `MinimumDUneHeureChomee`, `RemboursementDeLEtat` | `droit/src/grammaire/mesures/activite_partielle.rs` |
 | ce qu'une convention demande au moins pour la santé d'un salarié | `MinimumDeSante` | `droit/src/bareme/prevoyance.rs` |
 | une aide et sa référence, sous un « i » | `engagement::ligne::AideCitee` | `engagement/src/ligne.rs` |
 | l'aide d'une ligne, sous son « i » | `engagement::ligne::Aide` | `engagement/src/ligne.rs` |
@@ -565,7 +564,8 @@ lisent au-dessus du type, dans le code.
 | heures supplémentaires de la semaine d'une carte, telles que le moteur les pose | `engagement::heures_en_plus::DeLaSemaine`, `engagement::heures_en_plus::LigneDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
 | ce qu'un mois commencé coûte de mutuelle à un salarié au mois : sa part des jours du contrat, ou le mois entier, comme l'organisme le demande | `droit::fiche::MutuelleDUnMoisCommence` | `droit/src/fiche.rs` |
 | paie de la semaine d'un salarié, telle que le décompte de ses heures supplémentaires la désigne et range ses heures un même jour | `engagement::heures_en_plus::PaieDeLaSemaine` | `engagement/src/heures_en_plus.rs` |
-| règle de l'activité partielle (indemnité, allocation, CSG et CRDS d'une heure chômée) | `ActivitePartielle` | `droit/src/forme_bareme.rs` |
+| règle de l'activité partielle, d'après ses phrases | `ActivitePartielle` | `droit/src/grammaire/mesures/activite_partielle.rs` |
+| règle de l'activité partielle à un jour, et si son minimum date d'avant le SMIC de ce jour | `RegleDuJour` | `engagement/src/activite_partielle.rs` |
 | case d'un jour d'une ligne | `routes::mois::CaseDuJour` | `routes/src/mois.rs` |
 | carte proposée à un autre salarié | `routes::mois::CarteProposee` | `routes/src/mois.rs` |
 | carte d'un engagement validé qu'on modifie, pas encore écrite | `engagement::stock::CarteEnBrouillon` | `engagement/src/stock.rs` |
@@ -1020,7 +1020,7 @@ lisent au-dessus du type, dans le code.
 | frais que l'arrêté laisse hors de l'assiette de la déduction forfaitaire, par profession | `FraisHorsAssiette` | `droit/src/forme_bareme.rs` |
 | frais qui cotise toujours avec la déduction forfaitaire | `FraisNonCumules` | `droit/src/forme_bareme.rs` |
 | avantage que l'arrêté laisse hors de l'assiette de la déduction forfaitaire | `AvantageHorsAssiette` | `droit/src/forme_bareme.rs` |
-| part du salaire perdu par une absence que compte la caisse des Congés Spectacles | `PartDuSalairePerdu` | `droit/src/catalogue.rs` |
+| part du salaire perdu par un arrêt que compte la caisse des Congés Spectacles | `SalairePerduAuxConges` | `droit/src/grammaire/mesures/parts.rs` |
 | réponse d'un régime à une question, avec le texte qui la dit | `ReponseDuRegime` | `droit/src/catalogue.rs` |
 | nom d'un régime, que chaque rubrique livrée écrit | `NomDeRegime` | `droit/src/catalogue.rs` |
 | mention que la loi exige du contrat écrit, et l'article qui l'exige | `MentionDeLaLoi` | `droit/src/natures.rs` |
@@ -1189,10 +1189,10 @@ lisent au-dessus du type, dans le code.
 | nom d'un changement du barème, que la mise à jour annonce | `droit::forme_bareme::NomDUnChangement` | `droit/src/forme_bareme.rs` |
 | début du barème livré : rien ne se calcule avant | `droit::forme_bareme::Debut` | `droit/src/forme_bareme.rs` |
 | Smic horaire | `droit::forme_bareme::SmicHoraire` | `droit/src/forme_bareme.rs` |
-| frais d'un déplacement que nul forfait ne fixe | `droit::forme_bareme::SansForfait` | `droit/src/forme_bareme.rs` |
+| limites d'un repas et d'une nuit dans un territoire hors de la métropole | `LimitesDUnTerritoire`, `FraisHorsMetropole` | `droit/src/grammaire/mesures/hors_metropole.rs` |
 | ce que le `Contexte` d'une compagnie a lu de son dossier | `droit::contexte::LuDeLaCompagnie` | `droit/src/contexte.rs` |
-| limites de l'année du forfait mobilités durables | `droit::forme_bareme::ForfaitMobilitesDurables` | `droit/src/forme_bareme.rs` |
-| barème kilométrique de l'administration fiscale | `droit::forme_bareme::BaremeKilometrique`, `LigneKilometrique`, `TrancheKilometrique` | `droit/src/forme_bareme.rs` |
+| limites de l'année du forfait mobilités durables | `ForfaitMobilites` | `droit/src/grammaire/mesures/transports.rs` |
+| barème kilométrique de l'administration fiscale | `BaremeKilometrique`, `LigneKilometrique`, `TarifKilometrique`, `MajorationDesElectriques` | `droit/src/grammaire/mesures/transports.rs` |
 | ce que le barème dit des salariés domiciliés hors de France | `droit::forme_bareme::NonResidents`, `RetenueDesArtistes` | `droit/src/forme_bareme.rs` |
 | ce que le barème dit du forfait social sur les contributions de l'employeur aux garanties de prévoyance et de santé | `droit::forme_bareme::ForfaitSocial` | `droit/src/forme_bareme.rs` |
 | la compagnie doit-elle le forfait social cette année | `droit::forme_bareme::ForfaitSocialDu` | `droit/src/forme_bareme.rs` |
@@ -1200,7 +1200,7 @@ lisent au-dessus du type, dans le code.
 | la limite d'exonération de la prévoyance et de la santé payées par l'employeur | `droit::grammaire::mesures::LimiteDeLaPrevoyance`, `droit::plafond::CumulDeLaPrevoyance`, `engagement::annee::ALaLimite`, `engagement::annee::EcritALaLimite` | `droit/src/grammaire/mesures/plafond.rs`, `droit/src/plafond.rs`, `engagement/src/annee.rs` |
 | tarif d’un mois de la retenue à la source sur les salaires d’un non-résident, et ses tranches | `droit::grammaire::mesures::RetenueDesNonResidents`, `TarifDeLaRetenue`, `TrancheDeLaRetenue`, `droit::mots::TextesDeLaRetenue`, `TextesDUnTarif` | `droit/src/grammaire/mesures/relevements.rs`, `droit/src/mots.rs` |
 | grille du prélèvement par défaut selon le domicile du salarié, ses tranches, l'abattement d'un contrat court | `GrillesDuPas`, `GrillePas`, `TranchePas`, `ZoneDuPas`, `AbattementDUnContratCourt` | `droit/src/forme_bareme.rs`, `droit/src/pas.rs` |
-| plafonds de la franchise en base de TVA, dits par l'article 293 B, puis L233-9 en 2027 | `droit::forme_bareme::PlafondsFranchise` | `droit/src/forme_bareme.rs` |
+| plafonds de la franchise de TVA, par article et par date | `PlafondsDeLaFranchise`, `FranchiseDeTva` | `droit/src/grammaire/mesures/franchise.rs` |
 | véhicule personnel d'un salarié tel que le barème kilométrique le lit | `droit::kilometrique::Vehicule` | `droit/src/kilometrique.rs` |
 | kilomètres de l'année civile d'un salarié dans la compagnie, véhicule par véhicule | `droit::kilometrique::KilometresDeLAnnee` | `droit/src/kilometrique.rs` |
 | case sans valeur | `droit::contexte::SansValeur` | `droit/src/contexte.rs` |
@@ -1408,7 +1408,10 @@ lisent au-dessus du type, dans le code.
 | contrat d'alternance : apprentissage ou professionnalisation | `droit::alternance::ContratDAlternance` | `droit/src/alternance.rs` |
 | mois où un employeur d'apprenti est exonéré de la taxe d'apprentissage | `engagement::taxe_apprentissage::MoisExoneresDeTaxe` | `engagement/src/taxe_apprentissage.rs` |
 | taxe d'apprentissage d'un mois : exonérée, due, pas établie (et pourquoi) | `engagement::taxe_apprentissage::TaxeDuMois` | `engagement/src/taxe_apprentissage.rs` |
-| taxe d'apprentissage en Alsace-Moselle | `droit::forme_bareme::TaxeApprentissageAlsaceMoselle` | `droit/src/forme_bareme.rs` |
+| taux unique de la taxe d'apprentissage en Alsace-Moselle | `ApprentissageEnAlsaceMoselle` | `droit/src/grammaire/mesures/parts.rs` |
+| heures que vaut au plus un jour payé au cachet, pour le SMIC des réductions | `JourSansHoraire` | `droit/src/grammaire/mesures/parts.rs` |
+| part de la santé que l'employeur paie au moins | `PartDeLaSante` | `droit/src/grammaire/mesures/parts.rs` |
+| ce que l'employeur verse au moins pour la prévoyance d'un cadre | `PrevoyanceDesCadres` | `droit/src/grammaire/mesures/parts.rs` |
 | régularisation du plafond | `droit::forme_bareme::RegularisationDuPlafond` | `droit/src/forme_bareme.rs` |
 | plafond d'un jour travaillé d'un intermittent cadre | `droit::forme_bareme::PlafondJournalier` | `droit/src/forme_bareme.rs` |
 | plafond de la sécurité sociale : celui d'un mois, puis d'une année et d'une heure | `droit::forme_bareme::PlafondSecuriteSociale`, `PlafondMensuel`, `droit::grammaire::mesures::AutresPlafonds` | `droit/src/forme_bareme.rs`, `droit/src/grammaire/mesures/plafond.rs` |

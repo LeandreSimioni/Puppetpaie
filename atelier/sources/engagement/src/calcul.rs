@@ -1203,6 +1203,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         salarie: SalarieDeLaPaie { statut: sal.statut.dite().copied(), domicile: sal.champs.domicile_fiscal(), cadre: droit::bareme::est_cadre(&sal) },
         remuneration: &remuneration,
         bareme: &bar,
+        heures_d_un_jour_sans_horaire: Par::pour_un(droit::grammaire::calculs()?.mesures.parts.jour_sans_horaire.heures),
         smic,
         plafond_urssaf,
         plafond_sante: if nat.mensuelle() { Some(plafond_de_la_sante(ctx, eng, &sal, v)?) } else { None },
@@ -1282,6 +1283,7 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
 /// (`Rubrique::hors_assiette`).
 fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contribution: &droit::forme_bareme::ContributionDeRupture) -> R<Vec<Remuneration>> {
     let catalogues = ctx.lu.catalogues()?;
+    let perdu = &droit::grammaire::calculs()?.mesures.parts.salaire_perdu;
     let rupture_qui_contribue = eng.motif_rupture.is_some_and(|m| contribution.motifs.contains(&m));
     eng.lignes
         .iter()
@@ -1294,10 +1296,10 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
                 au_cachet: b.unite == droit::catalogue::Unite::Cachet,
                 soumis: b.soumis,
                 imposable: b.imposable,
-                aux_conges_spectacles: match r.part_perdue_aux_conges {
-                    Some(part) => b.montant - (b.montant * part).au_centime(),
-                    None if b.conges_spectacles => b.montant,
-                    None => Montant::ZERO,
+                aux_conges_spectacles: match r.perdue_en_partie_aux_conges {
+                    true => b.montant - perdu.part.le_montant(b.montant).au_centime(),
+                    false if b.conges_spectacles => b.montant,
+                    false => Montant::ZERO,
                 },
                 salaire_de_base: b.salaire_de_base,
                 retabli: b.retabli,

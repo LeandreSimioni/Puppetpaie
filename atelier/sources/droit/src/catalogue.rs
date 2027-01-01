@@ -406,7 +406,8 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
-    pub part_perdue_aux_conges: Option<socle::grandeurs::Coefficient>,
+    /// Les Conges Spectacles n'en comptent qu'une part (`mesures::SalairePerduAuxConges`).
+    pub perdue_en_partie_aux_conges: bool,
     /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
     /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
     pub rupture_d_un_cdi: bool,
@@ -639,18 +640,12 @@ crate::source::regle! {
     }
 }
 
-crate::source::regle! {
-    pub struct PartDuSalairePerdu {
-        pub part: socle::valeur_de_texte::Fois,
-    }
-}
-
 crate::source::regles! {
     pub struct RegimeDeRubrique {
         pub soumis: ReponseDuRegime,
         pub imposable: ReponseDuRegime,
         pub conges_spectacles: ReponseDuRegime,
-        pub part_perdue_aux_conges_spectacles: Option<PartDuSalairePerdu>,
+        pub part_perdue_aux_conges_spectacles: Option<ReponseDuRegime>,
         pub abattement_de_la_csg: Option<ReponseDuRegime>,
     }
 }
@@ -750,7 +745,7 @@ impl Base {
                 rupture_d_un_cdi: ruptures.contains(&c),
                 prime_annuelle: annuelles.contains(&c),
                 csg_sans_abattement,
-                part_perdue_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().map(|p| p.part.nombre()),
+                perdue_en_partie_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().is_some_and(|r| r.oui),
                 fondement: Some(v.fondement),
             };
             Ok((c, cases, place))
@@ -771,7 +766,7 @@ struct Place {
     rupture_d_un_cdi: bool,
     prime_annuelle: bool,
     csg_sans_abattement: bool,
-    part_perdue_aux_conges: Option<socle::grandeurs::Coefficient>,
+    perdue_en_partie_aux_conges: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -1164,7 +1159,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
-        part_perdue_aux_conges: place.part_perdue_aux_conges,
+        perdue_en_partie_aux_conges: place.perdue_en_partie_aux_conges,
         rupture_d_un_cdi: place.rupture_d_un_cdi,
         prime_annuelle: place.prime_annuelle,
         origine,

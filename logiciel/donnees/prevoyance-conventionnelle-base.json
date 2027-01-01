@@ -1,14 +1,5 @@
 {
   "quoi": "LA PREVOYANCE ET LA SANTE DES PERMANENTS QUE FIXE CHAQUE CONVENTION, pas ce que facture un organisme ; ce que chaque compagnie decide est sur sa fiche (`prevoyance_permanents`, `sante_permanents`). Lu par `droit::bareme::prevoyance` (`Catalogue`).",
-  "obligation_cadre": {
-    "taux": 1.5,
-    "source": {
-      "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-      "emetteur": "boss",
-      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-      "phrases": ["Cette dernière condition"]
-    }
-  },
   "conventions": {
     "1285": {
       "quoi": "Entreprises artistiques et culturelles (CCNEAC), article XII.2, version du 01/03/2026 : tous les permanents, des l'embauche.",
@@ -456,7 +447,7 @@
       }
     },
     "2642": {
-      "quoi": "Production audiovisuelle, article IX.2, version du 01/01/2015 : les seuls NON CADRES de droit commun, des l'embauche. Un cadre n'a que l'obligation nationale (`obligation_cadre`).",
+      "quoi": "Production audiovisuelle, article IX.2, version du 01/01/2015 : les seuls NON CADRES de droit commun, des l'embauche. Un cadre n'a que l'obligation nationale.",
       "tranche_1": {
         "non_cadres": [
           {
@@ -716,7 +707,7 @@
       }
     },
     "3097": {
-      "quoi": "Production cinématographique et de films publicitaires, titre IV : aucun regime de prevoyance de branche pour les permanents. Un cadre n'a que l'obligation nationale (`obligation_cadre`).",
+      "quoi": "Production cinématographique et de films publicitaires, titre IV : aucun regime de prevoyance de branche pour les permanents. Un cadre n'a que l'obligation nationale.",
       "non_cadres_sans_regime": {
         "idcc": "3097",
         "emetteur": "convention",

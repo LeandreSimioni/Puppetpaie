@@ -770,6 +770,13 @@ impl Services {
 }
 
 impl Kilometres {
+    pub const UN: Kilometres = Kilometres(Decimal::ONE);
+
+    /// Ceux d'un nombre dont le texte dit l'unite plus loin (« de 5 001 à 20 000 km »).
+    pub fn dits(n: Coefficient) -> Kilometres {
+        Kilometres(n.0)
+    }
+
     pub fn d_une_ligne(u: Unites) -> Kilometres {
         Kilometres(u.0)
     }
@@ -1762,5 +1769,12 @@ mod tests {
         assert_eq!(c("258.336"), "258.34");
         assert_eq!(c("-0.005"), "-0.01");
         assert_eq!(c("12.5"), "12.50");
+    }
+}
+
+impl Montant {
+    /// Le montant d'un mois, porte a l'annee.
+    pub fn d_un_mois_a_l_annee(self) -> Montant {
+        self.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE
     }
 }

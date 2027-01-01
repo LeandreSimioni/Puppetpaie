@@ -431,6 +431,78 @@ regles! {
         pub preavis: TextesDuPreavis,
         pub decisions: TextesDesDecisions,
         pub manieres: TextesDesManieres,
+        pub parts: TextesDesParts,
+        pub transports: TextesDesTransports,
+        pub activite_partielle: TextesDeLActivitePartielle,
+        pub franchise_de_tva: TextesDeLaFranchise,
+        pub frais_hors_metropole: TextesDesFraisHorsMetropole,
+    }
+}
+
+regles! {
+    pub struct TextesDesParts {
+        pub jour_sans_horaire: Fondement,
+        pub sante: Fondement,
+        pub apprentissage_en_alsace_moselle: Fondement,
+        pub sans_solde_en_alsace_moselle: Fondement,
+        pub prevoyance_des_cadres: Fondement,
+        pub salaire_perdu: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesTransports {
+        pub forfait_mobilites: Fondement,
+        pub forfait_et_abonnement: Fondement,
+        pub bareme_kilometrique: TextesDuBaremeKilometrique,
+    }
+}
+
+regles! {
+    pub struct TextesDuBaremeKilometrique {
+        pub tarifs: Fondement,
+        pub distance: Fondement,
+        pub electriques: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLActivitePartielle {
+        pub indemnite: Fondement,
+        pub plafond: Fondement,
+        pub duree_du_contrat: Fondement,
+        pub moyenne_des_primes: Fondement,
+        pub remboursement: Fondement,
+        pub minimum_au_tableau: Fondement,
+        pub minimum_releve: Fondement,
+        pub jour_du_minimum_releve: Fondement,
+        pub minimum_du_remboursement_au_tableau: Fondement,
+        pub minimum_du_remboursement: Fondement,
+        pub jour_du_minimum_du_remboursement: Fondement,
+        pub spectacle_annule: Fondement,
+        pub rupture_anticipee: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesFraisHorsMetropole {
+        pub par_jour: Fondement,
+        pub dom: Fondement,
+        pub pacifique: Fondement,
+        pub monaco: Fondement,
+        pub exoneration_a_monaco: Fondement,
+        pub terres_australes: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaFranchise {
+        pub exoneration: Fondement,
+        pub plafonds: Fondement,
+        pub exoneration_de_2027: Fondement,
+        pub total_de_2027: Fondement,
+        pub services_de_2027: Fondement,
+        pub entree_en_vigueur: Fondement,
     }
 }
 
