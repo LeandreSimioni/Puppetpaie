@@ -20,7 +20,7 @@ mod formule;
 mod par;
 mod notions;
 pub use notions::{DeLaPaie, DureeDUnePersonne, EnCentimes, Nommee, Notion, Quantite, TypeDUnMot, ValeurDUnMot};
-pub use formule::{euros, fois, heures, jours, mois, pour_cent, salaries, PasDu};
+pub use formule::{euros, fois, fraction, heures, jour, jours, mois, pour_cent, salaries, FractionEcrite, SansMontant};
 pub use par::{aux_heures_de_sa_case, au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert

@@ -34,6 +34,10 @@ français vulgaire  →  français typé  =  code Rust  →  paie
   (`mots.json`) donnent à chaque type du logiciel un nom, un seul. Son écriture est celle du compilateur (SI, ALORS, SINON, PAS, =, ×) ; l'une
   ou l'autre se change, jamais les deux en même temps.
 
+**Un français typé est entier, ou ce n'en est pas un** : le texte et son article, les dates où il vaut, chaque nom par son type, et tous les cas,
+jusqu'au dernier. Il se tire de l'article complet, notes de date comprises, jamais d'un extrait. Le module refuse celui à qui il manque son
+texte ou sa date.
+
 **Chaque règle a son français typé, pour de bon.** Qu'il soit écrit par nous ou par le compilateur ne change rien : c'est le même objet, il
 vaut autant, et le logiciel n'a pas à le savoir. La différence ne compte que quand on travaille sur le compilateur, dont le but est
 d'écrire lui-même, petit à petit, le français typé de tous les articles.

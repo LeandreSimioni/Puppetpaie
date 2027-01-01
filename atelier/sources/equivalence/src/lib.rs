@@ -7,5 +7,5 @@ mod francais;
 mod mots;
 mod rust;
 
-pub use formule::{Comparaison, Condition, Formule, Pas, Resultat, Valeur};
+pub use formule::{Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
 pub use mots::{Mots, Sorte};

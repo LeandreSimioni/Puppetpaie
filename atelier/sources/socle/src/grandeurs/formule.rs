@@ -1,11 +1,55 @@
 //! CE QU'UNE FORMULE ECRIT : ses nombres, dans leur unite, et ce qu'elle rend quand rien n'est du.
 
-use super::{Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, Taux};
+use super::{Coefficient, Effectif, Grandeur, Heures, Jours, Montant, NombreDeMois, Taux};
+use crate::date::Jour;
 use rust_decimal::Decimal;
 
-/// Rien n'est du : la condition qui le dit.
+/// Une formule qui ne rend pas de montant.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct PasDu(pub &'static str);
+pub enum SansMontant {
+    /// La condition qui le dit.
+    RienNEstDu(&'static str),
+    /// Son texte ne vaut pas ce jour-la.
+    HorsDeSaDate,
+}
+
+/// « 3/4 ».
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FractionEcrite(u32, u32);
+
+impl FractionEcrite {
+    pub fn de<G: Grandeur>(self, g: G) -> G {
+        super::fraction_de(g, self.0, self.1)
+    }
+}
+
+/// Les deux ou trois nombres entiers que ce signe separe.
+const fn entiers(ecrit: &'static str, signe: u8) -> [u32; 3] {
+    let (o, mut i, mut rang, mut n) = (ecrit.as_bytes(), 0, 0, [0u32; 3]);
+    while i < o.len() {
+        if o[i] == signe {
+            rang += 1;
+        } else {
+            assert!(o[i].is_ascii_digit(), "un nombre s'ecrit en chiffres");
+            n[rang] = n[rang] * 10 + (o[i] - b'0') as u32;
+        }
+        i += 1;
+    }
+    n
+}
+
+pub const fn fraction(ecrite: &'static str) -> FractionEcrite {
+    let [n, d, _] = entiers(ecrite, b'/');
+    assert!(d != 0, "une fraction a un denominateur");
+    FractionEcrite(n, d)
+}
+
+/// « 2014-01-01 ».
+pub const fn jour(ecrit: &'static str) -> Jour {
+    let [an, mois, jour] = entiers(ecrit, b'-');
+    assert!(mois >= 1 && mois <= 12 && jour >= 1 && jour <= 31, "un jour s'ecrit 2014-01-01");
+    Jour { an: an as i32, mois, jour }
+}
 
 /// « 1000.50 » : ses chiffres, le point pour virgule.
 const fn decimal(ecrit: &'static str) -> Decimal {

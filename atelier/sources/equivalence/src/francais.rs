@@ -1,7 +1,15 @@
 //! LE FRANCAIS TYPE : il s'ecrit comme le compilateur montre une regle (`compilateur::arbre`), et chaque nom y est celui d'un type.
 
-use crate::formule::{Comparaison, Condition, Formule, Pas, Resultat, Valeur};
+use crate::formule::{Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
 use crate::mots::{Mots, Sorte, UNITES};
+
+/// « 2014-01-01 » : « 01/01/2014 ».
+fn jour_ecrit(jour: &str) -> Result<String, String> {
+    match jour.split('-').collect::<Vec<_>>()[..] {
+        [a, m, j] => Ok(format!("{}/{}/{}", j, m, a)),
+        _ => Err(format!("« {} » n'est pas un jour", jour)),
+    }
+}
 
 /// « 1000.50 » : « 1 000,50 ».
 fn nombre_ecrit(n: &str) -> String {
@@ -27,7 +35,9 @@ impl Mots {
     pub fn en_francais(&self, f: &Formule) -> Result<String, String> {
         let nom = |t: &String| self.du_type(t).map(|m| m.francais.as_str());
         let recoit = f.recoit.iter().map(nom).collect::<Result<Vec<_>, _>>()?;
-        let mut lignes = vec![format!("{} IL FAUT {}", nom(&f.rend)?, recoit.join(" ; "))];
+        let v = &f.validite;
+        let jusque = v.jusque.as_ref().map(|j| jour_ecrit(j).map(|j| format!(" jusqu'au {}", j))).transpose()?;
+        let mut lignes = vec![format!("SELON {}", f.selon), format!("VALABLE pour {} à partir du {}{}", nom(&v.jour)?, jour_ecrit(&v.depuis)?, jusque.into_iter().collect::<String>()), format!("{} IL FAUT {}", nom(&f.rend)?, recoit.join(" ; "))];
         let resultat = |r: &Resultat| match r {
             Resultat::Vaut(v) => Ok(format!("{} = {}", nom(&f.rend)?, self.valeur(v, 0)?)),
             Resultat::RienNEstDu => Ok::<_, String>("rien n'est dû".to_string()),
@@ -52,6 +62,7 @@ impl Mots {
             Valeur::Moins(a, b) => (0, format!("{} − {}", self.valeur(a, 0)?, self.valeur(b, 1)?)),
             Valeur::Multiplie(a, b) => (1, format!("{} × {}", self.valeur(a, 1)?, self.valeur(b, 2)?)),
             Valeur::Part(t, a) => (1, format!("{} × {}", self.valeur(t, 2)?, self.valeur(a, 2)?)),
+            Valeur::Fraction(n, a) => (1, format!("{} × {}", n, self.valeur(a, 2)?)),
             Valeur::PlusPetit(a, b) => (2, format!("le plus petit de ({} ; {})", self.valeur(a, 0)?, self.valeur(b, 0)?)),
             Valeur::PlusGrand(a, b) => (2, format!("le plus grand de ({} ; {})", self.valeur(a, 0)?, self.valeur(b, 0)?)),
             Valeur::AuCentime(a) => (2, format!("arrondi de ({}) au centime le plus proche", self.valeur(a, 0)?)),
@@ -116,12 +127,31 @@ impl<'a> Lecteur<'a> {
         noms.into_iter().find(|(d, _)| self.a(d)).map(|(_, r)| r.to_string()).ok_or_else(|| "ce nom n'a pas de type".to_string())
     }
 
+    fn jour(&mut self) -> Lu<String> {
+        let (dit, suite) = self.reste.split_at_checked(10).ok_or("il manque un jour")?;
+        let jour = match dit.split('/').collect::<Vec<_>>()[..] {
+            [j, m, a] if dit.chars().all(|c| c == '/' || c.is_ascii_digit()) => format!("{}-{}-{}", a, m, j),
+            _ => return Err("un jour s'écrit 01/01/2014".to_string()),
+        };
+        self.reste = suite;
+        Ok(jour)
+    }
+
     fn formule(&mut self) -> Lu<Formule> {
+        self.il_faut("SELON ")?;
+        let (selon, suite) = self.reste.split_once(" VALABLE pour ").ok_or("il manque « VALABLE pour »")?;
+        self.reste = suite;
+        let jour = self.nom(|s| s == Sorte::Jour)?;
+        self.il_faut(" à partir du ")?;
+        let depuis = self.jour()?;
+        let jusque = if self.a(" jusqu'au ") { Some(self.jour()?) } else { None };
+        self.il_faut(" ")?;
+        let validite = Validite { jour, depuis, jusque };
         let rend = self.nom(chiffree)?;
         self.il_faut(" IL FAUT ")?;
-        let mut recoit = vec![self.nom(|s| s != Sorte::Valeur)?];
+        let mut recoit = vec![self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour))?];
         while self.a(" ; ") {
-            recoit.push(self.nom(|s| s != Sorte::Valeur)?);
+            recoit.push(self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour))?);
         }
         let mut pas = Vec::new();
         loop {
@@ -141,7 +171,7 @@ impl<'a> Lecteur<'a> {
             self.il_faut(" SINON ")?;
         }
         let sinon = self.resultat(&rend)?;
-        if self.reste.is_empty() { Ok(Formule { rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
+        if self.reste.is_empty() { Ok(Formule { selon: selon.to_string(), validite, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
     }
 
     fn resultat(&mut self, rend: &str) -> Lu<Resultat> {
@@ -194,6 +224,11 @@ impl<'a> Lecteur<'a> {
             let v = self.valeur()?;
             self.il_faut(")")?;
             return Ok(v);
+        }
+        let fraction = self.reste.split_once(" × ").and_then(|(f, suite)| f.split_once('/').map(|(a, b)| (f, a, b, suite)));
+        if let Some((f, _, _, suite)) = fraction.filter(|(_, a, b, _)| [a, b].iter().all(|n| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))) {
+            self.reste = suite;
+            return Ok(Valeur::Fraction(f.to_string(), self.seule()?.into()));
         }
         self.nom(chiffree).map(Valeur::Nom).or_else(|_| self.nombre())
     }

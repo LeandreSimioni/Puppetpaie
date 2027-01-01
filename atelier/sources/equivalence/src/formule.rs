@@ -2,10 +2,21 @@
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Formule {
+    /// Le texte qui la dit, et son article.
+    pub selon: String,
+    pub validite: Validite,
     pub rend: String,
     pub recoit: Vec<String>,
     pub pas: Vec<Pas>,
     pub sinon: Resultat,
+}
+
+/// Quand elle vaut : le jour qu'on regarde, puis le premier et le dernier ou elle vaut (`2014-01-01`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Validite {
+    pub jour: String,
+    pub depuis: String,
+    pub jusque: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,6 +43,8 @@ pub enum Valeur {
     Multiplie(Box<Valeur>, Box<Valeur>),
     /// Un taux d'une valeur.
     Part(Box<Valeur>, Box<Valeur>),
+    /// « 3/4 » d'une valeur.
+    Fraction(String, Box<Valeur>),
     PlusPetit(Box<Valeur>, Box<Valeur>),
     PlusGrand(Box<Valeur>, Box<Valeur>),
     AuCentime(Box<Valeur>),
@@ -76,12 +89,5 @@ impl Comparaison {
             Comparaison::NeDepassePas => (Self::TOUTES[3].1, Self::TOUTES[3].2),
             Comparaison::Vaut => (Self::TOUTES[4].1, Self::TOUTES[4].2),
         }
-    }
-}
-
-impl Formule {
-    /// Peut-elle ne rien devoir ?
-    pub(crate) fn peut_ne_rien_devoir(&self) -> bool {
-        self.sinon == Resultat::RienNEstDu || self.pas.iter().any(|p| matches!(p, Pas::Si(_, Resultat::RienNEstDu)))
     }
 }

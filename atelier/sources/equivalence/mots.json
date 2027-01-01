@@ -16,5 +16,9 @@
   {"rust": "MotifDeRupture::RuptureAnticipeeFauteLourde", "francais": "rupture anticipée pour faute lourde", "sorte": "valeur"},
   {"rust": "MotifDeRupture::ForceMajeure", "francais": "force majeure", "sorte": "valeur"},
 
-  {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition"}
+  {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition"},
+
+  {"rust": "JourDeVersement", "francais": "jour de versement des rémunérations", "sorte": "jour"},
+  {"rust": "TaxeSurLesSalairesDeLAnnee", "francais": "taxe sur les salaires de l'année", "sorte": "montant"},
+  {"rust": "TaxeSurLesSalairesAPayer", "francais": "taxe sur les salaires à payer", "sorte": "montant"}
 ]

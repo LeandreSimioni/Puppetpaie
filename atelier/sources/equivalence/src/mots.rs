@@ -8,6 +8,8 @@ pub enum Sorte {
     Montant,
     /// Une quantite, une duree.
     Quantite,
+    /// Le jour dont depend la version d'une formule.
+    Jour,
     /// Une liste fermee.
     Choix,
     /// L'une des valeurs d'une liste.
