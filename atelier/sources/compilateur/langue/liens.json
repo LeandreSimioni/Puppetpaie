@@ -39,6 +39,7 @@
   {"fait": "groupe", "dit": ["[nom-précisé N] [relation R] [chose C]"], "donne": "de(avec(N, R), C)"},
   {"fait": "chose", "dit": ["[déterminant D] [groupe G]"], "donne": "avec(G, D)"},
   {"fait": "chose", "dit": ["ce [groupe G]"], "donne": "ce(G)"},
+  {"fait": "chose", "dit": ["[pluriel -] [groupe G]"], "donne": "ce(chaque(G))", "penche": 2},
   {"fait": "chose", "dit": ["le [rang A] ou le [rang B] [nom-précisé N] de [chose C]"], "donne": "ou(de(avec(N, A), C), de(avec(N, B), C))"},
   {"fait": "terme", "dit": ["[chose C]"], "donne": "C"},
   {"fait": "chose", "dit": ["[pronom P]"], "donne": "P"},
@@ -881,5 +882,6 @@
   {"fait": "chose-due", "dit": ["un [groupe B] de un montant égal à celui de [chose V]"], "donne": "et(affirme(est(B, «dû»)), egal(B, V))", "penche": 4},
   {"fait": "groupe", "dit": ["[nom-précisé N] de même nature [participial P]"], "donne": "de(avec(N, «de même nature»), P)", "penche": 2},
   {"fait": "participial", "dit": ["[participe P] par de les [groupe C]"], "donne": "de(P, C)", "penche": 1},
-  {"fait": "participial", "dit": ["[participial P] et tenir compte de [chose C]", "[participial P] et tenir compte de les [groupe C]"], "donne": "et(P, de(«prise en compte», C))", "penche": 5}
+  {"fait": "participial", "dit": ["[participial P] et tenir compte de [chose C]", "[participial P] et tenir compte de les [groupe C]"], "donne": "et(P, de(«prise en compte», C))", "penche": 5},
+  {"fait": "prédicat-de-fait", "dit": ["ne pouvoir être inférieur à un somme [participial P]"], "donne": "est(ø, P)", "penche": 5}
 ]

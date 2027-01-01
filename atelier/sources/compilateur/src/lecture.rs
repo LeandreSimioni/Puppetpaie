@@ -403,7 +403,7 @@ impl Langue {
         // Chaque lecture retrouve de quoi parlent « il », « son », « celui » ; celles qui n'y arrivent pas cedent aux autres.
         let (mut lues, mut fautes) = (Vec::new(), Vec::new());
         for (l, poids) in meilleures {
-            match l.regle.resolu().reprises(avant, self) {
+            match l.regle.resolu().de_chacun(avant).reprises(avant, self) {
                 Ok(regle) => {
                     let regle = regle.conditions_sorties().resolu().paliers();
                     // « elle est comprise entre 50 % et… » : une fois « elle » nommee, des euros ne se comparent pas a un pourcentage.

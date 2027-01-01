@@ -360,6 +360,15 @@ impl Arbre {
         }
     }
 
+    /// Compte-t-il cette chose, precisee : « des annees d'anciennete » pour « des annees » ?
+    pub(crate) fn compte_plus_precis(&self, chose: &Arbre) -> bool {
+        match self {
+            Arbre::Fait(Operation::Nombre, p) => matches!(&p[0], Arbre::Fait(Operation::De, q) if q[0].to_string() == chose.to_string()),
+            Arbre::Fait(_, p) => p.iter().any(|a| a.compte_plus_precis(chose)),
+            _ => false,
+        }
+    }
+
     /// Ce qu'un nombre compte : « le nombre d'annees d'anciennete » compte des annees.
     pub(crate) fn compte(&self) -> Option<&str> {
         match self {
@@ -561,6 +570,35 @@ impl Arbre {
         }
     }
 
+    /// « ces indemnites ne sont pas dues » : aucune de celles dont la phrase d'avant a parle. Ailleurs, « ces » se lit comme « ce ».
+    pub(crate) fn de_chacun(&self, avant: &[&Arbre]) -> Arbre {
+        use Operation as O;
+        fn pluriel(a: &Arbre) -> Option<&Arbre> {
+            match a {
+                Arbre::Fait(O::Ce, p) => match &p[0] {
+                    Arbre::Fait(O::Chaque, n) if n.len() == 1 => Some(&n[0]),
+                    _ => None,
+                },
+                _ => None,
+            }
+        }
+        let sujet = self.affirme().and_then(|f| f.sujet()).and_then(pluriel);
+        let meme = |s: &Arbre| matches!((s.coeur(), sujet.and_then(Arbre::coeur)), (Some(a), Some(b)) if a == b || a.strip_prefix(b).is_some_and(|s| s.starts_with(' ')));
+        let mut dites = Vec::new();
+        avant.iter().find(|s| s.sorte() == Some(Sorte::Regle)).inspect(|s| s.sujets(&mut dites));
+        dites.retain(|s| meme(s));
+        dites.sort();
+        dites.dedup();
+        let avec = |x: Option<&Arbre>| self.partout(&|a| pluriel(a).map(|n| match x {
+            Some(dite) if Some(n) == sujet => dite.clone(),
+            _ => Arbre::Fait(O::Ce, vec![n.clone()]),
+        }));
+        match &dites[..] {
+            [une, autres @ ..] if !autres.is_empty() => autres.iter().fold(avec(Some(une)), |x, d| Arbre::Fait(O::Et, vec![x, avec(Some(d))])),
+            _ => avec(None),
+        }
+    }
+
     /// « il », « son », « ce », « celui » : chacun devient ce dont le texte vient de parler, qui s'accorde avec lui. Ce que rien
     /// ne nomme reste tel quel, et se voit.
     pub(crate) fn reprises(&self, connus: &[&Arbre], langue: &Langue) -> Result<Arbre, String> {
@@ -675,6 +713,16 @@ impl Arbre {
                 // « si A, X vaut 5 %, sinon il est nul » : la suite parle de X, pas de ce que dit la condition.
                 if !matches!(b, Arbre::Fait(O::Si, _)) && a.sorte() == Some(Sorte::Regle) {
                     lus.splice(0..0, a.sujet());
+                }
+                // « son existence et sa duree » : de la meme chose.
+                let son = |x: Option<&Arbre>| matches!(x, Some(Arbre::Fait(O::Avec, p)) if p[1].to_string() == SON);
+                if son(ecrit) && son(b.sujet()) {
+                    let de_quoi = a.sujet().and_then(|s| match s {
+                        Arbre::Fait(O::De, p) => Some(&p[1]),
+                        _ => None,
+                    });
+                    let b = de(b, &de_quoi.into_iter().collect::<Vec<_>>())?;
+                    return Ok(Arbre::Fait(o, vec![a.clone(), b]));
                 }
                 // « n'est pas assujetti a la TVA, ou si… cette taxe » : celle que la phrase vient de nommer.
                 lus.push(&a);

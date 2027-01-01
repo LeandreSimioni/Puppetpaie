@@ -4472,5 +4472,6 @@
   {"mot":"salaire rétabli","nature":"expression","type":"SalaireRetabli"},
   {"mot":"abusif","nature":"qualité","aussi":["abusive","abusives","abusifs"]},
   {"mot":"abusif","nature":"état","aussi":["abusive","abusives","abusifs"]},
-  {"mot":"plus favorable","nature":"état","aussi":["plus favorables"]}
+  {"mot":"plus favorable","nature":"état","aussi":["plus favorables"]},
+  {"mot":"ces","nature":"pluriel"}
 ]
