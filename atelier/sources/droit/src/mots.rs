@@ -1,5 +1,6 @@
 use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
+use socle::forme::AuMoinsUn;
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Par, Semaines};
 use socle::date::{Jour, Periode};
@@ -86,7 +87,8 @@ regles! {
         pub taxe_sur_les_salaires: TextesDeLaTaxe,
         pub premieres_tranches: BTreeMap<NomDeDefinition, TextesDUneTranche>,
         pub retenue_des_non_residents: TextesDeLaRetenue,
-        pub valeurs_de_la_reduction: Fondement,
+        /// Ses redactions, de la plus ancienne a la plus recente.
+        pub reduction_de_la_loi: AuMoinsUn<RedactionDeLaReduction>,
         pub revenus_de_remplacement: TextesDesRevenusDeRemplacement,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
@@ -335,6 +337,44 @@ regles! {
 }
 
 regles! {
+    /// LES TEXTES DE LA REDUCTION GENERALE a compter d'un jour : ceux qui changent, les autres restant.
+    pub struct RedactionDeLaReduction {
+        pub a_compter_du: Fondement,
+        pub formule: Option<Fondement>,
+        pub valeurs: Option<Fondement>,
+        /// Les deux taux de la contribution au logement, que les valeurs nomment par leur numero.
+        pub logement: Option<Fondement>,
+        pub puissance: Option<Fondement>,
+        pub plafond: Option<Fondement>,
+        pub smic: Option<Fondement>,
+        /// Pour un salarie dont une caisse paie les conges : la formule, et ses valeurs.
+        pub caisse: Option<Fondement>,
+        pub retraite: Option<Fondement>,
+        /// Ce que chaque organisme en recoit.
+        pub partage: Option<Fondement>,
+    }
+}
+
+impl RedactionDeLaReduction {
+    pub(crate) fn par_dessus(&self, avant: &RedactionDeLaReduction) -> RedactionDeLaReduction {
+        let sur = |neuf: &Option<Fondement>, ancien: &Option<Fondement>| neuf.as_ref().or(ancien.as_ref()).cloned();
+        RedactionDeLaReduction {
+            a_compter_du: self.a_compter_du.clone(),
+            formule: sur(&self.formule, &avant.formule),
+            valeurs: sur(&self.valeurs, &avant.valeurs),
+            logement: sur(&self.logement, &avant.logement),
+            puissance: sur(&self.puissance, &avant.puissance),
+            plafond: sur(&self.plafond, &avant.plafond),
+            smic: sur(&self.smic, &avant.smic),
+            caisse: sur(&self.caisse, &avant.caisse),
+            retraite: sur(&self.retraite, &avant.retraite),
+            partage: sur(&self.partage, &avant.partage),
+            _quoi: self._quoi.clone(),
+        }
+    }
+}
+
+regles! {
     /// LES TEXTES DES ARRONDIS.
     pub struct TextesDesArrondis {
         pub cotisations: Fondement,
@@ -451,6 +491,9 @@ regles! {
         pub deduction_des_professions: TextesDeLaDeduction,
         pub arretes_de_tarification: Vec<TextesDUnArrete>,
         pub sante_des_permanents: BTreeMap<crate::forme_bareme::NiveauDeGarantie, TextesDUnNiveauDeSante>,
+        pub repartition_de_la_retraite: BTreeMap<crate::fiche::Idcc, Fondement>,
+        pub formation_des_permanents: TextesDeLaFormation,
+        pub paiement_a_audiens: Fondement,
         pub majorations_des_conges: TextesDesMajorationsDesConges,
         pub frais_hors_metropole: TextesDesFraisHorsMetropole,
     }
@@ -491,6 +534,14 @@ regles! {
         pub annee_par_annee: Fondement,
         pub par_annee: Fondement,
         pub de_la_reduction: Fondement,
+    }
+}
+
+regles! {
+    /// La contribution conventionnelle a la formation des permanents : les lignes du tableau de chaque champ.
+    pub struct TextesDeLaFormation {
+        pub audiovisuel_et_cinema: Fondement,
+        pub espaces_de_loisirs: Fondement,
     }
 }
 

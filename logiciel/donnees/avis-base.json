@@ -971,16 +971,6 @@
    "phrases": ["Le versement doit", "- le 15 du mois pour"]
   }
  },
- "paiement_a_audiens": {
-  "quoi": "Le jour où Audiens prélève.",
-  "source": {
-   "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
-   "emetteur": "audiens",
-   "article": "dossier DSN",
-   "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-   "phrases": ["L’échéance de paiement"]
-  }
- },
  "paiement_a_l_agirc": {
   "quoi": "Le jour où l'Agirc-Arrco prélève.",
   "source": {

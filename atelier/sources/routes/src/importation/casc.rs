@@ -342,12 +342,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 tranche_a: p.tranche_a,
             });
         }
-        let taux = droit::adhesions::TauxCasc::de(&base.taux, an).ok_or_else(|| {
-            socle::echec::refus_avec(
-                socle::mots!("Aucun texte ne dit le taux de la CASC-SVP pour {}.", an),
-                socle::echec::Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("donnees/casc-svp-base.json") }), cle: Some(format!("taux.{}", an)), ..Default::default() },
-            )
-            .reclasser(Classe::Refuse)
+        let taux = droit::adhesions::taux_de_la_casc(m.premier_jour()).map_err(|e| e.reclasser(Classe::DefautDuLogiciel))?.ok_or_else(|| {
+            socle::refus!("Aucun texte ne dit le taux de la CASC-SVP pour {}.", an).reclasser(Classe::Refuse)
         })?;
         let cot = droit::regles::cotisation(masse, taux)?;
         par_mois.push(MoisReg { mois: *m, libelle: m.libelle(socle::mois::Graphie::Accentuee), masse, taux, cotisation: cot, source });

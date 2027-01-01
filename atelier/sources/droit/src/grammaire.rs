@@ -3,6 +3,7 @@
 
 pub mod arrondis;
 pub mod mesures;
+mod formule_ecrite;
 pub mod reduction_generale;
 pub use mesures::{RetenuesDUnRevenuDeRemplacement, RevenuDeRemplacement, RevenusDeRemplacement};
 mod remplacements;
@@ -429,7 +430,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::TellesQue, &["telles que"]),
     (Regle::CelleCi, &["cette indemnité", "cette dernière", "ces indemnités", "elles"]),
     (Regle::SAgissantDe, &["s'agissant des", "concernant les"]),
-    (Regle::LeMontantPrevu, &["le montant prévu au", "au taux prévu au"]),
+    (Regle::LeMontantPrevu, &["le montant prévu au", "au taux prévu au", "employeurs soumis au"]),
     (Regle::PourUneDuree, &["pour une durée ne pouvant dépasser", "pour une durée maximale de"]),
     (Regle::ParRepas, &["par repas"]),
     (Regle::ParJour, &["par jour"]),
@@ -469,7 +470,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::EluPour, &["élus pour"]),
     (Regle::PrisEnCompte, &["pris en compte", "prise en compte", "prises en compte", "entre pas en compte"]),
     (Regle::Effectue, &["effectué", "effectuée", "effectués", "effectuées", "réalisés", "réalisées", "effectuer", "effectuez", "accompli"]),
-    (Regle::MoisSuivant, &["mois suivant"]),
+    (Regle::MoisSuivant, &["mois suivant", "M+1"]),
     (Regle::AuCoursDuMemeMois, &["au cours du même mois que"]),
     (Regle::AuPlusTard, &["au plus tard"]),
     (Regle::DansLesAutresCas, &["dans les autres cas", "dans tous les autres cas", "aux autres personnes"]),
@@ -947,7 +948,7 @@ pub struct Calculs {
     pub mesures: mesures::Mesures,
     pub taxe_sur_les_salaires: taxe_sur_les_salaires::TaxeSurLesSalaires,
     pub retenue_des_non_residents: mesures::RetenueDesNonResidents,
-    valeurs_de_la_reduction: Vec<reduction_generale::Version>,
+    reductions_de_la_loi: Vec<reduction_generale::ReductionDeLaLoi>,
     revenus_de_remplacement: RevenusDeRemplacement,
     /// Les buts que ses phrases disent, lus et laisses de cote.
     pub buts: BTreeSet<String>,
@@ -1092,7 +1093,7 @@ pub fn calculs() -> R<Arc<Calculs>> {
         mesures,
         taxe_sur_les_salaires: l.taxe_sur_les_salaires(&premieres_tranches)?,
         retenue_des_non_residents: l.retenue_des_non_residents(&mots.retenue_des_non_residents, &premieres_tranches)?,
-        valeurs_de_la_reduction: l.valeurs_de_la_reduction()?,
+        reductions_de_la_loi: l.reductions_de_la_loi()?,
         revenus_de_remplacement: l.revenus_de_remplacement(&mots.revenus_de_remplacement)?,
         buts: BTreeSet::new(),
     };
@@ -1502,6 +1503,14 @@ impl<'a> Lecteur<'a> {
                 reste = &reste[ou.iter().skip(depart).take_while(|o| o.start < fin).count()..];
                 continue;
             }
+            // « avant 1999 ».
+            if let ([.., avant], [annee, ..]) = (&mots[..depart], reste) {
+                if let (true, Some((annee, _))) = (avant == "avant" && annee.len() == 4, annee_en_tete(reste)) {
+                    lus.push((Lu::Annee(annee), ou[depart].clone()));
+                    reste = &reste[1..];
+                    continue;
+                }
+            }
             let (lu, suite) = self.un_pas(reste).map_err(|quoi| self.faute(s, &quoi))?;
             reste = suite;
             if let (Some(lu), Some(debut), Some(fin)) = (lu, ou.get(depart), ou.get(mots.len() - reste.len() - 1)) {
@@ -1720,6 +1729,10 @@ impl<'a> Lecteur<'a> {
             Regle::Exclut(cas) => Ok((Some(Lu::Cas(*cas, false)), reste)),
             Regle::LeMontantLaisseAuDecret => article_en_tete(reste).map(|(a, suite)| (Some(Lu::LaisseAuDecret(a)), suite)).ok_or("elle renvoie à un article qui ne se lit pas"),
             Regle::LeMontantPrevu => {
+                // « le montant prevu au dernier alinea » : il n'a pas de numero.
+                if reste.first().is_some_and(|m| m == "dernier") {
+                    return Ok((None, reste));
+                }
                 let (alinea, suite) = reste.split_first().filter(|(a, _)| est_un_numero_d_alinea(a)).ok_or("elle renvoie à un alinéa qui ne se lit pas")?;
                 let (alinea, _) = socle::valeur_de_texte::nombre_en_tete::<Coefficient>(alinea).ok_or("elle renvoie à un alinéa qui ne se lit pas")?;
                 Ok((Some(Lu::DeLAlinea(alinea)), suite))
@@ -2535,7 +2548,9 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
         // Le numero d'un alinea (« 1° ») est un mot.
         let numero = c == '°' && !mot.is_empty() && (mot == "n" || mot.chars().all(|c| c.is_ascii_digit()));
         // « heures / jours » : une division ; « 01/01/2026 » : une date.
-        let divise = c == '/' && !fraction && !texte[..i].ends_with('<') && (mot.is_empty() || !mot.chars().all(|c| c.is_ascii_digit()));
+        // « // » : une case vide.
+        let vide = c == '/' && (texte[..i].ends_with('/') || texte[i + 1..].starts_with('/'));
+        let divise = c == '/' && !fraction && !vide && !texte[..i].ends_with('<') && (mot.is_empty() || !mot.chars().all(|c| c.is_ascii_digit()));
         if c.is_alphanumeric() || decimale || numero || fraction {
             if mot.is_empty() {
                 debut = i;

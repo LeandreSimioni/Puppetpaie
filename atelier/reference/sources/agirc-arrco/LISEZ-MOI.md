@@ -77,8 +77,8 @@ p. 47 (l. 2399-2405) : sans date en S21.G00.20.011, « le prélèvement sera ex�
 mois d'exigibilité des cotisations », le mois qui suit le mois principal déclaré (mensuel) ou le trimestre civil
 (trimestriel). `paie/src/ordres_paiement.rs` le dit, dans la boîte de dépôt de la DSN, pour une institution dont
 `codes81` porte le 131 ou le 105 : le dernier jour ouvré du mois qui suit la fin de période (S21.G00.20.007). Pour
-Audiens (44832375800038), c'est le 25 du mois suivant qu'Audiens dit lui-même (`../audiens-dsn/`, et `jour_de_paiement`
-de `logiciel/donnees/organismes-base.json`) : le cahier dit « au plus tard », l'ANI art. 44 cité p. 47 « au plus tard
+Audiens (44832375800038), c'est le 25 du mois suivant qu'Audiens dit lui-même (`../audiens-dsn/`, que lit
+`droit/src/grammaire/mesures/paiement_a_audiens.rs`) : le cahier dit « au plus tard », l'ANI art. 44 cité p. 47 « au plus tard
 le 25 du mois ».
 
 ## La page « Documentation technique DSN » d'Agirc-Arrco, relevée par le conteneur le 11/10/2026

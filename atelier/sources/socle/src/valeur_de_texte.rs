@@ -1068,27 +1068,6 @@ impl NombreDeTexte for Fois {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NombreFixe(Coefficient);
-
-impl NombreFixe {
-    pub fn nombre(self) -> Coefficient {
-        self.0
-    }
-}
-
-impl ValeurDeTexte for NombreFixe {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NombreFixe, D::Error> {
-        crate::grandeurs::lu::court::deserialize(d).map(NombreFixe)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let dit = |avant: &str| avant.trim_end().ends_with('=') || ["fixée à", "fixé à", "est égal à", "et à"].iter().any(|m| avant.trim_end().ends_with(m));
-        let nu = |apres: &str| apres.trim_start().is_empty() || apres.trim_start().starts_with(['.', ',', ';', ')']) || apres.starts_with(" pour ");
-        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), &|avant, apres| dit(avant) && nu(apres), &[])
-    }
-}
-
 impl ValeurDeTexte for MoisDeSalaire {
     fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<MoisDeSalaire, D::Error> {
         <MoisDeSalaire as serde::Deserialize>::deserialize(d)
@@ -1302,6 +1281,19 @@ impl FractionDeTexte {
 
     pub fn de<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
         crate::grandeurs::fraction_de(g, self.numerateur, self.denominateur.get())
+    }
+
+    /// « 60/40 » : les deux parts d'un tout.
+    pub fn les_deux_parts(self) -> Option<(FractionDeTexte, FractionDeTexte)> {
+        let tout = std::num::NonZeroU32::new(self.numerateur.checked_add(self.denominateur.get())?)?;
+        let sur_le_tout = |numerateur| FractionDeTexte { numerateur, denominateur: tout };
+        Some((sur_le_tout(self.numerateur), sur_le_tout(self.denominateur.get())))
+    }
+
+    /// « 2/3 » et « 1/3 ».
+    pub fn font_un_tout(self, autre: FractionDeTexte) -> bool {
+        let (a, b) = (u64::from(self.denominateur.get()), u64::from(autre.denominateur.get()));
+        u64::from(self.numerateur) * b + u64::from(autre.numerateur) * a == a * b
     }
 
     pub fn le_tout<G: crate::grandeurs::Grandeur>(self, g: G) -> G {

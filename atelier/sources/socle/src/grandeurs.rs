@@ -291,7 +291,7 @@ grandeurs! {
     HeuresSupplementaires, ["h"], "un nombre d'heures", "DES HEURES SUPPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
     HeuresComplementaires, ["h"], "un nombre d'heures", "DES HEURES COMPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
     NombreDeMois, [], "un nombre de mois", "UN NOMBRE DE MOIS : ce que compte une règle dite par mois (`0.5` : la moitié d'un mois).", fractionnable;
-    Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`, `NombreFixe`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
+    Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
     Services, [], "un nombre de services", "DES SERVICES : une quantité de services de répétition (`14`).", fractionnable;
     Semaines, [], "un nombre de semaines", "DES SEMAINES : une quantité de semaines (`2`).", fractionnable;

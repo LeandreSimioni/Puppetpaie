@@ -13,6 +13,7 @@ use crate::forme_bareme::{
     TauxDeCotisation, VersementMobiliteEcrit, CADRE, CADRE_PERMANENT, CCN, FORFAIT_SOCIAL, MALADIE, MUTUELLE, PREVOYANCE, PREVOYANCE_T2, REGIME_LOCAL, RETRAITE_T1, VERSEMENT_MOBILITE,
 };
 use crate::assiette::Assiette;
+use crate::grammaire::mesures::ColonneDeRepartition;
 use crate::base_assujettie::BaseAssujettie;
 use crate::code_cotisation::CodeCotisation81;
 use crate::natures::{AuMois, Nature};
@@ -25,7 +26,6 @@ use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
 use socle::grandeurs::{Coefficient, courte, Effectif, NonNul, Taux};
 use std::collections::BTreeMap;
-use socle::valeur_de_texte::{FractionDeTexte, ValeurDeTexte};
 
 // ------------------------------------------------------------ les petits outils
 
@@ -1835,116 +1835,6 @@ pub fn bareme_non_resident(mut bar: Pile, sal: &SalarieDuContrat) -> R<Pile> {
 
 // ------------------------------------------- la retraite en tranche 1
 
-/// LA REPARTITION DE LA RETRAITE COMPLEMENTAIRE EN TRANCHE 1 d'une branche (tableau n 3 de la fiche Audiens « Taux et
-/// repartitions », `retraite_t1_repartition` du socle) : la part employeur, puis la part salariee. Deux ecritures,
-/// gardees telles que lues et reecrites ainsi (`Display`) : en pourcentages (« 60/40 »), en fractions (« 2/3-1/3 »).
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum RepartitionDeLaTrancheUne {
-    /// « 60/40 » : les deux parts en pourcentages.
-    EnPourcentages { employeur: Taux, salarie: Taux },
-    /// « 2/3-1/3 » : les deux parts en fractions (numerateur, denominateur), telles qu'ecrites.
-    EnFractions { employeur: FractionDeTexte, salarie: FractionDeTexte },
-}
-
-impl RepartitionDeLaTrancheUne {
-    /// La repartition ecrite `texte` : « a/b » (des pourcentages) ou « a/b-c/d » (des fractions), en nombres entiers.
-    pub fn lire(texte: &str) -> R<RepartitionDeLaTrancheUne> {
-        let faute = || socle::refus!("répartition de la tranche 1 illisible : {}", socle::fichiers::repr(texte));
-        let entier = |s: &str| -> R<Taux> { if s.bytes().all(|b| b.is_ascii_digit()) { socle::grandeurs::lu::en_texte(s).map_err(|_| faute()) } else { Err(faute()) } };
-        let fraction = |s: &str| FractionDeTexte::ecrite(s).ok_or_else(faute);
-        match texte.split_once('-') {
-            Some((a, b)) => Ok(RepartitionDeLaTrancheUne::EnFractions { employeur: fraction(a)?, salarie: fraction(b)? }),
-            None => {
-                let (a, b) = texte.split_once('/').ok_or_else(faute)?;
-                Ok(RepartitionDeLaTrancheUne::EnPourcentages { employeur: entier(a)?, salarie: entier(b)? })
-            }
-        }
-    }
-
-    /// (part employeur, part salariee) : la part du taux que chacun paie, un coefficient (« 60/40 » : 0,60 et 0,40 ;
-    /// « 2/3-1/3 » : deux tiers et un tiers).
-    pub fn parts(self) -> (Coefficient, Coefficient) {
-        match self {
-            RepartitionDeLaTrancheUne::EnPourcentages { employeur, salarie } => (employeur.en_coefficient(), salarie.en_coefficient()),
-            RepartitionDeLaTrancheUne::EnFractions { employeur, salarie } => (employeur.de(Coefficient::UN), salarie.de(Coefficient::UN)),
-        }
-    }
-}
-
-impl std::fmt::Display for RepartitionDeLaTrancheUne {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            RepartitionDeLaTrancheUne::EnPourcentages { employeur, salarie } => write!(f, "{}/{}", socle::texte::virgule(*employeur), socle::texte::virgule(*salarie)),
-            RepartitionDeLaTrancheUne::EnFractions { employeur, salarie } => write!(f, "{}-{}", employeur, salarie),
-        }
-    }
-}
-
-fn serree(texte: &str) -> String {
-    texte.chars().filter(|c| !c.is_whitespace()).map(|c| if c == '–' { '-' } else { c }).collect()
-}
-
-impl ValeurDeTexte for RepartitionDeLaTrancheUne {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<RepartitionDeLaTrancheUne, D::Error> {
-        <RepartitionDeLaTrancheUne as serde::Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        serree(texte).contains(&self.to_string())
-    }
-}
-
-#[derive(Debug, Clone, Copy, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct RepartitionParColonne {
-    pub permanent: RepartitionDeLaTrancheUne,
-    pub technicien: RepartitionDeLaTrancheUne,
-    pub artiste: RepartitionDeLaTrancheUne,
-}
-
-impl ValeurDeTexte for RepartitionParColonne {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<RepartitionParColonne, D::Error> {
-        <RepartitionParColonne as serde::Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        serree(texte).contains(&format!("|{}|{}|{}|", self.permanent, self.technicien, self.artiste))
-    }
-}
-
-impl<'de> serde::Deserialize<'de> for RepartitionDeLaTrancheUne {
-    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
-        RepartitionDeLaTrancheUne::lire(&<String as serde::Deserialize>::deserialize(d)?).map_err(|e| serde::de::Error::custom(e.phrase))
-    }
-}
-
-/// LA COLONNE DE LA REPARTITION DE BRANCHE de la retraite complementaire en tranche 1 (tableau n 3 de la fiche Audiens
-/// « Taux et repartitions », `retraite_t1_repartition.par_idcc` du socle) : le permanent, ou l'intermittent de tel statut.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ColonneDeRepartition {
-    Permanent,
-    Intermittent(Statut),
-}
-
-impl ColonneDeRepartition {
-    fn de(self, r: RepartitionParColonne) -> RepartitionDeLaTrancheUne {
-        match self {
-            ColonneDeRepartition::Permanent => r.permanent,
-            ColonneDeRepartition::Intermittent(Statut::Artiste) => r.artiste,
-            ColonneDeRepartition::Intermittent(Statut::Technicien) => r.technicien,
-        }
-    }
-}
-
-impl std::fmt::Display for ColonneDeRepartition {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            ColonneDeRepartition::Permanent => f.write_str("permanent"),
-            ColonneDeRepartition::Intermittent(s) => f.write_str(s.as_str()),
-        }
-    }
-}
-
 /// LA CONVENTION COLLECTIVE DE LA COMPAGNIE, que la retraite complementaire et la prevoyance d'un salarie au mois lisent :
 /// vide, elle se demande.
 pub fn la_convention(ent: &ChampsEntreprise) -> R<&crate::fiche::Idcc> {
@@ -1956,28 +1846,19 @@ pub fn la_convention(ent: &ChampsEntreprise) -> R<&crate::fiche::Idcc> {
     })
 }
 
-/// (part patronale, part salariale) de la tranche 1, pour la convention de l'entreprise et la colonne `colonne` de sa
-/// branche.
-pub fn repartition_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepartition) -> R<(Coefficient, Coefficient)> {
-    let rep = &bar.retraite_t1_repartition;
-    if ent.premiere_embauche.dite().is_some_and(|j| *j < rep.avant_1999.premier_salarie_avant.premier_jour()) {
-        return Ok(rep.avant_1999.repartition.parts());
-    }
-    let idcc = la_convention(ent)?;
-    match rep.par_idcc.get(idcc) {
-        Some(branche) => Ok(colonne.de(branche.repartition).parts()),
+/// (taux patronal, taux salarial) de la tranche 1 au taux `total`, dans la convention de la compagnie.
+fn parts_de_la_t1(bar: &Pile, ent: &ChampsEntreprise, colonne: ColonneDeRepartition, total: Taux) -> R<(Taux, Taux)> {
+    let calculs = crate::grammaire::calculs()?;
+    let repartition = &calculs.mesures.repartition_de_la_retraite;
+    let du_salarie = match repartition.du_salarie(ent.premiere_embauche.dite(), None, colonne) {
+        Some(d_avant) => Some(d_avant),
+        None => repartition.du_salarie(None, Some(la_convention(ent)?), colonne),
+    };
+    match du_salarie {
+        Some(part) => Ok(repartition.parts(total, part)),
         None => Err(refus(
-            socle::du_logiciel!("Le barème de l'année ne porte pas la répartition de la retraite complémentaire de cette convention."),
-            socle::mots!(
-                "Barème {} : la répartition de la retraite complémentaire en \
-tranche 1 n'est pas relevée pour la convention {} ({}). Elle \
-se lit dans le tableau n 3 de la fiche Audiens << Taux et \
-répartitions >>, puis s'écrit dans `retraite_t1_repartition` \
-du socle.",
-                annee(bar),
-                idcc.as_ref(),
-                colonne
-            ),
+            socle::du_logiciel!("Aucun texte du logiciel ne dit la répartition de la retraite complémentaire de cette convention."),
+            socle::mots!("Barème {} : la répartition de la retraite complémentaire en tranche 1 ({}) de la convention {} se lit dans le tableau n 3 de la fiche Audiens << Taux et répartitions >> (`vocabulaire.json`, `repartition_de_la_retraite`).", annee(bar), colonne, la_convention(ent)?),
         )),
     }
 }
@@ -1985,7 +1866,7 @@ du socle.",
 /// Remplace la retraite de la ligne `retraite_t1` (CEG inchangee). Le 131 de la DSN la suit : il est la somme de ses
 /// lignes (`cotisations_dsn`, `lignes`).
 fn poser_t1(mut bar: Pile, (retraite_pat, retraite_sal): (Taux, Taux)) -> Pile {
-    let ceg = bar.retraite_t1_repartition.ceg.clone();
+    let ceg = bar.retraite_t1.ceg.clone();
     for r in bar.rubriques_bulletin.iter_mut().filter(|r| r.id == RETRAITE_T1) {
         r.taux_pat = r.taux_pat.as_ref().map(|t| t.recompose(retraite_pat, ceg.pat.taux()));
         r.taux_sal = r.taux_sal.as_ref().map(|t| t.recompose(retraite_sal, ceg.sal.taux()));
@@ -2000,13 +1881,12 @@ pub fn bareme_retraite_t1(bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuCont
             Some(l) if matches!(l.base, Some(Assiette::T1Mensuelle | Assiette::T1MensuelleX115)) => {}
             _ => return Ok(bar),
         }
-        let (_, part_sal) = repartition_t1(&bar, ent, ColonneDeRepartition::Permanent)?;
         let de_son_accord = organisation.as_ref().and_then(|c| c.retraite_t1.as_ref()?.permanent.as_ref()).map(TauxDeCotisation::taux);
         let taux = match de_son_accord {
             Some(t) => t,
-            None => bar.retraite_t1_repartition.droit_commun.taux.taux(),
+            None => bar.retraite_t1.droit_commun.total(),
         };
-        let parts = bar.retraite_t1_repartition.parts(taux, part_sal);
+        let parts = parts_de_la_t1(&bar, ent, ColonneDeRepartition::Permanent, taux)?;
         return Ok(poser_t1(bar, parts));
     }
     let Some(couche) = organisation else { return Ok(bar) };
@@ -2049,8 +1929,7 @@ demander à Audiens, puis à écrire dans la couche de \
             ),
         ));
     }
-    let (_, part_sal) = repartition_t1(&bar, ent, ColonneDeRepartition::Intermittent(statut))?;
-    let parts = bar.retraite_t1_repartition.parts(taux, part_sal);
+    let parts = parts_de_la_t1(&bar, ent, ColonneDeRepartition::Intermittent(statut), taux)?;
     Ok(poser_t1(bar, parts))
 }
 

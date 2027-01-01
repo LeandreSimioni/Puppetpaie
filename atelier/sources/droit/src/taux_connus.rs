@@ -6,6 +6,8 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::forme_bareme::{Cet, Contribution, IdDeCotisation, Part, Pile, Rubrique, RubriqueModifiee, TauxDeCotisation, CET, CONTRIBUTION_DE_RUPTURE, FORFAIT_SOCIAL, MALADIE, REGIME_LOCAL, RETRAITE_T1, RETRAITE_T2};
+use crate::grammaire::mesures::RepartitionDeLaRetraite;
+use socle::echec::R;
 use socle::grandeurs::{courte, Taux};
 
 /// Les taux connus, par cotisation et par part.
@@ -13,11 +15,11 @@ use socle::grandeurs::{courte, Taux};
 pub struct TauxConnus(BTreeMap<(IdDeCotisation, bool), BTreeSet<Taux>>);
 
 impl TauxConnus {
-    /// Ceux du bareme `pile` : le socle livre (`contexte::socle_livre_au`), ou celui d'une compagnie, avec sa surcouche.
-    pub fn de(pile: &Pile) -> TauxConnus {
+    /// Ceux du bareme `pile`.
+    pub fn de(pile: &Pile) -> R<TauxConnus> {
         let mut c = TauxConnus::default();
-        c.ajouter(pile);
-        c
+        c.ajouter(pile)?;
+        Ok(c)
     }
 
     /// Ceux de la part `part` de la cotisation `id`.
@@ -75,12 +77,14 @@ impl TauxConnus {
     }
 
     /// Ajoute ceux du bareme `pile`.
-    pub fn ajouter(&mut self, pile: &Pile) {
+    pub fn ajouter(&mut self, pile: &Pile) -> R<()> {
         let mut siens = TauxConnus::default();
         siens.lire(pile);
+        siens.la_retraite(pile, &crate::grammaire::calculs()?.mesures.repartition_de_la_retraite);
         for (k, v) in siens.0 {
             self.0.entry(k).or_default().extend(v);
         }
+        Ok(())
     }
 
     fn lire(&mut self, pile: &Pile) {
@@ -122,7 +126,6 @@ impl TauxConnus {
             self.note(&MALADIE, Part::TauxSal, Some(t.taux()));
         }
         self.le_cpf_d_un_cdd(pile);
-        self.la_retraite(pile);
         // LE REGIME LOCAL D'ALSACE-MOSELLE, qu'un autre logiciel imprime sur la ligne de la maladie, au taux du salarie.
         for t in self.de_la_part(&REGIME_LOCAL, Part::TauxSal).collect::<Vec<_>>() {
             self.note(&MALADIE, Part::TauxSal, Some(t));
@@ -147,19 +150,17 @@ impl TauxConnus {
         }
     }
 
-    /// LA RETRAITE COMPLEMENTAIRE EN TRANCHE 1 : chaque taux (le droit commun, celui d'une organisation patronale) sous
-    /// chaque repartition de branche, avec la CEG ; et avec la CET, que le modele du bulletin imprime sur la meme ligne
-    /// (arrete du 25/02/2016, art. 3 : « Retraite complementaire, CEG et CET »), en tranche 2 aussi.
-    fn la_retraite(&mut self, pile: &Pile) {
-        let rep = &pile.retraite_t1_repartition;
+    /// La retraite complementaire en tranche 1 : chaque taux sous chaque repartition, avec la CEG ; et avec la CET, en
+    /// tranche 2 aussi.
+    fn la_retraite(&mut self, pile: &Pile, repartition: &RepartitionDeLaRetraite) {
+        let t1 = &pile.retraite_t1;
         let organisations = pile.par_organisation_patronale.values().filter_map(|o| o.retraite_t1.as_ref()).flat_map(|t| [&t.permanent, &t.technicien, &t.artiste]).flatten().map(TauxDeCotisation::taux);
-        let taux: Vec<Taux> = std::iter::once(rep.droit_commun.taux.taux()).chain(organisations).collect();
-        let branches = rep.par_idcc.values().map(|b| b.repartition).flat_map(|r| [r.permanent, r.technicien, r.artiste]);
-        for r in std::iter::once(rep.avant_1999.repartition).chain(branches) {
+        let taux: Vec<Taux> = std::iter::once(t1.droit_commun.total()).chain(organisations).collect();
+        for du_salarie in repartition.toutes() {
             for t in &taux {
-                let (pat, sal) = rep.parts(*t, r.parts().1);
-                self.note(&RETRAITE_T1, Part::TauxPat, Some(pat + rep.ceg.pat.taux()));
-                self.note(&RETRAITE_T1, Part::TauxSal, Some(sal + rep.ceg.sal.taux()));
+                let (pat, sal) = repartition.parts(*t, du_salarie);
+                self.note(&RETRAITE_T1, Part::TauxPat, Some(pat + t1.ceg.pat.taux()));
+                self.note(&RETRAITE_T1, Part::TauxSal, Some(sal + t1.ceg.sal.taux()));
             }
         }
         for part in [Part::TauxPat, Part::TauxSal] {

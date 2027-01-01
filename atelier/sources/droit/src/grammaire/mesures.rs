@@ -68,6 +68,12 @@ mod risques;
 pub use risques::ArreteDeTarification;
 mod sante_des_permanents;
 pub use sante_des_permanents::*;
+mod repartition_de_la_retraite;
+pub use repartition_de_la_retraite::*;
+mod formation_des_permanents;
+pub use formation_des_permanents::*;
+mod paiement_a_audiens;
+pub use paiement_a_audiens::*;
 mod transports;
 pub use transports::*;
 mod parts;
@@ -235,6 +241,9 @@ pub struct Mesures {
     pub deduction_des_professions: DeductionDesProfessions,
     pub arretes_de_tarification: ValeursDatees<ArreteDeTarification>,
     pub sante_des_permanents: SanteDesPermanents,
+    pub repartition_de_la_retraite: RepartitionDeLaRetraite,
+    pub formation_des_permanents: FormationDesPermanents,
+    pub paiement_a_audiens: PaiementAAudiens,
     pub majorations_des_conges: MajorationsDesConges,
     pub frais_hors_metropole: FraisHorsMetropole,
     pub apprentissage: std::sync::Arc<ApprentissageDeLaLoi>,
@@ -830,6 +839,9 @@ impl<'a> Lecteur<'a> {
         let deduction_des_professions = f.note(self.deduction_des_professions(&t.deduction_des_professions, &mut formules));
         let arretes_de_tarification = f.note(self.arretes_de_tarification(&t.arretes_de_tarification, &mut formules));
         let sante_des_permanents = f.note(self.sante_des_permanents(&t.sante_des_permanents, &mut formules));
+        let repartition_de_la_retraite = f.note(self.repartition_de_la_retraite(&t.repartition_de_la_retraite, &mut formules));
+        let formation_des_permanents = f.note(self.formation_des_permanents(&t.formation_des_permanents, &mut formules));
+        let paiement_a_audiens = f.note(self.paiement_a_audiens(&t.paiement_a_audiens, &mut formules));
         let majorations_des_conges = f.note(self.majorations_des_conges(&t.majorations_des_conges, &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let trop_percu = f.note(self.trop_percu(&*crate::trop_percu::textes_livres()?, &mut formules));
@@ -888,6 +900,9 @@ impl<'a> Lecteur<'a> {
                 deduction_des_professions: deduction_des_professions?,
                 arretes_de_tarification: arretes_de_tarification?,
                 sante_des_permanents: sante_des_permanents?,
+                repartition_de_la_retraite: repartition_de_la_retraite?,
+                formation_des_permanents: formation_des_permanents?,
+                paiement_a_audiens: paiement_a_audiens?,
                 majorations_des_conges: majorations_des_conges?,
                 frais_hors_metropole: frais_hors_metropole?,
                 apprentissage: apprentissage?.into(),

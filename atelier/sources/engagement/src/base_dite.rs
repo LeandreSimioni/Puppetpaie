@@ -24,7 +24,7 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
             Some(b) => b.en_euros(Assiette::BrutCs)? > Montant::ZERO,
             None => false,
         };
-        return Ok(pile.reduction_generale.textes(pile.fnal, caisse));
+        return pile.reduction_generale.textes(pile.fnal, caisse);
     }
     let heures = droit::grammaire::calculs()?.mesures.heures_en_plus.clone();
     if id == reduction {

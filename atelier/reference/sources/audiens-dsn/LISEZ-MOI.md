@@ -57,8 +57,9 @@ Audiens est un organisme privé : les pages telles que servies (HTML) sont dans 
 
 - `logiciel/donnees/champs-base.json`, `num_conges_spectacles` : le numéro d'immatriculation du salarié, facultatif,
   imprimé sur le bulletin (`documents/src/bulletin.rs`).
-- `logiciel/donnees/organismes-base.json` : le nom de chaque organisme (`nom`), ce que couvre son versement (`objet`)
-  et, pour les trois identifiants d'Audiens, `jour_de_paiement` = 25.
+- `logiciel/donnees/organismes-base.json` : le nom de chaque organisme (`nom`) et ce que couvre son versement (`objet`).
+- `atelier/sources/droit/src/grammaire/mesures/paiement_a_audiens.rs` : le jour du mois suivant où l'on paie à Audiens la
+  retraite, les Congés Spectacles et la prévoyance, lu dans les deux phrases du dossier DSN.
 - `atelier/sources/declarations/src/dsn.rs` : la date de paiement (S21.G00.20.011) du versement à P0983 est le 25 du mois qui
   suit le mois déclaré (elle était la fin du mois suivant le trimestre).
 - `atelier/sources/declarations/src/ordres_paiement.rs` : la boîte de dépôt de la DSN dit, pour la retraite et les Congés

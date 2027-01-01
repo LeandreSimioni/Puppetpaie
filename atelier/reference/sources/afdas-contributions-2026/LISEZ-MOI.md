@@ -13,9 +13,11 @@ Relevé le 04/11/2026 (HTTP 200).
 nommer d'IDCC ; le rattachement de ce tableau aux conventions 2642 (production audiovisuelle) et 3097 (production
 cinématographique) est une lecture du titre.
 
-**Où le moteur s'en sert** : `logiciel/donnees/bareme.json` (depuis le 2026-01-01), `par_convention.2642.hors_bulletin` et
-`par_convention.3097.hors_bulletin` (`contribution_conventionnelle_permanents`, `cpnef_dialogue_social`) ; la
-contribution conventionnelle des intermittents (0,10 %) est dans `autres_1` du corps du barème.
+**Où le moteur s'en sert** : la page des taux (`afdas-taux-contribution-formation-continue-20261104.txt`) est lue par
+`droit/src/grammaire/mesures/formation_des_permanents.rs` (audiovisuel et cinéma, espaces de loisirs), que
+`par_convention.<idcc>.hors_bulletin.formation` du barème désigne ; le vocabulaire y lit aussi la contribution
+conventionnelle des intermittents. Aucune donnée ne cite plus la plaquette de l'audiovisuel : elle garde la trace de la
+collecte 2026.
 
 ## Empreintes
 

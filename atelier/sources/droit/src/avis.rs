@@ -538,7 +538,6 @@ socle::donnee_livree! {
         pub paiement_dit_par_la_dsn: TexteDAvis,
         pub paiement_a_l_urssaf: TexteDAvis,
         pub paiement_de_l_impot: TexteDAvis,
-        pub paiement_a_audiens: TexteDAvis,
         pub paiement_a_l_agirc: TexteDAvis,
         pub correction_dans_la_dsn_suivante: TexteDAvis,
         pub cdd_par_ecrit: TexteDAvis,

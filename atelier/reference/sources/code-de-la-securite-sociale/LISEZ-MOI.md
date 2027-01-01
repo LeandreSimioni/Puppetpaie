@@ -117,7 +117,7 @@ professionnelle (par la victime) ».
   décimales : le coefficient majoré s'arrondit une fois, après la multiplication par b.
 
 **Où le moteur s'en sert** : `atelier/sources/droit/src/reduction.rs` (`reduction_generale`, argument `caisse_conges`) et la
-règle `reduction_generale.majoration_des_caisses` de `logiciel/donnees/bareme.json` ; le test de la règle est
+règle `reduction_de_la_loi` de `logiciel/donnees/vocabulaire.json` ; le test de la règle est
 `droit/tests/droit/reduction.rs`.
 
 ## L'effectif au sens de la sécurité sociale, et son décompte (relevé du 29/10/2026)

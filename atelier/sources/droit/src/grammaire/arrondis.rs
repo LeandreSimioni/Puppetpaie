@@ -33,7 +33,6 @@ pub(super) enum MotDesArrondis {
     Manque,
     SePlaceSur,
     Jamais,
-    Retraite,
     TenuCompte,
     ProduitDe,
 }
@@ -67,7 +66,6 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Manque, &["manque"]),
     (M::SePlaceSur, &["se place sur"]),
     (M::Jamais, &["jamais"]),
-    (M::Retraite, &["retraite"]),
     (M::TenuCompte, &["tenu compte"]),
     (M::ProduitDe, &["produit de l'", "égale au produit", "égal au produit"]),
 ];
@@ -190,7 +188,7 @@ impl Lecteur<'_> {
             arrondi(M::SePlaceSur),
             Lu::Qui(Qui::Employeur),
             arrondi(M::Jamais),
-            arrondi(M::Retraite),
+            super::mesures::notion("retraite"),
         ];
         match self.lire(s)? == dit {
             true => Ok(CentimeDuCoutVise { jamais_sur: FAMILLE_RETRAITE, source: textes.clone() }),
@@ -227,9 +225,10 @@ impl Lecteur<'_> {
 
     /// L'ARRONDI QUE CES EXEMPLES MONTRENT : le seul qui donne a chacun ce que le texte ecrit.
     pub(super) fn arrondi_montre<G: Grandeur + PartialEq>(&self, s: &Source, unite: Unite, exemples: &[(G, G)]) -> R<Arrondi> {
-        let tous = [Vers::LeBas, Vers::LePlusProche, Vers::LeHaut].map(|vers| Arrondi::a(unite, vers));
-        match tous.iter().filter(|a| exemples.iter().all(|(exact, ecrit)| a.de(*exact) == *ecrit)).collect::<Vec<_>>()[..] {
-            [seul] => Ok(*seul),
+        let montre = |vers: &Vers| exemples.iter().all(|(exact, ecrit)| Arrondi::a(unite, *vers).de(*exact) == *ecrit);
+        match [Vers::LeBas, Vers::LePlusProche, Vers::LePlusProcheUnDemiPourRien, Vers::LeHaut].into_iter().filter(montre).collect::<Vec<_>>()[..] {
+            // Aucun demi dans ses exemples.
+            [seul] | [seul @ Vers::LePlusProche, Vers::LePlusProcheUnDemiPourRien] => Ok(Arrondi::a(unite, seul)),
             _ => Err(self.faute(s, "ses exemples ne montrent pas un arrondi, et un seul")),
         }
     }

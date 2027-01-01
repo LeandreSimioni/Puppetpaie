@@ -939,14 +939,12 @@ lisent au-dessus du type, dans le code.
 | ce que la loi et la convention donnent en brut à un arrêt du mois | `engagement::maintien::ComplementsDUnArret` | `engagement/src/maintien.rs` |
 | carence d'un arrêt, telle que l'article d'une convention l'écrit | `droit::clauses::CarenceDUnArret` | `droit/src/clauses.rs` |
 | nombre de fois qu'un texte dit (« deux fois », « le double », « 0,42 x SR », « affecté du coefficient 1,4 ») | `Fois` | `socle/src/valeur_de_texte.rs` |
-| nombre qu'une formule donne à une de ses lettres (« Tmin = 0,0200 ») | `NombreFixe` | `socle/src/valeur_de_texte.rs` |
 | durée qu'un texte dit en jours ou en mois | `DureeCivile` | `socle/src/valeur_de_texte.rs` |
 | rang qu'un texte dit (« à partir du 29e jour ») | `Rang` | `socle/src/valeur_de_texte.rs` |
 | âges qu'un texte vise, de l'un à l'autre | `Ages` | `socle/src/valeur_de_texte.rs` |
 | jour qu'un texte fixe dans l'année | `JourDUneAnnee` | `socle/src/valeur_de_texte.rs` |
 | nombre de paies qu'une moyenne prend (« les trois dernières paies ») | `DernieresPaies` | `socle/src/valeur_de_texte.rs` |
 | arrondi qu'un texte dit (« à l'euro le plus proche ») | `Arrondi` | `socle/src/arrondi.rs` |
-| arrondi qu'un texte ne montre que par ses exemples chiffrés | `ArrondiMontre` | `socle/src/arrondi.rs` |
 | les arrondis, lus dans leurs phrases : une cotisation, ce qui se déclare, ce qui se doit au fisc, un effectif, un taux réduit d'artiste… ; à quelle unité, et vers où | `droit::grammaire::arrondis::{Arrondis, ArrondiLu}` ; `socle::arrondi::{Unite, Vers}` | `droit/src/grammaire/arrondis.rs` |
 | compte d'une boucle ou d'une liste, qui ne se confond pas avec une valeur d'un texte | `Compte` | `socle/src/compte.rs` |
 | règle qu'un texte fixe, ses valeurs dites par sa citation | `droit::regles::Regles` et ses règles (`regle!`) | `droit/src/regles.rs`, `droit/src/source.rs` |
@@ -1317,9 +1315,8 @@ lisent au-dessus du type, dans le code.
 | où le texte d'une convention est servi et où il se pose dans la compagnie | `routes::convention::TexteServi` | `routes/src/convention.rs` |
 | endroit dans le contenu d'un article d'une convention | `officiel::texte_de_convention::EndroitDansLArticle` | `officiel/src/texte_de_convention.rs` |
 | statut | `droit::fiche::Statut` | `droit/src/fiche.rs` |
-| colonne de la répartition de branche | `ColonneDeRepartition` | `droit/src/bareme.rs` |
-| répartition de la tranche 1 | `RepartitionDeLaTrancheUne` | `droit/src/bareme.rs` |
-| majoration de la caisse des congés | `MajorationDesCaisses` | `droit/src/forme_bareme/reduction.rs` |
+| répartition de la retraite en tranche 1 : la part du salarié, par convention et par colonne (permanent, technicien, artiste) | `RepartitionDeLaRetraite`, `ColonneDeRepartition` | `droit/src/grammaire/mesures/repartition_de_la_retraite.rs` |
+| jour où Audiens est payé | `PaiementAAudiens` | `droit/src/grammaire/mesures/paiement_a_audiens.rs` |
 | majoration des congés (caisse de congés) : ses taux | `MajorationsDesConges` | `droit/src/grammaire/mesures/conges.rs` |
 | majoration des congés qu'une paie porte | `CongesMajores` | `droit/src/forme_bareme.rs` |
 | ce qui remplit le taux d'une ligne | `RempliPar` | `droit/src/forme_bareme.rs` |
@@ -1343,7 +1340,8 @@ lisent au-dessus du type, dans le code.
 | contribution d'une convention que la DSN déclare | `ContributionDsn` | `droit/src/forme_bareme.rs` |
 | champ d'une convention selon le secteur de la compagnie | `Secteurs`, `ChampDuSecteur` | `droit/src/forme_bareme.rs` |
 | ce qu'une convention fait payer hors du bulletin | `HorsBulletin`, `Paritarisme`, `DialogueSocial` | `droit/src/forme_bareme.rs` |
-| contribution conventionnelle de formation des permanents, par effectif | `FormationDesPermanents`, `ChampDeLaFormation`, `TauxDeFormation` | `droit/src/forme_bareme.rs` |
+| contribution conventionnelle de formation des permanents, par effectif | `FormationDesPermanents`, `TauxDeFormation` | `droit/src/grammaire/mesures/formation_des_permanents.rs` |
+| champ de la formation (audiovisuel, espaces de loisirs) | `ChampDeLaFormation` | `droit/src/forme_bareme.rs` |
 | niveau de garantie santé | `NiveauDeGarantie` | `droit/src/forme_bareme.rs` |
 | organisation patronale | `OrganisationPatronale` | `droit/src/forme_bareme.rs` |
 | catégorie de la DFS | `CategorieDfs` | `droit/src/forme_bareme.rs` |
@@ -1370,8 +1368,11 @@ lisent au-dessus du type, dans le code.
 | ce que les paies d'un mois d'un salarié domicilié hors de France apportent à sa retenue | `droit::pas::BaseDeLaRetenue` | `droit/src/pas.rs` |
 | taux de PAS que la dernière DSN déposée d'un salarié dit | `compagnie::taux_pas::TauxDUneDsn` | `compagnie/src/taux_pas.rs` |
 | réduction générale d'une paie | `droit::reduction::ReductionGenerale` | `droit/src/reduction.rs` |
-| réduction générale, telle que la loi la fixe | `ReductionDuBareme` | `droit/src/forme_bareme/reduction.rs` |
-| formule de la réduction générale | `FormuleDeLaReduction` | `droit/src/forme_bareme/reduction.rs` |
+| réduction générale que les textes disent, à compter d'un jour | `ReductionDeLaLoi` | `droit/src/grammaire/reduction_generale.rs` |
+| textes de la réduction générale à compter d'un jour, ceux qui changent | `RedactionDeLaReduction` | `droit/src/mots.rs` |
+| qui recouvre l'assurance chômage : l'Urssaf, ou France Travail par exception | `RecouvrementDuChomage` | `droit/src/grammaire/reduction_generale.rs` |
+| réduction générale au jour du barème, et sur quoi elle s'impute | `ReductionDuBareme` | `droit/src/forme_bareme/reduction.rs` |
+| formule écrite dans un texte : ses valeurs, ses signes, ses parenthèses | `FormuleEcrite`, `NomDeValeur`, `ValeurDeFormule`, `Signe` | `droit/src/grammaire/formule_ecrite.rs` |
 | assiette du FNAL de l'employeur | `AssietteDuFnal` | `droit/src/forme_bareme/reduction.rs` |
 | seuil de SMIC d'un taux réduit | `SeuilDeSmic` | `droit/src/forme_bareme/reduction.rs` |
 | identifiant d'une affiliation | `IdentifiantDAffiliation` | `droit/src/code_cotisation.rs` |
@@ -1390,7 +1391,7 @@ lisent au-dessus du type, dans le code.
 | taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
 | la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
 | ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `ModificationDUnTexte`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
-| Tmin et Tdelta de la réduction générale, à un jour | `droit::grammaire::reduction_generale::ValeursDeLaReduction`, `Version` | `droit/src/grammaire/reduction_generale.rs` |
+| valeurs de la réduction générale (T, Tmin et Tdelta) | `droit::grammaire::reduction_generale::ValeursDeLaReduction` | `droit/src/grammaire/reduction_generale.rs` |
 | année d'apprentissage | `droit::contrat_d_apprentissage::AnneeDApprentissage` | `droit/src/contrat_d_apprentissage.rs` |
 | niveau du diplôme préparé (S21.G00.30.025) | `droit::contrat_d_apprentissage::DiplomePrepare` | `droit/src/contrat_d_apprentissage.rs` |
 | formation d'un apprenti (année, diplôme préparé, minimum majoré ou non) | `droit::contrat_d_apprentissage::Formation` | `droit/src/contrat_d_apprentissage.rs` |

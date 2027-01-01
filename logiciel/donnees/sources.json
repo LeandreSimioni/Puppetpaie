@@ -621,7 +621,7 @@
       "fichier": "kali-3090-titres-iv-v-sante-20260923.md",
       "sha256": "f62e95074217f1e8813b5f0f28b7a12c244ef2df788b4c5c7feb8a89765fc811",
       "verification": "manuelle",
-      "verification_comment": "La copie est extraite des archives open data de la DILA, qui se relisent sans compte (`moteur/src/atelier/releve/kali.rs`). La veille KALI (bloc `kali`) dit si la convention bouge apres le releve ; un article 4.22, 5.1 ou 13 de l'accord de 2024 modifie veut dire relire casc-svp-base.json et prevoyance-conventionnelle-base.json.",
+      "verification_comment": "La copie est extraite des archives open data de la DILA, qui se relisent sans compte (`moteur/src/atelier/releve/kali.rs`). La veille KALI (bloc `kali`) dit si la convention bouge apres le releve ; un article 4.22, 5.1 ou 13 de l'accord de 2024 modifie veut dire relire vocabulaire.json (activites_sociales), casc-svp-base.json et prevoyance-conventionnelle-base.json.",
       "nourrit": [
         "prevoyance-conventionnelle-base.json",
         "casc-svp-base.json",
@@ -1001,7 +1001,6 @@
   "sources/union-europeenne/eurlex-tue-art52-version-consolidee-20160607.txt": {"a_relire": {"avant": "2027-12-31", "ou": "le traité, et les États entrés ou sortis depuis : https://eur-lex.europa.eu"}},
   "sources/union-europeenne/eurlex-tfue-art355-version-consolidee-20160607.txt": {"a_relire": {"avant": "2027-12-31", "ou": "le traité en vigueur : https://eur-lex.europa.eu"}},
   "sources/union-europeenne/eurlex-accord-retrait-royaume-uni-20200131.txt": {"fige": "L'accord de sortie du Royaume-Uni, appliqué."},
-  "sources/afdas-contributions-2026/afdas-contributions-2026-audiovisuel-20261104.txt": {"relu": {"avant": "2027-01-10"}},
   "sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2025-v1.3-20250301.txt": {"fige": "Le cahier de 2025."},
   "sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt": {"a_relire": {"avant": "2027-01-10", "ou": "https://www.agirc-arrco.fr/entreprises/mon-entreprise/calculer-et-declarer/documentation-technique-dsn/"}},
   "sources/agirc-arrco/agirc-arrco-circulaire-2018-09-dc-ani-20171117-20181219.txt": {"fige": "La circulaire de 2018 sur l'accord du 17 novembre 2017."},

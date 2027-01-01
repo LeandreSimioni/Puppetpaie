@@ -1112,14 +1112,14 @@ fn taux_de_la_periode(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, mois: Mois) -
     let Some(mut connus) = taux_du_socle(mois)? else { return Ok(None) };
     let ctx = Contexte::de(lu.clone(), aujourdhui, fin);
     if let Some(Some(pile)) = de_cote(ctx.entreprise_lue(&fin).and_then(|e| Ok(de_cote(ctx.bareme_lu(&fin, &e))?)))? {
-        connus.ajouter(&pile);
+        connus.ajouter(&pile)?;
     }
     Ok(Some(connus))
 }
 
 /// Ceux du seul socle livre, sans compagnie.
 fn taux_du_socle(mois: Mois) -> R<Option<TauxConnus>> {
-    Ok(droit::contexte::socle_livre_au(&mois.dernier_jour())?.ok().map(|p| TauxConnus::de(&p)))
+    droit::contexte::socle_livre_au(&mois.dernier_jour())?.ok().map(|p| TauxConnus::de(&p)).transpose()
 }
 
 /// LA LECTURE D'UN BULLETIN DEPOSE QUI N'EST D'AUCUN ENGAGEMENT (la page des droits), ligne par ligne, par le meme chemin

@@ -28,9 +28,7 @@
 //!    « doit être effectué au plus tard : le 15 du mois pour les entreprises comptant au maximum quarante-neuf salariés ;
 //!    le 5 du mois pour les autres » -- le meme 5 ou 15 que `Contexte::echeance_dsn`, sans report. L'option trimestrielle
 //!    sous onze salariés (§ 60) n'est pas modelisee : le moteur reverse chaque mois.
-//! 4. Les organismes dont la base donne `jour_de_paiement` (Audiens : retraite, Conges Spectacles) : « L'echeance de
-//!    paiement pour Audiens est pour un mois M, le 25 du mois M+1 » (Audiens, dossier DSN,
-//!    `atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md`), M etant le mois declare.
+//! 4. Ce qui se paie a Audiens (`organismes::Versements::se_paie_a_audiens`) : au jour que lit `mesures::PaiementAAudiens`.
 //! 5. Une autre institution Agirc-Arrco : « le prelevement sera execute au plus tard le dernier jour ouvre du mois
 //!    d'exigibilite des cotisations » (cahier d'aide a la codification Agirc-Arrco CT2026, p. 47,
 //!    `atelier/reference/sources/agirc-arrco/agirc-arrco-aide-codification-dsn-ct2026-v1.0-20251201.txt`, l. 2401-2405) :
@@ -93,6 +91,8 @@ fn est_agirc_arrco(v: Option<&Versement>) -> bool {
 pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance: u32) -> R<Vec<OrdreEnClair>> {
     let base = droit::organismes::base()?;
     let textes = droit::avis::textes()?;
+    let calculs = droit::grammaire::calculs()?;
+    let a_audiens = &calculs.mesures.paiement_a_audiens;
     let mut out = Vec::new();
     for o in ordres {
         let norme = base.versement(&droit::organismes::OrganismeDeLaDsn::lire(o.organisme.as_str())?);
@@ -126,15 +126,14 @@ pub fn decrire(ordres: &[crate::dsn::OrdreDePaiement], mois: Mois, jour_echeance
             let tete: String = c.next().into_iter().flat_map(char::to_uppercase).collect();
             tete + c.as_str()
         };
-        let jour_norme = norme.and_then(|v| v.jour_de_paiement).map(|j| j.a_ecrire());
         let (date, quand_dit, source): (Option<Jour>, String, Option<Selon>) = if let Some(j) = o.date_paiement {
             (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&textes.paiement_dit_par_la_dsn).into()))
         } else if est_urssaf || dgfip {
             let e = crate::echeance_dsn::du_mois(mois, jour_echeance)?;
             (Some(e.nominale), format!("au plus tard le {}", e.nominale.jj_mm_aaaa()), Some(if dgfip { &textes.paiement_de_l_impot } else { &textes.paiement_a_l_urssaf }.into()))
-        } else if let Some(jour) = jour_norme {
-            let j = jour_du_mois_suivant(mois, jour)?;
-            (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&textes.paiement_a_audiens).into()))
+        } else if norme.is_some_and(|v| base.versements.se_paie_a_audiens(v)) {
+            let j = jour_du_mois_suivant(mois, a_audiens.jour_du_mois_suivant.a_ecrire())?;
+            (Some(j), format!("le {}", j.jj_mm_aaaa()), Some((&a_audiens.source).into()))
         } else if est_agirc_arrco(norme) {
             let j = dernier_ouvre_du_mois_suivant(&o.periode.fin())?;
             (Some(j), format!("au plus tard le {}", j.jj_mm_aaaa()), Some((&textes.paiement_a_l_agirc).into()))

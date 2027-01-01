@@ -102,7 +102,7 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    pub(super) fn sources_de<'t, const N: usize>(&self, textes: &'t Fondement) -> R<[&'t Source; N]> {
+    pub(in crate::grammaire) fn sources_de<'t, const N: usize>(&self, textes: &'t Fondement) -> R<[&'t Source; N]> {
         <[&Source; N]>::try_from(textes.sources()).map_err(|_| socle::fichiers::absent("une phrase d'une règle générale"))
     }
 

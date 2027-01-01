@@ -54,9 +54,10 @@ fn plus_grand<G: PartialOrd>(a: G, b: G) -> G {
 /// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
 /// (`ligne_sans_valeur`).
 fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<HorsBulletinDeLAnnee>, droit::contexte::SansValeur>> {
+    let calculs = droit::grammaire::calculs()?;
     Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| {
         let hb = socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())?;
-        let formation = hb.formation.map(|champ| socle.formation_des_permanents.de(champ).to_vec());
+        let formation = hb.formation.map(|champ| calculs.mesures.formation_des_permanents.de(champ).to_vec());
         Some(HorsBulletinDeLAnnee { paritarisme: hb.financement_paritarisme, avertissement: hb.avertissement_paritarisme, dialogue_social: hb.cpnef_dialogue_social, formation })
     }))
 }
@@ -65,7 +66,7 @@ struct HorsBulletinDeLAnnee {
     paritarisme: Option<droit::forme_bareme::Paritarisme>,
     avertissement: Option<droit::avis::Raison>,
     dialogue_social: Option<droit::forme_bareme::DialogueSocial>,
-    formation: Option<Vec<droit::forme_bareme::TauxDeFormation>>,
+    formation: Option<Vec<droit::grammaire::mesures::TauxDeFormation>>,
 }
 
 pub fn textes_de_la_contribution(contribution: ContributionAnnuelle, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
@@ -738,7 +739,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             false => {
                 let t = tranche(ctx.effectif()?.valeur(an))?;
                 fondements.push((&t.source).into());
-                t.taux.map(|t| t.taux())
+                t.taux
             }
         };
         let permanents = match taux_p {

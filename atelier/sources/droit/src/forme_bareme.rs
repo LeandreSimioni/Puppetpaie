@@ -20,7 +20,7 @@ use socle::date::Jour;
 use serde::Deserialize;
 use socle::grandeurs::{Coefficient, Jours, Montant, Par, Taux};
 use socle::mois::Annee;
-use socle::valeur_de_texte::{Designation, Libelle, MontantDUneCase, Palier, Regle, TauxDUneCase};
+use socle::valeur_de_texte::{Designation, Libelle, MontantDUneCase, Regle};
 
 pub mod reduction;
 pub mod taux;
@@ -409,8 +409,7 @@ ligne! {
         /// La contribution de l'employeur sur les indemnites de rupture.
         #[serde(deserialize_with = "datee::regle")]
         pub contribution_de_rupture: ContributionDeRupture,
-        pub retraite_t1_repartition: RetraiteT1Repartition,
-        pub formation_des_permanents: FormationDesPermanents,
+        pub retraite_t1: RetraiteT1,
         pub tarifs_conventionnels: Option<Tarifs>,
         pub contributions_dsn: Option<Vec<ContributionDsn>>,
         pub secteurs: Option<Secteurs>,
@@ -811,11 +810,17 @@ ligne! {
 }
 
 ligne! {
-    /// Les taux patronal et salarial de la CET.
+    /// Les taux patronal et salarial d'une contribution.
     #[derive(PartialEq)]
     pub struct Cet {
         pub pat: TauxDeCotisation,
         pub sal: TauxDeCotisation,
+    }
+}
+
+impl Cet {
+    pub fn total(&self) -> Taux {
+        self.pat.taux() + self.sal.taux()
     }
 }
 
@@ -1504,40 +1509,11 @@ regle! {
 }
 
 regles! {
-    pub struct RetraiteT1Repartition {
-        pub droit_commun: TauxDit,
-        pub arrondi: ArrondiDeLaTrancheUne,
-        pub avant_1999: RepartitionDAvant1999,
-        pub par_idcc: BTreeMap<crate::fiche::Idcc, RepartitionDeBranche>,
-    }
+    /// Les taux de la retraite complementaire en tranche 1 : sa cotisation, et la contribution d'equilibre general.
+    pub struct RetraiteT1 {}
     designe {
+        pub droit_commun: Cet,
         pub ceg: Cet,
-    }
-}
-
-regle! {
-    pub struct ArrondiDeLaTrancheUne {
-        pub de_la_part_salariale: socle::arrondi::ArrondiMontre,
-    }
-}
-
-impl RetraiteT1Repartition {
-    pub fn parts(&self, total: Taux, sal: Coefficient) -> (Taux, Taux) {
-        let part_sal = self.arrondi.de_la_part_salariale.de(total * sal);
-        (total - part_sal, part_sal)
-    }
-}
-
-regle! {
-    pub struct RepartitionDAvant1999 {
-        pub repartition: crate::bareme::RepartitionDeLaTrancheUne,
-        pub premier_salarie_avant: Annee,
-    }
-}
-
-regle! {
-    pub struct RepartitionDeBranche {
-        pub repartition: crate::bareme::RepartitionParColonne,
     }
 }
 
@@ -1841,29 +1817,6 @@ pub enum ChampDeLaFormation {
 }
 
 impl Designation for ChampDeLaFormation {}
-
-crate::source::regles! {
-    pub struct FormationDesPermanents {
-        pub audiovisuel_et_cinema: Vec<TauxDeFormation>,
-        pub espaces_de_loisirs: Vec<TauxDeFormation>,
-    }
-}
-
-impl FormationDesPermanents {
-    pub fn de(&self, champ: ChampDeLaFormation) -> &[TauxDeFormation] {
-        match champ {
-            ChampDeLaFormation::AudiovisuelEtCinema => &self.audiovisuel_et_cinema,
-            ChampDeLaFormation::EspacesDeLoisirs => &self.espaces_de_loisirs,
-        }
-    }
-}
-
-crate::source::regle! {
-    pub struct TauxDeFormation {
-        pub effectif: Palier<socle::grandeurs::Effectif>,
-        pub taux: Option<TauxDUneCase>,
-    }
-}
 
 crate::source::regle! {
     pub struct DialogueSocial {

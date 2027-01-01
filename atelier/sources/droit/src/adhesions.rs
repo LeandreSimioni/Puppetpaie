@@ -30,7 +30,6 @@ pub fn en_vigueur(depuis: Option<Jour>, jusqu_a: Option<Jour>, p: &Periode) -> b
 regles! {
     /// `casc-svp-base.json`, entier : la CASC-SVP de la 3090, ce que la DSN en declare et sa regularisation hors DSN.
     pub struct CascSvp {
-        pub taux: Vec<TauxCasc>,
         pub dsn: CascDsn,
         pub regularisation: RegularisationCasc,
     }
@@ -39,18 +38,12 @@ regles! {
     }
 }
 
-regle! {
-    pub struct TauxCasc {
-        pub depuis: socle::mois::Annee,
-        pub taux: Taux,
-    }
-}
-
-impl TauxCasc {
-    pub fn de(taux: &[TauxCasc], an: socle::mois::Annee) -> Option<Taux> {
-        taux.iter().filter(|t| t.depuis <= an).max_by_key(|t| t.depuis).map(|t| t.taux)
-    }
-
+/// LE TAUX DE LA CASC-SVP ce jour-la ; `None` : aucun texte ne le dit.
+pub fn taux_de_la_casc(jour: Jour) -> R<Option<Taux>> {
+    const ACTIVITES_SOCIALES: crate::mots::NomDeCotisation = crate::mots::NomDeCotisation::du_moteur("activites_sociales");
+    const DE_LA_3090: crate::mots::NomDeDefinition = crate::mots::NomDeDefinition::du_moteur("de_la_3090");
+    let designee = crate::grammaire::PartDesignee { pour: None, colonne: None, sur: None, qui: None, prelevee_au: None };
+    Ok(crate::grammaire::calculs()?.taux(&ACTIVITES_SOCIALES, &DE_LA_3090, designee, jour)?.map(|t| t.taux()))
 }
 
 regle! {

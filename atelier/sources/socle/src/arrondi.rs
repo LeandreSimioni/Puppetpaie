@@ -1,7 +1,7 @@
 use crate::grandeurs::{decimal, Coefficient, Grandeur};
 use crate::num::Decimal;
 use rust_decimal::RoundingStrategy;
-use crate::valeur_de_texte::{a_plat, nombre_dit_dans, ValeurDeTexte};
+use crate::valeur_de_texte::{a_plat, ValeurDeTexte};
 
 /// A QUELLE UNITE UN NOMBRE S'ARRONDIT.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -73,16 +73,14 @@ impl std::fmt::Display for Arrondi {
 enum Forme {
     ALEuro,
     AuCentiemeInferieur,
-    AuCentiemeLaMoitieVersLeBas,
     ALEntierInferieur,
     ALEntierSuperieur,
 }
 
 impl Forme {
-    const TOUTES: [Forme; 5] = [
+    const TOUTES: [Forme; 4] = [
         Forme::ALEuro,
         Forme::AuCentiemeInferieur,
-        Forme::AuCentiemeLaMoitieVersLeBas,
         Forme::ALEntierInferieur,
         Forme::ALEntierSuperieur,
     ];
@@ -91,7 +89,6 @@ impl Forme {
         let (unite, vers) = match self {
             Forme::ALEuro => (Unite::Entier, Vers::LePlusProche),
             Forme::AuCentiemeInferieur => (Unite::Centieme, Vers::LeBas),
-            Forme::AuCentiemeLaMoitieVersLeBas => (Unite::Centieme, Vers::LePlusProcheUnDemiPourRien),
             Forme::ALEntierInferieur => (Unite::Entier, Vers::LeBas),
             Forme::ALEntierSuperieur => (Unite::Entier, Vers::LeHaut),
         };
@@ -102,7 +99,6 @@ impl Forme {
         match self {
             Forme::ALEuro => &["à l'euro le plus proche"],
             Forme::AuCentiemeInferieur => &["il n'est pas tenu compte de la fraction d'effectif au-delà de la deuxième décimale"],
-            Forme::AuCentiemeLaMoitieVersLeBas => &[],
             Forme::ALEntierInferieur => &["à l'entier inférieur", "nombre entier immédiatement inférieur", "au nombre entier obtenu"],
             Forme::ALEntierSuperieur => &["à l'entier supérieur", "nombre entier immédiatement supérieur"],
         }
@@ -150,71 +146,5 @@ impl ValeurDeTexte for Arrondi {
     fn se_lit_dans(&self, texte: &str) -> bool {
         let texte = sans_coupe(texte);
         Forme::TOUTES.into_iter().filter(|f| f.arrondi() == *self).any(|f| f.mots().iter().any(|m| texte.contains(&a_plat(m))))
-    }
-}
-
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-struct Exemple {
-    somme: Vec<Vec<crate::grandeurs::lu::court::Lue<Coefficient>>>,
-    sur: Option<crate::grandeurs::lu::court::Lue<Coefficient>>,
-    donne: crate::grandeurs::lu::court::Lue<Coefficient>,
-}
-
-impl Exemple {
-    fn exact(&self) -> Option<Decimal> {
-        let mut total = Decimal::ZERO;
-        for produit in &self.somme {
-            let mut p = Decimal::ONE;
-            for f in produit {
-                p = p.checked_mul(decimal(f.0))?;
-            }
-            total = total.checked_add(p)?;
-        }
-        match &self.sur {
-            None => Some(total),
-            Some(d) => total.checked_div(decimal(d.0)),
-        }
-    }
-
-    fn est_dit_par(&self, textes: &[&str]) -> bool {
-        let textes: Vec<String> = textes.iter().map(|t| sans_coupe(t).replace(" x", " x ")).collect();
-        let dit = |n: Decimal| textes.iter().any(|t| nombre_dit_dans(t, n, &|_, _| true, &[]));
-        dit(decimal(self.donne.0)) && self.somme.iter().flatten().chain(&self.sur).map(|n| decimal(n.0)).all(|n| dit(n) || dit(n * Decimal::ONE_HUNDRED))
-    }
-}
-
-#[derive(Debug, Clone, serde::Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct ArrondiMontre {
-    forme: Forme,
-    exemples: Vec<Exemple>,
-}
-
-impl ArrondiMontre {
-    pub fn arrondi(&self) -> Arrondi {
-        self.forme.arrondi()
-    }
-
-    pub fn de<G: Grandeur>(&self, g: G) -> G {
-        self.arrondi().de(g)
-    }
-
-    fn les_donne(&self, forme: Forme) -> bool {
-        self.exemples.iter().all(|e| e.exact().is_some_and(|x| forme.arrondi().arrondir(x) == decimal(e.donne.0)))
-    }
-}
-
-impl ValeurDeTexte for ArrondiMontre {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ArrondiMontre, D::Error> {
-        <ArrondiMontre as serde::Deserialize>::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        self.est_dite_par(&[texte])
-    }
-
-    fn est_dite_par(&self, textes: &[&str]) -> bool {
-        self.exemples.iter().all(|e| e.est_dit_par(textes)) && Forme::TOUTES.into_iter().all(|f| self.les_donne(f) == (f == self.forme))
     }
 }

@@ -121,6 +121,11 @@ regles! {
 }
 
 impl Versements {
+    /// Se paie-t-il a Audiens, au jour qu'elle dit (`mesures::PaiementAAudiens`) ?
+    pub fn se_paie_a_audiens(&self, v: &Versement) -> bool {
+        [&self.conges_spectacles, &self.retraite, &self.prevoyance].iter().any(|a| a.organisme == v.organisme)
+    }
+
     pub fn tous(&self) -> [&Versement; 5] {
         [&self.conges_spectacles, &self.france_travail, &self.retraite, &self.prevoyance, &self.urssaf]
     }
@@ -130,7 +135,6 @@ regle! {
     pub struct Versement {
         pub organisme: OrganismeDeLaDsn,
         pub nom: MotsDuTexte,
-        pub jour_de_paiement: Option<socle::mois::JourDUnMois>,
         pub codes81: Vec<crate::code_cotisation::CleDeTotalisation>,
         pub adresse: Option<MotsDuTexte>,
     }

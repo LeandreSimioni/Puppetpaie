@@ -6602,7 +6602,7 @@ certificat de conformité du dépôt précédent.",
     let echeance_dsn = ctx.echeance_dsn()?;
     let versements_dits = &orgs.base.versements;
     let echeances: HashMap<OrganismeDeLaDsn, Jour> = std::iter::once((versements_dits.france_travail.organisme.clone(), echeance_mois_suivant(mois, echeance_dsn)))
-        .chain(versements_dits.prevoyance.jour_de_paiement.map(|j| (versements_dits.prevoyance.organisme.clone(), echeance_mois_suivant(mois, j.a_ecrire()))))
+        .chain(std::iter::once((versements_dits.prevoyance.organisme.clone(), echeance_mois_suivant(mois, droit::grammaire::calculs()?.mesures.paiement_a_audiens.jour_du_mois_suivant.a_ecrire()))))
         .collect();
     let lignes_23 = lignes_bordereau(&refs, &orgs, ent0, &nic, &bar, &soldes_ta, doeth.as_ref(), csa.as_ref(), mois, &Seuils::du_mois(ctx, mois)?)?;
     let mut lignes_o = Vec::new();
