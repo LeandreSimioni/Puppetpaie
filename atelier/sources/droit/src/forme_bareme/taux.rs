@@ -51,7 +51,6 @@ impl<'de> Deserialize<'de> for TauxNommes {
         let mut d_un_artiste = Vec::new();
         for (nom, ecrit) in ecrits {
             let taux = match ecrit {
-                TauxEcrit::DUnTexte(t) => t.map(|t| TauxNomme { taux: t.taux.taux(), sur: Sur::NonDite, source: t.source }),
                 TauxEcrit::DUneCotisation(c) => c.lu_et_vu(jour).map_err(|e| D::Error::custom(e.phrase))?,
                 TauxEcrit::DUnArtiste(plein) => {
                     d_un_artiste.push((nom, plein));
@@ -86,10 +85,9 @@ impl TauxNomme {
     }
 }
 
-/// UN TAUX TEL QUE LE BAREME L'ECRIT : le nombre d'un texte, la part d'une cotisation que la grammaire lit, ou le tarif
+/// UN TAUX TEL QUE LE BAREME L'ECRIT : la part d'une cotisation que la grammaire lit, ou le tarif
 /// d'un artiste d'un autre taux.
 enum TauxEcrit {
-    DUnTexte(Option<TauxDit>),
     DUneCotisation(PartDUneCotisation),
     DUnArtiste(NomDeTaux),
 }
@@ -144,7 +142,7 @@ impl PartDUneCotisation {
                 let apres = self.lu(*depuis)?.map(|t| t.taux);
                 if let (Some(a), Some(b)) = (avant, apres) {
                     if a != b {
-                        annonces.push((*depuis, super::passe_de(nom, a, b)));
+                        annonces.push((*depuis, super::passe_de(nom.as_str(), a, b)));
                     }
                 }
                 avant = apres;
@@ -196,31 +194,15 @@ impl PartDUneCotisation {
 
 impl<'de> Deserialize<'de> for TauxEcrit {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<TauxEcrit, D::Error> {
-        struct Lecteur;
-        impl<'de> serde::de::Visitor<'de> for Lecteur {
-            type Value = TauxEcrit;
-
-            fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-                f.write_str("les valeurs datées d'un taux, ou le taux d'une cotisation que la grammaire lit")
-            }
-
-            fn visit_seq<A: serde::de::SeqAccess<'de>>(self, seq: A) -> Result<TauxEcrit, A::Error> {
-                datee::regle_annoncee_facultative(serde::de::value::SeqAccessDeserializer::new(seq)).map(TauxEcrit::DUnTexte)
-            }
-
-            fn visit_map<A: serde::de::MapAccess<'de>>(self, map: A) -> Result<TauxEcrit, A::Error> {
-                let t = TauxDesigne::deserialize(serde::de::value::MapAccessDeserializer::new(map))?;
-                let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui, prelevee_au: None };
-                let (cotisation, dite) = match (t.cotisation, t.definition, t.tarif_d_un_artiste) {
-                    (Some(c), Some(definition), None) if t.tableaux.is_empty() => (c, Dite::DansUneDefinition { definition, moins: t.moins }),
-                    (Some(c), None, None) if !t.tableaux.is_empty() && t.moins.is_none() => (c, Dite::DansDesTableaux(t.tableaux)),
-                    (None, None, Some(plein)) if t.tableaux.is_empty() && t.annonce.is_none() => return Ok(TauxEcrit::DUnArtiste(plein)),
-                    _ => return Err(A::Error::custom("un taux est celui d'une part d'une cotisation, dans une définition ou des tableaux du vocabulaire, ou le tarif d'un artiste")),
-                };
-                Ok(TauxEcrit::DUneCotisation(PartDUneCotisation { cotisation, dite, part, annonce: t.annonce }))
-            }
-        }
-        d.deserialize_any(Lecteur)
+        let t = TauxDesigne::deserialize(d)?;
+        let part = PartDesignee { pour: t.pour, colonne: t.colonne, sur: t.sur, qui: t.qui, prelevee_au: None };
+        let (cotisation, dite) = match (t.cotisation, t.definition, t.tarif_d_un_artiste) {
+            (Some(c), Some(definition), None) if t.tableaux.is_empty() => (c, Dite::DansUneDefinition { definition, moins: t.moins }),
+            (Some(c), None, None) if !t.tableaux.is_empty() && t.moins.is_none() => (c, Dite::DansDesTableaux(t.tableaux)),
+            (None, None, Some(plein)) if t.tableaux.is_empty() && t.annonce.is_none() => return Ok(TauxEcrit::DUnArtiste(plein)),
+            _ => return Err(D::Error::custom("un taux est celui d'une part d'une cotisation, dans une définition ou des tableaux du vocabulaire, ou le tarif d'un artiste")),
+        };
+        Ok(TauxEcrit::DUneCotisation(PartDUneCotisation { cotisation, dite, part, annonce: t.annonce }))
     }
 }
 

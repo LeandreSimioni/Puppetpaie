@@ -226,11 +226,6 @@ pub(crate) fn dans<'a>(paies: &'a [Declare], p: &'a Periode) -> impl Iterator<It
     paies.iter().filter(move |d| p.contient(&d.fin))
 }
 
-/// Le SMIC horaire en vigueur le jour `j`, du bareme livre ; aucun : le bareme n'a pas encore de valeur ce jour-la.
-fn smic(j: &Jour) -> R<Option<Par<Montant, Heures>>> {
-    Ok(crate::contexte::socle_livre_au(j)?.ok().and_then(|p| crate::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
-}
-
 /// LES CONDITIONS D'OUVERTURE D'UNE PERIODE `o` : les cachets, les heures, le salaire (quand le SMIC de la date est
 /// livre), chacun sur la fenetre, en mois civils ou en jours, qui compte le plus.
 fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jour, paies: &[Declare], heures_d_un_cachet: Par<Heures, Cachets>) -> R<[Option<ConditionDOuverture>; 3]> {
@@ -246,7 +241,7 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
         JourDuSmic::PremierDeLaPeriode => ps.debut(),
         JourDuSmic::AvantLaPeriode(jour) => jour.le_dernier_au(ps.debut())?,
     };
-    let s = smic(&jour_du_smic)?.map(|smic| {
+    let s = crate::contexte::smic_au(&jour_du_smic)?.map(|smic| {
         let fait: Montant = dans(paies, &ps).filter_map(|d| d.brut).sum();
         ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.salaire.fois_le_smic.reportee(|n| n.le_prix(smic)) }, sur: ps, en_mois_civils: true }
     });

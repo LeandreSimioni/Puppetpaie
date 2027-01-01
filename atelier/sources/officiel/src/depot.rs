@@ -23,6 +23,7 @@ struct Endroit {
     lien: Option<socle::adresse::Url>,
     #[serde(default)]
     phrases: Vec<TexteDit>,
+    datee: Option<TexteDit>,
 }
 
 /// La page des decisions de l'editeur : chacun de ses points est un texte, sa case « On fait ».
@@ -30,7 +31,10 @@ pub const DECISIONS: CheminRelatif = CheminRelatif::du_moteur("atelier/reference
 
 const PHRASES: &str = "phrases";
 const CITATION: &str = "citation";
-const ENDROIT: [&str; 5] = ["fichier", "article", "idcc", "lien", PHRASES];
+/// Les premiers mots de ce qui date le texte (son titre, le debut de sa vigueur), puis cela, entier.
+const DATEE: &str = "datee";
+const DATE: &str = "date";
+const ENDROIT: [&str; 6] = ["fichier", "article", "idcc", "lien", PHRASES, DATEE];
 
 /// Un fichier de donnees : son nom, et ce qu'il porte.
 pub struct Donnee {
@@ -91,13 +95,15 @@ impl<'l> Depot<'l> {
         }
         let mut ecrites = Vec::new();
         for (nom, mut o) in lues {
-            o.echanger(PHRASES, CITATION, &mut |ou, o| match endroit(o).and_then(|e| self.citation(&e)) {
+            let mut prise = |ou: &str, dite: R<String>| match dite {
                 Ok(dite) => Some(dite),
                 Err(e) => {
                     fautes.push(format!("{}{} : {}", nom, ou, e.phrase));
                     None
                 }
-            });
+            };
+            o.echanger(DATEE, DATE, &mut |ou, o| prise(ou, endroit(o).and_then(|e| self.date(&e))));
+            o.echanger(PHRASES, CITATION, &mut |ou, o| prise(ou, endroit(o).and_then(|e| self.citation(&e))));
             ecrites.push(Donnee { nom: nom.to_string(), texte: socle::ecriture::json_en_ligne(&o) });
         }
         if fautes.is_empty() { Ok(ecrites) } else { Err(fautes) }
@@ -105,6 +111,11 @@ impl<'l> Depot<'l> {
 
     fn citation(&mut self, e: &Endroit) -> R<String> {
         self.texte(e)?.citation(&e.phrases)
+    }
+
+    /// Ce qui date ce texte.
+    fn date(&mut self, e: &Endroit) -> R<String> {
+        self.texte(e)?.citation(e.datee.as_slice())
     }
 
     /// Le texte de cet endroit.

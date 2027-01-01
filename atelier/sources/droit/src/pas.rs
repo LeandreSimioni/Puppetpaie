@@ -8,7 +8,6 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
-use crate::forme_bareme::{GrillePas, Pile};
 use crate::type_taux_pas::TypeDeTauxPas;
 use socle::date::Jour;
 use socle::mois::Mois;
@@ -36,7 +35,7 @@ impl TauxDePas {
     /// Le taux nul, ses deux decimales ecrites (`0.00`).
     pub const ZERO: TauxDePas = TauxDePas(Taux::ZERO);
 
-    /// Le taux `t` (la grille du bareme, une DSN lue, une paie importee, une description de l'atelier), ses deux
+    /// Le taux `t` (une grille, une DSN lue, une paie importee, une description de l'atelier), ses deux
     /// decimales ecrites, s'il a la forme de la norme : deux decimales au plus, de 0 a moins de 100 (un ou deux chiffres
     /// avant le point) ; `None` sinon. Le seul chemin d'un taux a un taux de PAS ; un texte entre par `lire`.
     pub fn du_taux(t: Taux) -> Option<TauxDePas> {
@@ -269,34 +268,15 @@ pub enum ZoneDuPas {
     GuyaneMayotte,
 }
 
-pub fn grille(bareme: &Pile, le: Jour, zone: ZoneDuPas) -> R<&GrillePas> {
-    let grilles = &bareme.pas_taux_par_defaut.grilles;
-    let (cle, de_la_zone) = match zone {
-        ZoneDuPas::Metropole => ("metropole", &grilles.metropole),
-        ZoneDuPas::GuadeloupeReunionMartinique => ("guadeloupe_reunion_martinique", &grilles.guadeloupe_reunion_martinique),
-        ZoneDuPas::GuyaneMayotte => ("guyane_mayotte", &grilles.guyane_mayotte),
-    };
-    match de_la_zone.iter().rev().find(|g| g.depuis <= le) {
-        Some(g) => Ok(&g.valeur),
-        None => Err(socle::echec::cle(socle::refus!("Le logiciel n'a pas de grille du prélèvement à la source au {}.", le.jj_mm_aaaa()).phrase, cle)),
-    }
-}
-
-/// `(taux, type de taux)` pour un montant DEJA abattu.
-pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Jour, zone: ZoneDuPas) -> R<(TauxDePas, TypeDeTauxPas)> {
-    let g = grille(bareme, le, zone)?;
-    for t in &g.tranches {
-        if t.retient(montant) {
-            // Le taux de la grille (CGI 204 H, III) a deux decimales au plus : il s'ecrit avec ses deux decimales.
-            let taux = t.taux.0.a_deux_decimales();
-            return match TauxDePas::du_taux(taux) {
-                Some(t) => Ok((t, g.genre)),
-                None => Err(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux))),
-            };
+impl ZoneDuPas {
+    /// Le type que la DSN donne a un taux pris dans la grille de cette zone.
+    pub(crate) fn type_du_taux(self) -> TypeDeTauxPas {
+        match self {
+            ZoneDuPas::Metropole => TypeDeTauxPas::BaremeMensuelMetropole,
+            ZoneDuPas::GuadeloupeReunionMartinique => TypeDeTauxPas::BaremeMensuelGuadeloupeReunionMartinique,
+            ZoneDuPas::GuyaneMayotte => TypeDeTauxPas::BaremeMensuelGuyaneMayotte,
         }
     }
-    // Seul un montant negatif tombe ici : taux zero.
-    Ok((TauxDePas::ZERO, g.genre))
 }
 
 /// LE PRELEVEMENT D'UN VERSEMENT, par l'un des deux chemins : tel que la paie l'ecrit et le relit (les montants en
@@ -339,22 +319,27 @@ impl Versement {
 /// Tout le bloc 50 cote PAS quand aucun taux DGFiP ne s'applique ; pas
 /// d'identifiant (S21.G00.50.008 est interdite hors taux DGFiP).
 pub fn rubriques_par_defaut(
-    bareme: &Pile,
     remuneration_nette_fiscale: Montant,
     le: Jour,
     contrat_court: bool,
     zone: ZoneDuPas,
 ) -> R<Versement> {
     let rnf = remuneration_nette_fiscale.au_centime();
-    let abat = if contrat_court { bareme.pas_taux_par_defaut.abattement_contrats_courts.montant } else { Montant::ZERO };
+    let calculs = crate::grammaire::calculs()?;
+    let sans_taux = &calculs.mesures.prelevement_sans_taux_transmis;
+    let sans_valeur = |quoi: &str| socle::echec::Echec::from(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(format!("mesures.prelevement_sans_taux_transmis.{quoi}")), jour: le });
+    let abat = match contrat_court {
+        true => sans_taux.abattement_d_un_contrat_court.au(&le).ok_or_else(|| sans_valeur("abattement_d_un_contrat_court"))?.valeur,
+        false => Montant::ZERO,
+    };
     // L'abattement ne creuse pas : il se limite a ce qu'il y a a abattre.
     let abat = abat.min(plancher(rnf)).au_centime();
     let soumis = plancher(rnf - abat).au_centime();
-    let (taux, type_taux) = taux_par_defaut(bareme, soumis, le, zone)?;
+    let taux = sans_taux.grilles.de(zone).au(&le).ok_or_else(|| sans_valeur("grilles"))?.valeur.taux(soumis);
     let prelevement = taux.prelevement(soumis).au_centime();
     Ok(Versement {
         taux,
-        type_taux: Some(type_taux),
+        type_taux: Some(zone.type_du_taux()),
         identifiant: None,
         abattement: abat,
         montant_soumis: soumis,
@@ -387,14 +372,13 @@ pub fn sans_taux_recus(fiche: &crate::fiche::ChampsSalarie) -> crate::fiche::Cha
 /// remuneration nette fiscale entiere, sans abattement.
 pub fn du_versement(
     taux: Option<&TauxRecu>,
-    bareme: &Pile,
     remuneration_nette_fiscale: Montant,
     le: Jour,
     contrat_court: bool,
     zone: ZoneDuPas,
 ) -> R<Versement> {
     let Some(t) = taux else {
-        return rubriques_par_defaut(bareme, remuneration_nette_fiscale, le, contrat_court, zone);
+        return rubriques_par_defaut(remuneration_nette_fiscale, le, contrat_court, zone);
     };
     let taux = t.taux;
     let (soumis, prelevement) = au_taux_transmis(taux, remuneration_nette_fiscale);
@@ -458,14 +442,14 @@ impl std::ops::Add for BaseDeLaRetenue {
 }
 
 /// La retenue d'un mois de `base`, au tarif du jour ou la paie se verse (`verse_le`).
-pub fn retenue_du_mois(bar: &Pile, verse_le: Jour, base: BaseDeLaRetenue) -> R<Montant> {
-    let nr = &bar.non_residents;
+pub fn retenue_du_mois(verse_le: Jour, base: BaseDeLaRetenue) -> R<Montant> {
+    let calculs = crate::grammaire::calculs()?;
+    let dite = &calculs.retenue_des_non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
-    let salaires = abattu(base.salaires, nr.abattement_des_salaires.taux.taux()).au_centime();
+    let salaires = abattu(base.salaires, dite.abattement_des_salaires).au_centime();
     if salaires > Montant::ZERO {
-        let calculs = crate::grammaire::calculs()?;
-        let tarif = calculs.retenue_des_non_residents.tarif(verse_le)?;
+        let tarif = dite.tarif(verse_le)?;
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {
             // La derniere tranche n'a pas de limite : elle va jusqu'au salaire.
@@ -482,10 +466,10 @@ pub fn retenue_du_mois(bar: &Pile, verse_le: Jour, base: BaseDeLaRetenue) -> R<M
             }
         }
     }
-    let artistes = abattu(base.artistes, nr.retenue_des_artistes.abattement).au_centime();
-    retenue += artistes * nr.retenue_des_artistes.taux.en_coefficient();
+    let artistes = abattu(base.artistes, dite.des_artistes.abattement).au_centime();
+    retenue += artistes * dite.des_artistes.taux.en_coefficient();
     let retenue = retenue.au_centime();
-    Ok(if nr.sans_retenue.par_mois.retient(retenue) { Montant::ZERO } else { retenue })
+    Ok(if retenue <= dite.sans_retenue_jusqu_a { Montant::ZERO } else { retenue })
 }
 
 /// LE VERSEMENT D'UNE PAIE D'UN SALARIE DOMICILIE HORS DE FRANCE : ni taux ni prelevement (CGI 204 D ; fiche

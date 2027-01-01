@@ -2636,8 +2636,8 @@ fn rang_parmi(ctx: &Contexte, stock: &stock::Stock, du_mois: &[Objet], o: &Objet
 }
 
 /// Le prelevement a la source de la paie `p`, au taux que la DGFiP a transmis et qui vaut le jour de son paiement
-/// (`droit::pas::taux_dgfip`), sinon a la grille de l'article 204 H ; `None` pour un mois sans paie. Un bareme sans
-/// grille refuse le calcul : un prelevement ne se devine pas (regle 1), et aucun document ne le calcule a la place.
+/// (`droit::pas::taux_dgfip`), sinon a la grille de l'article 204 H ; `None` pour un mois sans paie. Un jour
+/// sans grille refuse le calcul : un prelevement ne se devine pas (regle 1), et aucun document ne le calcule a la place.
 ///
 /// Un salarie domicilie hors de France n'a pas de prelevement (CGI 204 D) : sa paie retient ce que sa retenue du mois
 /// (`droit::pas::retenue_du_mois`) gagne a la compter, apres les paies de son salarie qui la precedent dans le mois
@@ -2650,7 +2650,6 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<
         return Ok(None);
     }
     let fin = e.periode_payee()?.fin();
-    let bareme = ctx.bareme(&fin.mois_civil().premier_jour())?;
     match p.salarie.champs.domicile_fiscal() {
         DomicileFiscal::EnFrance => {}
         DomicileFiscal::HorsDeFrance(RetenueALaSource::ExclueParUneConvention) => return Ok(Some(droit::pas::non_resident(None))),
@@ -2660,15 +2659,15 @@ pub(crate) fn prelevement(ctx: &Contexte, p: &Paie, avant: &[Paie]) -> R<Option<
             for a in avant.iter().filter(|a| a.salarie.id == p.salarie.id && !a.sans_paie()) {
                 deja = deja + base_de_la_retenue(a)?;
             }
-            let apres = droit::pas::retenue_du_mois(&bareme, verse, deja + base_de_la_retenue(p)?)?;
-            let retenue = apres - droit::pas::retenue_du_mois(&bareme, verse, deja)?;
+            let apres = droit::pas::retenue_du_mois(verse, deja + base_de_la_retenue(p)?)?;
+            let retenue = apres - droit::pas::retenue_du_mois(verse, deja)?;
             return Ok(Some(droit::pas::non_resident(Some(retenue))));
         }
     }
     let verse = e.date_du_versement()?;
     let taux = droit::pas::taux_dgfip(ctx, &p.salarie.id, Some(verse), Some(e.mois))?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
-    Ok(Some(droit::pas::du_versement(taux.as_ref(), &bareme, assiette_du_pas(p)?, verse, court, droit::pas::ZoneDuPas::Metropole)?))
+    Ok(Some(droit::pas::du_versement(taux.as_ref(), assiette_du_pas(p)?, verse, court, droit::pas::ZoneDuPas::Metropole)?))
 }
 
 /// CE QUE LA PAIE `p` APPORTE A LA RETENUE de son salarie domicilie hors de France (`droit::pas::BaseDeLaRetenue`) : la
@@ -2717,18 +2716,17 @@ pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant,
 ///   de prelevement (`None`) : la DSN refuse, le bulletin le dit. Son versement porte un montant soumis nul (fiche
 ///   1810, `droit::pas::du_versement`).
 ///
-/// Un bareme sans grille refuse, comme pour une paie (regle 1).
+/// Un jour sans grille refuse, comme pour une paie (regle 1).
 pub fn prelevement_de_la_correction(
     ctx: &Contexte, apres: &Paie, net_imposable_declare: Montant, taux_origine: Option<&droit::pas::TauxDePas>, versement: Mois,
 ) -> R<PrelevementDeLaCorrection> {
-    let (debut, fin) = (versement.premier_jour(), versement.dernier_jour());
+    let fin = versement.dernier_jour();
     // Le net imposable declare comptait les rappels de salaire que la paie versait : la paie corrigee les compte aussi.
     let difference = apres.net_imposable_verse() - net_imposable_declare;
     let e = &apres.engagement;
     let taux = droit::pas::taux_dgfip(ctx, &apres.salarie.id, Some(fin), Some(versement))?;
-    let bareme = ctx.bareme(&debut)?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), fin)?;
-    let versement = droit::pas::du_versement(taux.as_ref(), &bareme, difference, fin, court, droit::pas::ZoneDuPas::Metropole)?;
+    let versement = droit::pas::du_versement(taux.as_ref(), difference, fin, court, droit::pas::ZoneDuPas::Metropole)?;
     let prelevement = if difference < Montant::ZERO {
         taux_origine.map(|t| (*t, t.prelevement(difference).au_centime()))
     } else {
@@ -3087,10 +3085,9 @@ fn calculer_le_versement(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, o: 
     let date = jour_du_versement_de_rappels(ctx, &contrat, mois, v.date_paiement)?;
     let e = &contrat.engagement;
     let taux = droit::pas::taux_dgfip(ctx, &salarie, Some(date), Some(mois))?;
-    let bareme = ctx.bareme(&mois.premier_jour())?;
     let court = droit::natures::contrat_court(&*e.nat()?, &e.contrat(), e.periode_payee()?.fin())?;
     let net_imposable = crate::rappel::RappelCotise::net_imposable_de(&rappels);
-    let pas = droit::pas::du_versement(taux.as_ref(), &bareme, net_imposable, mois.dernier_jour(), court, droit::pas::ZoneDuPas::Metropole)?;
+    let pas = droit::pas::du_versement(taux.as_ref(), net_imposable, date, court, droit::pas::ZoneDuPas::Metropole)?;
     Ok(crate::rappel::VersementDeRappels { rappels, date_du_versement: date, pas, bulletin: None, le: maintenant() })
 }
 

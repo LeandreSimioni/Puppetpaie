@@ -14,12 +14,12 @@ pub const COMMUNES_DE_NAISSANCE: [&str; 2] = [
     "insee-cog-communes/insee-cog-communes-outremer-depuis-1943-20260101.csv",
 ];
 
-/// Les tables livrees, chacune avec son nom dans `logiciel/donnees/`, tirees des textes deposes dans `sources`, lues a
-/// `jour` (la plus ancienne valeur du bareme livre a ce jour : `releve::plus_ancien_jour_du_bareme`).
-pub fn reduire(sources: &Path, jour: &socle::date::Jour) -> R<Vec<(&'static str, String)>> {
+/// Les tables livrees, chacune avec son nom dans `logiciel/donnees/`, tirees des textes deposes dans `sources`, depuis le
+/// debut du bareme livre.
+pub fn reduire(sources: &Path) -> R<Vec<(&'static str, String)>> {
     let lu = |chemin: &str| std::fs::read(sources.join(chemin)).map_err(|e| socle::echec::du_disque(&sources.join(chemin), &e));
     let vm = String::from_utf8(lu(VERSEMENT_MOBILITE)?).map_err(|_| socle::refus!("{} : le CSV n'est pas en UTF-8.", VERSEMENT_MOBILITE))?;
-    let depuis = super::plus_ancien_jour_du_bareme(jour)?;
+    let depuis = droit::forme_bareme::debut_du_bareme()?;
     // L'en-tete de la base de La Poste est en Latin-1, ses lignes en ASCII : chaque octet est son caractere.
     let communes: String = lu(COMMUNES)?.iter().map(|&o| o as char).collect();
     let naissance = COMMUNES_DE_NAISSANCE
@@ -50,7 +50,7 @@ pub fn commande(args: &[socle::ligne::Argument]) -> std::process::ExitCode {
         return ExitCode::from(2);
     }
     let ecrire = || -> R<()> {
-        for (nom, contenu) in reduire(Path::new(&args[0]), &droit::contexte::aujourdhui()?)? {
+        for (nom, contenu) in reduire(Path::new(&args[0]))? {
             let p = Path::new(&args[1]).join(nom);
             std::fs::write(&p, contenu).map_err(|e| socle::echec::du_disque(&p, &e))?;
             dire!("{}", p.display());

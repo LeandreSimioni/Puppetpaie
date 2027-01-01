@@ -1257,8 +1257,8 @@ impl AbsenceCoupee {
 fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &SuspensionSaisie, m: &MoisDuContrat, heures: Heures) -> R<(Option<crate::LignePaie>, Vec<Avis>)> {
     use crate::activite_partielle as ap;
     let jour = s.debut.max(m.presence.debut());
-    let regle = ap::RegleDuJour::au(ctx, jour)?;
-    let Some(h) = ap::heure_chomee(&regle, ctx.smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
+    let regle = ap::RegleDuJour::au(jour)?;
+    let Some(h) = ap::heure_chomee(&regle, droit::contexte::smic(&jour)?, &m.heure).filter(|_| !heures.est_nul()) else { return Ok((None, Vec::new())) };
     let taux = match s.taux {
         Some(dit) => dit,
         None => h.indemnite,

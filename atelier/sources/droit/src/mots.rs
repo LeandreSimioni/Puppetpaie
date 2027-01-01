@@ -311,6 +311,17 @@ regles! {
         pub tarif: TextesDUnReleve,
         pub par_mois: Fondement,
         pub de_l_annee: BTreeMap<NomDeDefinition, TextesDUnTarif>,
+        pub abattement_des_salaires: Fondement,
+        pub des_artistes: TextesDeLaRetenueDesArtistes,
+        pub sans_retenue: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaRetenueDesArtistes {
+        pub base: Fondement,
+        pub sans_les_cotisations: Fondement,
+        pub taux: Fondement,
     }
 }
 
@@ -435,7 +446,92 @@ regles! {
         pub transports: TextesDesTransports,
         pub activite_partielle: TextesDeLActivitePartielle,
         pub franchise_de_tva: TextesDeLaFranchise,
+        pub valeurs_datees: TextesDesValeursDatees,
+        pub prelevement_sans_taux_transmis: TextesDuPrelevement,
+        pub deduction_des_professions: TextesDeLaDeduction,
+        pub arretes_de_tarification: Vec<TextesDUnArrete>,
+        pub sante_des_permanents: BTreeMap<crate::forme_bareme::NiveauDeGarantie, TextesDUnNiveauDeSante>,
+        pub majorations_des_conges: TextesDesMajorationsDesConges,
         pub frais_hors_metropole: TextesDesFraisHorsMetropole,
+    }
+}
+
+regles! {
+    /// Le SMIC et les plafonds : la ligne d'une table, puis chaque texte qui les releve.
+    pub struct TextesDesValeursDatees {
+        pub smic_du_boss: Fondement,
+        pub smic: Vec<Fondement>,
+        pub plafond_du_boss: Fondement,
+        pub plafond_journalier_d_audiens: Fondement,
+        pub plafonds: Vec<TextesDUnPlafond>,
+    }
+}
+
+regles! {
+    pub struct TextesDUnPlafond {
+        pub mensuel: Fondement,
+        pub journalier: Fondement,
+    }
+}
+
+regles! {
+    /// Le prelevement a la source sans taux transmis : les grilles de chaque zone, et l'abattement d'un contrat court.
+    pub struct TextesDuPrelevement {
+        pub metropole: Vec<TextesDUneGrille>,
+        pub guadeloupe_reunion_martinique: Vec<TextesDUneGrille>,
+        pub guyane_mayotte: Vec<TextesDUneGrille>,
+        pub abattement_d_un_contrat_court: Vec<Fondement>,
+    }
+}
+
+regles! {
+    /// La deduction forfaitaire specifique : les professions d'un meme taux, et ses deux limites.
+    pub struct TextesDeLaDeduction {
+        pub categories: BTreeMap<crate::forme_bareme::CategorieDfs, TextesDUneCategorie>,
+        pub annee_par_annee: Fondement,
+        pub par_annee: Fondement,
+        pub de_la_reduction: Fondement,
+    }
+}
+
+regles! {
+    /// Un niveau de complementaire sante : les fiches de l'organisme pour chaque personne, et la clause que ce niveau suit.
+    pub struct TextesDUnNiveauDeSante {
+        pub assure: Fondement,
+        pub conjoint: Fondement,
+        pub enfant: Fondement,
+        pub de_la_convention: Option<Fondement>,
+    }
+}
+
+regles! {
+    /// L'arrete de tarification d'une annee : son titre, la colonne qu'il ajoute au taux national, ses rangees et leurs notes.
+    pub struct TextesDUnArrete {
+        pub titre: Fondement,
+        pub seconde_colonne: Option<Fondement>,
+        pub risques: Fondement,
+        pub notes: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDUneCategorie {
+        pub professions: Fondement,
+        pub suppression: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDUneGrille {
+        pub a_compter_du: Fondement,
+        pub tableau: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesMajorationsDesConges {
+        pub droit_commun: Fondement,
+        pub apprentissage_d_un_intermittent: Fondement,
     }
 }
 

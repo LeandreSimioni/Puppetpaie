@@ -82,7 +82,7 @@ pub fn relever(sources: &Path, donnees: &Path, telecharger: &dyn Fn(&str) -> R<V
     }
     // Ce qui se livre : ce qu'une paie peut lire, depuis la plus ancienne valeur du bareme livre.
     let jour = droit::contexte::aujourdhui()?;
-    let depuis = crate::releve::plus_ancien_jour_du_bareme(&jour)?;
+    let depuis = droit::forme_bareme::debut_du_bareme()?;
     let livres: Vec<String> =
         JEUX.iter().zip(&textes).map(|((_, _, _, cles), t)| droit::missions::pour_les_paies(t, cles, &depuis)).collect::<Result<_, _>>()?;
     let (lieux, taux) = droit::missions::verifier(&livres[0], &livres[1])?;

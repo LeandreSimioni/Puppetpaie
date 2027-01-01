@@ -1532,18 +1532,10 @@ pub(crate) struct NiveauDeSante {
     pub(crate) libelle: String,
 }
 
-pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
-    let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
-        Ok(Ok(p)) => p,
-        Ok(Err(sans_valeur)) => return Ok(Err(socle::echec::Echec::from(sans_valeur).phrase)),
-        Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase)),
-        Err(e) => return Err(e),
-    };
-    Ok(Ok(pile
-        .niveaux_de_sante
-        .iter()
-        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure.taux.taux())) })
-        .collect()))
+pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Vec<NiveauDeSante>> {
+    let calculs = droit::grammaire::calculs()?;
+    let au_jour = calculs.mesures.sante_des_permanents.niveaux().filter_map(|(n, t)| t.assure.au(&ctx.aujourdhui).map(|v| (n, v.valeur)));
+    Ok(au_jour.map(|(n, taux)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(taux)) }).collect())
 }
 
 // -------------------------------------------------------------------- l'etat

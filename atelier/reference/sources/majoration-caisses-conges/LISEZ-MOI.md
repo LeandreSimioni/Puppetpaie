@@ -2,7 +2,7 @@
 
 Pourquoi le FNAL et le versement mobilité d'un intermittent se calculent sur le brut × 1,115, sa taxe d'apprentissage sur
 le brut × 1,10 (CTP 334 et 332, 900 et 921, 992 ; `brut_x115`, `brut_x115_plafonne`, `brut_x110` des barèmes ;
-`majorations_des_conges`). Déposé le 10/10/2026 : jusque-là, la majoration n'était tenue que par les DSN
+`mesures.majorations_des_conges` du vocabulaire). Déposé le 10/10/2026 : jusque-là, la majoration n'était tenue que par les DSN
 de CoolPaie (`organismes-base.json`, `_note_ctp`).
 
 ## Les fichiers
@@ -93,7 +93,7 @@ Relevé par `atelier/outils/relever_les_codes.py` (base LEGI de la DILA, 455 liv
 
 ## Ce que le moteur en fait (lot V1n, 10/10/2026)
 
-Une majoration se pose **une fois**, dans le barème : `majorations_des_conges` porte les deux taux avec leur phrase ;
+Une majoration se lit **une fois**, dans ses deux phrases (`mesures.majorations_des_conges` du vocabulaire) ;
 `conges_majores` dit laquelle une paie prend (celle d'un intermittent, celle de droit commun, aucune). `calcul::calculer` en tire `brut_x115`, `brut_x110`,
 `brut_x115_plafonne` (R2) et, sous déduction forfaitaire, leurs formes abattues (`brut_x115_dfs`, `brut_x110_dfs`,
 `brut_x115_plafonne_dfs`, R6) ; le bulletin, le bloc 81 et le bordereau lisent ces assiettes.

@@ -54,6 +54,8 @@ pub enum FauteDeSource {
     SourcesMelees,
     /// Un article de code dit dans `legifrance` et encore dans `article`.
     ArticleDitDeuxFois,
+    /// Ce qui date un texte ne dit ni le debut de sa vigueur, ni une annee seule.
+    DateIllisible,
     ArticleDeConvention,
     /// Un article du texte d'une convention dont l'emetteur n'est pas la convention.
     EmetteurDUnArticleDeConvention,
@@ -73,6 +75,7 @@ impl std::fmt::Display for FauteDeSource {
             FauteDeSource::SourceIncomplete => "une source nomme son fichier (ou, pour un article de convention, son `idcc`), son émetteur, sa citation et son lien",
             FauteDeSource::SourcesMelees => "des `sources` ne portent rien d'autre",
             FauteDeSource::ArticleDitDeuxFois => "l'article d'un code se dit dans `legifrance`, et pas encore dans `article`",
+            FauteDeSource::DateIllisible => "ce qui date un texte dit le début de sa vigueur, ou une année et une seule",
             FauteDeSource::ArticleDeConvention => {
                 "un article de convention, cité sans fichier, se dit par son seul lien : son adresse sur Légifrance, qui finit par KALIARTI et douze chiffres"
             }
@@ -264,8 +267,7 @@ pub struct Source {
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     /// L'article d'un code que la source cite, sur Legifrance : il fait le nom du passage et son adresse.
     pub legifrance: Option<crate::dila::ArticleDeLegifrance>,
-    /// L'annee dont le texte dit les taux, quand un autre en dit ceux d'une annee suivante (`Source::de_l_annee`).
-    pub annee: Option<socle::mois::Annee>,
+    pub date: Option<crate::grammaire::DateDUnTexte>,
     lien: socle::adresse::Url,
 }
 
@@ -280,13 +282,14 @@ struct SourceLue {
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
     idcc: Option<crate::fiche::Idcc>,
-    annee: Option<socle::mois::Annee>,
+    date: Option<socle::forme::TexteDit>,
 }
 
 impl TryFrom<SourceLue> for Source {
     type Error = FauteDeSource;
     fn try_from(l: SourceLue) -> Result<Self, FauteDeSource> {
-        let SourceLue { fichier, emetteur, article, lien, citation, annexe, legifrance, idcc, annee } = l;
+        let SourceLue { fichier, emetteur, article, lien, citation, annexe, legifrance, idcc, date } = l;
+        let date = date.map(|d| crate::grammaire::date_d_un_texte(&d).ok_or(FauteDeSource::DateIllisible)).transpose()?;
         if article.is_some() && legifrance.is_some() {
             return Err(FauteDeSource::ArticleDitDeuxFois);
         }
@@ -304,7 +307,7 @@ impl TryFrom<SourceLue> for Source {
             },
             (None, None) => return Err(FauteDeSource::SourceIncomplete),
         };
-        let source = Source { texte, emetteur, citation, annexe, legifrance, annee, lien };
+        let source = Source { texte, emetteur, citation, annexe, legifrance, date, lien };
         if source.lien.texte().starts_with(DEPOT_PUBLIC.texte()) && source.copie().is_none_or(|c| c != source.lien) {
             return Err(FauteDeSource::CopieDUnAutreTexte);
         }
@@ -339,11 +342,10 @@ impl Source {
         Ok(Source { citation: socle::forme::TexteDit::lire(passage)?, ..self.clone() })
     }
 
-    /// CELLES QUI DISENT LE TAUX DE L'ANNEE `annee` : les textes sans annee, et, de ceux qui en ont une, les derniers
-    /// parus pour cette annee-la ou avant.
-    pub fn de_l_annee<'a>(sources: &[&'a Source], annee: socle::mois::Annee) -> Vec<&'a Source> {
-        let derniere = sources.iter().filter_map(|s| s.annee).filter(|a| *a <= annee).max();
-        sources.iter().copied().filter(|s| s.annee.is_none() || s.annee == derniere).collect()
+    /// CELLES QUI DISENT LE TAUX DE CE JOUR : les textes que rien ne date, et, des autres, les derniers a valoir.
+    pub fn du_jour<'a>(sources: &[&'a Source], jour: socle::date::Jour) -> Vec<&'a Source> {
+        let derniere = sources.iter().filter_map(|s| s.date).map(|d| d.jour()).filter(|d| *d <= jour).max();
+        sources.iter().copied().filter(|s| s.date.is_none() || s.date.map(|d| d.jour()) == derniere).collect()
     }
 
     /// La convention dont le texte est (son IDCC), s'il est d'une convention qui en a un : celle d'un article du texte
@@ -589,18 +591,19 @@ struct FondementLu {
     annexe: Option<crate::emplois::AnnexeChomage>,
     legifrance: Option<crate::dila::ArticleDeLegifrance>,
     idcc: Option<crate::fiche::Idcc>,
+    date: Option<socle::forme::TexteDit>,
     sources: Option<Vec<Source>>,
 }
 
 impl TryFrom<FondementLu> for Fondement {
     type Error = FauteDeSource;
     fn try_from(l: FondementLu) -> Result<Self, FauteDeSource> {
-        let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.lien.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some();
+        let a_plat = l.fichier.is_some() || l.emetteur.is_some() || l.article.is_some() || l.lien.is_some() || l.citation.is_some() || l.legifrance.is_some() || l.idcc.is_some() || l.date.is_some();
         match (l.sources, l.emetteur, l.citation, l.lien) {
             (Some(sources), None, None, None) if !a_plat && !sources.is_empty() => Ok(Fondement(sources.into())),
             (Some(_), ..) => Err(FauteDeSource::SourcesMelees),
             (None, Some(emetteur), Some(citation), Some(lien)) => {
-                let seule = SourceLue { fichier: l.fichier, emetteur, article: l.article, lien, citation, annexe: l.annexe, legifrance: l.legifrance, idcc: l.idcc, annee: None };
+                let seule = SourceLue { fichier: l.fichier, emetteur, article: l.article, lien, citation, annexe: l.annexe, legifrance: l.legifrance, idcc: l.idcc, date: l.date };
                 Ok(Fondement(std::sync::Arc::from([Source::try_from(seule)?])))
             }
             (None, ..) => Err(FauteDeSource::SourceIncomplete),

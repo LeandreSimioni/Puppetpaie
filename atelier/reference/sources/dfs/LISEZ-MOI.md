@@ -27,8 +27,8 @@ Les codes sont relevés à leur place : CSS R. 242-1, L. 241-13 et D. 241-7 (`..
 
 ## Ce qu'on en lit, et où le moteur s'en sert
 
-**Arrêté du 4 septembre 2025, art. 9** (`calcul::deduction_forfaitaire`, `calcul::abattement_dfs`, barèmes
-`deduction_forfaitaire`) :
+**Arrêté du 4 septembre 2025, art. 9** (`calcul::deduction_forfaitaire`, `calcul::abattement_dfs` ; les professions,
+leurs taux, leurs baisses et les deux limites se lisent, `mesures.deduction_des_professions` de `vocabulaire.json`) :
 - I, al. 1 : « les professions, prévues à l'article 5 de l'annexe IV du code général des impôts dans sa rédaction en
   vigueur au 31 décembre 2000 […] peuvent bénéficier d'une déduction forfaitaire spécifique. Cette déduction est, dans la
   limite de **7 600 euros par année civile**, calculée en fonction des taux prévus à l'article 5 […] ». → le plafond

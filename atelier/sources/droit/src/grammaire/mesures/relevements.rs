@@ -3,6 +3,7 @@
 use super::{notion, Rapport};
 use crate::grammaire::taxe_sur_les_salaires::{AbattementDesAssociations, MotDeLaTaxe, TauxMajore, TauxMajores};
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
+use crate::grammaire::frais::MotDesFrais;
 use crate::grammaire::{Calculs, Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::mots::{NomDeDefinition, TextesDeLAbattement, TextesDeLaRetenue, TextesDUnReleve, TextesDUnTarif, TextesDUneTranche};
 use crate::source::Fondement;
@@ -56,6 +57,17 @@ pub struct TarifDeLaRetenue {
 #[derive(Debug, Clone)]
 pub struct RetenueDesNonResidents {
     tarifs: Vec<TarifDeLaRetenue>,
+    pub abattement_des_salaires: Taux,
+    pub des_artistes: RetenueDesArtistes,
+    /// Une retenue d'un mois qui ne depasse pas ce montant ne se fait pas.
+    pub sans_retenue_jusqu_a: Montant,
+}
+
+/// La retenue d'un artiste : ce qui s'en abat, puis son taux.
+#[derive(Debug, Clone, Copy)]
+pub struct RetenueDesArtistes {
+    pub abattement: Taux,
+    pub taux: Taux,
 }
 
 impl RetenueDesNonResidents {
@@ -67,13 +79,20 @@ impl RetenueDesNonResidents {
 impl Calculs {
     /// Le tarif de la retenue que la grammaire a lu.
     pub fn formules_de_la_retenue_des_non_residents(&self) -> Vec<String> {
-        self.retenue_des_non_residents.tarifs.iter().map(|t| {
+        let dite = &self.retenue_des_non_residents;
+        let hors_du_tarif = [
+            format!("[retenue à la source d'un non-résident, abattement des salaires] = {} %", socle::texte::virgule(dite.abattement_des_salaires)),
+            format!("[retenue à la source d'un artiste non-résident] = {} % après un abattement de {} %", socle::texte::virgule(dite.des_artistes.taux), socle::texte::virgule(dite.des_artistes.abattement)),
+            format!("[retenue à la source d'un non-résident, par mois] nulle jusqu'à {}", socle::texte::euros(dite.sans_retenue_jusqu_a)),
+        ];
+        let tarifs = dite.tarifs.iter().map(|t| {
             let tranches = t.tranches.iter().map(|x| match x.jusqu_a {
                 Some(limite) => format!("{} % jusqu'à {}", socle::texte::virgule(x.taux), socle::texte::euros(limite)),
                 None => format!("{} % au-delà", socle::texte::virgule(x.taux)),
             });
             format!("[retenue à la source d'un non-résident, par mois] à compter du {} : {}", t.a_compter_du.jj_mm_aaaa(), tranches.collect::<Vec<_>>().join(", "))
-        }).collect()
+        });
+        tarifs.chain(hors_du_tarif).collect()
     }
 }
 
@@ -121,7 +140,16 @@ impl Lecteur<'_> {
             let source = Fondement::reunis([&t.tarif.montant, &t.par_mois, &t.tarif.proportion, &t.tarif.arrondi, &tranche.source].to_vec()).ok_or_else(|| socle::fichiers::absent("le texte d'un montant relevé"))?;
             tarifs.push(TarifDeLaRetenue { a_compter_du: tranche.a_compter_du(), d_un_an, tranches: loi.tranches(loi.d_un_mois(d_un_an)), source });
         }
-        Ok(RetenueDesNonResidents { tarifs })
+        let (n, frais, formules) = (notion, Lu::DesFrais(MotDesFrais::FraisProfessionnels), &mut Vec::new());
+        let sujets = [n("retenue_a_la_source"), n("net"), n("impot_sur_le_revenu"), n("apres"), n("abattement"), frais.clone()];
+        let abattement_des_salaires = self.selon(&t.abattement_des_salaires, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        let sujets = [n("brut"), n("apres"), n("deduction"), n("abattement"), frais];
+        let abattement = self.selon(&t.des_artistes.base, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        self.selon(&t.des_artistes.sans_les_cotisations, &[n("exclu_du_calcul")], formules, |_| Ok(()))?;
+        let taux = self.selon(&t.des_artistes.taux, &[], formules, |x| x.posee(Rapport::Vaut))?;
+        let sujets = [n("retenue_a_la_source"), Lu::Regle(Regle::NEst), Lu::Regle(Regle::Ni), n("tresor"), Lu::Regle(Regle::Lorsque), n("mois"), n("pensionne"), n("credirentier"), n("donner_lieu")];
+        let sans_retenue_jusqu_a = self.selon(&t.sans_retenue, &sujets, formules, |x| x.posee(Rapport::AuPlus))?;
+        Ok(RetenueDesNonResidents { tarifs, abattement_des_salaires, des_artistes: RetenueDesArtistes { abattement, taux }, sans_retenue_jusqu_a })
     }
 
     fn tarif_de_la_loi(&self, t: &TextesDeLaRetenue) -> R<TarifDeLaLoi> {

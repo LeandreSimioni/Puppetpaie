@@ -56,7 +56,7 @@ pub(crate) struct Garanties {
 
 pub(crate) fn garanties(e: &Entrees, brut: Montant, regularisees: &Regularisees, journalier: &Journalier) -> R<Garanties> {
     let (nat, bar) = (e.nature, e.bareme);
-    let pj = bar.plafond_journalier.montant;
+    let pj = bar.plafond_journalier;
     let calculs = droit::grammaire::calculs()?;
     let prev = match bar.rubrique(&PREVOYANCE) {
         _ if nat.stage() => None,

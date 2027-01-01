@@ -7,23 +7,23 @@
     "soi": ["y", "s'", "se"],
     "avoir": ["justifierait", "ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait", "justifie", "justifier", "justification", "justifient", "ouvrent", "avaient"],
     "etre": ["soient", "constitue", "constituent", "est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront", "étant", "était", "analyse", "caractère", "confère", "trouvent", "représente", "placé", "réside"],
-    "fixer": ["figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion", "composé", "constitués", "fixent", "stipulée", "programmées", "définis"],
-    "calculer": ["décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer", "obtenus", "convertie", "calculés", "ramenée"],
-    "devoir": ["offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant", "faites", "présentée", "requises", "acquittée", "régler", "ordonné", "attribuées", "assure", "adressées"],
+    "fixer": ["élève", "figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion", "composé", "constitués", "fixent", "stipulée", "programmées", "définis"],
+    "calculer": ["opérée", "servi", "décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer", "obtenus", "convertie", "calculés", "ramenée"],
+    "devoir": ["offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant", "faites", "présentée", "requises", "acquittée", "régler", "ordonné", "attribuées", "assure", "adressées", "profit"],
     "percevoir": ["reçoit", "bénéficié", "titulaires", "perçu", "perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise", "subi", "percevoir", "engagés", "engagées"],
     "comprendre": ["entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés", "appartenant", "constitution"],
-    "renvoyer": ["stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée", "associée", "associées", "issus", "précités", "auxquels", "auxdits", "désignées", "régies", "voir", "faisant"],
-    "ce_qui_suit": ["spécifique", "suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant", "quelconque"],
+    "renvoyer": ["réserve", "matière", "manière", "stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée", "associée", "associées", "issus", "précités", "auxquels", "auxdits", "désignées", "régies", "voir", "faisant", "exception"],
+    "ce_qui_suit": ["puis", "spécifique", "suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant", "quelconque"],
     "parler_de": ["concerné", "agissant", "considérés", "concernées", "événements", "rapportent", "mêmes", "rechargeables"],
     "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet", "décide", "permis", "Audiens", "compétent", "statuant", "cour", "appel", "violé", "texte", "susvisé", "textes", "susvisés", "donner", "obligeant", "mesure", "commodité", "reste", "dispose", "émettre"],
-    "changer": ["améliorer", "survenu", "entraînent", "conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient", "entraîne", "nouvelle", "conduire", "évolution"],
+    "changer": ["devenir", "améliorer", "survenu", "entraînent", "conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient", "entraîne", "nouvelle", "conduire", "évolution"],
     "somme": ["revenus", "limites", "calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb", "somme", "Nbre", "valeurs", "revenu", "cumulé"],
     "contribution": ["risques", "cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation", "risque", "assurances"],
     "personne": ["agents", "intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "établissements", "personnes", "intéressés", "allocataire", "allocataires", "jeunes", "assurée", "débiteur", "travailleurs"],
     "travail": ["accomplies", "employant", "exécution", "service", "emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe", "accompli", "pratiqués", "existence", "dispensées", "activités", "exercées", "professionnelles", "spectacle", "emploient", "professionnelle", "formations", "organisent", "occupé", "relève", "occupés", "réalisé"],
     "ecrit": ["informations", "nature", "type", "PASRAU", "bareme", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne", "contenu", "rédigé", "chapitre", "législatives", "réglementaires"],
     "jour_d_un_ecrit": ["date", "signature", "an", "référence", "émis", "annuellement", "dates"],
-    "raison": ["résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs", "émane", "expirerait", "normalement", "occasionnés"],
+    "raison": ["suite", "résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs", "émane", "expirerait", "normalement", "occasionnés"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
     "opposer": ["également", "cependant", "autres", "toutefois", "alors", "cas", "diverses", "distinct"],
@@ -33,8 +33,8 @@
     "nier": ["pas", "aucune", "aucun"],
     "ou_cela_vaut": ["établissement", "branche", "localité", "profession", "situés", "national", "nationaux", "destination"],
     "sous_quelle_forme": ["sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement", "régulièrement"],
-    "numero_d_une_partie": ["duodecies", "II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V", "e", "quinquies"],
-    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers"],
+    "numero_d_une_partie": ["second", "duodecies", "II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V", "e", "quinquies"],
+    "etiquette_d_un_fichier": ["parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers", "basemontantspecifique", "libellecodenature", "valeurcodenature", "coef", "OK"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
   "locutions": ["nous vous prions donc de trouver ci-dessous", "d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "Dans tous les cas", "valeur obtenue", "au sein d'un", "Par exemple", "voir la rubrique", "à un niveau", "simultanément", "en outre", "Tableau -", "en faveur des", "périodes d'emploi courant", "prenant effet", "à plusieurs titres", "NOTA"],
@@ -285,7 +285,9 @@
       "plafond de la sécurité sociale",
       "plafond de la sécurité sociale (PSS)",
       "plafond annuel de la sécurité sociale",
-      "PASS"
+      "PASS",
+      "PSS_M_METROP",
+      "PMSS"
     ],
     "source": {
       "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-3.xml",
@@ -1031,7 +1033,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, repas",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Les frais professionnels justifiés",
           "Indemnité de frais de repas - Montants pour 2027",
@@ -1043,7 +1044,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, repas",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Les frais professionnels justifiés",
           "Indemnité de frais de repas - Montants pour 2027",
@@ -1055,7 +1055,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, repas",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Les frais professionnels justifiés",
           "Indemnité de frais de repas - Montants pour 2027",
@@ -1067,7 +1066,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, grand déplacement, repas",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Les frais professionnels justifiés",
           "Grand déplacement",
@@ -1081,7 +1079,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, grand déplacement, logement à Paris",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Les frais professionnels justifiés",
           "Grand déplacement",
@@ -1095,7 +1092,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, grand déplacement, logement dans les autres départements",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Les frais professionnels justifiés",
           "Grand déplacement",
@@ -1109,7 +1105,6 @@
         "emetteur": "urssaf",
         "article": "Urssaf, frais professionnels, mobilité, hébergement provisoire",
         "lien": "https://www.urssaf.fr/accueil/employeur/beneficier-exonerations/frais-professionnels.html",
-        "annee": 2027,
         "phrases": [
           "Pour être exonérées, les indemnités doivent",
           "Mobilité - Hébergement provisoire - Montants",
@@ -1638,6 +1633,53 @@
     }
   },
   "retenue_des_non_residents": {
+    "abattement_des_salaires": {
+      "fichier": "atelier/reference/sources/net-entreprises-base-connaissances/net-entreprises-fiche2981-ras-pas-non-residents-20260309.txt",
+      "emetteur": "net_entreprises",
+      "article": "fiche 2981, « Détermination du taux de la retenue à la source »",
+      "lien": "https://net-entreprises.custhelp.com/app/answers/detail_dsn/a_id/2981",
+      "phrases": [
+        "La base de la retenue"
+      ]
+    },
+    "des_artistes": {
+      "base": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+        "emetteur": "loi",
+        "article": "182 A bis",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042907688",
+        "phrases": [
+          "– La base de cette"
+        ]
+      },
+      "sans_les_cotisations": {
+        "fichier": "atelier/reference/sources/bofip/BOI-IR-DOMIC-10-20-20-extrait-non-residents.md",
+        "emetteur": "dgfip",
+        "article": "BOI-IR-DOMIC-10-20-20-20, § 140",
+        "lien": "https://bofip.impots.gouv.fr/bofip/1819-PGP.html",
+        "phrases": [
+          "§ 140 : « De même, les"
+        ]
+      },
+      "taux": {
+        "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+        "emetteur": "loi",
+        "article": "182 A bis",
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042907688",
+        "phrases": [
+          "– Le taux de la retenue est fixé"
+        ]
+      }
+    },
+    "sans_retenue": {
+      "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#impots",
+      "emetteur": "loi",
+      "article": "1671 A",
+      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053546848",
+      "phrases": [
+        "La retenue à la"
+      ]
+    },
     "tarif": {
       "montant": {
         "fichier": "atelier/reference/sources/code-general-des-impots/xml/182_A.xml",
@@ -1848,7 +1890,7 @@
     "remunere": {"facons": ["rémunérés", "rémunérées"]},
     "couvrir": {"facons": ["couvre", "couvrant"]},
     "integralite": {"facons": ["intégralité"]},
-    "donner_lieu": {"facons": ["donné lieu", "donne pas lieu", "donnent lieu"]},
+    "donner_lieu": {"facons": ["donné lieu", "donne pas lieu", "donnent lieu", "donnant lieu"]},
     "maintien": {"facons": ["maintien", "maintien total", "maintenu"]},
     "absence": {"facons": ["absence"]},
     "tolerance": {"facons": ["admis"]},
@@ -1866,7 +1908,15 @@
     "du": {"facons": ["dus"]},
     "affecte": {"facons": ["affectés", "affecté", "affectée"]},
     "imprecis": {"facons": ["imprécis", "imprécise"]},
-    "grille": {"facons": ["grilles"]},
+    "grille": {"facons": ["grilles", "grille"]},
+    "contribuable": {"facons": ["contribuables"]},
+    "anterieur": {"facons": ["antérieure"]},
+    "antepenultieme": {"facons": ["antépénultième"]},
+    "domicilie": {"facons": ["domiciliés"]},
+    "hors_de_france": {"facons": ["hors de France"]},
+    "proportionnel": {"facons": ["proportionnel"]},
+    "promulgation": {"facons": ["promulgation"]},
+    "court": {"facons": ["courts"]},
     "transmission": {"facons": ["transmission"]},
     "abattement": {"facons": ["abattement"]},
     "quotite": {"facons": ["quotité"]},
@@ -1936,7 +1986,7 @@
     "carence": {"facons": ["délai de carence"]},
     "arret_de_travail": {"facons": ["arrêt de travail", "arrêts de travail", "arrêt du travail", "arrêt"]},
     "net": {"facons": ["nette", "net", "net à payer", "net a payer"]},
-    "reduction": {"facons": ["réduction", "diminution", "réduire"]},
+    "reduction": {"facons": ["réduction", "réduction générale", "diminution", "réduire"]},
     "annee_civile": {"facons": ["année civile", "année civile (1er janvier - 31 décembre)"]},
     "chaque_salarie": {"facons": ["chaque salarié"]},
     "chaque_contrat": {"facons": ["chaque contrat de travail"]},
@@ -2297,7 +2347,12 @@
     "depenses_deductibles": {"facons": ["dépenses déductibles"]},
     "accord_agree": {"facons": ["accord agréé"]},
     "seuil_indique": {"facons": ["seuil indiqué"]},
-    "sante": {"facons": ["santé"]},
+    "sante": {"facons": ["santé", "SANTE"]},
+    "garanties_du_socle": {"facons": ["socle", "NIV1"]},
+    "garanties_de_l_annexe_2": {"facons": ["annexe II", "NIV2"]},
+    "garanties_du_niveau_3": {"facons": ["NIV3"]},
+    "isole": {"facons": ["ISOLE"]},
+    "adultes_et_enfants": {"facons": ["ADU/ENF"]},
     "frais_de_sante": {"facons": ["frais de santé"]},
     "plafonnee": {"facons": ["plafonnée"]},
     "deplafonnee": {"facons": ["déplafonnée"]},
@@ -2359,7 +2414,20 @@
     "indice_des_prix": {"facons": ["indice des prix à la consommation, hors tabac, des ménages urbains dont le chef est ouvrier ou employé"]},
     "assurance_maternite": {"facons": ["assurance maternité"]},
     "saisonnier": {"facons": ["saisonnier"]},
-    "musiciens": {"facons": ["musiciens"]},
+    "musicien": {"facons": ["musiciens"]},
+    "choriste": {"facons": ["choristes"]},
+    "chef_orchestre": {"facons": ["chefs d'orchestre", "chefs d'orchestres"]},
+    "regisseur_theatre": {"facons": ["régisseurs de théâtre"]},
+    "artiste_dramatique": {"facons": ["dramatiques"]},
+    "artiste_lyrique": {"facons": ["lyriques"]},
+    "artiste_choregraphique": {"facons": ["chorégraphiques"]},
+    "artiste_cinematographique": {"facons": ["cinématographiques"]},
+    "spectacle_vivant": {"facons": ["spectacle vivant", "SVP"]},
+    "nul": {"facons": ["nul"]},
+    "taux_collectif": {"facons": ["TC"]},
+    "tresor": {"facons": ["trésor"]},
+    "pensionne": {"facons": ["pensionné"]},
+    "credirentier": {"facons": ["crédirentier"]},
     "droit_commun": {"facons": ["droit commun"]},
     "accouchement": {"facons": ["accouchement"]},
     "repos_prenatal": {"facons": ["repos prénatal"]},
@@ -2422,7 +2490,7 @@
     "publication": {"facons": ["publication", "publiés"]},
     "journal_officiel": {"facons": ["Journal officiel de la République française"]},
     "acte_administratif": {"facons": ["actes administratifs"]},
-    "regime_general": {"facons": ["régime général"]},
+    "regime_general": {"facons": ["régime général", "REG GAL", "REG G"]},
     "prouve": {"facons": ["prouvé"]},
     "collectif": {"facons": ["collective"]},
     "adhesion": {"facons": ["adhésion"]},
@@ -2472,7 +2540,8 @@
     "monaco": {"facons": ["Monaco"]},
     "terres_australes": {"facons": ["Terres australes et antarctiques françaises", "TAAF"]},
     "iles_du_pacifique": {"facons": ["Wallis-et-Futuna", "Nouvelle-Calédonie", "Polynésie française"]},
-    "departement_d_outre_mer": {"facons": ["Guadeloupe", "Guyane", "Martinique", "la Réunion", "Saint-Barthélemy", "Saint-Martin", "Saint-Pierre-et-Miquelon"]}
+    "departement_d_outre_mer": {"facons": ["Guadeloupe", "Guyane", "Martinique", "la Réunion", "Saint-Barthélemy", "Saint-Martin", "Saint-Pierre-et-Miquelon"]},
+    "caisse_d_assurance_vieillesse": {"facons": ["Caisse nationale d'assurance vieillesse"]}
   },
   "mesures": {
     "frais_hors_metropole": {
@@ -2621,6 +2690,869 @@
         },
         "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000024026880",
         "phrases": ["La rupture anticipée"]
+      }
+    },
+    "valeurs_datees": {
+      "smic_du_boss": {
+        "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+        "emetteur": "boss",
+        "article": "SMIC_H_METROP (2025)",
+        "lien": "https://boss.gouv.fr/portail/files/Table%20des%20param%C3%A8tres/202601_Table%20param%C3%A8tres.csv",
+        "phrases": ["SMIC_H_METROP;SMIC horaire brut;11,88;01/01/2025;31/12/2025;OK"]
+      },
+      "smic": [
+        {
+          "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-decret-2025-1228-smic-20260101.txt",
+          "emetteur": "loi",
+          "article": "décret n° 2025-1228 du 17 décembre 2025, art. 1, 1°",
+          "lien": "https://www.legifrance.gouv.fr/eli/decret/2025/12/17/TRSX2532954D/jo/texte",
+          "phrases": ["A compter du 1er janvier 2026, pour", "1° En métropole,"]
+        },
+        {
+          "fichier": "atelier/reference/sources/arrete-2026-smic-20260601/legifrance-arrete-20260522-smic-20260601.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 22 mai 2026, art. 1, 1°",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/5/22/TRST2612929A/jo/texte",
+          "phrases": ["A compter du 1er juin 2026, pour", "1° En métropole,"]
+        },
+        {
+          "fichier": "atelier/reference/sources/decret-2026-smic-20261201/legifrance-decret-20261125-smic-20261201.txt",
+          "emetteur": "loi",
+          "article": "décret n° 2026-1082 du 25 novembre 2026, art. 1, 1°",
+          "lien": "https://www.legifrance.gouv.fr/eli/decret/2026/11/25/TRSX2630843D/jo/texte",
+          "phrases": ["A compter du 1er décembre 2026, pour", "1° En métropole,"]
+        }
+      ],
+      "plafond_du_boss": {
+        "fichier": "atelier/reference/boss-table-parametres-2026.csv",
+        "emetteur": "boss",
+        "article": "BOSS, table des paramètres, PSS_M_METROP (2025)",
+        "lien": "https://boss.gouv.fr/portail/files/Table%20des%20param%C3%A8tres/202601_Table%20param%C3%A8tres.csv",
+        "phrases": ["PSS_M_METROP;Plafond Mensuel de la sécurité sociale;3925;01/01/2025;31/12/2025;OK"]
+      },
+      "plafond_journalier_d_audiens": {
+        "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+        "emetteur": "audiens",
+        "article": "Paramètres 2025, p. 1, cadres",
+        "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+        "phrases": ["Pour déterminer la", "Plafond T1 = 216"]
+      },
+      "plafonds": [
+        {
+          "mensuel": {
+            "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-arrete-20251222-plafond-securite-sociale-20260101.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 22 décembre 2025, art. 1",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/22/CPPS2536168A/jo/texte",
+            "phrases": ["Les valeurs mensuelle", "- valeur mensuelle", "Le présent article"]
+          },
+          "journalier": {
+            "fichier": "atelier/reference/sources/legifrance-versions-datees/legifrance-arrete-20251222-plafond-securite-sociale-20260101.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 22 décembre 2025, art. 1",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/22/CPPS2536168A/jo/texte",
+            "phrases": ["Les valeurs mensuelle", "- valeur journalière", "Le présent article"]
+          }
+        },
+        {
+          "mensuel": {
+            "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 18 novembre 2026, art. 1",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/11/18/CPPS2630731A/jo/texte",
+            "phrases": ["Les valeurs mensuelle", "- valeur mensuelle", "Le présent article"]
+          },
+          "journalier": {
+            "fichier": "atelier/reference/sources/arrete-2026-pmss-2027/dila-jorf-arrete-pmss-2027-20261128.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 18 novembre 2026, art. 1",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/11/18/CPPS2630731A/jo/texte",
+            "phrases": ["Les valeurs mensuelle", "- valeur journalière", "Le présent article"]
+          }
+        }
+      ]
+    },
+    "arretes_de_tarification": [
+      {
+        "titre": {
+          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 29 avril 2025, titre",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/4/29/TSSS2510229A/jo/texte",
+          "phrases": [
+            "Arrêté du 29 avril",
+            "2025"
+          ]
+        },
+        "risques": {
+          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 29 avril 2025, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/4/29/TSSS2510229A/jo/texte",
+          "phrases": [
+            "| 92.3AD |",
+            "| 92.1CC |",
+            "| 91.3EA |",
+            "| 92.7CC |"
+          ]
+        },
+        "notes": {
+          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2025-complet-20261029.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 29 avril 2025, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/4/29/TSSS2510229A/jo/texte",
+          "phrases": [
+            "(1) Ce tarif vise"
+          ]
+        }
+      },
+      {
+        "titre": {
+          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2025, titre",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte",
+          "phrases": [
+            "Arrêté du 30 décembre",
+            "2026"
+          ]
+        },
+        "risques": {
+          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2025, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte",
+          "phrases": [
+            "| 92.3AD |",
+            "| 92.1CC |",
+            "| 91.3EA |",
+            "| 92.7CC |"
+          ]
+        },
+        "notes": {
+          "fichier": "atelier/reference/sources/tarification-atmp/legifrance-arrete-tarification-atmp-2026-complet-20261029.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2025, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/12/30/SFHS2536273A/jo/texte",
+          "phrases": [
+            "(3) Y compris la décoration",
+            "(5) Sous cette rubrique",
+            "(6) Y compris bal"
+          ]
+        }
+      },
+      {
+        "titre": {
+          "fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2026, titre",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte",
+          "phrases": [
+            "Arrêté du 30 décembre"
+          ]
+        },
+        "seconde_colonne": {
+          "fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2026, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte",
+          "phrases": [
+            "National | Alsace-Moselle"
+          ]
+        },
+        "risques": {
+          "fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2026, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte",
+          "phrases": [
+            "| 92.3AD |",
+            "| 92.1CC |",
+            "| 91.3EA |",
+            "| 92.7CC |"
+          ]
+        },
+        "notes": {
+          "fichier": "atelier/reference/sources/tarification-atmp/dila-jorf-arrete-tarification-atmp-2027.txt",
+          "emetteur": "loi",
+          "article": "arrêté du 30 décembre 2026, annexe 1",
+          "lien": "https://www.legifrance.gouv.fr/eli/arrete/2026/12/30/SFHS2634648A/jo/texte",
+          "phrases": [
+            "(3) Y compris la décoration",
+            "(5) Sous cette rubrique",
+            "(6) Y compris bal"
+          ]
+        }
+      }
+    ],
+    "sante_des_permanents": {
+      "1": {
+        "assure": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00003",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ISOLE)",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00003",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ISOLE)",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\""
+              ]
+            }
+          ]
+        },
+        "conjoint": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00004",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ADU",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"CONJOINT PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00004",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ADU",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"CONJOINT PSS\""
+              ]
+            }
+          ]
+        },
+        "enfant": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00004",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ADU",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ENFANT PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00004",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV1 (ADU",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ENFANT PSS\""
+              ]
+            }
+          ]
+        },
+        "de_la_convention": {
+          "idcc": "3090",
+          "emetteur": "convention",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
+          "phrases": ["Pour le socle la", "– 1,29 % du PMSS au 1er", "– 1,44 % du PMSS au 1er", "– 1,60 % du PMSS au 1er", "– 1,75 % du PMSS au 1er"]
+        }
+      },
+      "2": {
+        "assure": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00005",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV2 (ISOLE)",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00005",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV2 (ISOLE)",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\""
+              ]
+            }
+          ]
+        },
+        "conjoint": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00006",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV2 (ADU",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"CONJOINT PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00006",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV2 (ADU",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"CONJOINT PSS\""
+              ]
+            }
+          ]
+        },
+        "enfant": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00006",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV2 (ADU",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ENFANT PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00006",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV2 (ADU",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ENFANT PSS\""
+              ]
+            }
+          ]
+        },
+        "de_la_convention": {
+          "idcc": "3090",
+          "emetteur": "convention",
+          "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
+          "phrases": ["Pour l'annexe II la", "– 1,74 % du PMSS au 1er", "– 1,84 % du PMSS au 1er", "– 1,94 % du PMSS au 1er"]
+        }
+      },
+      "3": {
+        "assure": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00007",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV3 (ISOLE)",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00007",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV3 (ISOLE)",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ISOLE PSS\""
+              ]
+            }
+          ]
+        },
+        "conjoint": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00008",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV3 (ADU",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"CONJOINT PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00008",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV3 (ADU",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"CONJOINT PSS\""
+              ]
+            }
+          ]
+        },
+        "enfant": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00008",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV3 (ADU",
+                "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012025\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ENFANT PSS\""
+              ]
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche de paramétrage 139, groupe 00008",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": [
+                "<GROUPE LibelleGrp=\"ENSEMBLE DU PERS. PERMANENT SVP SANTE NIV3 (ADU",
+                "<ParametresContrats Changement=\"01\" DateDebutValidite=\"01012026\"",
+                "<BaseMontantSpecifique LibelleCodeNature=\"ENFANT PSS\""
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "deduction_des_professions": {
+      "categories": {
+        "20": {
+          "professions": {
+            "fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt",
+            "emetteur": "loi",
+            "article": "CGI, annexe IV, art. 5 (rédaction en vigueur au 31 décembre 2000)",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006300240",
+            "phrases": [
+              "Artistes musiciens.",
+              "Choristes.",
+              "Chefs d'orchestre.",
+              "Régisseurs de théâtre"
+            ]
+          },
+          "suppression": {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 4 septembre 2025, art. 9, II",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+            "phrases": [
+              "- pour les professions relevant du spectacle vivant qui bénéficient d'un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 20 %, à compter du 1er janvier 2024, le"
+            ]
+          }
+        },
+        "25": {
+          "professions": {
+            "fichier": "atelier/reference/sources/dfs/cgi-annexe4-art5/legi-cgi-annexe4-art5-redaction-20000331.txt",
+            "emetteur": "loi",
+            "article": "CGI, annexe IV, art. 5 (rédaction en vigueur au 31 décembre 2000)",
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006300240",
+            "phrases": [
+              "Artistes dramatiques, lyriques,"
+            ]
+          },
+          "suppression": {
+            "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+            "emetteur": "loi",
+            "article": "arrêté du 4 septembre 2025, art. 9, II",
+            "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+            "phrases": [
+              "- pour les professions relevant du spectacle vivant qui bénéficient d'un taux de déduction forfaitaire spécifique au 31 décembre 2023 de 25 %, à compter du 1er janvier 2024, le"
+            ]
+          }
+        }
+      },
+      "annee_par_annee": {
+        "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-deduction-forfaitaire-specifique-20250601.txt",
+        "emetteur": "audiens",
+        "article": "La déduction forfaitaire spécifique, « Taux d'abattement »",
+        "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-DFS.pdf",
+        "phrases": [
+          "Années | Artistes musiciens",
+          "2023 | 20%",
+          "2024 | 19%",
+          "2025 | 18%",
+          "2026 | 16%",
+          "2027 | 14%",
+          "2028 | 12%",
+          "2029 | 9%",
+          "2030 | 6%",
+          "2031 | 3%",
+          "2032 | 0%"
+        ]
+      },
+      "par_annee": {
+        "fichier": "atelier/reference/sources/dfs/arrete-2025-frais-professionnels/legifrance-arrete-frais-professionnels-20250904-20261130.txt",
+        "emetteur": "loi",
+        "article": "arrêté du 4 septembre 2025, art. 9, I",
+        "lien": "https://www.legifrance.gouv.fr/eli/arrete/2025/9/4/TSSS2523915A/jo/texte",
+        "phrases": [
+          "Cette déduction est,"
+        ]
+      },
+      "de_la_reduction": {
+        "fichier": "atelier/reference/sources/dfs/arrete-2019-reduction-generale/articles-20261110.md",
+        "emetteur": "loi",
+        "article": "arrêté du 4 décembre 2019, art. 1er",
+        "lien": "https://www.legifrance.gouv.fr/loda/article_lc/LEGIARTI000052209695",
+        "phrases": [
+          "Le montant de la"
+        ]
+      }
+    },
+    "prelevement_sans_taux_transmis": {
+      "metropole": [
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20240228",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en métropole en"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20240602.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049641730",
+            "phrases": [
+              "a) Pour les contribuables autres"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20250410",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en métropole et"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20250216.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051212951",
+            "phrases": [
+              "a) Pour les contribuables autres"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en métropole et"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20260221.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053542654",
+            "phrases": [
+              "a) Pour les contribuables autres"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2",
+            "datee": "LOI n° 2026-1330",
+            "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+            "phrases": [
+              "A. - Le 2° du"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2",
+            "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+            "phrases": [
+              "a) Le tableau du second alinéa du a"
+            ]
+          }
+        }
+      ],
+      "guadeloupe_reunion_martinique": [
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20240228",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique en 2024"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20240602.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049641730",
+            "phrases": [
+              "b) Pour les contribuables domiciliés"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20250410",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique à compter du"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20250216.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051212951",
+            "phrases": [
+              "b) Pour les contribuables domiciliés"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en Guadeloupe, à La Réunion et en Martinique à compter du"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20260221.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053542654",
+            "phrases": [
+              "b) Pour les contribuables domiciliés"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2",
+            "datee": "LOI n° 2026-1330",
+            "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+            "phrases": [
+              "A. - Le 2° du"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2",
+            "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+            "phrases": [
+              "b) Le tableau du second alinéa du b"
+            ]
+          }
+        }
+      ],
+      "guyane_mayotte": [
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20240228.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 28/02/2024)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20240228",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte en"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20240602.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000049641730",
+            "phrases": [
+              "c) Pour les contribuables domiciliés"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20250410",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte à"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20250216.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051212951",
+            "phrases": [
+              "c) Pour les contribuables domiciliés"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+            "emetteur": "dgfip",
+            "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+            "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407",
+            "phrases": [
+              "Grille des taux par défaut applicables aux contribuables domiciliés en Guyane et à Mayotte à"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/code-general-des-impots/xml-versions/204_H-20260221.xml",
+            "emetteur": "loi",
+            "legifrance": {
+              "code": "impots",
+              "article": "204 H"
+            },
+            "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053542654",
+            "phrases": [
+              "c) Pour les contribuables domiciliés"
+            ]
+          }
+        },
+        {
+          "a_compter_du": {
+            "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2",
+            "datee": "LOI n° 2026-1330",
+            "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+            "phrases": [
+              "A. - Le 2° du"
+            ]
+          },
+          "tableau": {
+            "fichier": "atelier/reference/sources/loi-de-finances-2027/dila-jorf-loi-2026-1330-20261231.txt",
+            "emetteur": "loi",
+            "article": "loi n° 2026-1330 du 30 décembre 2026, art. 2",
+            "lien": "https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte",
+            "phrases": [
+              "c) Le tableau du second alinéa du c"
+            ]
+          }
+        }
+      ],
+      "abattement_d_un_contrat_court": [
+        {
+          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20250410.html",
+          "emetteur": "dgfip",
+          "article": "BOI-BAREME-000037 (version du 10/04/2025)",
+          "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20250410",
+          "phrases": [
+            "Le montant mensuel",
+            "Par suite, le montant"
+          ]
+        },
+        {
+          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260407.html",
+          "emetteur": "dgfip",
+          "article": "BOI-BAREME-000037 (version du 07/04/2026)",
+          "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html/identifiant=BOI-BAREME-000037-20260407",
+          "phrases": [
+            "Le montant mensuel",
+            "Par suite, le montant"
+          ]
+        },
+        {
+          "fichier": "atelier/reference/sources/bofip/BOI-BAREME-000037-20260706.html",
+          "emetteur": "dgfip",
+          "article": "BOI-BAREME-000037 (version du 06/07/2026)",
+          "lien": "https://bofip.impots.gouv.fr/bofip/11255-PGP.html",
+          "phrases": [
+            "Le montant mensuel",
+            "Par suite, le montant"
+          ]
+        }
+      ]
+    },
+    "majorations_des_conges": {
+      "droit_commun": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D243-0-2.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "D243-0-2"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044972558",
+        "phrases": ["1° Le taux des majorations"]
+      },
+      "apprentissage_d_un_intermittent": {
+        "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/D243-0-2.xml",
+        "emetteur": "loi",
+        "legifrance": {
+          "code": "securite-sociale",
+          "article": "D243-0-2"
+        },
+        "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000044972558",
+        "phrases": ["2° Par exception"]
       }
     },
     "franchise_de_tva": {
@@ -3807,6 +4739,7 @@
         "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
         "emetteur": "audiens",
         "article": "Paramètres 2026, p. 1, « A noter », prévoyance des intermittents (l. 45-46)",
+        "datee": "Paramètres Audiens",
         "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
         "phrases": [
           "Prévoyance des intermittents",
@@ -4706,6 +5639,53 @@
         "phrases": ["Cas particulier : la CET Si le salaire"]
       }
     },
+    "contribution_de_rupture": {
+      "facons": [
+        "contribution assise sur les indemnités"
+      ],
+      "taux": {
+        "plein": {
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml-versions/L137-12-20230901.xml",
+              "emetteur": "loi",
+              "datee": "<DATE_DEBUT",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L137-12"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000047452702",
+              "phrases": ["Est instituée, à", "Le taux de cette"]
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml",
+              "emetteur": "loi",
+              "datee": "<DATE_DEBUT",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L137-12"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282399",
+              "phrases": ["Est instituée, à", "Le taux de cette"]
+            }
+          ]
+        }
+      }
+    },
+    "forfait_social": {
+      "facons": [
+        "Contributions destinées au financement de la prévoyance"
+      ],
+      "taux": {
+        "plein": {
+          "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
+          "emetteur": "boss",
+          "article": "BOSS, Protection sociale complémentaire, § 50, tableau",
+          "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
+          "phrases": ["Contributions destinées au financement de la prévoyance dans les entreprises de 11", "8%"]
+        }
+      }
+    },
     "apec": {
       "facons": [
         "Association pour l'emploi des cadres (APEC)",
@@ -4723,7 +5703,7 @@
           "sources": [
             {
               "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-              "annee": 2025,
+              "datee": "Paramètres Audiens",
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2025, p. 4, Apec",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
@@ -4735,7 +5715,7 @@
               "article": "Paramètres Audiens 2026, p. 4, Apec",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
               "phrases": ["Le taux est de 0,06 %"],
-              "annee": 2026
+              "datee": "Paramètres Audiens"
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
@@ -4743,7 +5723,7 @@
               "article": "Paramètres Audiens 2027, p. 4, Apec",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
               "phrases": ["Le taux est de 0,06 %"],
-              "annee": 2027
+              "datee": "Paramètres Audiens"
             }
           ]
         }
@@ -4757,7 +5737,7 @@
           "sources": [
             {
               "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-              "annee": 2025,
+              "datee": "Paramètres Audiens",
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
@@ -4769,7 +5749,7 @@
               "article": "Paramètres Audiens 2026, p. 4, prévoyance et santé des intermittents",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
               "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
-              "annee": 2026
+              "datee": "Paramètres Audiens"
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
@@ -4777,7 +5757,7 @@
               "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
               "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
-              "annee": 2027
+              "datee": "Paramètres Audiens"
             }
           ]
         },
@@ -4995,7 +5975,7 @@
       "sources": [
         {
           "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "annee": 2025,
+          "datee": "Paramètres Audiens",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, salariés permanents",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
@@ -5007,7 +5987,7 @@
           "article": "Paramètres Audiens 2026, p. 3, salariés permanents",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "],
-          "annee": 2026
+          "datee": "Paramètres Audiens"
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
@@ -5015,7 +5995,7 @@
           "article": "Paramètres Audiens 2027, p. 3, salariés permanents",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
           "phrases": ["Salariés permanents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 | 3", "Retraite complémentaire | T2 | 8", "Contribution d’équilibre général | T1 | 0", "Contribution d’équilibre général | T2 | 1", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 | "],
-          "annee": 2027
+          "datee": "Paramètres Audiens"
         }
       ]
     },
@@ -5023,7 +6003,7 @@
       "sources": [
         {
           "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "annee": 2025,
+          "datee": "Paramètres Audiens",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, artistes intermittents non cadres",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
@@ -5035,7 +6015,7 @@
           "article": "Paramètres Audiens 2026, p. 3, artistes intermittents non cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
-          "annee": 2026
+          "datee": "Paramètres Audiens"
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
@@ -5043,7 +6023,7 @@
           "article": "Paramètres Audiens 2027, p. 3, artistes intermittents non cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
           "phrases": ["Salariés artistes intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 4", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
-          "annee": 2027
+          "datee": "Paramètres Audiens"
         }
       ]
     },
@@ -5051,7 +6031,7 @@
       "sources": [
         {
           "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "annee": 2025,
+          "datee": "Paramètres Audiens",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, techniciens intermittents non cadres",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
@@ -5063,7 +6043,7 @@
           "article": "Paramètres Audiens 2026, p. 3, techniciens intermittents non cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
-          "annee": 2026
+          "datee": "Paramètres Audiens"
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
@@ -5071,7 +6051,7 @@
           "article": "Paramètres Audiens 2027, p. 3, techniciens intermittents non cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
           "phrases": ["Salariés techniciens intermittents", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 annuelle | 3", "Retraite complémentaire | T2 annuelle", "Contribution d’équilibre général | T1 annuelle", "Contribution d’équilibre général | T2 annuelle", "Contribution d’équilibre technique (due si salaire > T1) | T1 + T2 annuelles"],
-          "annee": 2027
+          "datee": "Paramètres Audiens"
         }
       ]
     },
@@ -5079,7 +6059,7 @@
       "sources": [
         {
           "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-          "annee": 2025,
+          "datee": "Paramètres Audiens",
           "emetteur": "audiens",
           "article": "Paramètres Audiens 2025, p. 3, artistes et techniciens intermittents cadres",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
@@ -5091,7 +6071,7 @@
           "article": "Paramètres Audiens 2026, p. 3, artistes et techniciens intermittents cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
           "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"],
-          "annee": 2026
+          "datee": "Paramètres Audiens"
         },
         {
           "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
@@ -5099,7 +6079,7 @@
           "article": "Paramètres Audiens 2027, p. 3, artistes et techniciens intermittents cadres",
           "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
           "phrases": ["Salariés artistes & techniciens", "Cotisations et contributions | Tranches", "Retraite complémentaire | T1 journalière", "Retraite complémentaire | T2 journalière", "Contribution d’équilibre général | T1 journalière", "Contribution d’équilibre général | T2 journalière"],
-          "annee": 2027
+          "datee": "Paramètres Audiens"
         }
       ]
     }

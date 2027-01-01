@@ -14,7 +14,7 @@ pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegre
     let (nat, bar) = (e.nature, e.bareme);
     let (brut, brut_csg, cotise, plafond_urssaf) = (a.brut, a.brut_csg, r.cotise, e.plafond_urssaf);
     let regularisees = r.plafonnees.regularisees;
-    let (pj, maj115, maj110) = (bar.plafond_journalier.montant, bar.majoration_des_contributions(), bar.majoration_de_l_apprentissage());
+    let (pj, maj115, maj110) = (bar.plafond_journalier, bar.majoration_des_contributions()?, bar.majoration_de_l_apprentissage()?);
     let brut_chomage = droit::plafond::chomage(cotise + e.frais_reintegres(), plafond_urssaf)?;
     let calculs = droit::grammaire::calculs()?;
     let mut bases = Bases::new();

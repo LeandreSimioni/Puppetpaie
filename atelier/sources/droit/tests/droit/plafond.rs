@@ -22,12 +22,12 @@ fn du_au(d: Jour, f: Jour) -> Periode {
     Periode::du_au(d, f).unwrap()
 }
 
-/// Le PSS : la case `plafond_securite_sociale` du bareme livre (`donnees/bareme.json`), en vigueur au 1er janvier de
+/// Le PSS de la pile, en vigueur au 1er janvier de
 /// chaque annee.
 fn table() -> HashMap<Annee, Pss> {
     let mut t = HashMap::new();
     for annee in [l_annee("2025"), l_annee("2026")] {
-        t.insert(annee, droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale.pss().unwrap());
+        t.insert(annee, droit::contexte::socle_livre_au(&annee.premier_jour()).unwrap().unwrap().plafond_securite_sociale);
     }
     t
 }
@@ -180,7 +180,7 @@ fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
     use droit::plafond::{prevoyance_a_reintegrer, CumulDeLaPrevoyance};
     let pile = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap();
     let limite = &droit::grammaire::calculs().unwrap().mesures.limite_de_la_prevoyance;
-    let pass = pile.plafond_securite_sociale.annuel().unwrap();
+    let pass = pile.plafond_securite_sociale.annuel();
     assert_eq!(pass, montant("48060"));
     assert_eq!(limite.de(pass, montant("24000")), montant("3244"));
     assert_eq!(limite.de(pass, montant("200000")), montant("5767"));

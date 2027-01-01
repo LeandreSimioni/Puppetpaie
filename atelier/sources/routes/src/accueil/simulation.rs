@@ -131,8 +131,7 @@ const NIC: &str = "00010";
 const CONVENTION_SUPPOSEE: Idcc = droit::fiche::IDCC_3090;
 const METIER_SUPPOSE: &str = "MAR010";
 
-/// LE CODE RISQUE AT/MP DES INTERMITTENTS DU SPECTACLE (« 92.3AD » de l'arrete que le bareme livre releve,
-/// `risques_atmp`) : son taux collectif est celui que la route suppose quand la case est vide.
+/// LE CODE RISQUE AT/MP DES INTERMITTENTS DU SPECTACLE (« 92.3AD » de l'arrete de tarification) : son taux collectif est celui que la route suppose quand la case est vide.
 const RISQUE_DES_INTERMITTENTS: &str = "923AD";
 
 /// Ce que rend `simuler-une-paie`.
@@ -742,10 +741,11 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
         Err(sans) => return Ok(Err(sans)),
     };
     let code_risque = droit::bareme::CodeRisqueAt::du_moteur(RISQUE_DES_INTERMITTENTS);
-    let risque = droit::bareme::risques_de(&pile).into_iter().find(|r| r.code == code_risque);
+    let arrete = droit::bareme::arrete_de_tarification(&pile)?;
+    let risque = arrete.risques.iter().find(|r| r.code == code_risque);
     Ok(Ok(risque.and_then(|r| {
-        droit::bareme::taux_de_l_arrete(&r, false, false).map(|t| {
-            let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, droit::bareme::arrete_atmp(&pile));
+        droit::bareme::taux_de_l_arrete(r, false, false).map(|t| {
+            let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, arrete.nom);
             (t, phrase)
         })
     })))

@@ -86,7 +86,7 @@ Le règlement général art. 49 vaut pour toute l'année 2025, et la règle des 
   déposé ; il ne sert pas : l'assiette des paies de 2025 relève de la convention du 15/11/2024).
 - C. trav. L. 5422-9 (en vigueur depuis le 23/08/2019) et L. 3253-18 (depuis le 01/05/2008) couvrent 2025 (dates de
   `../code-du-travail/articles-20261010.md`, l. 578 et 600) ; CSS R. 242-2 depuis le 01/01/2020.
-- 15 700 € = 4 × 3 925 €, le PSS mensuel 2025 de `logiciel/donnees/bareme.json` (`plafond_securite_sociale`).
+- 15 700 € = 4 × 3 925 €, le PSS mensuel 2025 de la table du BOSS.
 
 ### La circulaire Unédic n° 2026-06 du 1er septembre 2026
 

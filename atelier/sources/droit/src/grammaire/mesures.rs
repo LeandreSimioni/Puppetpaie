@@ -31,7 +31,7 @@ mod paquet;
 mod regles_generales;
 mod bulletin;
 mod revenus_de_remplacement;
-pub use relevements::{RetenueDesNonResidents, TarifDeLaRetenue, TrancheDeLaRetenue};
+pub use relevements::{RetenueDesArtistes, RetenueDesNonResidents, TarifDeLaRetenue, TrancheDeLaRetenue};
 pub(super) use relevements::PremiereTranche;
 pub use revenus_de_remplacement::*;
 mod indemnites_journalieres;
@@ -58,6 +58,16 @@ mod hors_metropole;
 pub use hors_metropole::*;
 mod franchise;
 pub use franchise::*;
+mod valeurs_datees;
+pub use valeurs_datees::*;
+mod prelevement;
+pub use prelevement::*;
+mod deduction_forfaitaire;
+pub use deduction_forfaitaire::*;
+mod risques;
+pub use risques::ArreteDeTarification;
+mod sante_des_permanents;
+pub use sante_des_permanents::*;
 mod transports;
 pub use transports::*;
 mod parts;
@@ -220,6 +230,12 @@ pub struct Mesures {
     pub transports: Transports,
     pub activite_partielle: ActivitePartielle,
     pub franchise_de_tva: FranchiseDeTva,
+    pub relevements: Relevements,
+    pub prelevement_sans_taux_transmis: std::sync::Arc<PrelevementSansTauxTransmis>,
+    pub deduction_des_professions: DeductionDesProfessions,
+    pub arretes_de_tarification: ValeursDatees<ArreteDeTarification>,
+    pub sante_des_permanents: SanteDesPermanents,
+    pub majorations_des_conges: MajorationsDesConges,
     pub frais_hors_metropole: FraisHorsMetropole,
     pub apprentissage: std::sync::Arc<ApprentissageDeLaLoi>,
     pub professionnalisation: ProfessionnalisationDeLaLoi,
@@ -809,6 +825,12 @@ impl<'a> Lecteur<'a> {
         let activite_partielle = f.note(self.activite_partielle(&t.activite_partielle, &mut formules));
         let frais_hors_metropole = f.note(self.frais_hors_metropole(&t.frais_hors_metropole, &mut formules));
         let franchise_de_tva = f.note(self.franchise_de_tva(&t.franchise_de_tva, &mut formules));
+        let releves = f.note(self.relevements(&t.valeurs_datees, &mut formules));
+        let prelevement_sans_taux_transmis = f.note(self.prelevement_sans_taux_transmis(&t.prelevement_sans_taux_transmis, &mut formules));
+        let deduction_des_professions = f.note(self.deduction_des_professions(&t.deduction_des_professions, &mut formules));
+        let arretes_de_tarification = f.note(self.arretes_de_tarification(&t.arretes_de_tarification, &mut formules));
+        let sante_des_permanents = f.note(self.sante_des_permanents(&t.sante_des_permanents, &mut formules));
+        let majorations_des_conges = f.note(self.majorations_des_conges(&t.majorations_des_conges, &mut formules));
         let allocation = f.note(self.allocation(&*crate::allocation::textes()?, &mut formules));
         let trop_percu = f.note(self.trop_percu(&*crate::trop_percu::textes_livres()?, &mut formules));
         let fetes = f.note(self.fetes(&*crate::feries::textes_livres()?, &mut formules));
@@ -861,6 +883,12 @@ impl<'a> Lecteur<'a> {
                 transports: transports?,
                 activite_partielle: activite_partielle?,
                 franchise_de_tva: franchise_de_tva?,
+                relevements: releves?,
+                prelevement_sans_taux_transmis: prelevement_sans_taux_transmis?.into(),
+                deduction_des_professions: deduction_des_professions?,
+                arretes_de_tarification: arretes_de_tarification?,
+                sante_des_permanents: sante_des_permanents?,
+                majorations_des_conges: majorations_des_conges?,
                 frais_hors_metropole: frais_hors_metropole?,
                 apprentissage: apprentissage?.into(),
                 professionnalisation: professionnalisation?,

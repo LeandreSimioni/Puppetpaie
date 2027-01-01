@@ -116,8 +116,8 @@ impl TauxConnus {
         if let Some(r) = &pile.regime_local_alsace_moselle {
             self.note(&REGIME_LOCAL, Part::TauxSal, Some(r.taux_sal.taux()));
         }
-        self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(pile.forfait_social.taux_pat));
-        self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(pile.contribution_de_rupture.taux_pat));
+        self.note(&FORFAIT_SOCIAL, Part::TauxPat, Some(pile.forfait_social.taux_pat.taux()));
+        self.note(&CONTRIBUTION_DE_RUPTURE, Part::TauxPat, Some(pile.contribution_de_rupture.taux_pat.taux()));
         for t in pile.non_residents.maladie.values() {
             self.note(&MALADIE, Part::TauxSal, Some(t.taux()));
         }

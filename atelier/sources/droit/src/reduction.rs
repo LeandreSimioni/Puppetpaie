@@ -93,8 +93,8 @@ fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant
 /// - sans elle, `brut` : le brut seul, les frais restant alors hors de l'assiette (§ 350, l. 523-560 : 2 200 € de brut
 ///   et 200 € de frais, puis 2 200 € et 100 € de frais, donnent le meme montant « si cette déduction n'avait pas été
 ///   prise en compte », 537,53 €, celui des 2 200 € seuls).
-/// La reduction se calcule sur `abattu`, dans la limite (`limite`, lue au bareme :
-/// `deduction_forfaitaire.limite_reduction_generale`) de celle de `brut` (§ 350 : « plafonné à 130 % du montant qui
+/// La reduction se calcule sur `abattu`, dans la limite (`limite` :
+/// `DeductionDesProfessions::limite_de_la_reduction`) de celle de `brut` (§ 350 : « plafonné à 130 % du montant qui
 /// aurait été calculé si cette déduction n'avait pas été prise en compte »).
 pub fn reduction_generale_sous_dfs(
     pile: &Pile, limite: Taux, brut: Montant, abattu: Montant, heures: Heures, caisse_conges: bool,

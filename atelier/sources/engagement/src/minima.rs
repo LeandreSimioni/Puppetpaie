@@ -1071,7 +1071,7 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
     let Some(l) = paie.remuneration.get(i) else { return Ok(false) };
     let au_forfait = ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some();
     if !au_forfait {
-        let smic = ctx.smic(&paie.engagement.periode_payee()?.fin())?;
+        let smic = droit::contexte::smic(&paie.engagement.periode_payee()?.fin())?;
         if paye_a_l_heure(l).is_some_and(|x| x <= smic) {
             return Ok(true);
         }
@@ -1598,7 +1598,7 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     }
     let jour = paie.engagement.periode_payee()?.fin();
     let loi = &droit::avis::textes()?.le_smic_vaut_pour_tous;
-    let smic = ctx.smic(&jour)?;
+    let smic = droit::contexte::smic(&jour)?;
     use crate::apprentissage::MinimumDuContrat;
     let alternance = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
         MinimumDuContrat::DeLAlternance(a) => Some(a),
@@ -2107,15 +2107,6 @@ impl LuPour<'_> {
         match self {
             LuPour::Compagnie(ctx) => ctx.tarifs_conventionnels(jour),
             LuPour::Contrat { idcc, .. } => droit::contexte::tarifs_conventionnels_livres(idcc, jour),
-        }
-    }
-
-    /// Le SMIC horaire du calcul a `jour` (`Contexte::smic_livre` ; sans compagnie, `droit::contexte::smic_livre_au`) ;
-    /// `None` : le bareme livre n'a pas de valeur ce jour-la, et rien ne se compare a lui.
-    pub fn smic(&self, jour: &Jour) -> R<Option<socle::grandeurs::Par<Montant, socle::grandeurs::Heures>>> {
-        match self {
-            LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),
-            LuPour::Contrat { .. } => droit::contexte::smic_livre_au(jour),
         }
     }
 }

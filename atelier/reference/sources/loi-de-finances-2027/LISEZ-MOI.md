@@ -5,7 +5,7 @@ Le texte sur Légifrance : https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPP
 
 Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 
-**Où le moteur s'en sert.** `logiciel/donnees/bareme.json`, `pas_taux_par_defaut.grilles` : les trois grilles du taux non
+**Où le moteur s'en sert.** `logiciel/donnees/vocabulaire.json`, `mesures.prelevement_sans_taux_transmis` : les trois grilles du taux non
 personnalisé, au premier jour du troisième mois suivant la loi (art. 2). `logiciel/donnees/vocabulaire.json`,
 `taxe_sur_les_salaires` : le relèvement de la première tranche de l'impôt (art. 2, I, H), dont se relèvent les limites de la
 taxe sur les salaires, l'abattement des associations et le tarif de la retenue à la source d'un non-résident (`droit/src/grammaire/mesures/relevements.rs`). `revenus_de_remplacement` : la

@@ -56,10 +56,10 @@ pub(crate) fn non_imposable_de(bases: &std::collections::BTreeMap<Assiette, Base
 /// mois `mois` : « dans une limite annuelle égale au montant annuel du salaire minimum de croissance » (CGI 81 bis), les
 /// paies d'avant de l'annee (`deja`) comprises. Le montant annuel est celui des douze mois de l'annee, chacun au SMIC de son
 /// dernier jour ; un mois a venir, au dernier SMIC connu.
-pub(crate) fn reste_non_imposable(ctx: &Contexte, mois: Mois, deja: impl FnOnce() -> R<Montant>) -> R<Montant> {
+pub(crate) fn reste_non_imposable(mois: Mois, deja: impl FnOnce() -> R<Montant>) -> R<Montant> {
     let mut annuel = Montant::ZERO;
     for m in mois.annee().les_mois() {
-        annuel += regles::smic_mensuel(ctx.smic(&m.dernier_jour())?)?;
+        annuel += regles::smic_mensuel(droit::contexte::smic(&m.dernier_jour())?)?;
     }
     Ok((annuel - deja()?).max(Montant::ZERO))
 }
@@ -111,5 +111,5 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Mo
     let (Some(debut), Some(heures), Some(salarie)) = (c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
     let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
     let part = contrat.minimum(&naissance, &debut, &jour)?.part_du_smic;
-    Ok(Some((ctx.smic(&jour)? * heures).fois_taux(part).au_centime()))
+    Ok(Some((droit::contexte::smic(&jour)? * heures).fois_taux(part).au_centime()))
 }

@@ -166,7 +166,7 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
     let reference = crate::maternite::mois_du_gain(debut)?;
     // Le SMIC en vigueur le dernier jour du mois civil qui precede l'arret (R. 323-4, al. 5).
     let veille = reference.fin();
-    let Some(smic) = crate::contexte::smic_livre_au(&veille)? else { return Ok(Err(ManqueDuGain::Smic(veille))) };
+    let Some(smic) = crate::contexte::smic_au(&veille)? else { return Ok(Err(ManqueDuGain::Smic(veille))) };
     let plafond = p.plafond_du_mois(smic)?;
     let mut par_mois: BTreeMap<Mois, Montant> = BTreeMap::new();
     let (mut combien, mut sans_brut, mut bruts) = (0, 0, Montant::ZERO);

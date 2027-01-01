@@ -25,7 +25,7 @@ use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
 use socle::grandeurs::{Coefficient, courte, Effectif, NonNul, Taux};
 use std::collections::BTreeMap;
-use socle::valeur_de_texte::{FractionDeTexte, Libelle, ValeurDeTexte};
+use socle::valeur_de_texte::{FractionDeTexte, ValeurDeTexte};
 
 // ------------------------------------------------------------ les petits outils
 
@@ -754,8 +754,8 @@ pub fn jours_du_contrat(contrat: &PeriodeOuverte, mois: socle::mois::Mois) -> R<
     Periode::du_au(contrat.debut().max(mois.premier_jour()).min(fin), fin)
 }
 
-pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, du_contrat: &Periode, fin: &Jour) -> R<Pile> {
-    let fin = Some(fin);
+pub fn bareme_sante(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, nat: Option<&Nature>, du_contrat: &Periode, le_jour: &Jour) -> R<Pile> {
+    let fin = Some(le_jour);
     let Some(au_mois) = nat.and_then(|n| n.au_mois()) else {
         return Ok(bar);
     };
@@ -794,9 +794,10 @@ salarié seul) et la part de l'employeur.",
         return Ok(sans_mutuelle(bar));
     }
     let choix = sal.permanent.ouvrir(au_mois).sante_svp.dite();
+    let calculs = crate::grammaire::calculs()?;
     let Some((choix, niveau, taux)) = choix.and_then(|c| {
         let niveau = c.niveau.dite()?;
-        bar.niveaux_de_sante.get(niveau).cloned().map(|t| (c, niveau, t))
+        calculs.mesures.sante_des_permanents.du(niveau).map(|t| (c, niveau, t))
     }) else {
         let nom = nom_du_salarie(sal);
         return Err(CaseARemplir::du_salarie(&sal.id, &nom, crate::fiche::CasePieceSalarie::SanteSvp).refus(
@@ -808,19 +809,25 @@ salarié seul) et la part de l'employeur.",
         )
         .selon(&crate::avis::textes()?.sante_obligatoire));
     };
-    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, niveau, taux.assure.taux.taux(), fin)?);
+    let au_jour = |t: &crate::grammaire::mesures::ValeursDatees<Taux>| match t.au(le_jour) {
+        Some(v) => Ok(v.clone()),
+        None => Err(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme("mesures.sante_des_permanents".to_string()), jour: *le_jour }),
+    };
+    let assure = au_jour(&taux.assure)?;
+    bar.sous_un_minimum.extend(niveau_sous_le_minimum(ent, niveau, assure.valeur, fin)?);
     let ayants = ayants_droit(sal, choix)?;
-    let mut total = taux.assure.taux.taux();
-    let mut textes = vec![&taux.assure.source];
+    let (conjoint, enfant) = (au_jour(&taux.conjoint)?, au_jour(&taux.enfant)?);
+    let mut total = assure.valeur;
+    let mut textes = vec![&assure.source];
     if ayants.conjoint {
-        total = total + taux.conjoint.taux.taux();
-        textes.push(&taux.conjoint.source);
+        total = total + conjoint.valeur;
+        textes.push(&conjoint.source);
     }
     if !ayants.enfants.est_nul() {
-        total = total + taux.enfant.taux.taux().par(NonNul::une()) * Effectif::du_compte(ayants.enfants);
-        textes.push(&taux.enfant.source);
+        total = total + enfant.valeur.par(NonNul::une()) * Effectif::du_compte(ayants.enfants);
+        textes.push(&enfant.source);
     }
-    let legale = &crate::grammaire::calculs()?.mesures.parts.sante;
+    let legale = &calculs.mesures.parts.sante;
     textes.push(&legale.source);
     let part = legale.part.de(Taux::CENT_POUR_CENT).en_coefficient();
     Ok(poser_mutuelle(bar, None, total, part, None, Fondement::reunis(textes)))
@@ -1306,7 +1313,7 @@ pub fn majoration_de_l_apprentissage(socle: &Pile, nat: &Nature, affilie: bool) 
     let avant_la_nature = (affilie != crate::caisse_conges::par_defaut(nat))
         .then(|| AvantLaNature { rubriques: socle.rubriques_bulletin.clone(), cotisations: socle.cotisations_dsn.clone() });
     let bar = bareme_de_la_nature(socle.clone(), nat)?;
-    Ok(bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_de_l_apprentissage())
+    bareme_caisse_conges(bar, avant_la_nature.as_ref(), nat, affilie)?.majoration_de_l_apprentissage()
 }
 
 /// LA COMPAGNIE QUE LA PILE LIT : sa fiche au jour du bareme, et son effectif de l'annee (`contexte::EffectifsParAnnee::des_effectifs`), que
@@ -1707,7 +1714,7 @@ pub fn bareme_vm(mut bar: Pile, sal: &SalarieDuContrat, fin_periode: &Jour) -> R
 
 pub fn bareme_forfait_social(mut bar: Pile) -> R<Pile> {
     let fs = bar.forfait_social.clone();
-    let taux = TauxDeCotisation::de(fs.taux_pat, Some(fs.source.clone()));
+    let taux = fs.taux_pat;
     if bar.forfait_social_est_du()? {
         bar.rubriques_bulletin.push(Rubrique {
             famille: Some(crate::forme_bareme::FAMILLE_DE_L_EMPLOYEUR),
@@ -2275,8 +2282,7 @@ pub fn affiliation_prevoyance(ent: &ChampsEntreprise, sal: &SalarieDuContrat, au
 
 // ------------------------------------------------------------ les risques AT/MP de l'arrete de l'annee
 
-/// UN RISQUE AT/MP QUE LE SOCLE DE L'ANNEE CONNAIT (`risques_atmp.codes`), tel que l'annexe 1 de l'arrete de tarification
-/// de l'annee l'ecrit (`atelier/reference/sources/tarification-atmp/`, transcription des annexes l. 497-561).
+/// UN RISQUE AT/MP, tel que l'annexe 1 de l'arrete de tarification l'ecrit (`grammaire::mesures::ArreteDeTarification`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct RisqueAtmp {
     /// Le code, dans la forme de la DSN (S21.G00.40.040), sans point : `923AD`.
@@ -2370,57 +2376,6 @@ impl<'de> serde::Deserialize<'de> for CodeRisqueAt {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CodeDeLArrete(pub CodeRisqueAt);
-
-impl ValeurDeTexte for CodeDeLArrete {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<CodeDeLArrete, D::Error> {
-        let ecrit = <String as serde::Deserialize>::deserialize(d)?;
-        CodeRisqueAt::de_l_arrete(&ecrit).map(CodeDeLArrete).map_err(|e| serde::de::Error::custom(e.phrase))
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        texte.split_whitespace().any(|m| m == self.0.a_l_arrete())
-    }
-}
-
-/// Le taux d'une colonne de l'annexe 1 : la premiere vaut partout, la seconde en Alsace-Moselle.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct TauxDeColonne<const RANG: usize>(Taux);
-
-pub type TauxNational = TauxDeColonne<0>;
-pub type TauxDAlsaceMoselle = TauxDeColonne<1>;
-
-impl<const RANG: usize> TauxDeColonne<RANG> {
-    pub fn taux(self) -> Taux {
-        self.0
-    }
-}
-
-impl<const RANG: usize> ValeurDeTexte for TauxDeColonne<RANG> {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TauxDeColonne<RANG>, D::Error> {
-        <Taux as ValeurDeTexte>::lue(d).map(TauxDeColonne)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let Some(rangee) = texte.lines().find(|l| l.contains('%')) else { return false };
-        rangee.split('|').filter(|case| case.contains('%')).nth(RANG).is_some_and(|case| self.0.se_lit_dans(case))
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct LettresTc(pub bool);
-
-impl ValeurDeTexte for LettresTc {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<LettresTc, D::Error> {
-        <bool as serde::Deserialize>::deserialize(d).map(LettresTc)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        texte.lines().find(|l| l.contains('%')).is_some_and(|l| l.split(['|', ' ']).any(|m| m == "TC") == self.0)
-    }
-}
-
 /// Le code sans notification de la CARSAT (S21.G00.40.040, `norme-dsn/texte/bloc-S21.G00.40.txt` l. 1236-1252) : la DSN
 /// interdit alors le taux (SIG-11, l. 1311-1313).
 pub const SANS_NOTIFICATION: CodeRisqueAt = CodeRisqueAt::du_moteur("999ZZ");
@@ -2435,18 +2390,18 @@ pub fn taux_de_l_arrete(r: &RisqueAtmp, collectif: bool, alsace_moselle: bool) -
     taux.filter(|_| r.tc || collectif)
 }
 
-/// Les risques que la pile `bar` connait (`risques_atmp` de son socle).
-pub fn risques_de(bar: &Pile) -> Vec<RisqueAtmp> {
-    let sans_notification = RisqueAtmp { code: SANS_NOTIFICATION, libelle: bar.risques_atmp.sans_notification.to_string(), precisions: None, taux: None, alsace_moselle: None, tc: false };
-    let de_l_arrete = bar.risques_atmp.codes.iter().map(|r| RisqueAtmp {
-        code: r.code.0.clone(),
-        libelle: r.libelle.to_string(),
-        precisions: r.precisions.as_ref().map(Libelle::to_string),
-        taux: Some(r.taux.taux().a_deux_decimales()),
-        alsace_moselle: r.alsace_moselle.map(|t| t.taux().a_deux_decimales()),
-        tc: r.collectif.0,
-    });
-    de_l_arrete.chain(std::iter::once(sans_notification)).collect()
+/// L'ARRETE QUI TARIFIE L'ANNEE DU BAREME : le sien, ou le dernier paru.
+pub fn arrete_de_tarification(bar: &Pile) -> R<crate::grammaire::mesures::ArreteDeTarification> {
+    let jour = bar.annee.premier_jour();
+    let calculs = crate::grammaire::calculs()?;
+    let arrete = calculs.mesures.arretes_de_tarification.au(&jour).map(|a| a.valeur.clone());
+    arrete.ok_or_else(|| crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme("mesures.arretes_de_tarification".to_string()), jour }.into())
+}
+
+/// Les risques de l'arrete, et l'absence de notification.
+pub fn risques_de(bar: &Pile) -> R<Vec<RisqueAtmp>> {
+    let sans_notification = RisqueAtmp { code: SANS_NOTIFICATION, libelle: "Pas encore de notification de la CARSAT (établissement qui vient d'être créé).".to_string(), precisions: None, taux: None, alsace_moselle: None, tc: false };
+    Ok(arrete_de_tarification(bar)?.risques.into_iter().chain(std::iter::once(sans_notification)).collect())
 }
 
 /// Un etablissement que l'annee `an` compte encore comme neuf.
@@ -2536,7 +2491,10 @@ mod tests_detail_urssaf {
 
 pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
     let code = dit.code_risque.clone()?;
-    let risque = socle_an.and_then(|s| risques_de(s).into_iter().find(|r| r.code == code));
+    let risque = match socle_an.map(risques_de).transpose() {
+        Ok(risques) => risques.into_iter().flatten().find(|r| r.code == code),
+        Err(e) => return Some(Err(e)),
+    };
     let nom = match &risque {
         Some(r) => r.code.a_l_arrete(),
         None => code.to_string(),
@@ -2630,13 +2588,4 @@ pub fn taux_atmp_a_confirmer(recue: Option<&crate::fiche::TauxAtmp>, apres: &cra
     let code: String = a.code_risque.iter().map(|c| format!(" (code risque {})", c)).collect();
     let depuis: String = a.depuis.iter().map(|j| format!(" à partir du {}", j.jj_mm_aaaa())).collect();
     Ok(Some(format!("Le taux reçu par la DSN est {}{}{}. Êtes-vous sûr de vouloir le modifier ?", dit, code, depuis)))
-}
-
-/// Le nom de l'arrete qui fixe les taux du socle (`risques_atmp.arrete`), pour le dire a l'ecran.
-pub fn arrete_atmp(socle: &Pile) -> &str {
-    socle.risques_atmp.arrete.nom.as_str()
-}
-
-pub fn arrete_de_l_annee(socle: &Pile, an: Annee) -> bool {
-    socle.risques_atmp.arrete.annee == an
 }

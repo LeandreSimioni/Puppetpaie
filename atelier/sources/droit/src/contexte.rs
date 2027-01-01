@@ -364,10 +364,10 @@ pub struct SansValeur {
     pub jour: Jour,
 }
 
-/// UNE CASE DU BAREME LIVRE, par son chemin dans `logiciel/donnees/bareme.json` tel que sa lecture le rend
+/// UNE CASE DU BAREME LIVRE, par son chemin dans `logiciel/donnees/bareme.json`, ou dans `vocabulaire.json` pour ce qui se lit d'un texte (`mesures.…`), tel que sa lecture le rend
 /// (`forme_bareme::lire_le_socle`) : `par_statut.artiste`, `rubriques_bulletin[3]`.
 ///
-/// Une case du barème livré, par son chemin dans `bareme.json` tel que sa lecture le rend : ce que nomme une case sans
+/// Une case du barème livré, par son chemin dans `bareme.json` ou `vocabulaire.json` tel que sa lecture le rend : ce que nomme une case sans
 /// valeur.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CaseDuBareme(pub(crate) String);
@@ -382,7 +382,7 @@ impl From<SansValeur> for Echec {
     #[track_caller]
     fn from(s: SansValeur) -> Echec {
         // La phrase est pour la personne : le chemin de la case va a part (`Lieu::cle`), pour qui corrige le bareme.
-        socle::echec::cle(socle::mots!("Le barème du logiciel n'a pas encore la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
+        socle::echec::cle(socle::mots!("Le barème du logiciel n'a pas la valeur que ce calcul lit au {} : il ne se fait pas.", s.jour.jj_mm_aaaa()), &s.case.0)
             .reclasser(socle::echec::Classe::BaremeSansValeur)
     }
 }
@@ -407,11 +407,14 @@ pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option
     }))
 }
 
-/// LE SMIC HORAIRE LIVRE A `jour`, sans compagnie (`socle_livre_au`, `smic_en_vigueur`) ; `None` : le bareme livre n'a
-/// pas de valeur ce jour-la (`SansValeur`), ou aucun SMIC n'y vaut encore.
-pub fn smic_livre_au(jour: &Jour) -> R<Option<Par<Montant, Heures>>> {
-    let Ok(pile) = socle_livre_au(jour)? else { return Ok(None) };
-    Ok(smic_en_vigueur(&pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v)))
+/// LE SMIC HORAIRE DE CE JOUR ; `None` : avant le premier que le logiciel dit.
+pub fn smic_au(jour: &Jour) -> R<Option<Par<Montant, Heures>>> {
+    Ok(crate::grammaire::calculs()?.mesures.relevements.smic.au(jour).map(|v| v.valeur))
+}
+
+/// Le meme, pour un calcul qui ne s'en passe pas.
+pub fn smic(jour: &Jour) -> R<Par<Montant, Heures>> {
+    smic_au(jour)?.ok_or_else(|| SansValeur { case: CaseDuBareme("mesures.valeurs_datees.smic".to_string()), jour: *jour }.into())
 }
 
 #[derive(Debug)]
@@ -1036,11 +1039,6 @@ fn controler(pile: &Pile, fiche: &ChampsEntreprise, eff: &EffectifsParAnnee, ou:
     controler_le_versement_mobilite(pile, fiche, eff)
 }
 
-/// LE `depuis` DU SMIC EN VIGUEUR a `jour` (la case reste toute sa liste dans la pile : `Contexte::smic`), et sa valeur.
-pub fn smic_en_vigueur(liste: &[crate::forme_bareme::Datee<crate::forme_bareme::SmicHoraire>], jour: &Jour) -> Option<(Jour, Par<Montant, Heures>)> {
-    liste.iter().rev().find(|e| e.depuis <= *jour).map(|e| (e.depuis, e.valeur.montant.montant()))
-}
-
 // --------------------------------------------------------------- le Contexte
 
 /// Le jour courant (UTC : sans fuseau, un jour local differe
@@ -1300,7 +1298,7 @@ pub struct TauxApplique {
 
 /// LE BAREME D'UNE COMPAGNIE POUR UNE ANNEE, PAR EPOQUES : entre deux jours ou une valeur du bareme livre commence (le
 /// `depuis` d'une valeur d'une case, d'une valeur datee en elle, d'un accord tel qu'il lie la compagnie,
-/// `minima::lie_depuis`, du SMIC), le bareme est le meme ; chaque epoque est une pile et son premier jour, et un jour lit
+/// `minima::lie_depuis`, du SMIC, des plafonds), le bareme est le meme ; chaque epoque est une pile et son premier jour, et un jour lit
 /// la sienne sans rien calculer. Ses variables (`VariablesDuBareme`) ne changent pas. Une epoque se lit la premiere fois
 /// qu'un jour la demande, et une seule fois ; une lecture qui refuse ne se garde pas (son refus dit le jour demande).
 pub struct EpoquesDuBareme {
@@ -2008,37 +2006,7 @@ impl Contexte {
     pub fn plafond_securite_sociale(&self, annee: Annee) -> R<crate::plafond::Pss> {
         let jour = annee.premier_jour();
         let pile = self.epoques(annee, &self.entreprise)?.au(&jour)?;
-        pile.plafond_securite_sociale.pss()
-    }
-
-    /// Le SMIC horaire applicable a la date (le bareme liste les revalorisations ; la derniere dont `depuis <= date`
-    /// gagne). Le SMIC est la loi : il ne depend ni de la convention ni de la compagnie, et seul le socle le porte ; il se
-    /// lit dans le socle livre, sans rien demander a la fiche Employeur. Un bareme livre sans valeur ce jour-la, ou un
-    /// SMIC qu'il ne dit pas a ce jour, se refuse.
-    pub fn smic(&self, jour: &Jour) -> R<Par<Montant, Heures>> {
-        match self.smic_livre(jour)? {
-            Ok(Some(v)) => Ok(v),
-            Ok(None) => Err(socle::refus!("Aucun SMIC applicable au {} dans le barème.", jour.iso())),
-            Err(sans_valeur) => Err(sans_valeur.into()),
-        }
-    }
-
-    /// `smic`, pour une lecture qui s'en passe (l'aide d'une ligne, qui met le SMIC par-dessus les minimums de la
-    /// convention) : `Ok(None)`, le socle ne dit pas de SMIC a ce jour ; `Err` (a part), le bareme livre n'a pas de
-    /// valeur ce jour-la.
-    pub fn smic_livre(&self, jour: &Jour) -> R<Result<Option<Par<Montant, Heures>>, SansValeur>> {
-        let seul = match self.epoques(jour.annee(), &self.entreprise_au(jour))?.socle_seul(jour)? {
-            Ok(s) => s,
-            Err(sans_valeur) => return Ok(Err(sans_valeur)),
-        };
-        Ok(Ok(smic_en_vigueur(&seul.pile.smic_horaire, jour).map(|(_, v)| socle::grandeurs::courte(v))))
-    }
-
-    /// LE SMIC A-T-IL CHANGE APRES `depuis`, et au plus tard ce jour ? Le premier que le bareme porte ouvre le bareme : il
-    /// n'est pas un changement.
-    pub fn smic_a_change(&self, depuis: Jour, jour: &Jour) -> R<bool> {
-        let seul = self.epoques(jour.annee(), &self.entreprise_au(jour))?.socle_seul(jour)??;
-        Ok(seul.pile.smic_horaire.iter().skip(1).any(|e| depuis < e.depuis && e.depuis <= *jour))
+        Ok(pile.plafond_securite_sociale)
     }
 
     /// Les autres etablissements que la fiche dit en dernier (ouverts ou fermes depuis), hors le siege : ce que l'ecran en

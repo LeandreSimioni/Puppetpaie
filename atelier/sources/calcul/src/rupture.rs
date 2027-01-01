@@ -15,7 +15,7 @@ pub(crate) fn contribution(e: &Entrees) -> R<Option<(LigneCotisation, Montant)>>
     if assiette.est_nul() {
         return Ok(None);
     }
-    let taux = e.bareme.contribution_de_rupture.taux_pat;
+    let taux = e.bareme.contribution_de_rupture.taux_pat.taux();
     let ligne = LigneCotisation {
         id: CONTRIBUTION_DE_RUPTURE,
         famille: FAMILLE_DE_L_EMPLOYEUR,

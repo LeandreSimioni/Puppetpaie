@@ -95,6 +95,8 @@ que par la structure :
   désignée avant elle. `droit/build.rs` le fait pour toutes les données, et une phrase introuvable, qu'on ne sait pas situer, ou coupée (elle finit sur
   un mot de liaison, un guillemet ou une parenthèse ouverts ; elle commence sans majuscule) arrête la fabrication. Une phrase coupée par une page ou une
   colonne se rejoint à la lecture (`officiel::page`). Aucune ne s'écrit plus à la main.
+  La date d'un texte non plus : quand ses phrases ne la disent pas, `datee` désigne ce qui la dit (son titre, la balise du début de sa vigueur) et
+  Rust y lit le jour (`grammaire::DateDUnTexte`).
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
   de règles (`regles!`, `donnee_livree!`), ce qu'elles désignent sans rien valoir (`designations!` : un code, un libellé,
@@ -1287,7 +1289,7 @@ datée, vérifiable**.
   seule, les autres se déplient (sans annexe dite, toutes). Ce que le relevé note d'une règle (une inférence, ce que
   le texte tait : `RegleDeLAnnexe::note`) ne se dit pas dans l'aide, qui dit le texte. Le relevé
   écrit chaque minimum tel que son texte le dit, même sous le SMIC ; l'aide met par-dessus le SMIC horaire du jour de
-  l'aide, celui du calcul (`droit::contexte::Contexte::smic_livre`, lu dans le socle que le barème de l'année reprend,
+  l'aide, celui du calcul (`droit::contexte::smic_au`, que la grammaire lit dans ses textes,
   sans le taux AT/MP), pour toute convention : un minimum d'une rubrique payée à l'heure qui est plus bas se rend barré,
   avec le SMIC qui s'applique (en gras sur la ligne « à partir de » seulement), et, quand c'est le minimum « à partir
   de » lui-même, la deuxième ligne le dit (« Minimum de la convention sous le SMIC du … : le SMIC s'applique. »,
@@ -1414,8 +1416,8 @@ Les taux de vieillesse et de famille sont les taux de droit commun réduits de
 30 % : c'est l'abattement applicable aux artistes du spectacle (8,55 × 0,70 =
 5,985 ≈ 5,990 ; 6,90 × 0,70 = 4,83 ; 5,25 × 0,70 = 3,675 ≈ 3,680).
 
-**Le plafond de Sécurité sociale est dans le barème** (`plafond_securite_sociale`
-: sa valeur de chaque mois ; l'annuel et l'horaire s'en tirent par les phrases de CSS D. 242-19). Le module
+**Le SMIC et les plafonds de Sécurité sociale se lisent dans les textes qui les relèvent** (`droit::grammaire::mesures::Relevements` ;
+l'annuel et l'horaire se tirent du mensuel par les phrases de CSS D. 242-19). Le module
 (`droit/src/plafond.rs`) ne porte que la règle, et
 `calcul::plafond_de_l_engagement` en est la seule source : le bas du bulletin,
 les bases du calcul, la DSN et le bordereau la suivent. La règle, telle que
@@ -1841,7 +1843,7 @@ d'abord dans cette boîte les fichiers qu'on lui donne (`pieces`), puis dit ce q
   déduction forfaitaire : une profession posée sans l'option de la compagnie ferait refuser chaque paie d'ici du salarié.
   « Pour démarrer » la propose, sur la ligne du salarié dont la fiche ne la dit pas (`demarrage::abattements_a_dire`,
   le bulletin repris le plus récent) : la profession dont le taux de l'année de ce bulletin est celui-là
-  (`DfsDuBareme::professions_au_taux`), quand elle est seule, que la compagnie valide ou corrige ; un taux que plusieurs
+  (`DeductionDesProfessions::au_taux`), quand elle est seule, que la compagnie valide ou corrige ; un taux que plusieurs
   professions partagent (la catégorie 25 % : dramatique, lyrique, chorégraphique) ne choisit rien, et la phrase les
   nomme. Une paie dont le bulletin imprime un abattement ne se compare qu'une fois la profession dite sur la fiche
   (`SorteDeNonComparaison::CaseDeLaCompagnie`) : le calcul de la déduction lit plus que son taux (la profession, pour
@@ -2236,8 +2238,8 @@ temporaire** `S21.G00.30.020` (CCH-12), et le moteur le fabrique :
 Deux conséquences hors DSN : la **DPAE** part alors avec sa zone NIR à blanc,
 ce qui vaut demande d'immatriculation (formalité `IMMA`) ; et le **taux de
 PAS** ne viendra jamais, la DGFiP n'ayant personne à qui répondre — c'est la
-grille de l'article 204 H du CGI qui s'applique (`droit/src/pas.rs`, la section
-`pas_taux_par_defaut` du barème de l'année).
+grille de l'article 204 H du CGI qui s'applique (`droit/src/pas.rs`), que le moteur
+lit dans l'article (`vocabulaire.json`, `mesures.prelevement_sans_taux_transmis`).
 
 Un salarié sans NIR, identifié par son seul NTT, a été déposé en test :
 **0 anomalie bloquante, 0 non bloquante**, certificat de conformité délivré.
@@ -2382,7 +2384,7 @@ dans ses tranches journalières (`cet_si_depasse`, `Assiette::Cet`).
 plafonds annuels qui doivent être retenus, quelle que soit la durée du travail » ; circulaire Agirc-Arrco 2018-09-DC,
 annexe A, art. 1 : « dans les limites annuelles des assiettes T1 et T2 ») : ses lignes `retraite_t1`, `retraite_t2` et
 `cet` (le corps du barème et `par_statut.technicien`) sont sur `t1_annuelle`, `t2_annuelle` et `cet_annuelle`, ses
-tranches de l'année chez la compagnie sous le plafond annuel (`PlafondSecuriteSociale::annuel`), calculées par le même
+tranches de l'année chez la compagnie sous le plafond annuel (`Pss::annuel`), calculées par le même
 chemin qu'une paie qui se régularise (`droit::plafond::tranches_sous_le_plafond_annuel`) sur ses paies d'intermittent
 validées des mois d'avant (`conges::retraite_des_mois_anterieurs` ; une paie reprise d'un ancien logiciel y entre
 par la case de sa fiche, « Cumuls de l'année à la reprise », quand elle est remplie), et les contrats précédents du mois. Le plafond de la Sécurité sociale de ses
@@ -2390,8 +2392,8 @@ paies se régularise à part, sur la somme de leurs plafonds, celui d'un technic
 Le 131 de sa tranche 1 (sa ligne `retraite_t1`) se déclare sous la base 43, `t1_annuelle` ; celui de sa tranche 2 et
 de sa CET (`retraite_t2`, `cet`) sous la base 23. Seule la paie dont le barème pose `retraite_t1` sur `t1_annuelle`
 écrit les tranches de l'année : un cadre intermittent retire la tranche 2 et la CET de l'année
-(`par_categorie.cadre.rubriques_retirees`) et cotise sur ses tranches journalières, limitées en 2026 au plafond mensuel
-pour le mois civil (`limite_du_plafond_journalier`) ; un permanent les retire de même (`par_nature.permanent`).
+(`par_categorie.cadre.rubriques_retirees`) et cotise sur ses tranches journalières, limitées depuis 2026 au plafond mensuel
+pour le mois civil (`plafond_du_mois_d_un_intermittent`) ; un permanent les retire de même (`par_nature.permanent`).
 
 `logiciel/donnees/contrats-base.json` porte ce que la DSN écrit de la **structure** d'un
 contrat, par nature. Trois
@@ -2595,7 +2597,7 @@ du statut, et la nature ne change que la destination de la part chômage
 intermittent).
 
 **La section `par_nature.permanent`** des barèmes 2025 et 2026 porte la source de chaque taux. La fiche de paramétrage
-Audiens (version 139) porte les permanents : la **santé** (un taux du PMSS par niveau et par personne couverte, `Pile::niveaux_de_sante`) et la
+Audiens (version 139) porte les permanents : la **santé** (un taux du PMSS par niveau et par personne couverte, `mesures.sante_des_permanents`, que la grammaire lit) et la
 **CASC-SVP** (0,50 % de la tranche A). La **prévoyance des permanents** vient de la convention, pas du barème (voir
 plus haut), et la rubrique porte `rempli_par` comme la mutuelle. Les identifiants techniques des deux
 **affiliations DSN 059** viennent de la fiche de paramétrage de l'entreprise, qui n'existe qu'une fois l'entreprise

@@ -39,7 +39,7 @@ classes! {
     TauxAtmpAbsent,
     /// L'effectif d'une annee manque : celui que l'Urssaf a calcule, ou la date de la premiere embauche.
     EffectifAbsent,
-    /// Le bareme livre n'a pas encore la valeur qu'un calcul lit ce jour-la (`droit::contexte::SansValeur`) : la mise a
+    /// Le bareme livre n'a pas la valeur qu'un calcul lit ce jour-la (`droit::contexte::SansValeur`) : la mise a
     /// jour qui l'apporte la donne.
     BaremeSansValeur,
     /// Le chapitre d'une validation de l'ancienne forme n'a pas encore sa page : la marche qui suit la mise a jour

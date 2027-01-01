@@ -1138,10 +1138,12 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     };
     let bareme = ctx.bareme(&jour)?;
     let dfs = &bareme.deduction_forfaitaire;
+    let calculs = droit::grammaire::calculs()?;
+    let deduction = &calculs.mesures.deduction_des_professions;
     let (profession, nulle_en) = dfs
         .professions
         .get(&d.profession)
-        .and_then(|p| Some((p.libelle.to_string(), dfs.categories.get(&p.categorie)?.nulle.a_compter_de)))
+        .and_then(|p| Some((p.libelle.to_string(), deduction.de(d.profession)?.nulle_en)))
         .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
@@ -1151,7 +1153,7 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
         annee: mois.annee(),
         profession,
         taux: d.taux,
-        plafond_annuel: dfs.plafond_annuel.montant,
+        plafond_annuel: deduction.par_annee,
         nulle_en,
         brut: avec.brut,
         net_sans: sans.net_a_payer,

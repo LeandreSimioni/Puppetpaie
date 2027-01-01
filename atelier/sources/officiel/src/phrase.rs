@@ -300,6 +300,9 @@ impl Texte {
         }
         let mot = |i: usize, f: usize| !self.mots[f..].starts_with(char::is_alphanumeric) || !self.mots[i..f].ends_with(char::is_alphanumeric);
         let mut trouvees: Vec<Passage> = self.mots.match_indices(cherche).filter(|(i, m)| mot(*i, i + m.len())).filter_map(|(i, m)| self.unite(i).filter(|(_, fin)| i + m.len() <= *fin)).collect();
+        // Une rangee repete ses mots d'une case a l'autre : c'est elle qu'on cite.
+        let toutes = trouvees.clone();
+        trouvees.retain(|p| !toutes.iter().any(|q| q != p && self.rangees.contains_key(q) && q.0 <= p.0 && p.1 <= q.1));
         let sans_marque = |p: &Passage| self.mots[p.0..p.1].trim_matches(|c: char| !c.is_alphanumeric()).to_string();
         let entiere = cherche.trim_matches(|c: char| !c.is_alphanumeric());
         if trouvees.iter().any(|p| sans_marque(p) == entiere) {

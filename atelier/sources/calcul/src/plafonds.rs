@@ -18,12 +18,9 @@ pub(crate) struct Journalier<'a> {
 impl<'a> Journalier<'a> {
     pub fn de(e: &'a Entrees) -> R<Journalier<'a>> {
         let bar = e.bareme;
-        let limite = match bar.limite_du_plafond_journalier.as_ref().map(|l| l.dans_la_limite_du).filter(|_| !e.nature.mensuelle()) {
-            Some(droit::forme_bareme::PlafondQuiLimite::PlafondMensuel) => {
-                Some((bar.plafond_securite_sociale.mensuel(), &e.deja_dans_le_mois, droit::grammaire::calculs()?.mesures.manieres.plafond_du_mois_d_un_intermittent.clone()))
-            }
-            None => None,
-        };
+        let calculs = droit::grammaire::calculs()?;
+        let dite = calculs.mesures.manieres.plafond_du_mois_d_un_intermittent.au(&bar.annee.premier_jour()).filter(|_| !e.nature.mensuelle());
+        let limite = dite.map(|dite| (bar.plafond_securite_sociale.mensuel(), &e.deja_dans_le_mois, dite.clone()));
         Ok(Journalier { jours: e.jours, limite })
     }
 

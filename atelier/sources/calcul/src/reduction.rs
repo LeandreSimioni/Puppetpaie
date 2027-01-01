@@ -73,9 +73,8 @@ pub fn ligne_de_reduction(rg: &ReductionGenerale, brut: Montant) -> LigneCotisat
 pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut: Montant, cotise: Montant, brut_abattu: Option<Montant>) -> R<(Option<ReductionGenerale>, Heures)> {
     let (bar, heures_annexes) = (e.bareme, e.heures());
     let caisse_conges = bases[&Assiette::BrutCs] > Montant::ZERO;
-    // Sous DFS, la reduction se calcule sur le brut abattu, dans la limite que le bareme dit de celle du brut seul, sans
-    // les frais reintegres (BOSS, allegements generaux, § 350 ; `deduction_forfaitaire.limite_reduction_generale`,
-    // `reduction_generale_sous_dfs`).
+    // Sous DFS, la reduction se calcule sur le brut abattu, dans une limite de celle du brut seul, sans
+    // les frais reintegres (`reduction_generale_sous_dfs`).
     let absence = smic_d_une_absence(e.remuneration, bar.smic_de_la_reduction()?)?;
     let heures_rg = match absence.as_ref().and_then(|a| a.heures) {
         Some(h) => h,
@@ -87,7 +86,7 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
     }
     let rg = match brut_abattu {
         Some(abattu) => {
-            let limite = bar.deduction_forfaitaire.limite_reduction_generale.taux;
+            let limite = droit::grammaire::calculs()?.mesures.deduction_des_professions.limite_de_la_reduction;
             reduction_generale_sous_dfs(bar, limite, cotise, abattu, heures_rg, caisse_conges)?
         }
         // La remuneration de la reduction est « la rémunération annuelle soumise à cotisations de sécurité sociale au sens

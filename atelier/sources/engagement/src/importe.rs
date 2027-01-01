@@ -1160,7 +1160,7 @@ impl Importe {
             let Some(brut) = x.brut_lu() else { continue };
             let deduite = match (x.base_cotisations_lue(), x.abattement) {
                 (Some(base), _) => (brut - base).max(Montant::ZERO),
-                (None, Some(taux)) => match i.deduction(ctx, m, x, brut, taux, deja)? {
+                (None, Some(taux)) => match i.deduction(m, x, brut, taux, deja)? {
                     Some(d) => d,
                     None => return Ok(None),
                 },
@@ -1174,9 +1174,9 @@ impl Importe {
         Ok(None)
     }
 
-    fn deduction(&self, ctx: &Contexte, mois: Mois, p: &PaieVersee, brut: Montant, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
+    fn deduction(&self, mois: Mois, p: &PaieVersee, brut: Montant, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
         let jour = mois.dernier_jour();
-        let limite = ctx.socle_au(&jour)??.deduction_forfaitaire.plafond_annuel.montant;
+        let limite = droit::grammaire::calculs()?.mesures.deduction_des_professions.par_annee;
         let activite = self.activite_du_mois(mois)?;
         let heures = match (activite.heures, activite.cachets, p.duree_du_travail) {
             (Some(h), ..) => h,
@@ -1184,7 +1184,7 @@ impl Importe {
             (None, None, Some(h)) => h,
             (None, None, None) => return Ok(None),
         };
-        let minimum = (heures * ctx.smic(&jour)?).au_centime();
+        let minimum = (heures * droit::contexte::smic(&jour)?).au_centime();
         Ok(Some(::calcul::deduction::retenue(taux, limite, brut, deja, minimum).retenue))
     }
 

@@ -5,7 +5,7 @@
 
 use droit::contexte::Contexte;
 use droit::fiche::Lue;
-use droit::grammaire::mesures::{ActivitePartielle, MinimumDUneHeureChomee};
+use droit::grammaire::mesures::{ActivitePartielle, ValeurDatee};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, Par};
@@ -39,20 +39,18 @@ impl TermesDeLHeure {
 /// L'ACTIVITE PARTIELLE A UN JOUR : ses minimums de ce jour, et s'ils datent d'avant le SMIC de ce jour.
 pub(crate) struct RegleDuJour {
     regle: ActivitePartielle,
-    minimum: Option<MinimumDUneHeureChomee>,
-    minimum_du_remboursement: Option<MinimumDUneHeureChomee>,
+    minimum: Option<ValeurDatee<Par<Montant, Heures>>>,
+    minimum_du_remboursement: Option<ValeurDatee<Par<Montant, Heures>>>,
     d_avant_ce_smic: bool,
 }
 
 impl RegleDuJour {
-    pub(crate) fn au(ctx: &Contexte, jour: Jour) -> R<RegleDuJour> {
-        let regle = droit::grammaire::calculs()?.mesures.activite_partielle.clone();
-        let minimum = regle.minimum(jour).cloned();
-        let d_avant_ce_smic = match &minimum {
-            Some(m) => ctx.smic_a_change(m.a_compter_du, &jour)?,
-            None => false,
-        };
-        let minimum_du_remboursement = regle.minimum_du_remboursement(jour).cloned();
+    pub(crate) fn au(jour: Jour) -> R<RegleDuJour> {
+        let calculs = droit::grammaire::calculs()?;
+        let regle = calculs.mesures.activite_partielle.clone();
+        let minimum = regle.minimums.au(&jour).cloned();
+        let d_avant_ce_smic = minimum.as_ref().is_some_and(|m| calculs.mesures.relevements.smic.a_change(&m.a_compter_du, &jour));
+        let minimum_du_remboursement = regle.minimums_du_remboursement.au(&jour).cloned();
         Ok(RegleDuJour { regle, minimum, minimum_du_remboursement, d_avant_ce_smic })
     }
 }
@@ -79,12 +77,12 @@ pub(crate) fn heure_chomee(du_jour: &RegleDuJour, smic: Par<Montant, Heures>, t:
     let indemnite = match (au_smic, sous_le_smic) {
         (true, true) => salaire.au_centime(),
         (true, false) => au_taux(regle.indemnite.taux).max(smic),
-        (false, _) => du_jour.minimum.iter().map(|m| m.par_heure()).fold(au_taux(regle.indemnite.taux), Ord::max),
+        (false, _) => du_jour.minimum.iter().map(|m| m.valeur).fold(au_taux(regle.indemnite.taux), Ord::max),
     };
     let allocation = match (t.alternance, sous_le_smic) {
         (true, true) => indemnite,
         (true, false) | (false, true) => au_taux(regle.remboursement.taux),
-        (false, false) => du_jour.minimum_du_remboursement.iter().map(|m| m.par_heure()).fold(au_taux(regle.remboursement.taux), Ord::max),
+        (false, false) => du_jour.minimum_du_remboursement.iter().map(|m| m.valeur).fold(au_taux(regle.remboursement.taux), Ord::max),
     };
     Some(HeureChomee { indemnite, allocation: allocation.min(indemnite), salaire: salaire.au_centime(), relevee: indemnite > au_taux(regle.indemnite.taux), minimum_a_verifier: !au_smic && (du_jour.minimum.is_none() || du_jour.d_avant_ce_smic) })
 }

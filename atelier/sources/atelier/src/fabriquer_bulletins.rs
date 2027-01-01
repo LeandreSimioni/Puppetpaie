@@ -165,12 +165,11 @@ fn table_boss() -> std::path::PathBuf {
 }
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (mensuel, horaire), d'un texte et non de memoire :
-/// le bareme livre du moteur au 1er janvier (`logiciel/donnees/bareme.json`, `plafond_securite_sociale`, qui cite sa
-/// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
+/// la pile du moteur au 1er janvier, sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        return pile.plafond_securite_sociale.pss();
+        return Ok(pile.plafond_securite_sociale);
     }
     let chemin = table_boss();
     let octets = std::fs::read(&chemin).map_err(|e| refus!("{} : {}", chemin.display(), e))?;

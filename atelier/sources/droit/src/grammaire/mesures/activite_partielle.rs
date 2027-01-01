@@ -2,7 +2,7 @@
 
 use super::loi::{LORSQUE, REMUNERATION};
 use super::manieres::SI;
-use super::{notion, FaconDeFaire, Fautes, Rapport, NIE};
+use super::{notion, FaconDeFaire, Fautes, Rapport, ValeurDatee, ValeursDatees, NIE};
 use crate::grammaire::frais::{Fait, MotDesFrais};
 use crate::grammaire::seuils::Effet;
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
@@ -24,37 +24,19 @@ mesures! {
     pub struct RemboursementDeLEtat {
         pub taux: Taux,
     }
-    /// LE MOINS QU'UNE HEURE CHOMEE DONNE, des ce jour.
-    pub struct MinimumDUneHeureChomee {
-        pub a_compter_du: Jour,
-        pub montant: Montant,
-    }
 }
+
+/// Le moins qu'une heure chomee donne, des un jour.
+type Minimum = ValeurDatee<Par<Montant, Heures>>;
+type Minimums = ValeursDatees<Par<Montant, Heures>>;
 
 #[derive(Debug, Clone)]
 pub struct ActivitePartielle {
     pub indemnite: IndemniteDUneHeureChomee,
     pub remboursement: RemboursementDeLEtat,
-    minimums: [MinimumDUneHeureChomee; 2],
-    minimums_du_remboursement: [MinimumDUneHeureChomee; 2],
+    pub minimums: Minimums,
+    pub minimums_du_remboursement: Minimums,
     pub spectacle_annule: FaconDeFaire,
-}
-
-impl MinimumDUneHeureChomee {
-    pub fn par_heure(&self) -> Par<Montant, Heures> {
-        self.montant.par(NonNul::une())
-    }
-}
-
-impl ActivitePartielle {
-    /// Le minimum de ce jour ; `None` : avant le premier qu'un texte dit.
-    pub fn minimum(&self, jour: Jour) -> Option<&MinimumDUneHeureChomee> {
-        self.minimums.iter().rev().find(|m| m.a_compter_du <= jour)
-    }
-
-    pub fn minimum_du_remboursement(&self, jour: Jour) -> Option<&MinimumDUneHeureChomee> {
-        self.minimums_du_remboursement.iter().rev().find(|m| m.a_compter_du <= jour)
-    }
 }
 
 const SMIC_HORAIRE: Lu = Lu::Regle(Regle::LeSmicHoraire);
@@ -112,7 +94,7 @@ impl Lecteur<'_> {
     }
 
     /// Une ligne du tableau de net-entreprises : son jour, son taux, et le minimum de metropole puis celui de Mayotte.
-    fn minimum_du_tableau(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<MinimumDUneHeureChomee> {
+    fn minimum_du_tableau(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<Minimum> {
         self.selon(textes, &[notion("mayotte")], formules, |x| {
             let a_compter_du = x.posee(Rapport::Vaut)?;
             let _: Taux = x.posee(Rapport::Vaut)?;
@@ -120,15 +102,15 @@ impl Lecteur<'_> {
             if a_mayotte.nombre() >= en_metropole.nombre() {
                 return Err(x.faute("elle ne dit pas le minimum de métropole, puis celui de Mayotte"));
             }
-            Ok(MinimumDUneHeureChomee { a_compter_du, montant: Montant::UN_EURO * en_metropole.nombre(), source: textes.clone() })
+            Ok(ValeurDatee { a_compter_du, valeur: (Montant::UN_EURO * en_metropole.nombre()).par(NonNul::une()), source: textes.clone() })
         })
     }
 
-    fn minimums_d_une_heure(&self, t: &TextesDeLActivitePartielle, formules: &mut Vec<String>) -> R<([MinimumDUneHeureChomee; 2], [MinimumDUneHeureChomee; 2])> {
+    fn minimums_d_une_heure(&self, t: &TextesDeLActivitePartielle, formules: &mut Vec<String>) -> R<(Minimums, Minimums)> {
         let n = notion;
         let du_jour = |textes: &Fondement, jour: &Fondement, a_compter_du: Jour, montant: Montant| {
             let source = Fondement::reunis(vec![textes, jour]).ok_or_else(|| socle::fichiers::absent("le minimum d'une heure d'activité partielle"))?;
-            Ok::<_, socle::echec::Echec>(MinimumDUneHeureChomee { a_compter_du, montant, source })
+            Ok::<_, socle::echec::Echec>(ValeurDatee { a_compter_du, valeur: montant.par(NonNul::une()), source })
         };
         let au_tableau = self.minimum_du_tableau(&t.minimum_au_tableau, formules)?;
         let releve = self.selon(&t.minimum_releve, &[Lu::Regle(Regle::CelleCi), n("pouvoir"), Lu::Mot(MotDeLaPaie::Plafond), n("heures_chomees")], formules, |x| {
@@ -149,8 +131,8 @@ impl Lecteur<'_> {
         let sujets = [Lu::Regle(Regle::Effet(Effet::Assujetti)), n("demande"), n("indemnisation"), n("autorite_administrative"), n("heures_chomees")];
         let jour_du_remboursement = self.selon(&t.jour_du_minimum_du_remboursement, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
         Ok((
-            [au_tableau, du_jour(&t.minimum_releve, &t.jour_du_minimum_releve, jour, releve)?],
-            [du_remboursement, du_jour(&t.minimum_du_remboursement, &t.jour_du_minimum_du_remboursement, jour_du_remboursement, releve_du_remboursement)?],
+            self.suite(vec![au_tableau, du_jour(&t.minimum_releve, &t.jour_du_minimum_releve, jour, releve)?])?,
+            self.suite(vec![du_remboursement, du_jour(&t.minimum_du_remboursement, &t.jour_du_minimum_du_remboursement, jour_du_remboursement, releve_du_remboursement)?])?,
         ))
     }
 

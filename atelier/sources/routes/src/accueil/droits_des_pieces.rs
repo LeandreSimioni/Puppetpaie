@@ -3526,10 +3526,6 @@ struct EstimationDite {
     refaire: SalaireEstime,
 }
 
-fn smic_horaire_au(j: &Jour) -> R<Option<Par<Montant, Heures>>> {
-    Ok(droit::contexte::socle_livre_au(j)?.ok().and_then(|p| droit::contexte::smic_en_vigueur(&p.smic_horaire, j)).map(|(_, v)| v))
-}
-
 #[derive(Debug)]
 struct SalaireEstime {
     bruts: Vec<(Montant, Option<Montant>)>,
@@ -4643,7 +4639,7 @@ fn droits_des_pieces(inst: &Path, ecartees: Ecartees) -> R<DroitsDesPieces> {
 }
 
 fn pss(an: Annee) -> R<Option<droit::plafond::Pss>> {
-    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|socle| socle.plafond_securite_sociale.pss()).transpose()?)
+    Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|socle| socle.plafond_securite_sociale))
 }
 
 /// Ce que la route dit de la personne `nir` (aucune : les lignes prevues seules) : la reponse a ce qu'elle
@@ -5294,7 +5290,7 @@ fn estimer(
     let du_salaire: Vec<&&PaieComptee> = paies.iter().filter(|x| !x.d_enseignement() && x.brut.is_some()).collect();
     let annee = fin.annee();
     let pss_annuel = match droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        Ok(socle) => socle.plafond_securite_sociale.annuel()?,
+        Ok(socle) => socle.plafond_securite_sociale.annuel(),
         Err(_) => return Ok(Err(format!("le plafond de la Sécurité sociale de {} manque", annee))),
     };
     for x in du_salaire.iter().filter(|x| x.brut_de_reference() != x.brut) {
@@ -5303,7 +5299,7 @@ fn estimer(
         }
     }
     let plafond = t.plafond(pss_annuel);
-    let Some(applique) = t.a_l_affiliation(annexe, aff, smic_horaire_au(&fin)?) else {
+    let Some(applique) = t.a_l_affiliation(annexe, aff, droit::contexte::smic_au(&fin)?) else {
         return Ok(Err(format!("le SMIC du {} manque", fin.jj_mm_aaaa())));
     };
     if !aff.periodes_en_plus.est_nul() {
@@ -5868,7 +5864,7 @@ fn annee_dite(t: &Allocation, annexe: AnnexeChomage, base: Option<AnnexeChomage>
         anniversaire: c.anniversaire,
         salaires_de_la_periode: salaires,
         jours_travailles,
-        smic_horaire: smic_horaire_au(&fin)?,
+        smic_horaire: droit::contexte::smic_au(&fin)?,
         csg: None,
     };
     // LE TAUX DE CSG ne joue que quand l'allocation brute passe le plancher (circulaire Unedic 2026-06, exemple 20) :

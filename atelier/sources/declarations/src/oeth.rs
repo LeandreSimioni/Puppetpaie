@@ -409,12 +409,7 @@ d'une entreprise créée à ce seuil, L5212-4 ; seuil pas encore franchi, L. 130
 /// Le SMIC horaire brut au 31/12 du millesime (D5212-20, dernier alinea) : national,
 /// lu dans le bareme livre ; un bareme sans valeur ce jour-la refuse (`SansValeur`).
 pub fn smic_au_31_decembre(millesime: Annee) -> R<Par<Montant, Heures>> {
-    let jour = millesime.dernier_jour();
-    let socle = droit::contexte::socle_livre_au(&jour)??;
-    match droit::contexte::smic_en_vigueur(&socle.smic_horaire, &jour) {
-        Some((_, smic)) => Ok(smic),
-        None => Err(socle::refus!("Aucun SMIC au {} dans le barème.", jour.iso())),
-    }
+    droit::contexte::smic(&millesime.dernier_jour())
 }
 
 /// L'effectif dit-il l'entreprise assujettie pour ce millesime ? Le code A04 du 118 l'emporte s'il est la et sous le

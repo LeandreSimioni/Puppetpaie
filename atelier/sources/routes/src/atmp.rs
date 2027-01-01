@@ -147,7 +147,7 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
 }
 
 /// LE TAUX COLLECTIF DE L'ARRETE DE L'ANNEE `an` s'inscrit au 1er janvier, des que le socle livre porte l'arrete qui
-/// tarifie cette annee (`bareme::arrete_de_l_annee` ; en decembre, la ligne est a venir), pour le siege et pour chaque autre etablissement dont le risque est « TC » (annexe 1,
+/// tarifie cette annee (`bareme::arrete_de_tarification` ; en decembre, la ligne est a venir), pour le siege et pour chaque autre etablissement dont le risque est « TC » (annexe 1,
 /// D. 242-6-14, I), ou qui est nouvellement cree (D. 242-6-17, `bareme::etablissement_neuf`) ; en Alsace-Moselle, le taux
 /// de sa colonne quand l'arrete la porte (`bareme::taux_de_l_arrete`). Seulement si aucun taux ne vaut deja a partir
 /// de ce 1er janvier ou apres (la notification de l'annee, deja recue, ou la saisie) ; une ligne de l'annee qui ne dit que
@@ -157,20 +157,19 @@ fn recue_par_un_etablissement(ctx: &Contexte, t: TauxAtmp, n: &envois::retours::
 pub(crate) fn inscrire_l_arrete(ctx: &Contexte, an: Annee) -> R<(Vec<String>, Vec<String>)> {
     // Une annee sans socle livre n'a pas d'arrete a inscrire ; une annee dont le socle porte encore l'arrete d'une autre
     // non plus : le taux collectif ne vaut que pour l'annee que son arrete nomme (« pour l'année 2026 »).
-    let socle = socle_de(an)?.filter(|s| bareme::arrete_de_l_annee(s, an));
-    match socle {
-        Some(socle) => inscrire_selon(ctx, an, &socle),
+    let arrete = socle_de(an)?.map(|s| bareme::arrete_de_tarification(&s)).transpose()?.filter(|a| a.annee == an);
+    match arrete {
+        Some(arrete) => inscrire_selon(ctx, an, &arrete),
         None => Ok((Vec::new(), Vec::new())),
     }
 }
 
-fn inscrire_selon(ctx: &Contexte, an: Annee, socle: &droit::forme_bareme::Pile) -> R<(Vec<String>, Vec<String>)> {
+fn inscrire_selon(ctx: &Contexte, an: Annee, arrete: &droit::grammaire::mesures::ArreteDeTarification) -> R<(Vec<String>, Vec<String>)> {
     let janvier = an.premier_jour();
-    let risques = bareme::risques_de(socle);
-    let arrete = bareme::arrete_atmp(socle);
+    let risques = &arrete.risques;
     // La note dit d'où vient la ligne, en mots ; le texte (annexe 1, code de la sécurité sociale, art. D. 242-6-14) est
     // dans `atelier/reference/sources/tarification-atmp/`.
-    let note = format!("Taux collectif de {}.", arrete);
+    let note = format!("Taux collectif de {}.", arrete.nom);
     // La ligne de l'arrete pour une case dont les lignes sont `lignes` (le siege : toutes ; un autre etablissement : la
     // sienne), si elle lui revient ; le code est celui de la derniere. Rien quand une ligne de cette annee ou d'apres
     // dit un taux, ou est d'une annee d'apres ; une ligne de cette annee qui ne dit que le code (la personne l'a inscrit
@@ -369,8 +368,8 @@ pub(crate) struct DitDeLaCase {
 struct Risques(Vec<RisqueAtmp>);
 
 impl Risques {
-    fn de(socle: Option<&droit::forme_bareme::Pile>) -> Risques {
-        Risques(socle.iter().flat_map(|s| bareme::risques_de(s)).collect())
+    fn de(socle: Option<&droit::forme_bareme::Pile>) -> R<Risques> {
+        Ok(Risques(socle.map(bareme::risques_de).transpose()?.into_iter().flatten().collect()))
     }
 
     fn nom_de(&self, code: &Option<CodeRisqueAt>) -> (Option<String>, Option<&RisqueAtmp>) {
@@ -389,7 +388,7 @@ pub(crate) fn dit_de_la_case(ctx: &Contexte) -> R<DitDeLaCase> {
     let aujourdhui = ctx.aujourdhui;
     let an = aujourdhui.annee();
     let socle = socle_de(an)?;
-    let risques = Risques::de(socle.as_deref());
+    let risques = Risques::de(socle.as_deref())?;
     let siege: Vec<droit::fiche::Datee<TauxAtmp>> = ctx.entreprise_brute().taux_atmp.iter().flatten().cloned().collect();
     let lignes = trois(&siege, &aujourdhui)?;
     let code = ctx.entreprise.taux_atmp.as_ref().and_then(|t| t.code_risque.clone());
@@ -414,7 +413,7 @@ pub(crate) fn info_des_etablissements(ctx: &Contexte) -> R<Option<String>> {
     let aujourdhui = ctx.aujourdhui;
     let an = aujourdhui.annee();
     let socle = socle_de(an)?;
-    let risques = Risques::de(socle.as_deref());
+    let risques = Risques::de(socle.as_deref())?;
     let brute = ctx.entreprise_brute();
     // Chaque ligne de chaque version de la liste, par NIC.
     let versions: Vec<&droit::fiche::Datee<Vec<Etablissement>>> = brute.etablissements.iter().flat_map(|l| droit::fiche::valeurs_datees(l)).collect();

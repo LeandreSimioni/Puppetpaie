@@ -8,7 +8,7 @@ use socle::date::{Anciennete, Duree, EnMois};
 use socle::echec::{Classe, Lieu, R};
 use crate::assiette::Assiette;
 use crate::fiche::Lue as _;
-use crate::fiche::{AnnexeConvention, CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc};
+use crate::fiche::{AnnexeConvention, CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc, IDCC_3090};
 use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
 use crate::avis::Avis;
@@ -41,7 +41,6 @@ regles! {
         pub non_cadres_sans_regime: Option<Fondement>,
         pub ouverture_des_non_cadres: Option<Ouverture>,
         pub sante: Option<Sante>,
-        pub sante_minimum: Option<SanteMinimum>,
         pub financement_du_paritarisme: Option<Financement>,
     }
 }
@@ -107,13 +106,6 @@ regle! {
     pub struct TauxDeSante {
         pub depuis: PriseDEffet,
         pub taux: Taux,
-    }
-}
-
-regles! {
-    pub struct SanteMinimum {
-        pub socle: Vec<TauxDeSante>,
-        pub annexes: Option<BTreeMap<AnnexeConvention, Vec<TauxDeSante>>>,
     }
 }
 
@@ -221,14 +213,20 @@ pub struct MinimumDeSante {
 
 /// `super::minimum_sante`.
 pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<MinimumDeSante>> {
-    let c = catalogue()?;
-    let Some(m) = ent.idcc.dite().and_then(|i| c.conventions.get(i)).and_then(|r| r.sante_minimum.as_ref()) else { return Ok(None) };
-    let annexe = ent.annexe_convention.dite();
-    let (table, qui) = match annexe.and_then(|n| m.annexes.as_ref().and_then(|a| a.get(n)).map(|t| (n, t))) {
-        Some((n, t)) => (t, format!("annexe {}", n)),
-        None => (&m.socle, "socle".to_string()),
+    if ent.idcc.dite().is_none_or(|i| *i != IDCC_3090) {
+        return Ok(None);
+    }
+    let calculs = crate::grammaire::calculs()?;
+    let Some(clause) = calculs.mesures.sante_des_permanents.minimum(ent.annexe_convention.dite()) else { return Ok(None) };
+    let qui = match &clause.annexe {
+        Some(n) => format!("annexe {}", n),
+        None => "socle".to_string(),
     };
-    Ok(dernier(table, jour).map(|t| MinimumDeSante { taux: t.taux, origine: format!("{}, depuis le {}", qui, t.depuis.jour().jj_mm_aaaa()), source: t.source.clone() }))
+    let taux = match jour {
+        Some(j) => clause.taux.au(j),
+        None => clause.taux.toutes().last(),
+    };
+    Ok(taux.map(|t| MinimumDeSante { taux: t.valeur, origine: format!("{}, depuis le {}", qui, t.a_compter_du.jj_mm_aaaa()), source: t.source.clone() }))
 }
 
 fn regime<'a>(c: &'a Catalogue, idcc: &Idcc) -> R<&'a Regime> {

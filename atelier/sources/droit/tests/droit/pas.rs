@@ -15,7 +15,7 @@ fn la_retenue_d_un_non_resident() {
     use droit::pas::{retenue_du_mois, BaseDeLaRetenue};
     let euros = |m: &str| -> Montant { socle::grandeurs::lu::en_texte(m).unwrap() };
     let bar = livre_au(socle::piece::Zone::lue("2026-06-01", socle::piece::format::JourIso).valeur().unwrap());
-    let retenue = |salaires: &str, artistes: &str| retenue_du_mois(&bar, bar.annee.premier_jour(), BaseDeLaRetenue { salaires: euros(salaires), artistes: euros(artistes) }).unwrap();
+    let retenue = |salaires: &str, artistes: &str| retenue_du_mois(bar.annee.premier_jour(), BaseDeLaRetenue { salaires: euros(salaires), artistes: euros(artistes) }).unwrap();
     assert_eq!(retenue("2000", "0"), euros("43.20"));
     // 1 500 € abattus a 1 350 € : sous la premiere limite, rien.
     assert_eq!(retenue("1500", "0"), Montant::ZERO);

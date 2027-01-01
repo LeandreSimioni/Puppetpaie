@@ -825,8 +825,7 @@ fn relire(
         demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
     }
     let pourquoi_d_une_piece = compare.manques.iter().find(|(r, _)| r.is_none()).map(|(_, m)| *m);
-    let lu_pour = LuPour::Contrat { catalogues: &catalogues, idcc: &idcc, jour };
-    let smic = lu_pour.smic(&jour)?;
+    let smic = droit::contexte::smic_au(&jour)?;
     let mut lignes = Vec::new();
     let mut manque_total = Montant::ZERO;
     for t in &travail {

@@ -111,6 +111,8 @@ pub enum Sur {
     #[serde(rename = "tranches_1_et_2")]
     Tranches1Et2,
     AssietteDuChomage,
+    /// La part d'une indemnite de fin de contrat que l'assiette des cotisations exclut.
+    PartExclue,
     /// Son texte ne dit pas sur quoi.
     NonDite,
 }
@@ -358,11 +360,11 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Plus, &["+"]),
     (Regle::Fois, &["fois", "x", "*", "multiplié par", "multipliée par"]),
     (Regle::Vaut, &["plafond fixé à", "montant égal à", "égale au montant", "égal au montant", "équivalent de", "équivalent à", "équivalentes à", "soit"]),
-    (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au", "A compter du", "A partir du"]),
+    (Regle::ACompterDu, &["à compter du", "cette baisse entre en vigueur au", "pour les salaires à compter du", "rémunérations versées a compter du", "datedebutvalidite", "valeur au", "courant à compter du", "A compter du", "A partir du"]),
     (Regle::Au, &["au"]),
     (Regle::AuLieuDe, &["au lieu de"]),
     (Regle::Reparti, &["réparti entre l'"]),
-    (Regle::JusquAu, &["jusqu'au"]),
+    (Regle::JusquAu, &["jusqu'au", "datefinvalidite"]),
     (Regle::PourLaPeriode, &["pour la période du"]),
     (Regle::PourLesAnnees, &["pour les salaires de", "pour les années"]),
     (Regle::TauxSansSigne, &["taux"]),
@@ -387,7 +389,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::ALaChargeDe, &["à la charge de", "à la charge des", "à la charge du", "due par"]),
     (Regle::DansCeCas, &["dans ce cas"]),
     (Regle::TauxModule, &["taux modulé"]),
-    (Regle::Sauf, &["sauf", "sauf en cas de", "sauf en cas d'", "hors cas de", "à l'exception des", "hors", "en dehors du cadre d'un", "en dehors de la", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
+    (Regle::Sauf, &["sauf", "sauf en cas de", "sauf en cas d'", "hors cas de", "à l'exception", "à l'exception du", "à l'exception des", "hors", "en dehors du cadre d'un", "en dehors de la", "à l'exception de", "autres que ceux qui appartiennent à des", "à l'exclusion des"]),
     (Regle::SaufCette(PartDeLaRemuneration::HorsDeLAssiette), &["ceux mentionnés au ii de l'article l. 242-1"]),
     (Regle::SaufCette(PartDeLaRemuneration::IndemnitesDeMandat), &["indemnités perçues à l'occasion d'un mandat ou d'une fonction élective"]),
     (Regle::FixeParDecret, &["n'excèdent pas un montant, fixé par décret, qui ne peut être inférieur à"]),
@@ -411,9 +413,9 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::Dit(Cas::NonResident), &["toutefois, pour les personnes mentionnées à l'article l. 131-9"]),
     (Regle::Dit(Cas::AvecUnComite), &["dans les entreprises au sein desquelles a été créé un comité social et économique conventionnel (tel que défini à l'article iii. 2.1)"]),
     (Regle::Dit(Cas::Technicien), &["techniciens"]),
-    (Regle::Dit(Cas::Permanent), &["permanents"]),
+    (Regle::Dit(Cas::Permanent), &["permanents", "permanent"]),
     (Regle::Dit(Cas::Adherent), &["selon adhésion syndicale"]),
-    (Regle::AuMoins, &[">=", "d'au moins", "au moins", "au minimum", "supérieur ou égal à", "égale ou supérieure à"]),
+    (Regle::AuMoins, &[">=", "supérieure ou égale à", "d'au moins", "au moins", "au minimum", "supérieur ou égal à", "égale ou supérieure à"]),
     (Regle::Lorsque, &["en cas de", "en cas d'", "lorsque", "lorsqu'", "dès que", "quand", "lorsque l'employeur est en mesure d'établir que", "dès lors que", "dès lors qu'", "pour les cas de", "en cas d'application de", "en cas d'application du"]),
     (Regle::Ou, &["ou", "et/ou", "soit que", "soit qu'", "soit avoir"]),
     (Regle::Empeche, &["empêché de regagner", "les conditions de travail lui interdisent de regagner"]),
@@ -448,7 +450,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::RapporteA, &["rapportée à", "rapportée au"]),
     (Regle::Divise, &["/", "÷", "divisée par", "divisées"]),
     (Regle::ACompterDeLAnnee, &["à compter de l'année"]),
-    (Regle::DeLAnnee, &["année", "de finances pour", "montants pour"]),
+    (Regle::DeLAnnee, &["année", "années", "de finances pour", "montants pour", "soit pour"]),
     (Regle::InferieurA, &["à un montant inférieur", "en deçà de", "inférieures à", "inférieures au", "inférieur à", "inférieure à", "inférieur au", "inférieure au", "inférieure aux"]),
     (Regle::Maximale, &["maximale", "maximal", "maximum", "limite", "inférieures ou égales à"]),
     (Regle::Minimale, &["minimale", "minimal", "durée minimale de"]),
@@ -488,7 +490,7 @@ const REGLES: &[(Regle, &[&str])] = &[
     (Regle::UnMois, &["un mois"]),
     (Regle::UnAn, &["un an"]),
     (Regle::UneSemaine, &["une semaine"]),
-    (Regle::LeSmicHoraire, &["salaire horaire minimum de croissance", "salaire horaire minimum de croissance brut", "taux horaire du salaire minimum interprofessionnel de croissance"]),
+    (Regle::LeSmicHoraire, &["salaire horaire minimum de croissance", "salaire horaire minimum de croissance brut", "taux horaire du salaire minimum interprofessionnel de croissance", "SMIC horaire brut", "SMIC_H_METROP"]),
     (Regle::NAyantPas, &["n'ayant pas", "n'ayant"]),
     (Regle::Excede, &["excède"]),
     (Regle::ReduitA, &["réduits à"]),
@@ -576,6 +578,7 @@ enum AssietteLue {
     #[default]
     NonDite,
     TouteLaRemuneration,
+    PartExclue,
     Une(Tranche),
 }
 
@@ -584,6 +587,7 @@ impl std::fmt::Display for AssietteLue {
         match self {
             AssietteLue::NonDite => f.write_str("(assiette non dite)"),
             AssietteLue::TouteLaRemuneration => f.write_str("de la rémunération"),
+            AssietteLue::PartExclue => f.write_str("de la part de l'indemnité exclue des cotisations"),
             AssietteLue::Une(t) => {
                 f.write_str("de la rémunération")?;
                 if let Some(Plafonds(n)) = t.au_dela_de {
@@ -707,6 +711,7 @@ impl Tranches {
         match sur {
             Sur::TouteLaRemuneration => AssietteLue::TouteLaRemuneration,
             Sur::NonDite => AssietteLue::NonDite,
+            Sur::PartExclue => AssietteLue::PartExclue,
             Sur::Tranche1 => AssietteLue::Une(self.la_1),
             Sur::Tranche2 => AssietteLue::Une(self.la_2),
             Sur::Tranche2DeLaPrevoyance => AssietteLue::Une(self.la_2_de_la_prevoyance),
@@ -716,7 +721,7 @@ impl Tranches {
     }
 
     fn dite(&self, lue: AssietteLue) -> Option<Sur> {
-        [Sur::TouteLaRemuneration, Sur::NonDite, Sur::Tranche1, Sur::Tranche2, Sur::Tranche2DeLaPrevoyance, Sur::Tranches1Et2, Sur::AssietteDuChomage].into_iter().find(|s| self.lue(*s) == lue)
+        [Sur::TouteLaRemuneration, Sur::NonDite, Sur::PartExclue, Sur::Tranche1, Sur::Tranche2, Sur::Tranche2DeLaPrevoyance, Sur::Tranches1Et2, Sur::AssietteDuChomage].into_iter().find(|s| self.lue(*s) == lue)
     }
 }
 
@@ -1101,7 +1106,10 @@ const APEC: NomDeCotisation = NomDeCotisation::du_moteur("apec");
 const EMPLOYEUR_PRIVE: NomDePublic = NomDePublic::du_moteur("employeur_prive");
 const EMPLOYEUR_PUBLIC: NomDePublic = NomDePublic::du_moteur("employeur_public");
 const CSG: NomDeCotisation = NomDeCotisation::du_moteur("contribution_sociale_generalisee");
+const CAISSE_D_ASSURANCE_VIEILLESSE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("caisse_d_assurance_vieillesse");
 const IMPOT_SUR_LE_REVENU: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("impot_sur_le_revenu");
+const RUPTURE_CONVENTIONNELLE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("rupture_conventionnelle");
+const MISE_A_LA_RETRAITE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("mise_a_la_retraite");
 
 /// CE QUE LE LECTEUR COMPREND D'UN MORCEAU DE PHRASE.
 #[derive(Debug, Clone)]
@@ -1257,7 +1265,7 @@ impl<'a> Lecteur<'a> {
         for s in &textes.dits {
             for mut d in self.phrase(s)?.cotisation(nom, c)? {
                 if d.quand == Quand::Toujours {
-                    d.quand = de_l_annee(s);
+                    d.quand = de_sa_date(s);
                 }
                 if d.les_autres {
                     d.cas = self.les_autres_que(nom, c, s)?;
@@ -1346,7 +1354,7 @@ impl<'a> Lecteur<'a> {
         let mut dites: BTreeMap<NomDeCotisation, Vec<(Quand, Part)>> = BTreeMap::new();
         for s in textes.sources() {
             for (nom, part) in self.lignes_du_tableau(s)? {
-                dites.entry(nom).or_default().push((de_l_annee(s), part));
+                dites.entry(nom).or_default().push((de_sa_date(s), part));
             }
         }
         let en_versions = |dites: Vec<(Quand, Part)>| Cotisation {
@@ -1786,10 +1794,10 @@ impl Quand {
     }
 }
 
-/// Un texte qui dit les taux d'une annee vaut a compter d'elle.
-fn de_l_annee(s: &Source) -> Quand {
-    match s.annee {
-        Some(a) => Quand::ACompterDu(a.premier_jour()),
+/// Un texte date vaut a compter de son jour.
+fn de_sa_date(s: &Source) -> Quand {
+    match s.date {
+        Some(d) => Quand::ACompterDu(d.jour()),
         None => Quand::Toujours,
     }
 }
@@ -2043,7 +2051,11 @@ impl Phrase<'_> {
                 Lu::Calcule(m) => d.sur(AssietteLue::Une(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
                 Lu::PrevuPar(a) if nommee || self.lecteur.connait_l_article(c, &a) => {}
-                Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU => {}
+                Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU || n == CAISSE_D_ASSURANCE_VIEILLESSE => {}
+                Lu::Notion(n) if nommee && (n == RUPTURE_CONVENTIONNELLE || n == MISE_A_LA_RETRAITE) => {
+                    self.part_exclue(c)?;
+                    d.sur(AssietteLue::PartExclue);
+                }
                 Lu::Regle(Regle::ALaChargeDe) if matches!(self.reste.peek(), Some(Lu::Qui(_))) => {}
                 Lu::Regle(Regle::TauxModule) if !d.taux.is_empty() => {}
                 Lu::Mot(MotDeLaPaie::Remuneration) => {
@@ -2139,6 +2151,16 @@ impl Phrase<'_> {
         }
         dites.push(d);
         Ok(dites)
+    }
+
+    /// Apres l'evenement qui donne l'indemnite : a l'initiative de qui, les articles qui le disent, et la part exclue.
+    fn part_exclue(&mut self, c: &UneCotisation) -> R<()> {
+        let initiative = mesures::notion("initiative");
+        while self.reste.next_if(|l| matches!(l, Lu::Qui(_) | Lu::Article(_) | Lu::PrevuPar(_)) || *l == initiative).is_some() {}
+        match (self.reste.next(), self.reste.next()) {
+            (Some(exclue), Some(Lu::Article(a) | Lu::PrevuPar(a))) if exclue == mesures::notion("exclu_du_calcul") && self.lecteur.connait_l_article(c, &a) => Ok(()),
+            _ => Err(self.faute("elle ne dit pas quelle part de l'indemnité elle prend")),
+        }
     }
 
     /// Les taux auxquels sont preleves les revenus de remplacement dont elle vient de dire les points.
@@ -2487,6 +2509,9 @@ fn en_mots_et_ou(texte: &str) -> Vec<(String, Range<usize>)> {
             }
             if decimale {
                 mot.push(',');
+            } else if c == 'İ' {
+                // La lettre I, telle que le Journal officiel l'ecrit parfois.
+                mot.push('i');
             } else {
                 mot.extend(c.to_lowercase());
             }
@@ -2574,7 +2599,7 @@ fn un_nombre(mots: &[String]) -> Option<(Lu, &[String])> {
             return Some((Lu::JourDeLAnnee(j), suite));
         }
     }
-    if let Some((jour, suite)) = jour_en_tete(mots).filter(|_| mois_civil_en_tete(apres).is_some() || premier.ends_with("er")) {
+    if let Some((jour, suite)) = jour_en_tete(mots).filter(|_| mois_civil_en_tete(apres).is_some() || premier.ends_with("er") || en_chiffres(mots)) {
         return Some((Lu::Jour(jour), suite));
     }
     if let Some((mois, suite)) = mois_civil_en_tete(mots) {
@@ -2676,6 +2701,47 @@ fn jour_en_tete(mots: &[String]) -> Option<(Jour, &[String])> {
         // « 1 er janvier 2026 », tel qu'un PDF le rend.
         [j, er, m, a, suite @ ..] if er == "er" => Some((socle::mois::jour_en_mots(j, m, a)?, suite)),
         [j, m, a, suite @ ..] => Some((socle::mois::jour_en_mots(j, m, a)?, suite)),
+        _ => None,
+    }
+}
+
+/// « 01/01/2025 ».
+fn en_chiffres(mots: &[String]) -> bool {
+    matches!(mots, [j, m, a, ..] if [j, m, a].map(String::len) == [2, 2, 4] && [j, m, a].iter().all(|n| n.chars().all(|c| c.is_ascii_digit())))
+}
+
+/// CE QUI DATE UN TEXTE : le debut de sa vigueur, le jour d'une loi, ou la seule annee que dit son titre.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DateDUnTexte {
+    Vigueur(Jour),
+    DUneLoi(Jour),
+    DeLAnnee(Annee),
+}
+
+impl DateDUnTexte {
+    pub fn jour(self) -> Jour {
+        match self {
+            DateDUnTexte::Vigueur(j) | DateDUnTexte::DUneLoi(j) => j,
+            DateDUnTexte::DeLAnnee(a) => a.premier_jour(),
+        }
+    }
+}
+
+pub(crate) fn date_d_un_texte(date: &str) -> Option<DateDUnTexte> {
+    if let Some(vigueur) = date.strip_prefix("<DATE_DEBUT>") {
+        let [annee, mois, jour] = vigueur.strip_suffix("</DATE_DEBUT>")?.split('-').collect::<Vec<_>>()[..] else { return None };
+        return socle::mois::jour_en_mots(jour, mois, annee).map(DateDUnTexte::Vigueur);
+    }
+    let mots = en_mots(date);
+    if let [loi, numero, _, _, du, jour @ ..] = &mots[..] {
+        if [loi, numero, du].map(String::as_str) == ["loi", "n°", "du"] {
+            return jour_en_tete(jour).map(|(j, _)| DateDUnTexte::DUneLoi(j));
+        }
+    }
+    let annees: Vec<Annee> = mots.iter().filter(|m| m.len() == 4).filter_map(|m| annee_en_tete(std::slice::from_ref(m)).map(|(a, _)| a)).collect();
+    match annees[..] {
+        // Un jour dit a cote de l'annee ne se perd pas.
+        [seule] if !mots.iter().any(|m| mois_nomme(m).is_some()) => Some(DateDUnTexte::DeLAnnee(seule)),
         _ => None,
     }
 }

@@ -238,10 +238,7 @@ impl ReductionDuBareme {
 
 impl Pile {
     pub fn smic_de_la_reduction(&self) -> R<Par<Montant, Heures>> {
-        match crate::contexte::smic_en_vigueur(&self.smic_horaire, &self.reduction_generale.smic.au) {
-            Some((_, smic)) => Ok(smic),
-            None => Err(socle::fichiers::absent("smic_horaire")),
-        }
+        crate::contexte::smic(&self.reduction_generale.smic.au)
     }
 
     pub fn seuil_de_smic(&self, seuil: SeuilDeSmic) -> R<Coefficient> {

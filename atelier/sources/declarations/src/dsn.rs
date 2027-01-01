@@ -1161,7 +1161,7 @@ pub fn cotisations(p: &Paie, bar: &BaremeDuMois) -> R<Vec<Cotisation>> {
             .iter()
             .rposition(|c| c.bloc78 == regle.bloc78 && c.code81 == Some(CodeCotisation81::AssuranceMaladie))
             .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "cotisations_dsn"))?;
-        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat), montant: Some(droit::regles::cotisation(assiette, regle.taux_pat)?), ..out[rang].clone() };
+        let l = Cotisation { code81: Some(regle.code81), base81: Some(assiette), taux: Some(regle.taux_pat.taux()), montant: Some(droit::regles::cotisation(assiette, regle.taux_pat.taux())?), ..out[rang].clone() };
         out.insert(rang + 1, l);
     }
     // La part patronale de la CET, sous l'assiette deplafonnee du 131 de la tranche 2 : « En 2027, le montant de CET est
@@ -2765,8 +2765,8 @@ pub fn bloc_anciennete(f: &mut Fichier, p: &Paie, jours: Duree<EnJours>) -> R<()
 /// n'a pas de rubrique : il se lit dans l'ecart entre 50.002 et 50.013 (norme 2026.1, p. 245). S21.G00.50.012 est
 /// reservee aux abattements des assistants maternels et familiaux, que seuls PAJEmploi et les departements declarent :
 /// le moteur ne l'ecrit pas.
-fn pas_du_versement(taux_pas: Option<&TauxRecu>, bar: &Pile, montant: Montant, le: Jour, court: bool) -> R<pas::Versement> {
-    Ok(pas::du_versement(taux_pas, bar, montant, le, court, ZoneDuPas::Metropole)?)
+fn pas_du_versement(taux_pas: Option<&TauxRecu>, montant: Montant, le: Jour, court: bool) -> R<pas::Versement> {
+    Ok(pas::du_versement(taux_pas, montant, le, court, ZoneDuPas::Metropole)?)
 }
 
 pub fn court(p: &Paie, le: Jour) -> R<bool> {
@@ -3457,7 +3457,7 @@ fn bloc_versement(
     // sans paie n'en a pas : son versement nul porte le taux qui vaut pour le salarie.
     let v = match &p.pas {
         Some(v) => v.clone(),
-        None if p.sans_paie() => pas_du_versement(taux_pas, bar, p.net_imposable, e.date_du_versement()?, court(p, fin)?)?,
+        None if p.sans_paie() => pas_du_versement(taux_pas, p.net_imposable, e.date_du_versement()?, court(p, fin)?)?,
         None => {
             return Err(socle::echec::cle(socle::mots!(
                 "La paie de {} pour {} ne porte pas de prélèvement à la source. Revalider l'engagement.",
@@ -5135,7 +5135,7 @@ fn lignes_regularisees(
                         "forfait_social",
                     )
                 })?;
-                let montant = droit::regles::cotisation(-v, fs.taux_pat)?;
+                let montant = droit::regles::cotisation(-v, fs.taux_pat.taux())?;
                 lignes.push(ligne(fs.ctp_regularisation, fs.qualifiant_regularisation, None, None, Some(montant), None));
                 continue;
             }
