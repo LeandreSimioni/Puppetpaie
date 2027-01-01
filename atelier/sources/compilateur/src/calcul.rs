@@ -52,6 +52,8 @@ struct Marche<'a> {
     connu: &'a dyn Connu,
     /// Ce que le texte donne a chaque nom, dans l'ordre des phrases.
     dites: Vec<Dite<'a>>,
+    /// Le texte dit ou va une moitie ; sinon un arrondi pile au milieu se refuse.
+    demi_monte: bool,
 }
 
 fn manque(a: &Arbre) -> String {
@@ -80,7 +82,7 @@ impl Marche<'_> {
         let trop = || format!("« {} » ne se calcule pas", a);
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE)),
-            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Nombre) => (*o, p),
+            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Nombre | O::Evolution | O::Liste) => (*o, p),
             nom => return self.nom(nom, en_cours),
         };
         if let (O::Mesure, [n, _]) = (o, &p[..]) {
@@ -104,7 +106,11 @@ impl Marche<'_> {
             }
             O::Arrondi if !a2.is_zero() => {
                 let pas = a2 / b2;
-                Fraction((a1 / fois(b1, pas)?).round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero) * pas, Decimal::ONE)
+                let compte = a1 / fois(b1, pas)?;
+                if !self.demi_monte && (compte * Decimal::TWO).fract().is_zero() && !compte.fract().is_zero() {
+                    return Err(format!("« {} » tombe sur une moitié, et le texte ne dit pas où elle va", a));
+                }
+                Fraction(compte.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero) * pas, Decimal::ONE)
             }
             _ => return Err(trop()),
         })
@@ -163,7 +169,8 @@ impl Marche<'_> {
 pub fn calcule(lues: &[Lecture], connu: &dyn Connu) -> Result<Vec<(String, Reponse)>, String> {
     let mut toutes = Vec::new();
     lues.iter().for_each(|l| dites(&l.regle, &[], &mut toutes));
-    let marche = Marche { connu, dites: toutes };
+    let demi_monte = lues.iter().any(|l| l.regle.contient(Operation::DemiMonte));
+    let marche = Marche { connu, dites: toutes, demi_monte };
     let (mut noms, mut out) = (Vec::<&Arbre>::new(), Vec::new());
     for d in &marche.dites {
         if !noms.contains(&d.nom) && d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, &[])?))? {

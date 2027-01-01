@@ -43,10 +43,20 @@ pub enum Operation {
     Jusque,
     /// La regle vaut pour ceux-la, ou a cet endroit.
     Pour,
+    /// Le rapport d'une valeur a celle d'avant : « dans la meme proportion que ».
+    Evolution,
     /// Un nom precise par un mot, par un complement, ou repris (« ce mois »).
     Avec,
     De,
     Ce,
+    /// Un nom et la condition qui le choisit : « l'employeur dont l'effectif est inferieur a onze salaries ».
+    Tel,
+    /// Ce dont la regle parle, dit avant elle : « le montant est releve comme suit : … ».
+    Apropos,
+    /// La phrase dit qu'une moitie compte pour un entier.
+    DemiMonte,
+    /// Plusieurs choses nommees ensemble : « les cotisations et les contributions ».
+    Liste,
 }
 
 /// Une unite : ce qui se multiplie, ce qui divise.
@@ -102,6 +112,12 @@ pub enum Sorte {
     Regle,
 }
 
+/// Les mots qui reprennent ce qui est deja dit.
+pub const IL: &str = "il";
+pub const ELLE: &str = "elle";
+pub const CELUI: &str = "celui";
+pub const SON: &str = "son";
+
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Arbre {
     Nombre(Decimal),
@@ -144,7 +160,13 @@ impl Arbre {
             (O::Mesure, [Valeur(a), Chose]) if *a == Unite::AUCUNE => Some(Valeur(Unite::lue(pieces[1].coeur()?))),
             (O::Date, [Valeur(_), Valeur(_), Valeur(_)]) => Some(Valeur(Unite::lue("date"))),
             (O::Depuis | O::Jusque, [Valeur(a)]) => (*a == Unite::lue("date")).then_some(Fait),
-            (O::Pour, [Chose]) => Some(Fait),
+            (O::Pour, [Chose | Valeur(_)]) => Some(Fait),
+            (O::Apropos, [Valeur(_) | Chose, Regle]) => Some(Regle),
+            (O::DemiMonte, [Valeur(_), Valeur(_)]) => Some(Regle),
+            (O::Evolution, [Valeur(_)]) => Some(Valeur(Unite::AUCUNE)),
+            (O::Tel, [n @ (Valeur(_) | Chose), Fait]) => Some(n.clone()),
+            (O::Liste, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
+            (O::Liste, [Chose, Chose]) => Some(Chose),
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
             (O::Ce, [n @ (Valeur(_) | Chose)]) => Some(n.clone()),
             _ => None,
@@ -152,10 +174,10 @@ impl Arbre {
     }
 
     /// Le mot au coeur d'un nom precise.
-    fn coeur(&self) -> Option<&str> {
+    pub fn coeur(&self) -> Option<&str> {
         match self {
             Arbre::Mot(m, _) => Some(m),
-            Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce, p) => p.first().and_then(Arbre::coeur),
+            Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Tel, p) => p.first().and_then(Arbre::coeur),
             _ => None,
         }
     }
@@ -168,67 +190,212 @@ impl Arbre {
         }
     }
 
-    /// Les deux choix d'un « ou » (ou d'un « et ») pose entre deux noms, chacun a sa place dans la piece entiere.
-    fn deplie_un_nom(&self) -> Option<(Operation, Arbre, Arbre)> {
+    /// Le premier choix entre deux noms, « le premier ou le dernier mois ».
+    fn choix(&self) -> Option<&Arbre> {
         let Arbre::Fait(o, p) = self else { return None };
-        if let (Operation::Ou | Operation::Et, [a, b], Some(Sorte::Valeur(_) | Sorte::Chose)) = (*o, &p[..], self.sorte()) {
-            return Some((*o, a.clone(), b.clone()));
+        match (o, self.sorte()) {
+            (Operation::Ou | Operation::Et, Some(Sorte::Valeur(_) | Sorte::Chose)) => Some(self),
+            _ => p.iter().find_map(Arbre::choix),
         }
-        p.iter().enumerate().find_map(|(i, piece)| {
-            let (lien, a, b) = piece.deplie_un_nom()?;
-            let avec = |x: Arbre| Arbre::Fait(*o, p.iter().enumerate().map(|(j, y)| if i == j { x.clone() } else { y.clone() }).collect());
-            Some((lien, avec(a), avec(b)))
+    }
+
+    /// La piece entiere avec l'un, puis avec l'autre : partout ou ce choix est dit, c'est le meme qui vaut.
+    fn deplie_un_nom(&self) -> Option<(Operation, Arbre, Arbre)> {
+        let choix = self.choix()?;
+        let Arbre::Fait(lien, p) = choix else { return None };
+        let avec = |x: &Arbre| self.partout(&|a| (a == choix).then(|| x.clone()));
+        Some((*lien, avec(&p[0]), avec(&p[1])))
+    }
+
+    /// Les noms, entiers ou complements d'un autre, dans l'ordre ou ils se lisent.
+    fn nommes<'a>(&'a self, out: &mut Vec<&'a Arbre>) {
+        if matches!(self, Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De, _)) && !out.contains(&self) {
+            out.push(self);
+        }
+        match self {
+            Arbre::Fait(Operation::Ce, _) => {}
+            Arbre::Fait(Operation::Avec, p) => if let Some(Arbre::Fait(Operation::De, q)) = p.first() { q[1].nommes(out) },
+            Arbre::Fait(Operation::De, p) => p[1].nommes(out),
+            Arbre::Fait(_, p) => p.iter().for_each(|a| a.nommes(out)),
+            _ => {}
+        }
+    }
+
+    /// Le sujet d'une regle : ce a quoi « il » renvoie dans la phrase suivante.
+    pub fn sujet(&self) -> Option<&Arbre> {
+        match self {
+            Arbre::Fait(Operation::Si, p) => p[1].sujet(),
+            Arbre::Fait(Operation::Affirme | Operation::Et | Operation::Ou | Operation::Non, p) => p[0].sujet(),
+            Arbre::Fait(Operation::Egal | Operation::Ajuste | Operation::Est | Operation::Depasse | Operation::AuMoins | Operation::Inferieur | Operation::AuPlus, p) => Some(&p[0]),
+            _ => None,
+        }
+    }
+
+    /// Le nom sans la condition qui le choisit, et cette condition posee autour de la regle ou du fait.
+    fn sorti(&self) -> Arbre {
+        use Operation as O;
+        let conditions = std::cell::RefCell::new(Vec::new());
+        let nu = self.partout(&|a| match a {
+            Arbre::Fait(O::Tel, p) => {
+                let c = p[1].sorti();
+                if !conditions.borrow().contains(&c) {
+                    conditions.borrow_mut().push(c);
+                }
+                Some(p[0].sorti())
+            }
+            _ => None,
+        });
+        conditions.into_inner().into_iter().rev().fold(nu, |r, c| match r.sorte() {
+            Some(Sorte::Regle) => Arbre::Fait(O::Si, vec![c, r]),
+            _ => Arbre::Fait(O::Et, vec![c, r]),
         })
     }
 
-    /// « le premier ou le dernier mois est incomplet » : deux faits. « ce mois » : celui dont la condition vient de parler.
-    pub fn resolu(&self) -> Result<Arbre, String> {
-        let Arbre::Fait(o, p) = self else { return Ok(self.clone()) };
-        if let (Operation::Si, [condition, regle]) = (*o, &p[..]) {
-            if let Some((_, a, b)) = condition.deplie_un_nom() {
-                let suite = |c: Arbre| Arbre::Fait(Operation::Si, vec![c, regle.clone()]).resolu();
-                return Ok(Arbre::Fait(Operation::Et, vec![suite(a)?, suite(b)?]));
-            }
-            let mut noms = Vec::new();
-            condition.noms(&mut noms);
-            let repris = std::cell::RefCell::new(None);
-            let regle = regle.partout(&|a| match a {
-                Arbre::Fait(Operation::Ce, p) => {
-                    let coeur = a.coeur();
-                    let trouves: Vec<&Arbre> = noms.iter().filter(|n| n.coeur() == coeur).collect();
-                    match &trouves[..] {
-                        [seul] => Some((*seul).clone()),
-                        _ => {
-                            repris.replace(Some(format!("« ce {} » : {} dans la condition", p[0], if trouves.is_empty() { "rien ne le nomme" } else { "plusieurs le nomment" })));
-                            None
-                        }
-                    }
-                }
-                _ => None,
-            });
-            if let Some(faute) = repris.into_inner() {
-                return Err(faute);
-            }
-            return Ok(Arbre::Fait(Operation::Si, vec![condition.clone(), regle.resolu()?]));
+    /// Chaque condition portee par un nom passe au « si » de sa regle.
+    pub fn conditions_sorties(&self) -> Arbre {
+        use Operation as O;
+        match self {
+            Arbre::Fait(o @ (O::Si | O::Et | O::Ou | O::Non), p) if matches!(self.sorte(), Some(Sorte::Regle | Sorte::Fait)) => Arbre::Fait(*o, p.iter().map(Arbre::conditions_sorties).collect()),
+            _ => self.sorti(),
         }
-        if let (Some(Sorte::Fait), Some((lien, a, b))) = (self.sorte(), self.deplie_un_nom()) {
-            return Ok(Arbre::Fait(lien, vec![a.resolu()?, b.resolu()?]));
-        }
-        Ok(Arbre::Fait(*o, p.iter().map(Arbre::resolu).collect::<Result<_, _>>()?))
     }
 
-    /// Les noms entiers d'une piece, sans ceux qui ne servent qu'a en preciser un autre.
-    fn noms(&self, out: &mut Vec<Arbre>) {
+    /// Le nom dont parle une valeur bornee : « l'indemnite, dans la limite de ».
+    fn un_nom(&self) -> &Arbre {
         match self {
-            Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce, _) => {
-                if !out.contains(self) {
-                    out.push(self.clone());
-                }
-            }
-            Arbre::Fait(Operation::Est, p) => p[0].noms(out),
-            Arbre::Fait(_, p) => p.iter().for_each(|a| a.noms(out)),
-            Arbre::Nombre(_) => {}
+            Arbre::Fait(Operation::PlusPetit | Operation::PlusGrand | Operation::Moins, p) => p[0].un_nom(),
+            _ => self,
         }
+    }
+
+    /// Encore repris sans qu'on sache de quoi.
+    pub fn reste_repris(&self) -> bool {
+        match self {
+            Arbre::Mot(m, _) => [IL, ELLE, CELUI].contains(&m.as_str()),
+            Arbre::Fait(_, p) => p.iter().any(Arbre::reste_repris),
+            Arbre::Nombre(_) => false,
+        }
+    }
+
+    /// Les sujets d'une piece, le dernier lu d'abord : ceux de ses conditions, puis le sien.
+    fn sujets<'a>(&'a self, out: &mut Vec<&'a Arbre>) {
+        if let Arbre::Fait(o, p) = self {
+            match o {
+                Operation::Si | Operation::Non | Operation::Affirme => p.iter().for_each(|x| x.sujets(out)),
+                Operation::Et | Operation::Ou => p.iter().rev().for_each(|x| x.sujets(out)),
+                _ => out.extend(self.sujet()),
+            }
+        }
+    }
+
+    /// « il », « son », « ce », « celui » : chacun devient ce dont le texte vient de parler, qui s'accorde avec lui. Ce que rien
+    /// ne nomme reste tel quel, et se voit.
+    pub fn reprises(&self, connus: &[&Arbre], feminin: &dyn Fn(&str) -> Option<bool>) -> Result<Arbre, String> {
+        use Operation as O;
+        let de = |x: &Arbre, plus: &[&Arbre]| x.reprises(&[plus, connus].concat(), feminin);
+        let convient = |s: &Arbre, genre: Option<bool>| match (s.coeur().and_then(feminin), genre) {
+            (Some(a), Some(b)) => a == b,
+            _ => true,
+        };
+        let (o, p) = match self {
+            Arbre::Mot(m, _) if m == IL || m == ELLE => {
+                // Le plus proche qui s'accorde, et lui seul : s'il n'est pas de cette sorte, une autre lecture l'est.
+                let trouve = connus.iter().find(|s| convient(s, Some(m == ELLE))).filter(|s| s.sorte() == self.sorte());
+                return Ok(match trouve {
+                    Some(s) => (*s).clone(),
+                    None => self.clone(),
+                });
+            }
+            Arbre::Mot(m, u) if m == CELUI => {
+                let trouve = connus.iter().filter(|s| s.sorte() == self.sorte()).find_map(|s| s.coeur());
+                return Ok(match trouve {
+                    Some(s) => Arbre::Mot(s.to_string(), u.clone()),
+                    None => self.clone(),
+                });
+            }
+            Arbre::Mot(..) | Arbre::Nombre(_) => return Ok(self.clone()),
+            Arbre::Fait(o, p) => (*o, p),
+        };
+        match (o, &p[..]) {
+            (O::Ce, [nom]) => {
+                for s in connus {
+                    let mut noms = Vec::new();
+                    s.nommes(&mut noms);
+                    match &noms.iter().filter(|n| n.coeur() == nom.coeur()).collect::<Vec<_>>()[..] {
+                        [] => {}
+                        [seul] => return Ok((**seul).clone()),
+                        _ => return Err(format!("« ce {} » : plusieurs le nomment", nom)),
+                    }
+                }
+                Ok(Arbre::Fait(o, vec![de(nom, &[])?]))
+            }
+            (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON => match connus.first() {
+                // « le montant du salaire… son montant » : celui du salaire.
+                Some(Arbre::Fait(O::De, q)) if q[0].coeur() == nom.coeur() => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, q[1].clone()])),
+                Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()])),
+                None => Ok(self.clone()),
+            },
+            (O::Apropos, [sujet, regle]) => {
+                let sujet = de(sujet, &[])?;
+                de(regle, &[&sujet])
+            }
+            (O::Tel, [nom, fait]) => {
+                let nom = de(nom, &[])?;
+                let fait = de(fait, &[&nom])?;
+                Ok(Arbre::Fait(o, vec![nom, fait]))
+            }
+            (O::Si, [condition, regle]) => {
+                let deja = regle.sujet().filter(|s| !connus.contains(s));
+                let condition = de(condition, &deja.into_iter().collect::<Vec<_>>())?;
+                let mut lus = Vec::new();
+                condition.sujets(&mut lus);
+                Ok(Arbre::Fait(o, vec![condition.clone(), de(regle, &lus)?]))
+            }
+            (O::Et | O::Ou, [a, b]) => {
+                let a = de(a, &[])?;
+                let mut lus = Vec::new();
+                a.sujets(&mut lus);
+                let b = de(b, &lus)?;
+                Ok(Arbre::Fait(o, vec![a, b]))
+            }
+            (O::Egal | O::Ajuste | O::Est | O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus, [sujet, suite]) => {
+                // Le meme nom, redit dans la suite (« X est reduit de »), reste le meme nom.
+                let dit = de(sujet, &[])?;
+                let garde = Arbre::Mot(String::new(), None);
+                let nom = dit.un_nom().clone();
+                let suite = de(&suite.partout(&|a| (a == sujet).then(|| garde.clone())), &[&nom])?;
+                let suite = suite.partout(&|a| (*a == garde).then(|| dit.clone()));
+                if o == O::Egal && suite.partout(&|a| (*a == dit).then(|| garde.clone())) != suite {
+                    return Err(format!("« {} » se définit par lui-même", dit));
+                }
+                Ok(Arbre::Fait(o, vec![dit, suite]))
+            }
+            _ => Ok(Arbre::Fait(o, p.iter().map(|x| de(x, &[])).collect::<Result<_, _>>()?)),
+        }
+    }
+
+    /// « le premier ou le dernier mois est incomplet » : deux faits ; et deux regles, quand la suite dit « ce mois ».
+    pub fn resolu(&self) -> Arbre {
+        let Arbre::Fait(o, p) = self else { return self.clone() };
+        // « pour les ouvriers et les employes » : pour les uns comme pour les autres.
+        if let (Operation::Pour, [Arbre::Fait(Operation::Liste, l)]) = (*o, &p[..]) {
+            return Arbre::Fait(Operation::Ou, l.iter().map(|x| Arbre::Fait(Operation::Pour, vec![x.clone()]).resolu()).collect());
+        }
+        let fait = |x: &Arbre| x.contient(Operation::Ce);
+        match (o, &p[..], self.deplie_un_nom()) {
+            (Operation::Si, [condition, regle], _) if fait(regle) && condition.deplie_un_nom().is_some() => {
+                let suites = condition.deplie_un_nom().into_iter().flat_map(|(_, a, b)| [a, b]);
+                Arbre::Fait(Operation::Et, suites.map(|c| Arbre::Fait(Operation::Si, vec![c, regle.clone()]).resolu()).collect())
+            }
+            // « calculee sur le bulletin d'artiste ou de technicien » : sur l'un comme sur l'autre.
+            (Operation::Affirme, _, Some((_, a, b))) => Arbre::Fait(Operation::Et, vec![a.resolu(), b.resolu()]),
+            (_, _, Some((lien, a, b))) if self.sorte() == Some(Sorte::Fait) => Arbre::Fait(lien, vec![a.resolu(), b.resolu()]),
+            _ => Arbre::Fait(*o, p.iter().map(Arbre::resolu).collect()),
+        }
+    }
+
+    pub fn contient(&self, cherchee: Operation) -> bool {
+        matches!(self, Arbre::Fait(o, p) if *o == cherchee || p.iter().any(|x| x.contient(cherchee)))
     }
 
     /// Ce que la paie doit donner pour que la regle tourne : les mesures et les faits, par leur nom.
@@ -236,11 +403,11 @@ impl Arbre {
         fn va(a: &Arbre, out: &mut BTreeMap<String, &'static str>) {
             match a {
                 Arbre::Nombre(_) | Arbre::Fait(Operation::Date, _) => {}
-                Arbre::Fait(Operation::Affirme, _) => {}
+                Arbre::Fait(Operation::Affirme | Operation::DemiMonte, _) => {}
                 Arbre::Fait(Operation::Depuis | Operation::Jusque, _) => drop(out.insert(crate::calcul::LE_JOUR.to_string(), "une date")),
                 Arbre::Fait(Operation::Mesure, p) => va(&p[0], out),
                 Arbre::Fait(Operation::Est | Operation::Pour, _) => drop(out.insert(a.to_string(), "oui ou non")),
-                Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre, _) => drop(out.insert(a.to_string(), "une valeur")),
+                Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste, _) => drop(out.insert(a.to_string(), "une valeur")),
                 Arbre::Fait(Operation::Egal, p) => va(&p[1], out),
                 Arbre::Fait(_, p) => p.iter().for_each(|x| va(x, out)),
             }
@@ -302,6 +469,11 @@ impl std::fmt::Display for Arbre {
             (O::Avec, [a, b]) => write!(f, "{} {}", a, b),
             (O::De, [a, b]) => write!(f, "{} [{}]", a, b),
             (O::Ce, [a]) => write!(f, "ce {}", a),
+            (O::Apropos, [a, r]) => write!(f, "à propos de {} : {}", a, r),
+            (O::DemiMonte, _) => write!(f, "une moitié compte pour un"),
+            (O::Evolution, [a]) => write!(f, "évolution de ({})", a),
+            (O::Tel, [a, c]) => write!(f, "{} (tel que {})", a, c),
+            (O::Liste, [a, b]) => write!(f, "{} et {}", a, b),
             _ => Err(std::fmt::Error),
         }
     }

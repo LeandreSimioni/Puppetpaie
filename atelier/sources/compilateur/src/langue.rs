@@ -16,6 +16,8 @@ pub struct Mot {
     pub aussi: Vec<String>,
     /// Ce qu'il mesure : « € », « jour », « €/heure », ou « » pour un nombre nu.
     pub unite: Option<String>,
+    /// « f » : un nom feminin ; l'accord choisit alors a quoi un participe se rapporte.
+    pub genre: Option<String>,
     /// Sa valeur, quand il est un nombre ecrit en lettres.
     pub valeur: Option<Decimal>,
 }
@@ -35,7 +37,10 @@ pub const SANS_EFFET: &str = "-";
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Place {
     Mot(String),
-    Piece { nature: String, nom: String },
+    /// Un mot accorde avec une piece deja posee : « limité~X ».
+    Accorde(String, String),
+    /// « [mention~N M] » : son participe se rapporte a N, le nom le plus proche qui s'accorde avec lui.
+    Piece { nature: String, avec: Option<String>, nom: String },
 }
 
 /// Ce qu'un lien rend, ecrit avec les noms de ses places.
@@ -60,17 +65,31 @@ pub struct Langue {
     pub liens: Vec<Lien>,
 }
 
+/// Les mots dits tels quels : « limité~X » s'accorde avec X.
+fn dits(t: &str) -> Vec<Place> {
+    t.split(' ')
+        .flat_map(|m| match m.split_once('~') {
+            Some((mot, avec)) => vec![Place::Accorde(mot.to_string(), avec.to_string())],
+            None => mots::decoupe(m).into_iter().map(|m| Place::Mot(m.mot)).collect(),
+        })
+        .collect()
+}
+
 fn places(dit: &str) -> Result<Vec<Place>, String> {
     let mut out = Vec::new();
     let mut reste = dit;
     while let Some((avant, apres)) = reste.split_once('[') {
-        out.extend(mots::decoupe(avant).into_iter().map(|m| Place::Mot(m.mot)));
+        out.extend(dits(avant));
         let (dedans, suite) = apres.split_once(']').ok_or_else(|| format!("« {} » : un crochet reste ouvert", dit))?;
         let (nature, nom) = dedans.split_once(' ').ok_or_else(|| format!("« {} » : une place dit sa nature et son nom", dit))?;
-        out.push(Place::Piece { nature: nature.to_string(), nom: nom.to_string() });
+        let (nature, avec) = match nature.split_once('~') {
+            Some((nature, avec)) => (nature, Some(avec.to_string())),
+            None => (nature, None),
+        };
+        out.push(Place::Piece { nature: nature.to_string(), avec, nom: nom.to_string() });
         reste = suite;
     }
-    out.extend(mots::decoupe(reste).into_iter().map(|m| Place::Mot(m.mot)));
+    out.extend(dits(reste));
     Ok(out)
 }
 
@@ -135,7 +154,7 @@ impl Langue {
                 (facons, m)
             })
             .collect();
-        let natures: Vec<&str> = mots.iter().map(|(_, m)| m.nature.as_str()).chain(ecrits.iter().map(|l| l.fait.as_str())).chain([NOMBRE]).collect();
+        let natures: Vec<&str> = mots.iter().map(|(_, m)| m.nature.as_str()).chain(ecrits.iter().map(|l| l.fait.as_str())).chain([NOMBRE, NUMERO]).collect();
         let mut liens = Vec::new();
         for l in &ecrits {
             let donne = modele(&l.donne)?;
@@ -147,7 +166,7 @@ impl Langue {
                 for p in &places {
                     match p {
                         Place::Piece { nature, .. } if !natures.contains(&nature.as_str()) => return Err(format!("« {} » : rien ne fait « {} »", dit, nature)),
-                        Place::Mot(m) if m.chars().all(char::is_alphabetic) && !mots.iter().any(|(facons, _)| facons.iter().flatten().any(|f| f == m)) => {
+                        Place::Mot(m) | Place::Accorde(m, _) if m.chars().all(char::is_alphabetic) && !mots.iter().any(|(facons, _)| facons.iter().flatten().any(|f| f == m)) => {
                             return Err(format!("« {} » : « {} » n'est pas au vocabulaire", dit, m));
                         }
                         _ => {}
@@ -164,6 +183,9 @@ impl Langue {
         Langue::lue(include_str!("../langue/mots.json"), include_str!("../langue/liens.json"))
     }
 }
+
+/// La nature d'un numero d'article ou de paragraphe.
+pub const NUMERO: &str = "numéro";
 
 /// La nature d'un nombre ecrit en chiffres ou en lettres.
 pub const NOMBRE: &str = "nombre";

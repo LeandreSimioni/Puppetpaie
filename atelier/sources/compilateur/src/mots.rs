@@ -36,6 +36,18 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
         if c.is_whitespace() || "«»\"".contains(c) {
             continue;
         }
+        // Un numero d'article : « L. 241-3 ».
+        if matches!(c, 'L' | 'R' | 'D') {
+            let suite: String = t[i..].iter().map(|(_, d)| *d).collect();
+            let apres = suite.trim_start_matches(['.', ' ', '\u{a0}']);
+            let chiffres = apres.chars().take_while(|d| d.is_ascii_digit() || *d == '-').count();
+            if apres.len() < suite.len() && apres.starts_with(|d: char| d.is_ascii_digit()) {
+                i += suite.chars().count() - apres.chars().count() + chiffres;
+                let numero: String = apres.chars().take(chiffres).collect();
+                dits.push(Morceau { mot: format!("{}.{}", c, numero.trim_end_matches('-')), debut: place(depart), fin: place(i) });
+                continue;
+            }
+        }
         if c.is_ascii_digit() {
             while let Some((_, d)) = t.get(i).copied() {
                 let suit = t.get(i + 1).is_some_and(|(_, n)| n.is_ascii_digit());
@@ -56,12 +68,26 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
         }
         let (debut, fin) = (place(depart), place(i));
         let ecrit: String = t[depart..i].iter().filter(|(_, d)| !d.is_whitespace()).flat_map(|(_, d)| d.to_lowercase()).collect::<String>().replace('’', "'");
+        // « A compter du » : la capitale a perdu son accent.
+        let ecrit = if &phrase[debut..fin] == "A" { "à".to_string() } else { ecrit };
         match CONTRACTIONS.iter().find(|(e, _)| *e == ecrit) {
             Some((_, mots)) => dits.extend(mots.iter().map(|m| Morceau { mot: (*m).to_string(), debut, fin })),
             None => dits.push(Morceau { mot: ecrit, debut, fin }),
         }
     }
     dits
+}
+
+/// Une forme d'adjectif ou de participe : au feminin, quand elle l'est ; rien, quand la forme ne le dit pas.
+pub fn au_feminin(mot: &str, ecrit: &str) -> Option<bool> {
+    let seul = match ecrit.strip_suffix('s') {
+        Some(s) if !mot.ends_with('s') => s,
+        _ => ecrit,
+    };
+    if mot.ends_with('e') || !s_accorde(mot, ecrit) {
+        return None;
+    }
+    Some(seul != mot && !ecrit.ends_with("aux"))
 }
 
 /// « ouvrés » est « ouvré » accorde : le feminin et le pluriel reguliers.
