@@ -47,7 +47,29 @@ pub enum Valeur {
     Fraction(String, Box<Valeur>),
     PlusPetit(Box<Valeur>, Box<Valeur>),
     PlusGrand(Box<Valeur>, Box<Valeur>),
-    AuCentime(Box<Valeur>),
+    Arrondi(Arrondi, Box<Valeur>),
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Arrondi {
+    AuCentime,
+    ALEuro,
+}
+
+impl Arrondi {
+    /// Chacun, en Rust et en francais.
+    pub(crate) const TOUS: [(Arrondi, &'static str, &'static str); 2] = [
+        (Arrondi::AuCentime, "au_centime", "au centime le plus proche"),
+        (Arrondi::ALEuro, "a_l_euro", "à l'euro le plus proche, 50 centimes comptant pour un euro"),
+    ];
+
+    pub(crate) fn ecrit(self) -> (&'static str, &'static str) {
+        let (_, rust, francais) = match self {
+            Arrondi::AuCentime => Self::TOUS[0],
+            Arrondi::ALEuro => Self::TOUS[1],
+        };
+        (rust, francais)
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

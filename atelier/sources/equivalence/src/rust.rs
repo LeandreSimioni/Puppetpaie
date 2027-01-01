@@ -1,6 +1,6 @@
 //! LE CODE RUST : une fonction par formule ; une variable porte le nom de son type.
 
-use crate::formule::{Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
+use crate::formule::{Arrondi, Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
 use crate::mots::{variable_de, Mots, Sorte, UNITES};
 use quote::ToTokens;
 use syn::{BinOp, Expr, Lit, Pat, Stmt};
@@ -41,7 +41,7 @@ impl Mots {
             Valeur::Fraction(n, a) => (2, format!("fraction({:?}).de({})", n, self.valeur_en_rust(a, 0)?)),
             Valeur::PlusPetit(a, b) => (2, format!("{}.min({})", self.valeur_en_rust(a, 2)?, self.valeur_en_rust(b, 0)?)),
             Valeur::PlusGrand(a, b) => (2, format!("{}.max({})", self.valeur_en_rust(a, 2)?, self.valeur_en_rust(b, 0)?)),
-            Valeur::AuCentime(a) => (2, format!("{}.au_centime()", self.valeur_en_rust(a, 2)?)),
+            Valeur::Arrondi(r, a) => (2, format!("{}.{}()", self.valeur_en_rust(a, 2)?, r.ecrit().0)),
         };
         Ok(if le_sien < rang { format!("({})", dit) } else { dit })
     }
@@ -172,10 +172,13 @@ impl Mots {
             }
             Expr::MethodCall(m) => match (m.method.to_string().as_str(), m.args.first()) {
                 ("montant", None) => self.valeur_du_rust(&m.receiver),
-                ("au_centime", None) => Ok(Valeur::AuCentime(self.valeur_du_rust(&m.receiver)?.into())),
                 ("fois_taux", Some(t)) => deux(t, &m.receiver).map(|(t, a)| Valeur::Part(t, a)),
                 ("min", Some(b)) => deux(&m.receiver, b).map(|(a, b)| Valeur::PlusPetit(a, b)),
                 ("max", Some(b)) => deux(&m.receiver, b).map(|(a, b)| Valeur::PlusGrand(a, b)),
+                (nom, None) => match Arrondi::TOUS.into_iter().find(|(_, rust, _)| *rust == nom) {
+                    Some((r, ..)) => Ok(Valeur::Arrondi(r, self.valeur_du_rust(&m.receiver)?.into())),
+                    None => Err(pas_d_ici(e)),
+                },
                 _ => Err(pas_d_ici(e)),
             },
             _ => Err(pas_d_ici(e)),

@@ -1,6 +1,6 @@
 //! LE FRANCAIS TYPE : il s'ecrit comme le compilateur montre une regle (`compilateur::arbre`), et chaque nom y est celui d'un type.
 
-use crate::formule::{Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
+use crate::formule::{Arrondi, Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
 use crate::mots::{Mots, Sorte, UNITES};
 
 /// « 2014-01-01 » : « 01/01/2014 ».
@@ -65,7 +65,7 @@ impl Mots {
             Valeur::Fraction(n, a) => (1, format!("{} × {}", n, self.valeur(a, 2)?)),
             Valeur::PlusPetit(a, b) => (2, format!("le plus petit de ({} ; {})", self.valeur(a, 0)?, self.valeur(b, 0)?)),
             Valeur::PlusGrand(a, b) => (2, format!("le plus grand de ({} ; {})", self.valeur(a, 0)?, self.valeur(b, 0)?)),
-            Valeur::AuCentime(a) => (2, format!("arrondi de ({}) au centime le plus proche", self.valeur(a, 0)?)),
+            Valeur::Arrondi(r, a) => (2, format!("arrondi de ({}) {}", self.valeur(a, 0)?, r.ecrit().1)),
         };
         Ok(if le_sien < rang { format!("({})", dit) } else { dit })
     }
@@ -217,8 +217,9 @@ impl<'a> Lecteur<'a> {
         }
         if self.a("arrondi de (") {
             let v = self.valeur()?;
-            self.il_faut(") au centime le plus proche")?;
-            return Ok(Valeur::AuCentime(v.into()));
+            self.il_faut(") ")?;
+            let Some((r, ..)) = Arrondi::TOUS.into_iter().find(|(_, _, dit)| self.a(dit)) else { return Err(format!("quel arrondi ? « {} »", self.reste)) };
+            return Ok(Valeur::Arrondi(r, v.into()));
         }
         if self.a("(") {
             let v = self.valeur()?;

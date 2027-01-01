@@ -1,6 +1,7 @@
 //! CE QU'UNE FORMULE ECRIT : ses nombres, dans leur unite, et ce qu'elle rend quand rien n'est du.
 
 use super::{Coefficient, Effectif, Grandeur, Heures, Jours, Montant, NombreDeMois, Taux};
+use crate::arrondi::{Arrondi, Unite, Vers};
 use crate::date::Jour;
 use rust_decimal::Decimal;
 
@@ -20,6 +21,13 @@ pub struct FractionEcrite(u32, u32);
 impl FractionEcrite {
     pub fn de<G: Grandeur>(self, g: G) -> G {
         super::fraction_de(g, self.0, self.1)
+    }
+}
+
+impl Montant {
+    /// A l'euro le plus proche, un demi compte pour un.
+    pub fn a_l_euro(self) -> Montant {
+        Arrondi::a(Unite::Entier, Vers::LePlusProche).de(self)
     }
 }
 

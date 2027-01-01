@@ -20,5 +20,9 @@
 
   {"rust": "JourDeVersement", "francais": "jour de versement des rémunérations", "sorte": "jour"},
   {"rust": "TaxeSurLesSalairesDeLAnnee", "francais": "taxe sur les salaires de l'année", "sorte": "montant"},
-  {"rust": "TaxeSurLesSalairesAPayer", "francais": "taxe sur les salaires à payer", "sorte": "montant"}
+  {"rust": "TaxeSurLesSalairesAPayer", "francais": "taxe sur les salaires à payer", "sorte": "montant"},
+
+  {"rust": "JourDuDecompte", "francais": "jour du décompte de l'impôt", "sorte": "jour"},
+  {"rust": "DecompteDUnImpot", "francais": "décompte d'un impôt ou d'une taxe", "sorte": "montant"},
+  {"rust": "SommeDueAuFisc", "francais": "somme due au fisc", "sorte": "montant"}
 ]
