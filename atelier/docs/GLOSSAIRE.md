@@ -74,10 +74,11 @@ lisent au-dessus du type, dans le code.
 |---|---|---|
 | montant | `Montant` | `socle/src/grandeurs.rs` |
 | les notions de la paie (brut, nets, SMIC, plafond…) : leurs mots et leur type se lisent dans `compilateur/langue/mots.json` ; leur liste fermée, leur nom et leur clé, et ce qui en est une | `Notion`, `DeLaPaie`, `EnCentimes` | `socle/src/grandeurs/notions.rs` |
+| ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantité (heures supplémentaires, complémentaires, jours ouvrables, cachets, effectif) | `TypeDUnMot`, `Quantite`, `Nommee` | `socle/src/grandeurs/notions.rs` |
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
 | taux | `Taux` | `socle/src/grandeurs.rs` |
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |
-| quantité | `Heures`, `Cachets`, `Jours`, `JoursOuvrables`, `NombreDeMois`, `Services`, `Semaines`, `Repas`, `Kilometres`, `Unites` | `socle/src/grandeurs.rs` |
+| quantité | `Heures`, `Jours`, `NombreDeMois`, `Services`, `Semaines`, `Repas`, `Kilometres`, `Unites` | `socle/src/grandeurs.rs` |
 | « par », le mot des textes : de l'un pour chaque autre, qui ne se multiplie que par cet autre | `Par<A, B>` | `socle/src/grandeurs/par.rs` |
 | la durée qu'un texte compte pour un mois | `droit::grammaire::mesures::EquivalentDUnMois` | `droit/src/grammaire/mesures/conges.rs` |
 | heures par unité | `HeuresParUnite` | `socle/src/grandeurs.rs` |
@@ -100,7 +101,6 @@ lisent au-dessus du type, dans le code.
 | ce qu'un virement verse | `documents::etats_paie::AVerser` | `documents/src/etats_paie.rs` |
 | contrat fini d'une carte de versement de rappels | `routes::etapes::ContratFini` | `routes/src/etapes.rs` |
 | part de ce qu'une DSN a déclaré pour le contrat d'une correction | `declarations::dsn::PartDeclaree` | `declarations/src/dsn.rs` |
-| effectif, un nombre de personnes, éventuellement moyen | `Effectif` | `socle/src/grandeurs.rs` |
 | mesure d'activité | `MesureDActivite` | `declarations/src/dsn.rs` |
 | quotité d'un contrat | `QuotiteDuContrat` | `droit/src/natures.rs` |
 | durée du travail imprimée | `Heures` | `socle/src/grandeurs.rs` |

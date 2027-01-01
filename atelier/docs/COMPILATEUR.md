@@ -56,6 +56,8 @@ relit n'en est qu'une autre écriture.
 - **Le mot porte son type, au même endroit** (Léandre, 01/01/2027 : « c'est bien une seule liste, et comme ça, c'est plus facile pour le
   compilateur de sortir les types ») : `type`, dans `langue/mots.json`. Un mot sans type sert à lire ; un type sans mot n'est nommé par aucun
   texte.
+- **Une unité n'est pas un type de mot** : « euro », « heure », « jour », « mois », « taux » disent comment une valeur se compte, pas laquelle c'est.
+  Ce qui a son nom a son type : les heures supplémentaires, les heures complémentaires, les jours ouvrables, le nombre de cachets, l'effectif.
 - **Un type qui manque s'ajoute au logiciel**, jamais au compilateur ; une phrase mal dite se réécrit.
 - **Le même type va de la phrase à la fiche de paye** : le brut qu'une règle reçoit est celui que le calcul a fait et que le bulletin
   imprime ; une ligne montrée tire son nom de la notion, jamais d'un mot écrit à côté.

@@ -1,4 +1,4 @@
-//! LA REGLE BRANCHEE : elle recoit des notions de la paie et en rend une, chacune dans son type. Un nom de sa phrase qui n'est
+//! LA REGLE BRANCHEE : elle recoit des grandeurs de la paie et en rend une, chacune dans son type. Un nom de sa phrase qui n'est
 //! aucune de celles-la se refuse quand la regle se branche, avant tout calcul.
 
 use crate::arbre::Arbre;
@@ -7,24 +7,24 @@ use crate::langue::Langue;
 use crate::lecture::Lecture;
 use rust_decimal::Decimal;
 use socle::date::Jour;
-use socle::grandeurs::{ecrit::texte, DeLaPaie, Notion};
+use socle::grandeurs::{ecrit::texte, Nommee, TypeDUnMot};
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
 
 /// Ce qu'un endroit de la paie donne a sa regle.
 pub trait Donne {
-    fn notions() -> Vec<Notion>;
-    fn valeurs(&self) -> Vec<(Notion, String)>;
+    fn notions() -> Vec<TypeDUnMot>;
+    fn valeurs(&self) -> Vec<(TypeDUnMot, String)>;
 }
 
 macro_rules! ensemble {
     ($($t:ident $i:tt),*) => {
-        impl<$($t: DeLaPaie),*> Donne for ($($t,)*) {
-            fn notions() -> Vec<Notion> {
-                vec![$($t::NOTION),*]
+        impl<$($t: Nommee),*> Donne for ($($t,)*) {
+            fn notions() -> Vec<TypeDUnMot> {
+                vec![$($t::TYPE),*]
             }
-            fn valeurs(&self) -> Vec<(Notion, String)> {
-                vec![$(($t::NOTION, texte::dit(self.$i))),*]
+            fn valeurs(&self) -> Vec<(TypeDUnMot, String)> {
+                vec![$(($t::TYPE, texte::dit(self.$i))),*]
             }
         }
     };
@@ -40,15 +40,15 @@ ensemble!(A 0, B 1, C 2, D 3);
 pub struct Branchee<E, S> {
     lues: Vec<Lecture>,
     /// Ce que chaque nom de la regle designe.
-    noms: BTreeMap<String, Notion>,
+    noms: BTreeMap<String, TypeDUnMot>,
     rendu: String,
     va: PhantomData<fn(E) -> S>,
 }
 
-impl<E: Donne, S: DeLaPaie> Branchee<E, S> {
+impl<E: Donne, S: Nommee> Branchee<E, S> {
     pub fn de(langue: &Langue, texte: &str) -> Result<Branchee<E, S>, String> {
         let lues = langue.lit(texte).map_err(|e| format!("« {} » ne se lit pas : {:?}", texte, e))?;
-        let seule = |nom: &Arbre| -> Result<Option<Notion>, String> {
+        let seule = |nom: &Arbre| -> Result<Option<TypeDUnMot>, String> {
             match langue.designe(nom)? {
                 Some(d) if d.en_plus.is_empty() => Ok(Some(d.notion)),
                 Some(d) => Err(format!("« {} » dit plus que {:?} : {}", nom, d.notion, d.en_plus.join(", "))),
@@ -58,11 +58,11 @@ impl<E: Donne, S: DeLaPaie> Branchee<E, S> {
         let sujets: Vec<&Arbre> = lues.iter().filter_map(|l| l.regle.sujet()).collect();
         let mut rendus: Vec<String> = Vec::new();
         for s in &sujets {
-            if seule(s)? == Some(S::NOTION) && !rendus.contains(&s.to_string()) {
+            if seule(s)? == Some(S::TYPE) && !rendus.contains(&s.to_string()) {
                 rendus.push(s.to_string());
             }
         }
-        let [rendu] = &rendus[..] else { return Err(format!("« {} » ne dit pas une fois {:?}", texte, S::NOTION)) };
+        let [rendu] = &rendus[..] else { return Err(format!("« {} » ne dit pas une fois {:?}", texte, S::TYPE)) };
         let mut noms = BTreeMap::new();
         for l in &lues {
             for nom in l.regle.noms_demandes() {

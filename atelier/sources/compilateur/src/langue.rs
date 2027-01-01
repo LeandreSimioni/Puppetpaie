@@ -5,7 +5,7 @@ use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};
 use crate::mots;
 use crate::notions::Facon;
 use rust_decimal::Decimal;
-use socle::grandeurs::Notion;
+use socle::grandeurs::TypeDUnMot;
 use serde::Deserialize;
 
 /// Ce qu'un mot est, et ou il peut aller : les natures que les liens demandent.
@@ -29,7 +29,7 @@ pub struct Mot {
     pub chez: Option<String>,
     /// Le type du logiciel qu'il nomme : une regle qui le dit recoit ou rend ce type.
     #[serde(rename = "type")]
-    pub notion: Option<Notion>,
+    pub notion: Option<TypeDUnMot>,
     /// Sa valeur, quand il est un nombre ecrit en lettres.
     pub valeur: Option<Decimal>,
 }
@@ -230,7 +230,7 @@ impl Langue {
 
     pub fn lue(mots_json: &str, liens_json: &str) -> Result<Langue, String> {
         let dits: Vec<Mot> = serde_json::from_str(mots_json).map_err(|e| format!("mots.json : {}", e))?;
-        let types: Vec<(Notion, String)> = dits.iter().flat_map(|m| m.notion.iter().flat_map(move |n| std::iter::once(&m.mot).chain(&m.aussi).map(move |d| (*n, d.clone())))).collect();
+        let types: Vec<(TypeDUnMot, String)> = dits.iter().flat_map(|m| m.notion.iter().flat_map(move |n| std::iter::once(&m.mot).chain(&m.aussi).map(move |d| (*n, d.clone())))).collect();
         if let Some(m) = dits.iter().find(|m| m.nature == EXPRESSION && m.notion.is_none()) {
             return Err(format!("« {} » : une expression dit le type qu'elle nomme", m.mot));
         }

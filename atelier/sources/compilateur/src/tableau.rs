@@ -2,6 +2,7 @@
 
 use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};
 use crate::langue::Langue;
+use crate::lecture::{GROUPE, TERME};
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
 
@@ -46,9 +47,6 @@ enum Titre {
 
 const INTERVALLE: &str = "intervalle";
 const UNITE_DITE: &str = "unité-dite";
-const TERME: &str = "terme";
-/// Un titre se dit sans article : « salaire mensuel ».
-const GROUPE: &str = "groupe";
 
 /// Le titre d'une case est au-dessus d'elle, ou a sa gauche.
 #[derive(Clone, Copy, PartialEq, Eq)]

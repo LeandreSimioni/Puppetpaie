@@ -368,6 +368,8 @@ fn suite_de_mots(regle: &Arbre) -> String {
 
 /// La nature d'un nom avec ce qui le precise.
 pub(crate) const GROUPE: &str = "groupe";
+/// Ce qui entre dans un calcul : une valeur, un compte.
+pub(crate) const TERME: &str = "terme";
 
 /// La nature des noms, et celle des participes qui s'accordent avec eux.
 pub(crate) const NOM: &str = "nom";

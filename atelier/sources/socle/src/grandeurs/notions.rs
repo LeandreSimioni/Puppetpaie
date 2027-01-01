@@ -3,7 +3,7 @@
 //! qu'une ligne montree tire son nom (`Notion::nom`).
 
 use super::{
-    AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Fractionnable, Grandeur, ImpotPreleve, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
+    AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresSupplementaires, ImpotPreleve, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
     PlafondDeLaSecuriteSociale, SalaireDeReferenceDeLaRupture, SalaireDeReferenceDuChomage, Smic,
 };
 
@@ -14,6 +14,47 @@ pub trait DeLaPaie: EnCentimes {
     /// Les euros qu'elle vaut.
     fn en_montant(self) -> Montant;
 }
+
+/// Ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantite. Une regle recoit et rend ces types-la, et eux seuls.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+#[serde(untagged)]
+pub enum TypeDUnMot {
+    Notion(Notion),
+    Quantite(Quantite),
+}
+
+impl TypeDUnMot {
+    pub fn tous() -> impl Iterator<Item = TypeDUnMot> {
+        Notion::TOUTES.iter().copied().map(TypeDUnMot::Notion).chain(Quantite::TOUTES.iter().copied().map(TypeDUnMot::Quantite))
+    }
+}
+
+/// Une grandeur qu'un mot des textes nomme.
+pub trait Nommee: Grandeur {
+    const TYPE: TypeDUnMot;
+}
+
+macro_rules! quantites {
+    ($($nom:ident),*) => {
+        /// Les quantites qui ont leur nom dans les textes ; « heure », « jour », « mois » seuls sont des unites.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
+        pub enum Quantite {
+            $($nom,)*
+        }
+
+        impl Quantite {
+            pub const TOUTES: &'static [Quantite] = &[$(Quantite::$nom),*];
+        }
+
+        $(
+        impl Nommee for $nom {
+            const TYPE: TypeDUnMot = TypeDUnMot::Quantite(Quantite::$nom);
+        }
+        )*
+    };
+}
+
+quantites!(HeuresSupplementaires, HeuresComplementaires, JoursOuvrables, Cachets, Effectif);
 
 /// Une somme en euros, notion de la paie ou non.
 pub trait EnCentimes: Fractionnable {
@@ -56,6 +97,10 @@ macro_rules! notions {
             fn arrondie_au_centime(self) -> $nom {
                 self.au_centime()
             }
+        }
+
+        impl Nommee for $nom {
+            const TYPE: TypeDUnMot = TypeDUnMot::Notion(Notion::$nom);
         }
 
         impl DeLaPaie for $nom {
