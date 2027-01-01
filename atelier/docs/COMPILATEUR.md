@@ -1,7 +1,7 @@
 # Le compilateur : une phrase entre, une règle de paie en sort
 
-Cette page dit ce qu'on construit. Elle fait foi sur la lecture des textes. **Au 01/01/2027, il n'existe pas encore** : la
-dernière partie dit ce que le logiciel fait aujourd'hui à la place.
+Cette page dit ce qu'on construit. Elle fait foi sur la lecture des textes. **Il est dans
+`atelier/sources/compilateur/`, et branché à rien** : la dernière partie dit ce que le logiciel fait aujourd'hui à la place.
 
 Léandre, 01/01/2027 : « on passe d'une phrase à du Rust. Direct, il n'y a pas d'autre entrée. » ; « Le lecteur, pour moi, il
 doit tout faire. Il n'y a pas de code écrit à la main. » ; « C'est la phrase qui décide de tout. »
@@ -53,7 +53,7 @@ pour dire de quoi il parle (« 1 à 7 », sans dire sept quoi) se réécrit en f
 | **Les réécritures** | la phrase claire, en face de sa citation | un fichier, lisible par tous |
 | **Les décisions de l'éditeur** | ce qu'aucun texte ne dit, et le sens choisi quand une phrase en a deux | la page des décisions |
 | **Le vocabulaire** | les mots : noms, verbes, articles, noms propres | un fichier, lisible par tous |
-| **La grammaire** | la façon de les agencer : les liens logiques | un fichier, lisible par tous |
+| **Les liens** | la façon de les agencer : les liens logiques | un fichier, lisible par tous |
 | **Le compilateur** | le mécanisme qui assemble, et les opérations de base | du Rust, le plus petit possible |
 
 ### Le vocabulaire : les mots
@@ -65,7 +65,7 @@ compilateur prend celui qui va là où il est ; s'il ne peut pas choisir, il ref
 Une définition sert à comprendre, pas à calculer : chaque mot se clique dans la citation, même quand aucun calcul n'a
 besoin de sa définition.
 
-### La grammaire : les liens logiques
+### Les liens logiques
 
 Un lien relie des mots et dit ce qu'il en fait. Il s'écrit une fois, pour toute la paie, et ne nomme jamais un sujet de paie.
 
@@ -78,13 +78,18 @@ Un lien relie des mots et dit ce qu'il en fait. Il s'écrit une fois, pour toute
 « X sauf C »                   →  X, et pas dans le cas C
 ```
 
-**« Excepté pour les emplois saisonniers » n'est pas une règle de grammaire** : « excepté pour » est un lien, « emploi
-saisonnier » est un mot.
+**« Excepté pour les emplois saisonniers » n'est pas un lien** : « excepté pour » est un lien, « emploi saisonnier » est un mot.
+
+Quand deux lectures se présentent, le lien le plus précis l'emporte ; un complément se rattache au mot le plus proche avec lequel il
+s'accorde ; et l'autre sens est signalé, pour être relu. Une valeur par cas (« 1 mois si…, 2 mois dans les autres cas ») est un seul
+calcul, dont une seule ligne vaut. Un emplacement peut exiger sa mesure : « deux mois de [une somme] » lit un salaire, pas une
+ancienneté.
 
 ### Le compilateur : le mécanisme
 
 Il ne contient que les opérations de base (additionner, multiplier, diviser, comparer, arrondir, si, et, ou, l'ordre de deux
-dates) et leurs types : ajouter des jours à des euros ne se compile pas. Il ne sait pas s'il lit une cotisation ou un congé.
+dates) et leurs types : ajouter des jours à des euros ne se compile pas. Un an a douze mois et une semaine sept jours ; un mois en
+jours, c'est un texte qui le dit, sinon le calcul refuse. Il ne sait pas s'il lit une cotisation ou un congé.
 
 **Il lit toute la phrase, ou il la refuse en disant quel morceau il n'a pas compris.** Il ne saute rien : un mot qu'il laisse
 sans effet se voit.
@@ -93,11 +98,11 @@ sans effet se voit.
 
 Le but n'est pas un lecteur qui comprenne toutes les phrases de la loi. Devant une phrase qui ne passe pas :
 
-1. un mot ou un lien **général** manque : on l'ajoute au vocabulaire ou à la grammaire ;
+1. un mot ou un lien **général** manque : on l'ajoute au vocabulaire ou aux liens ;
 2. la phrase est mal tournée : on la réécrit, et la réécriture se montre en face de la citation ;
 3. la phrase a deux sens : on le dit à Léandre, et la réécriture porte le sens choisi.
 
-On n'ajoute jamais au compilateur ni à la grammaire une exception pour une seule phrase. Il y a le moins de réécritures
+On n'ajoute jamais au compilateur ni aux liens une exception pour une seule phrase. Il y a le moins de réécritures
 possible, et il y en aura.
 
 ## À quoi on voit que c'est fait
@@ -112,7 +117,9 @@ Une règle est **lue** quand ces quatre réponses sont oui. Une seule qui manque
 
 ## L'ordre du travail
 
-1. **La langue entière** : tous les liens logiques, dans leur fichier, avec ce que chacun produit.
+1. **Ce qui doit sortir, d'abord** (Léandre, 01/01/2027 : « Il doit déjà capable être de sortir tout. Et après, on lui fera rentrer
+   des trucs. ») : chaque formule du logiciel s'écrit en mots, et ce que le compilateur n'en comprend pas dit le lien qui manque.
+   Ces phrases sont une épreuve, jamais une source.
 2. **Le compilateur**, à part, branché à rien.
 3. **Toutes les citations dedans**, d'un coup : celles qui passent, celles à qui il manque un mot ou un lien, celles qu'on
    réécrit.

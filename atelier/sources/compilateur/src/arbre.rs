@@ -196,7 +196,7 @@ impl Arbre {
         let compte = |a: &Arbre| matches!(a, Arbre::Fait(O::Nombre, _));
         match (o, &sortes[..]) {
             // « 30 jours par an » : trente jours, autant de fois qu'il y a d'annees.
-            (O::Fois, [Valeur(a), Valeur(_)]) if matches!(pieces[0], Arbre::Fait(O::Mesure, _)) && compte(&pieces[1]) => Some(Valeur(a.clone())),
+            (O::Fois, [Valeur(a), Valeur(_)]) if !matches!(pieces[0], Arbre::Nombre(_)) && pieces[0].chiffre().is_some() && compte(&pieces[1]) => Some(Valeur(a.clone())),
             (O::Fois, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(b))),
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
             (O::Plus | O::Moins | O::PlusPetit | O::PlusGrand, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
