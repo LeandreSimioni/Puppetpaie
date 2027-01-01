@@ -217,7 +217,7 @@ impl Marche<'_> {
         }
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE, None)),
-            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne | O::Total | O::Maximum | O::Minimum | O::Chaque) => (*o, p),
+            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Nombre | O::Evolution | O::Liste | O::Moyenne | O::Total | O::Maximum | O::Minimum | O::Chaque) => (*o, p),
             nom => return self.nom(nom, en_cours, None),
         };
         if let (O::Mesure, [n, unite]) = (o, &p[..]) {

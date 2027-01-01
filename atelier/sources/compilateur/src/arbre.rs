@@ -59,8 +59,6 @@ pub enum Operation {
     Avant,
     /// Le premier jour de cette sorte, a partir d'une date : « le premier jour ouvrable suivant ».
     Prochain,
-    /// Ce sur quoi une somme se calcule : « est calculee sur ».
-    Assiette,
     /// Ce qu'on compte : « le nombre de jours ».
     Nombre,
     Depasse,
@@ -246,7 +244,6 @@ impl Arbre {
             (O::Total, [Valeur(a)]) => pieces[0].coeur().is_some().then(|| Valeur(a.clone())),
             // « deux semaines lorsque…, un mois sinon » : deux durees, et une seule vaut.
             (O::Sinon, [Valeur(a), Valeur(b)]) => (a.se_compare(b) || a.est_une_duree() && b.est_une_duree()).then(|| Valeur(a.clone())),
-            (O::Assiette, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("€"))),
             // « jusqu'a 1 000 euros » : des euros se comparent, ils ne se comptent pas.
             (O::Nombre, [Valeur(a)]) if pieces[0].to_string() == a.to_string() && *a == Unite::lue("€") => None,
             // « le nombre de cachets » compte des cachets, pas des euros.
@@ -769,7 +766,6 @@ impl std::fmt::Display for Arbre {
             (O::JourEtMois, [j, m]) if m.sorte() == Some(Sorte::Chose) || !matches!(m, Arbre::Nombre(_)) => write!(f, "le {} de {}", j, m),
             (O::FinDeMois, [m]) => write!(f, "le dernier jour du mois de ({})", m),
             (O::JourEtMois, [j, m]) => write!(f, "le {} du mois {}", j, m),
-            (O::Assiette, [a]) => write!(f, "assiette de {}", a),
             (O::Nombre, [a]) => write!(f, "nombre de {}", a),
             (O::Depasse, [a, b]) => write!(f, "{} > {}", a, b),
             (O::AuMoins, [a, b]) => write!(f, "{} ≥ {}", a, b),

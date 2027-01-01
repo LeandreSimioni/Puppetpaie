@@ -63,8 +63,8 @@ impl Arbre {
     pub(crate) fn pour(&self, sorte: &str, element: &Arbre, tous: bool) -> Arbre {
         match self {
             Arbre::Nombre(_) | Arbre::Fait(O::Mesure | O::Date | O::Total | O::Moyenne | O::Maximum | O::Minimum | O::Article, _) => self.clone(),
-            Arbre::Mot(..) | Arbre::Fait(O::De | O::Avec | O::Ce | O::Nombre | O::Assiette, _) if tous || self.est_de(sorte) || self.hors_de(sorte) != *self => self.pris_en(sorte, element),
-            Arbre::Mot(..) | Arbre::Fait(O::De | O::Avec | O::Ce | O::Nombre | O::Assiette, _) => self.clone(),
+            Arbre::Mot(..) | Arbre::Fait(O::De | O::Avec | O::Ce | O::Nombre, _) if tous || self.est_de(sorte) || self.hors_de(sorte) != *self => self.pris_en(sorte, element),
+            Arbre::Mot(..) | Arbre::Fait(O::De | O::Avec | O::Ce | O::Nombre, _) => self.clone(),
             Arbre::Fait(O::Est, p) => Arbre::Fait(O::Est, vec![p[0].pour(sorte, element, tous), p[1].clone()]),
             Arbre::Fait(o, p) => Arbre::Fait(*o, p.iter().map(|x| x.pour(sorte, element, tous)).collect()),
         }
