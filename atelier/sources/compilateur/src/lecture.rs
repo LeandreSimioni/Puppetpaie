@@ -56,6 +56,9 @@ struct Table<'a> {
     phrase: &'a str,
     morceaux: &'a [Morceau],
     cases: Vec<Vec<Case>>,
+    /// Par nature, d'ou a ou elle se lit : les bouts de ce qui commence la, les debuts de ce qui finit la.
+    bouts: BTreeMap<&'a str, Vec<Vec<usize>>>,
+    debuts: BTreeMap<&'a str, Vec<Vec<usize>>>,
     /// Ou chaque mot d'un lien est dit dans la phrase, et les liens dont tous les mots y sont.
     ou_dits: BTreeMap<&'a str, Vec<bool>>,
     liens: Vec<&'a Lien>,
@@ -90,7 +93,12 @@ impl<'a> Table<'a> {
             ici
         };
         let participe_de = |p: usize| langue.mots.iter().map(|(_, m)| m).find(|m| m.nature == PARTICIPE && s_accorde(&m.mot, &morceaux[p].mot));
-        Table { langue, phrase, morceaux, cases: vec![vec![Case::new(); n + 1]; n], ou_dits, liens, noms: (0..n).map(noms_de).collect(), participes: (0..n).map(participe_de).collect() }
+        let natures = langue.liens.iter().flat_map(|l| &l.places).filter_map(|p| match p {
+            Place::Piece { nature, .. } => Some(nature.as_str()),
+            _ => None,
+        });
+        let bouts: BTreeMap<&str, Vec<Vec<usize>>> = natures.map(|m| (m, vec![Vec::new(); n + 1])).collect();
+        Table { langue, phrase, morceaux, debuts: bouts.clone(), bouts, cases: vec![vec![Case::new(); n + 1]; n], ou_dits, liens, noms: (0..n).map(noms_de).collect(), participes: (0..n).map(participe_de).collect() }
     }
 
     fn texte(&self, i: usize, j: usize) -> &str {
@@ -128,7 +136,24 @@ impl<'a> Table<'a> {
     /// Les mots du lien, dans leur ordre, tiennent-ils de `i` a `j` ?
     fn tient(&self, lien: &Lien, i: usize, j: usize) -> bool {
         let mut ou = i;
+        // Le premier et le dernier d'abord : ils sont a leur place, ou rien ne tient.
+        let borde = match (lien.places.first(), lien.places.last()) {
+            _ if lien.places.len() == 1 => true,
+            (Some(a), Some(z)) => {
+                let commence = match a {
+                    Place::Piece { nature, .. } => self.bouts[nature.as_str()][i].first().is_some_and(|k| *k < j),
+                    Place::Mot(m) | Place::Accorde(m, _) => self.ou_dits[m.as_str()][i],
+                };
+                commence
+                    && match z {
+                        Place::Piece { nature, .. } => self.debuts[nature.as_str()][j].first().is_some_and(|k| *k > i),
+                        Place::Mot(m) | Place::Accorde(m, _) => self.ou_dits[m.as_str()][j - 1],
+                    }
+            }
+            _ => false,
+        };
         lien.places.len() <= j - i
+            && borde
             && lien.places.iter().all(|p| {
                 let trouve = match p.mot() {
                     Some(m) => self.ou_dits[m][ou..j].iter().position(|x| *x).map(|p| ou + p),
@@ -170,16 +195,19 @@ impl<'a> Table<'a> {
                     self.pose(suite, i + 1, j, ici, deja, rend);
                 }
             }
-            Place::Piece { nature, avec, nom } => {
+            Place::Piece { nature, mesure, avec, nom } => {
                 let porte = avec.as_ref().and_then(|a| deja.iter().find(|(n, ..)| n == a));
                 if porte.is_some_and(|(_, l, _, d, f)| !self.se_rapporte(i, l.regle.coeur(), *d, *f)) {
                     return;
                 }
-                let bouts = if suite.is_empty() { j..=j } else { i + 1..=j - suite.len() };
-                for k in bouts {
-                    // Seul un lien d'une seule place relit la case qu'on remplit.
-                    let case = ici.unwrap_or(&self.cases[i][k]);
-                    for (lu, dits) in case.get(nature).into_iter().flatten() {
+                // Seul un lien d'une seule place relit la case qu'on remplit.
+                let seul = [j];
+                let bouts = if ici.is_some() { &seul[..] } else { &self.bouts[nature.as_str()][i][..] };
+                for k in bouts.iter().copied().filter(|k| if suite.is_empty() { *k == j } else { *k <= j - suite.len() }) {
+                    for (lu, dits) in ici.unwrap_or(&self.cases[i][k]).get(nature).into_iter().flatten() {
+                        if mesure.as_ref().is_some_and(|m| !matches!(lu.regle.sorte(), Some(Sorte::Valeur(u)) if u.to_string() == *m)) {
+                            continue;
+                        }
                         deja.push((nom, lu, *dits, i, k));
                         self.pose(suite, k, j, ici, deja, rend);
                         deja.pop();
@@ -261,14 +289,22 @@ impl<'a> Table<'a> {
                 }
                 // Le lien le plus precis l'emporte, morceau par morceau, parmi ce qui est de la meme sorte.
                 for lectures in case.values_mut() {
-                    let mut plus: BTreeMap<Option<Sorte>, isize> = BTreeMap::new();
+                    let mut plus: BTreeMap<(Option<Sorte>, Vec<Sorte>), isize> = BTreeMap::new();
                     for (l, d) in lectures.iter() {
-                        let p = plus.entry(l.regle.sorte()).or_insert(d.dits);
+                        let p = plus.entry((l.regle.sorte(), l.regle.attendues())).or_insert(d.dits);
                         *p = (*p).max(d.dits);
                     }
                     // Un nom est la suite de ses mots : ou s'accroche un complement ne change ni le nom, ni le calcul.
                     let mut dites = BTreeSet::new();
-                    lectures.retain(|l, d| plus.get(&l.regle.sorte()) == Some(&d.dits) && dites.insert((l.regle.sorte(), l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle))));
+                    lectures.retain(|l, d| plus.get(&(l.regle.sorte(), l.regle.attendues())) == Some(&d.dits) && dites.insert((l.regle.sorte(), l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle), l.regle.attendues())));
+                }
+                for nature in case.keys() {
+                    if let Some(b) = self.bouts.get_mut(nature.as_str()) {
+                        b[i].push(j);
+                    }
+                    if let Some(b) = self.debuts.get_mut(nature.as_str()) {
+                        b[j].insert(0, i);
+                    }
                 }
                 self.cases[i][j] = case;
             }

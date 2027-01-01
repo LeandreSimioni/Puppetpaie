@@ -43,7 +43,7 @@ pub enum Place {
     /// Un mot accorde avec une piece deja posee : « limité~X ».
     Accorde(String, String),
     /// « [mention~N M] » : son participe se rapporte a N, le nom le plus proche qui s'accorde avec lui.
-    Piece { nature: String, avec: Option<String>, nom: String },
+    Piece { nature: String, mesure: Option<String>, avec: Option<String>, nom: String },
 }
 
 impl Place {
@@ -99,7 +99,12 @@ fn places(dit: &str) -> Result<Vec<Place>, String> {
             Some((nature, avec)) => (nature, Some(avec.to_string())),
             None => (nature, None),
         };
-        out.push(Place::Piece { nature: nature.to_string(), avec, nom: nom.to_string() });
+        // « [nom:€ S] » : un nom qui se compte en euros.
+        let (nature, mesure) = match nature.split_once(':') {
+            Some((nature, mesure)) => (nature, Some(mesure.to_string())),
+            None => (nature, None),
+        };
+        out.push(Place::Piece { nature: nature.to_string(), mesure, avec, nom: nom.to_string() });
         reste = suite;
     }
     out.extend(dits(reste));

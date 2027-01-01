@@ -130,8 +130,18 @@ impl Unite {
         let mots = |t: &str| t.split(' ').filter(|m| !m.is_empty()).map(str::to_string).collect();
         Unite::range(mots(h), mots(b))
     }
+    /// Des jours, des semaines, des mois, des annees.
+    fn est_une_duree(&self) -> bool {
+        matches!(&self.haut[..], [u] if self.bas.is_empty() && crate::mots::duree(u).is_some())
+    }
     /// Deux valeurs se comparent : autant d'euros des deux cotes, et pas des jours contre des heures.
     fn se_compare(&self, a: &Unite) -> bool {
+        // « une duree d'au plus deux semaines », dite en jours.
+        if let ([u], [v], true) = (&self.haut[..], &a.haut[..], self.bas.is_empty() && a.bas.is_empty()) {
+            if let (Some((u, _)), Some((v, _))) = (crate::mots::duree(u), crate::mots::duree(v)) {
+                return u == v;
+            }
+        }
         let compte = |u: &Unite, n: &dyn Fn(&str) -> bool| (u.haut.iter().filter(|x| n(x)).count(), u.bas.iter().filter(|x| n(x)).count());
         let euro = |x: &str| x == "€";
         compte(self, &euro) == compte(a, &euro) && (self == a || self.haut.iter().chain(&self.bas).all(|x| euro(x)) || a.haut.iter().chain(&a.bas).all(|x| euro(x)))
@@ -193,7 +203,8 @@ impl Arbre {
             (O::Autrement, [Regle, Regle]) => (!pieces[0].cas().is_empty()).then_some(Regle),
             (O::Apres | O::Avant | O::Prochain, [Valeur(_) | Chose, Valeur(_) | Chose]) => Some(Valeur(Unite::lue("date"))),
             (O::Moyenne, [Valeur(a)]) => Some(Valeur(a.clone())),
-            (O::Sinon, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            // « deux semaines lorsque…, un mois sinon » : deux durees, et une seule vaut.
+            (O::Sinon, [Valeur(a), Valeur(b)]) => (a.se_compare(b) || a.est_une_duree() && b.est_une_duree()).then(|| Valeur(a.clone())),
             (O::Assiette, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("€"))),
             // « le nombre de cachets » compte des cachets, pas des euros.
             (O::Nombre, [Valeur(a)]) => Some(Valeur(if *a == Unite::lue("€") { Unite::AUCUNE } else { a.clone() })),
@@ -271,6 +282,25 @@ impl Arbre {
         }
     }
 
+    /// Les mesures qu'un groupe verbal attend de son sujet : « est egal a la part », en euros ou sans mesure.
+    pub fn attendues(&self) -> Vec<Sorte> {
+        match self {
+            Arbre::Fait(_, p) if self.sorte() == Some(Sorte::Predicat) => {
+                let sujet = p.iter().any(|a| matches!(a, Arbre::Mot(m, _) if m == SUJET));
+                p.iter().filter(|a| a.sorte() != Some(Sorte::Predicat)).filter(|_| sujet).filter_map(Arbre::sorte).chain(p.iter().flat_map(Arbre::attendues)).collect()
+            }
+            _ => Vec::new(),
+        }
+    }
+
+    /// Ce qu'un nombre compte : « le nombre d'annees d'anciennete » compte des annees.
+    pub(crate) fn compte(&self) -> Option<&str> {
+        match self {
+            Arbre::Fait(Operation::Nombre, p) => p[0].coeur(),
+            _ => None,
+        }
+    }
+
     /// Le mot au coeur d'un nom precise.
     pub fn coeur(&self) -> Option<&str> {
         match self {
@@ -315,7 +345,12 @@ impl Arbre {
         let choix = self.choix()?;
         let Arbre::Fait(lien, p) = choix else { return None };
         let avec = |x: &Arbre| self.partout(&|a| (a == choix).then(|| x.clone()));
-        Some((*lien, avec(&p[0]), avec(&p[1])))
+        // « un samedi, un dimanche ou un jour ferie » : l'un des trois.
+        let premier = match &p[0] {
+            Arbre::Fait(Operation::Liste, l) => Arbre::Fait(*lien, l.clone()),
+            autre => autre.clone(),
+        };
+        Some((*lien, avec(&premier), avec(&p[1])))
     }
 
     /// Les noms, entiers ou complements d'un autre, dans l'ordre ou ils se lisent.
