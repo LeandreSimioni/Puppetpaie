@@ -328,6 +328,39 @@ impl<'a> Table<'a> {
     }
 }
 
+/// Combien de mots fait la puce qui commence ici : « 1° », « a) », « - » ; rien, s'il n'y en a pas.
+fn puce(la: &[Morceau]) -> Option<usize> {
+    let dit = |m: &Morceau, fins: &[&str]| fins.contains(&m.mot.as_str());
+    match la {
+        [m, ..] if dit(m, &["-", "–", "•"]) => Some(1),
+        [n, f, ..] if dit(f, &["°"]) && n.mot.chars().all(|c| c.is_ascii_digit()) => Some(2),
+        [n, f, ..] if dit(f, &[")"]) && (n.mot.chars().nth(1).is_none() || n.mot.chars().all(|c| c.is_ascii_digit())) => Some(2),
+        _ => None,
+    }
+}
+
+/// « : 1° A ; 2° B ; 3° C » se lit « A, B et C ».
+fn en_ligne(morceaux: Vec<Morceau>) -> Vec<Morceau> {
+    let separe = |i: usize| morceaux[i].mot == ";" && puce(&morceaux[i + 1..]).is_some();
+    let Some(debut) = (0..morceaux.len()).find(|i| morceaux[*i].mot == ":" && puce(&morceaux[i + 1..]).is_some()) else { return morceaux };
+    let Some(derniere) = (debut..morceaux.len()).rev().find(|i| separe(*i)) else { return morceaux };
+    let (mut i, mut out) = (0, Vec::new());
+    while i < morceaux.len() {
+        let m = &morceaux[i];
+        if i == debut || i > debut && separe(i) {
+            if i > debut {
+                out.push(Morceau { mot: if i == derniere { "et" } else { "," }.to_string(), ..m.clone() });
+            }
+            i += 1;
+            i += puce(&morceaux[i..]).into_iter().sum::<usize>();
+        } else {
+            out.push(m.clone());
+            i += 1;
+        }
+    }
+    out
+}
+
 /// Une regle, chaque nom reduit a ses mots.
 fn suite_de_mots(regle: &Arbre) -> String {
     regle.sans_rattachement().to_string()
@@ -370,6 +403,7 @@ impl Langue {
                     let regle = regle.conditions_sorties().resolu();
                     // « elle est comprise entre 50 % et… » : une fois « elle » nommee, des euros ne se comparent pas a un pourcentage.
                     match regle.sorte() {
+                        Some(Sorte::Regle) if regle.enferme().is_some() => fautes.extend(regle.enferme().map(|n| format!("« {} » : ce chiffre ne compterait dans aucun calcul", n))),
                         Some(Sorte::Regle) => lues.push((Lecture { regle, sans_effet: l.sans_effet.clone(), autres_sens: Vec::new() }, poids.pres)),
                         _ => fautes.push(format!("« {} » : les mesures ne vont pas ensemble", regle)),
                     }
@@ -413,7 +447,7 @@ impl Langue {
 
     /// Un texte, phrase par phrase : chaque phrase rend sa regle, ou le texte entier se refuse.
     pub fn lit(&self, texte: &str) -> Result<Vec<Lecture>, Refus> {
-        let (morceaux, ecartes) = self.sans_les_mots_de_liaison(self.sans_synonyme(decoupe(texte)));
+        let (morceaux, ecartes) = self.sans_les_mots_de_liaison(self.sans_synonyme(en_ligne(decoupe(texte))));
         let inconnus: Vec<String> = morceaux.iter().filter(|m| m.mot.chars().any(char::is_alphabetic) && !m.mot.contains('.') && !self.connait(&m.mot)).map(|m| m.mot.clone()).collect();
         if !inconnus.is_empty() {
             return Err(Refus::MotsInconnus(inconnus));

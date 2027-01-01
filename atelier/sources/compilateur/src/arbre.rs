@@ -378,6 +378,23 @@ impl Arbre {
         }
     }
 
+    /// Un montant ou un pourcentage pris dans un nom (« la limite de 85 euros ») : il ne compterait dans aucun calcul.
+    pub(crate) fn enferme(&self) -> Option<&Arbre> {
+        let compte = |a: &Arbre| match a.chiffre() {
+            Some(u) => u == Unite::lue("€") || matches!(a, Arbre::Fait(Operation::Divise, _)),
+            None => false,
+        };
+        match self {
+            Arbre::Fait(Operation::De | Operation::Avec, p) if p[1].cherche(&compte) => Some(self),
+            Arbre::Fait(_, p) => p.iter().find_map(Arbre::enferme),
+            _ => None,
+        }
+    }
+
+    fn cherche(&self, est: &dyn Fn(&Arbre) -> bool) -> bool {
+        est(self) || matches!(self, Arbre::Fait(_, p) if p.iter().any(|a| a.cherche(est)))
+    }
+
     /// Chaque nom reduit a ses mots, sans dire auquel chacun se rattache : c'est le meme calcul.
     pub fn sans_rattachement(&self) -> Arbre {
         self.partout(&|a| match a {

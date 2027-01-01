@@ -4480,5 +4480,6 @@
   {"mot":"limite","nature":"nom","unite":"€","genre":"f"},
   {"mot":"limite","nature":"qualité"},
   {"mot":"personne à charge","nature":"nom","genre":"f","aussi":["personne à la charge"],"est":"personne"},
-  {"mot":"et","nature":"synonyme","aussi":["ainsi que","de même que"]}
+  {"mot":"et","nature":"synonyme","aussi":["ainsi que","de même que"]},
+  {"mot":"selon","nature":"synonyme","aussi":["d'après"]}
 ]
