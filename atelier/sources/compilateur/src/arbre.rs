@@ -650,6 +650,7 @@ impl Arbre {
                 let a = de(a, &[])?;
                 let mut lus = Vec::new();
                 a.sujets(&mut lus);
+                lus.push(&a);
                 let b = de(b, &lus)?;
                 Ok(Arbre::Fait(o, vec![a, b]))
             }
@@ -664,6 +665,8 @@ impl Arbre {
                 if !matches!(b, Arbre::Fait(O::Si, _)) && a.sorte() == Some(Sorte::Regle) {
                     lus.splice(0..0, a.sujet());
                 }
+                // « n'est pas assujetti a la TVA, ou si… cette taxe » : celle que la phrase vient de nommer.
+                lus.push(&a);
                 let b = b.partout(&|x| (Some(x) == ecrit).then(|| garde.clone()));
                 let b = match &b {
                     // Le cas contraire garde la condition deja lue, et parle encore de ce que la regle fixe.

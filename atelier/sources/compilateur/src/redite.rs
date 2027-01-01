@@ -118,8 +118,17 @@ impl Langue {
                 phrases
             }
             (O::Si, [c, x]) => {
-                let c = self.cadre(c)?;
-                chaque(x, &|s| format!("{}, {}", c, s))?
+                // « sauf faute grave » se dit a la fin, apres la regle.
+                match c {
+                    Arbre::Fait(O::Non, n) if matches!(n[0], Arbre::Fait(O::Pour, _)) => {
+                        let c = self.cadre(&n[0])?;
+                        chaque(x, &|s| format!("{}, sauf {}", s, c))?
+                    }
+                    _ => {
+                        let c = self.cadre(c)?;
+                        chaque(x, &|s| format!("{}, {}", c, s))?
+                    }
+                }
             }
             (O::Deroge, [t, x]) => {
                 let t = a(&self.nom_dit(t)?.dit);
