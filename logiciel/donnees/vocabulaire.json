@@ -5527,7 +5527,7 @@
       "emetteur": "decision",
       "article": "D1",
       "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-      "phrases": ["Quand on vise un coût"]
+      "phrases": ["Quand on vise un coût", "Le centime qui manque"]
     },
     "liste_du_casc": {
       "fichier": "atelier/reference/decisions-de-l-editeur.md",

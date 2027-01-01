@@ -37,7 +37,7 @@ fn dit_tout(ligne: &[Lu], rangee: &[Lu]) -> bool {
 }
 
 impl<'a> Lecteur<'a> {
-    fn lignes_de_la_paie(&self, s: &Source) -> R<Vec<(IdDeCotisation, Vec<Lu>)>> {
+    pub(in crate::grammaire) fn lignes_de_la_paie(&self, s: &Source) -> R<Vec<(IdDeCotisation, Vec<Lu>)>> {
         self.ce_qu_en_dit_le_vocabulaire(s, &self.mots.lignes_de_la_paie)
     }
 

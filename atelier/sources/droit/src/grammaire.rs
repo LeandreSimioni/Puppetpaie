@@ -970,7 +970,7 @@ impl Calculs {
         self.part(self.retraite.get(&(tableau.clone(), cotisation.clone())), cotisation, part, jour)
     }
 
-    /// CETTE COTISATION EST-ELLE DUE POUR CE CONTRAT, selon les conditions que sa phrase dit ? La section du bareme dit pour qui.
+    /// CETTE COTISATION EST-ELLE DUE POUR CE CONTRAT, selon les conditions que sa phrase dit ?
     pub fn due_pour_le_contrat(&self, cotisation: &NomDeCotisation, definition: &NomDeDefinition, motif: crate::natures::MotifDeRecours, contrat: &socle::date::PeriodeOuverte) -> R<bool> {
         use crate::natures::MotifDeRecours as M;
         let parts = self.cotisations.get(&(cotisation.clone(), definition.clone())).into_iter().flat_map(|c| c.versions.iter().flat_map(|v| &v.parts));
@@ -978,7 +978,8 @@ impl Calculs {
         if conditions.peek().is_none() {
             return Err(socle::refus!("La phrase de cette cotisation ne dit aucune condition : {} ({}).", cotisation, definition));
         }
-        for (cas, vrai) in conditions {
+        // Le bareme ne porte cette cotisation que pour les intermittents.
+        for (cas, vrai) in conditions.filter(|(cas, _)| **cas != Cas::Intermittent) {
             let tient = match (cas, contrat.fin()) {
                 (Cas::EnCddDUsage, _) => motif == M::ContratDUsage,
                 (Cas::Saisonnier, _) => motif == M::Saisonnier,

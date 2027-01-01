@@ -2,7 +2,7 @@
 
 use super::seuils::MotDesSeuils;
 use super::{Calculs, Lecteur, Lu, MotDeLaPaie, Qui, Regle};
-use crate::forme_bareme::{FamilleDeCotisation, FAMILLE_RETRAITE};
+use crate::forme_bareme::IdDeCotisation;
 use crate::source::{Fondement, Source};
 use socle::arrondi::{Arrondi, Unite, Vers};
 use socle::echec::R;
@@ -33,6 +33,8 @@ pub(super) enum MotDesArrondis {
     Manque,
     SePlaceSur,
     Jamais,
+    EcarteLeMoins,
+    CalculExact,
     TenuCompte,
     ProduitDe,
 }
@@ -66,6 +68,8 @@ pub(super) const REGLES_DES_ARRONDIS: &[(MotDesArrondis, &[&str])] = &[
     (M::Manque, &["manque"]),
     (M::SePlaceSur, &["se place sur"]),
     (M::Jamais, &["jamais"]),
+    (M::EcarteLeMoins, &["écarte le moins"]),
+    (M::CalculExact, &["calcul exact"]),
     (M::TenuCompte, &["tenu compte"]),
     (M::ProduitDe, &["produit de l'", "égale au produit", "égal au produit"]),
 ];
@@ -95,13 +99,14 @@ impl ArrondiLu {
 /// LE CENTIME D'UN COUT VISE : quelles cotisations le prennent, et le texte qui le dit.
 #[derive(Debug, Clone)]
 pub struct CentimeDuCoutVise {
-    jamais_sur: FamilleDeCotisation,
+    sur: Vec<IdDeCotisation>,
     source: Fondement,
 }
 
 impl CentimeDuCoutVise {
-    pub fn se_place_sur(&self, famille: &FamilleDeCotisation) -> bool {
-        *famille != self.jamais_sur
+    /// Celles dont il prend une : la ou il ecarte le moins.
+    pub fn sur(&self) -> &[IdDeCotisation] {
+        &self.sur
     }
 
     pub fn source(&self) -> &Fondement {
@@ -148,7 +153,7 @@ impl Calculs {
             dit("taux réduit d'un artiste", &a.tarif_d_un_artiste),
             dit("coefficient de la réduction générale", &a.reduction_generale),
             dit("travailleurs handicapés à employer = effectif × taux d'obligation", &a.travailleurs_handicapes),
-            format!("[coût employeur visé] le total tombe pile, le centime jamais sur {}", a.cout_vise.jamais_sur),
+            format!("[coût employeur visé] le total tombe pile, le centime sur {}", a.cout_vise.sur.iter().map(IdDeCotisation::to_string).collect::<Vec<_>>().join(" ou ")),
         ]
     }
 }
@@ -190,10 +195,18 @@ impl Lecteur<'_> {
             arrondi(M::Jamais),
             super::mesures::notion("retraite"),
         ];
-        match self.lire(s)? == dit {
-            true => Ok(CentimeDuCoutVise { jamais_sur: FAMILLE_RETRAITE, source: textes.clone() }),
-            false => Err(self.pas_a_sa_place(s)),
-        }
+        let lus = self.lire(s)?;
+        let lus = lus.strip_prefix(&dit[..]).ok_or_else(|| self.pas_a_sa_place(s))?;
+        let debut = [arrondi(M::A(Unite::Centime)), arrondi(M::Manque), Lu::Regle(Regle::Ou), Lu::Regle(Regle::Depasse), arrondi(M::SePlaceSur)];
+        let fin = [Lu::Nombre(Coefficient::UN + Coefficient::UN), arrondi(M::EcarteLeMoins), arrondi(M::CalculExact)];
+        let nommees = lus.strip_prefix(&debut[..]).and_then(|l| l.strip_suffix(&fin[..]));
+        let Some([une, Lu::Regle(Regle::Ou), autre]) = nommees else { return Err(self.pas_a_sa_place(s)) };
+        let lignes = self.lignes_de_la_paie(s)?;
+        let la_ligne = |nommee: &Lu| match lignes.iter().filter(|(_, dits)| dits[..] == [nommee.clone()]).collect::<Vec<_>>()[..] {
+            [(id, _)] => Ok(id.clone()),
+            _ => Err(self.faute(s, "elle ne nomme pas une ligne de la paie, et une seule")),
+        };
+        Ok(CentimeDuCoutVise { sur: vec![la_ligne(une)?, la_ligne(autre)?], source: textes.clone() })
     }
 
     /// L'ARRONDI QUE CE TEXTE DIT de ce que nomme `de_quoi`, et a l'endroit que nomme `ou`.

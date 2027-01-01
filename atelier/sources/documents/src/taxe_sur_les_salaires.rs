@@ -174,13 +174,13 @@ paies ne se fait pas."
     };
     // La taxe serait due : sauf sous les plafonds de la franchise en base (231, 1, 2e alinea).
     let rapport_reduit = &regles.taxe_sur_les_salaires.rapport_reduit;
-    let part_taxee = rapport_reduit.part_taxee(hors_tva);
+    let part_taxee = rapport_reduit.tableau.retenue(hors_tva);
     let sur = if part_taxee == Taux::CENT_POUR_CENT {
         "sur tous ses salaires".to_string()
     } else if part_taxee == hors_tva {
         format!("sur {} % de ses salaires, la part de ses recettes qui n'était pas soumise à la TVA", virgule(part_taxee))
     } else {
-        format!("sur {} % de ses salaires ({} % de ses recettes hors TVA, ramenés à cette part par la notice officielle)", virgule(part_taxee), virgule(hors_tva))
+        format!("sur {} % de ses salaires ({} % de ses recettes hors TVA, réduits par le tableau officiel)", virgule(part_taxee), virgule(hors_tva))
     };
     let due_sur = || match part_taxee == hors_tva {
         true => due_par(),
