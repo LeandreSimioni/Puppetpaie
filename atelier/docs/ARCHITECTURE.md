@@ -72,6 +72,8 @@ que par la structure :
   appels au noyau de Windows et à l'hôte du navigateur, le lève, et c'est le seul endroit où un entier signé est imposé
   par l'extérieur. La crate `onglet` le lève aussi, à sa racine, pour le seul attribut de ses exports (`no_mangle`),
   sans aucun bloc `unsafe` : rien ne la prend.
+- **Ce qui vient : le compilateur** (`docs/COMPILATEUR.md`, qui fait foi sur la lecture des textes) : une phrase entre, la règle entière en sort.
+  Le dictionnaire ci-dessous est ce qui tient jusqu'à son branchement ; rien de neuf ne s'y ajoute.
 - **Le dictionnaire** (Léandre, 30/12/2026 : « il n'y a que 4 parties. Il y a les textes officiels, mes textes à moi d'éditeur, et après il y a 2
   lecteurs, le vocabulaire et la grammaire ») : les textes déposés et la page des décisions (`atelier/reference/decisions-de-l-editeur.md`)
   d'un côté ; le **vocabulaire** (`vocabulaire.json`, `droit::mots` : les façons dont les textes disent un mot, et le texte qui le définit) et la

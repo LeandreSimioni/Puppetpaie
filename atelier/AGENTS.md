@@ -4,6 +4,7 @@
 
 | Tu touches à… | Lis d'abord |
 |---|---|
+| un calcul, une phrase d'un texte, un mot, la grammaire | `docs/COMPILATEUR.md` |
 | le corps, une forme, un type, un calcul | `docs/ARCHITECTURE.md` (les parties concernées ; il fait foi) |
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
@@ -64,15 +65,13 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
   commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
   fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
-- **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre** (Léandre, 30/12/2026 : « Je veux vraiment un lecteur de texte, comme un lecteur de mes
-  règles à moi. […] il n'y a que 4 parties. Il y a les textes officiels, mes textes à moi d'éditeur, et après il y a 2 lecteurs, le vocabulaire
-  et la grammaire ») : **Rust lit lui-même la phrase du texte, mot à mot, et le calcul en sort** (`droit::grammaire`). À côté d'un texte, on
-  n'écrit ni sa phrase à soi, ni un nombre, ni une formule, ni un raisonnement : on ajoute au **vocabulaire** (`vocabulaire.json`) le mot qu'il
-  emploie, avec le texte qui le définit, ou à la **grammaire** la règle qui manque. Un mot inconnu, et le logiciel ne se fabrique pas. Un mot
-  s'écrit une fois, même s'il a plusieurs définitions ; une règle de grammaire aussi ; une phrase se lit une fois et sert partout. Quand aucun texte
-  ne répond, la question va à Léandre, et sa décision passe par les deux mêmes lecteurs. **Une rubrique à la fois** : son vocabulaire et sa
-  grammaire, puis on la branche, et l'ancien nombre disparaît dans le même commit. « La porte est fermée » se dit quand le compilateur n'en
-  trouve plus d'autre (`docs/ARCHITECTURE.md`, « Le dictionnaire »).
+- **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre : une phrase entre, une règle en sort** (Léandre, 01/01/2027 : « on passe d'une
+  phrase à du Rust. Direct, il n'y a pas d'autre entrée », « Il n'y a pas de code écrit à la main »). Le compilateur lit la phrase entière et en
+  sort **la règle entière** : ses conditions, ses exceptions, ses personnes, ses dates et son calcul. **Lire le seul nombre d'une phrase, et
+  écrire la condition ou la formule en Rust, c'est ne pas l'avoir lue.** Les mots vont au **vocabulaire**, les liens logiques (« si », « sauf »,
+  « dans la limite de ») à la **grammaire**, chacun une fois ; une phrase pas claire se **réécrit** en face de sa citation ; le Rust ne contient que le
+  mécanisme et les opérations de base, et ne nomme aucun sujet de paie. Ce que c'est, pièce par pièce, et à quoi on voit qu'une règle est lue :
+  **`docs/COMPILATEUR.md`, qui se lit avant de toucher à un calcul, un mot ou une phrase**.
 - **On regarde d'abord comment une phrase se lit déjà** (Léandre, 31/12/2026 : « Comment tu fais pour écrire quelque chose si tu sais pas déjà
   comment c'est lu ? »), et cela dans cet ordre : 1. faire lire les phrases du paquet au lecteur tel qu'il est (`textes comment-se-lit "<phrase>"`) ;
   2. comparer avec ce que chaque phrase veut dire : le mot lu **de travers** d'abord, le mot inconnu ensuite ; 3. corriger, puis n'ajouter que ce qui

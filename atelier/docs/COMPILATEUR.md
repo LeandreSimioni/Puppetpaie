@@ -1,0 +1,121 @@
+# Le compilateur : une phrase entre, une règle de paie en sort
+
+Cette page dit ce qu'on construit. Elle fait foi sur la lecture des textes. **Au 01/01/2027, il n'existe pas encore** : la
+dernière partie dit ce que le logiciel fait aujourd'hui à la place.
+
+Léandre, 01/01/2027 : « on passe d'une phrase à du Rust. Direct, il n'y a pas d'autre entrée. » ; « Le lecteur, pour moi, il
+doit tout faire. Il n'y a pas de code écrit à la main. » ; « C'est la phrase qui décide de tout. »
+
+## La règle
+
+**Une règle de paie est une phrase.** Le compilateur la lit en entier et en sort la règle entière : quand elle s'applique,
+sauf quand, à qui, à partir de quand, et le calcul. Aucune règle de paie ne s'écrit en Rust : ni un nombre, ni une formule,
+ni une condition, ni une exception, ni le nom d'une convention ou d'un métier.
+
+## Le chemin, et il n'y en a pas d'autre
+
+```
+citation  →  réécriture, si la citation n'est pas claire  →  compilateur  →  règle  →  paie
+```
+
+Un exemple entier, le mois incomplet d'un artiste (convention 1285) :
+
+**La citation.** « Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en
+multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti)
+par le nombre de jours ouvrés figurant au contrat. »
+
+**La réécriture.** « Si le premier ou le dernier mois du contrat est incomplet, alors le salaire de ce mois est égal au
+salaire mensuel du contrat, divisé par 21, multiplié par le nombre de jours ouvrés du contrat dans ce mois. Le salaire
+mensuel du contrat est au moins égal au minimum mensuel garanti. »
+
+**La règle.**
+
+```
+SI    (le mois est le premier du contrat OU le dernier du contrat)
+  ET  le mois est incomplet
+ALORS salaire du mois = le plus grand de (salaire mensuel du contrat, minimum mensuel garanti)
+                        ÷ 21 × jours ouvrés du contrat dans ce mois
+SINON cette phrase ne dit rien : une autre règle donne le salaire du mois
+```
+
+## Les pièces
+
+| Pièce | Ce qu'elle contient | Où |
+|---|---|---|
+| **Les textes officiels** | la citation, sa date, son lien | un fichier, lisible par tous |
+| **Les réécritures** | la phrase claire, en face de sa citation | un fichier, lisible par tous |
+| **Les décisions de l'éditeur** | ce qu'aucun texte ne dit, et le sens choisi quand une phrase en a deux | la page des décisions |
+| **Le vocabulaire** | les mots : noms, verbes, articles, noms propres | un fichier, lisible par tous |
+| **La grammaire** | la façon de les agencer : les liens logiques | un fichier, lisible par tous |
+| **Le compilateur** | le mécanisme qui assemble, et les opérations de base | du Rust, le plus petit possible |
+
+### Le vocabulaire : les mots
+
+Un mot s'écrit une fois, avec sa nature, ses synonymes, ses accords et, s'il a un sens en droit, sa définition et le texte
+qui la donne. Un nom composé (« contrat à durée déterminée ») est un mot. Un mot qui a plusieurs sens les a tous, et le
+compilateur prend celui qui va là où il est ; s'il ne peut pas choisir, il refuse. **Jamais un morceau de phrase.**
+
+Une définition sert à comprendre, pas à calculer : chaque mot se clique dans la citation, même quand aucun calcul n'a
+besoin de sa définition.
+
+### La grammaire : les liens logiques
+
+Un lien relie des mots et dit ce qu'il en fait. Il s'écrit une fois, pour toute la paie, et ne nomme jamais un sujet de paie.
+
+```
+« X dans la limite de Y »      →  le plus petit de X et Y
+« X sans être inférieur à Y »  →  le plus grand de X et Y
+« X majoré de T % »            →  X + X × T %
+« X seulement si C »           →  si C, alors X ; sinon, rien
+« X lorsque C »                →  si C, alors X ; les autres cas se disent ailleurs
+« X sauf C »                   →  X, et pas dans le cas C
+```
+
+**« Excepté pour les emplois saisonniers » n'est pas une règle de grammaire** : « excepté pour » est un lien, « emploi
+saisonnier » est un mot.
+
+### Le compilateur : le mécanisme
+
+Il ne contient que les opérations de base (additionner, multiplier, diviser, comparer, arrondir, si, et, ou, l'ordre de deux
+dates) et leurs types : ajouter des jours à des euros ne se compile pas. Il ne sait pas s'il lit une cotisation ou un congé.
+
+**Il lit toute la phrase, ou il la refuse en disant quel morceau il n'a pas compris.** Il ne saute rien : un mot qu'il laisse
+sans effet se voit.
+
+### Les réécritures : ce qui n'est pas clair
+
+Le but n'est pas un lecteur qui comprenne toutes les phrases de la loi. Devant une phrase qui ne passe pas :
+
+1. un mot ou un lien **général** manque : on l'ajoute au vocabulaire ou à la grammaire ;
+2. la phrase est mal tournée : on la réécrit, et la réécriture se montre en face de la citation ;
+3. la phrase a deux sens : on le dit à Léandre, et la réécriture porte le sens choisi.
+
+On n'ajoute jamais au compilateur ni à la grammaire une exception pour une seule phrase. Il y a le moins de réécritures
+possible, et il y en aura.
+
+## À quoi on voit que c'est fait
+
+Une règle est **lue** quand ces quatre réponses sont oui. Une seule qui manque, et elle ne l'est pas ; on ne dit alors ni
+« lue » ni « finie ».
+
+1. Ses conditions, ses exceptions, ses personnes, ses dates et son calcul sortent-ils tous de la phrase ?
+2. Le calcul qui était écrit en Rust a-t-il disparu ?
+3. Si l'on change un mot qui compte dans la phrase, le résultat change-t-il, ou la phrase est-elle refusée ?
+4. Le code ajouté pour elle ne nomme-t-il aucun sujet de paie ?
+
+## L'ordre du travail
+
+1. **La langue entière** : tous les liens logiques, dans leur fichier, avec ce que chacun produit.
+2. **Le compilateur**, à part, branché à rien.
+3. **Toutes les citations dedans**, d'un coup : celles qui passent, celles à qui il manque un mot ou un lien, celles qu'on
+   réécrit.
+4. **Le branchement**, sujet par sujet. Le calcul d'aujourd'hui sert de contrôle ; quand les deux diffèrent, on cherche
+   lequel a raison dans le texte. L'ancien calcul s'efface dans le commit qui branche le nouveau.
+
+## Ce que le logiciel fait aujourd'hui
+
+`droit::grammaire` prend dans les phrases les nombres, les taux, les dates et une partie des conditions. La formule et le
+reste des conditions sont le plus souvent écrits en Rust, sujet par sujet (`droit/src/grammaire/mesures/`) : pour le mois
+incomplet ci-dessus, seul le 21 est lu. Une seule règle va de la phrase à la formule, celle de la réduction générale
+(`droit/src/grammaire/formule_ecrite.rs`). La grammaire est dans le code, et environ la moitié de ses règles sont en fait des
+mots. Tout cela tient jusqu'au branchement, et rien de neuf ne s'y ajoute.
