@@ -75,7 +75,7 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
         Some(f) => {
             m.insert(Marqueur::ContratFin, f.jj_mm_aaaa());
         }
-        None if !nat.duree_indeterminee => {
+        None if !nat.duree_indeterminee.vraie() => {
             return Err(socle::refus!("Le contrat de {} ({}) n'a pas de date de fin : un contrat à durée déterminée dit son terme. Rien n'est écrit.", nom, nat.libelle)
                 .selon(&textes.terme_d_un_cdd))
         }
@@ -111,10 +111,10 @@ pub fn marqueurs_au_mois(paie: &Paie, regles: &droit::catalogue::Regles, nat: &N
     let mut base = None;
     let dite = engagement::au_contrat::RemunerationDuContrat::de(paie, regles);
     for l in dite.lignes.iter().filter(|l| fait_le_brut(l)) {
-        if l.conges_pris {
+        if l.conges_pris.vraie() {
             continue;
         }
-        if l.salaire_de_base {
+        if l.salaire_de_base.vraie() {
             // Le taux du salaire de base, le salaire du mois entier.
             base = Some(format!("un salaire mensuel brut de {}", l.paiement.taux().dit()));
         } else if l.montant > Montant::ZERO {

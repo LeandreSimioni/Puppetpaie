@@ -5,6 +5,7 @@ use droit::contexte::Contexte;
 use droit::contrat_d_apprentissage as regles;
 use droit::fiche::Lue as _;
 use droit::assiette::Assiette;
+use socle::conditions::{BacPro, DejaCeNiveau};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Brut, Heures, Montant, NombreDeMois, Par, Smic};
@@ -34,7 +35,7 @@ pub(crate) fn brut_de_la_csg(p: &Paie) -> R<Montant> {
 fn brut_d_une_periode(p: &Paie) -> R<Montant> {
     let Some(base) = p.bases.get(&Assiette::ApprentiExonere) else {
         // Sans l'indemnite de rupture au-dela du du, que rien n'abat (`RubriqueDuMois::csg_sans_abattement`).
-        let sans_abattement = crate::calcul::sans_abattement(&p.remuneration, |l| l.soumis)?;
+        let sans_abattement = crate::calcul::sans_abattement(&p.remuneration, |l| l.soumis.vraie())?;
         return Ok(p.brut.montant() - sans_abattement);
     };
     let exonere = base.en_euros(Assiette::ApprentiExonere)?;
@@ -102,9 +103,9 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Br
     let en_cours = |fin: Option<Jour>| fin.is_some_and(|f| f >= jour);
     let contrat = if c.nature == Some(N::Apprentissage) || (c.nature == Some(N::Cdi) && en_cours(c.fin_d_apprentissage)) {
         let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else { return Ok(None) };
-        C::Apprentissage(regles::Formation { annee_au_debut, diplome, majoree: c.deja_ce_niveau == Some(true) })
+        C::Apprentissage(regles::Formation { annee_au_debut, diplome, deja_ce_niveau: DejaCeNiveau::si(droit::fiche::cochee(c.deja_ce_niveau)) })
     } else if c.nature == Some(N::Professionnalisation) || (c.nature == Some(N::Cdi) && en_cours(c.fin_de_professionnalisation)) {
-        C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }
+        C::Professionnalisation { bac_pro: BacPro::si(droit::fiche::cochee(c.bac_pro)) }
     } else {
         return Ok(None);
     };

@@ -1,5 +1,6 @@
 //! L'INDEMNITE KILOMETRIQUE, au bareme de l'administration fiscale.
 
+use socle::conditions::VehiculeElectrique;
 use socle::echec::{Classe, R};
 use socle::grandeurs::{Kilometres, Montant};
 
@@ -35,7 +36,7 @@ pub fn puissances_de(v: VehiculePersonnel) -> &'static [PuissanceAdministrative]
 pub struct Vehicule {
     genre: VehiculePersonnel,
     puissance: Option<PuissanceAdministrative>,
-    electrique: bool,
+    electrique: VehiculeElectrique,
 }
 
 impl Vehicule {
@@ -44,7 +45,7 @@ impl Vehicule {
         let Some(genre) = f.vehicule_personnel else {
             return Err(manque(CaseSalarie::VehiculePersonnel, VEHICULE_A_DIRE));
         };
-        let electrique = crate::fiche::cochee(f.vehicule_electrique);
+        let electrique = VehiculeElectrique::si(crate::fiche::cochee(f.vehicule_electrique));
         let possibles = puissances_de(genre);
         let puissance = match (possibles.is_empty(), f.puissance_vehicule) {
             (true, _) => None,
@@ -60,7 +61,7 @@ impl Vehicule {
 pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Kilometres) -> R<Montant> {
     let ligne = b.ligne(v.genre, v.puissance)?;
     let frais = ligne.montant(d);
-    Ok(if v.electrique { frais + frais.fois_taux(b.majoration_des_electriques.taux) } else { frais }.au_centime())
+    Ok(if v.electrique.vraie() { frais + frais.fois_taux(b.majoration_des_electriques.taux) } else { frais }.au_centime())
 }
 
 /// L'INDEMNITE D'UNE LIGNE DE `ici` KILOMETRES, quand l'annee en compte deja `avant` avec le meme vehicule : le bareme

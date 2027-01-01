@@ -8,6 +8,7 @@ use crate::saisie::{Carte, CongePris};
 use droit::clauses;
 use droit::contexte::{Contexte, IdSalarie};
 use droit::natures::AuMois;
+use socle::conditions::{EnAlternance, TempsPartiel};
 use socle::date::{Duree, EnJours, Jour, Periode, PeriodeOuverte};
 use socle::mois::Mois;
 use crate::ligne::PaiementDeLigne;
@@ -1486,7 +1487,7 @@ pub(crate) fn compteur_ecrit(ctx: &Contexte, compagnie: &crate::variables::Varia
 fn l_employeur_tient_les_conges(p: &Paie) -> R<Option<AuMois>> {
     let nat = p.engagement.nat()?;
     let Some(au) = nat.au_mois().filter(|_| !nat.stage()) else { return Ok(None) };
-    Ok(match crate::calcul::declaree_a_la_caisse_des_conges(p)? {
+    Ok(match crate::calcul::declaree_a_la_caisse_des_conges(p)?.vraie() {
         true => None,
         false => Some(au),
     })
@@ -1499,7 +1500,7 @@ pub(crate) fn conges_pris_de_la_paie(catalogues: &droit::catalogue::Catalogues, 
     let mut total = JoursOuvrables::ZERO;
     for l in &paie.engagement.lignes {
         let r = catalogues.rubrique(l.rubrique(), jour)?;
-        if r.conges_pris {
+        if r.conges_pris.vraie() {
             match l.quantite(r.unite).ok_or_else(|| socle::fichiers::absent("quantite"))? {
                 crate::ligne::QuantiteDeLigne::Jours(j) => total += JoursOuvrables::d_une_ligne(j, droit::grammaire::calculs()?.mesures.manieres.jours_de_conge.compte),
                 _ => return Err(socle::refus!(socle::du_logiciel!("La rubrique {} marque des congés pris et ne se compte pas en jours."), r.libelle)),
@@ -1621,10 +1622,10 @@ pub(crate) fn lignes_du_mois(
     let legale = duree_legale(&nat)?;
     let reference = temps_plein(ctx, e, &nat)?;
     // Ce que la carte dit du temps de travail vaut des termes de la saisie ; ceux d'avant un avenant se lisent a leur duree.
-    let partiel = |t: &crate::periodes::TermesDUnePeriode| match e.modalite_temps_travail {
+    let partiel = |t: &crate::periodes::TermesDUnePeriode| TempsPartiel::si(match e.modalite_temps_travail {
         Some(m) if avenant.is_none_or(|a| t.periode.debut() >= a) => m == droit::natures::ModaliteDuTempsDeTravail::TempsPartiel,
         _ => t.quotite < reference,
-    };
+    });
     // --- la prime d'anciennete de l'annexe I de la 3090, d'un mois entier : l'heure chomee et le mois la lisent
     let mut fiche = crate::fiche_du_salarie(ctx, salarie_de(e)?)?.champs;
     let cle = salarie.clone();
@@ -1675,7 +1676,7 @@ pub(crate) fn lignes_du_mois(
                 salaire: t.salaire + Brut::dit(prime_du_mois(t)).par(NonNul::une()),
                 quotite: t.quotite,
                 partiel: partiel(t),
-                alternance: e.en_alternance_le(&nat, &t.periode.debut()),
+                alternance: EnAlternance::si(e.en_alternance_le(&nat, &t.periode.debut())),
             },
             une_periode: en_periodes,
         })
@@ -1928,7 +1929,7 @@ pub struct Provision {
 
 pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Brut, salaire_mensuel: Option<&Par<Brut, NombreDeMois>>) -> R<Option<Provision>> {
     let Some(ecrit) = paie.conges.as_ref() else {
-        if paie.engagement.nat()?.stage() || paie.declaree_a_la_caisse_des_conges()? {
+        if paie.engagement.nat()?.stage() || paie.declaree_a_la_caisse_des_conges()?.vraie() {
             return Ok(None);
         }
         return Err(socle::refus!(

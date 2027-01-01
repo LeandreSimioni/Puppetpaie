@@ -6,6 +6,7 @@ use crate::Avis;
 use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
 use droit::maintien::{self as dm, Base, Droit, DureeDUneTranche, JoursDejaIndemnises, MaintienDeSalaire, Origine};
+use socle::conditions::PlafondNet;
 use socle::date::{Duree, EnJours};
 use droit::natures::Nature;
 
@@ -235,7 +236,7 @@ pub fn subrogation(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Arr
     }
     // Le choix de la compagnie est une case des permanents : seul un contrat paye au mois le lit.
     let choisie = nat.au_mois().is_some_and(|au_mois| ctx.entreprise.permanent.ouvrir(&au_mois).subrogation_ij.dite() == Some(&droit::fiche::Subrogation::Oui));
-    let donnee = regimes.iter().any(|r| r.subrogation);
+    let donnee = regimes.iter().any(|r| r.subrogation.vraie());
     if !choisie && !donnee {
         return Ok(None);
     }
@@ -331,7 +332,7 @@ pub struct AuNet {
     pub texte: String,
     pub selon: droit::avis::Selon,
     pub net: bool,
-    pub plafond_net: bool,
+    pub plafond_net: PlafondNet,
     pub parts: Vec<(Montant, Coefficient)>,
     pub ij_nettes_hors_bulletin: Montant,
     pub ij_nettes_hors_garantie: Montant,
@@ -482,7 +483,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 (Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant, Some((_, r, ..))) => droit::avis::Selon::from(&r.selon),
                 _ => droit::avis::Selon::from(&droit::avis::textes()?.indemnites_deduites),
             };
-            let detail = match subroge || garanties.iter().any(|(_, r, ..)| r.subrogation) {
+            let detail = match subroge || garanties.iter().any(|(_, r, ..)| r.subrogation.vraie()) {
                 true => detail!("Sans leur montant, cette paie retire l'absence. Le salaire maintenu, et les indemnités que la caisse verse à la compagnie, restent dus au salarié."),
                 false => detail!("Le complément se calcule après elles : sans leur montant, cette paie retire l'absence et ne verse pas de complément."),
             };
@@ -536,7 +537,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 
     // Chaque texte, suite par suite : la garantie, et le complement apres deduction des indemnites.
     let mut heures_max = Heures::ZERO;
-    let vers_le_net = dr.regime(Texte::Convention).is_some_and(|r| r.base == Base::Net || r.plafond_net);
+    let vers_le_net = dr.regime(Texte::Convention).is_some_and(|r| r.base == Base::Net || r.plafond_net.vraie());
     let mut en_brut = ComplementsDUnArret { premier: arret.debut(), loi: nulle(), convention: nulle() };
     for (t, r, deja, taux) in garanties {
         let (mut complement, mut garantie, mut deduit) = (nulle::<Montant>(), nulle::<Montant>(), nulle::<Montant>());
@@ -624,7 +625,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                     texte: r.texte.clone(),
                     selon: r.selon.clone(),
                     net: false,
-                    plafond_net: false,
+                    plafond_net: PlafondNet::si(false),
                     parts: Vec::new(),
                     ij_nettes_hors_bulletin: nulle(),
                     ij_nettes_hors_garantie: nulle(),
@@ -634,7 +635,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 a.jours.extend(jours_au_net);
                 a.texte = r.texte.clone();
                 a.net |= r.base == Base::Net;
-                a.plafond_net |= r.plafond_net;
+                a.plafond_net = PlafondNet::si(a.plafond_net.vraie() || r.plafond_net.vraie());
                 a.parts.extend(parts);
                 a.ij_nettes_hors_garantie += hors_garantie;
                 a.ij_nettes_hors_bulletin += nettes_reportees;

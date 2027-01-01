@@ -11,6 +11,7 @@ use droit::natures::{AuMois, Nature};
 use droit::fiche::{AccordDfs, ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, OptionDfs, SalarieDuContrat, Statut};
 use droit::catalogue::{code_54, HorsAssiette, Unite};
 use droit::contexte::Contexte;
+use socle::conditions::{ArretDeTravail, CaisseDesConges, CongesPris, CongesSpectacles, ContributionDeRupture, CotiserSurLesFrais, CpfCdd, CsgSansAbattement, EnApprentissage, EnNature, Gratification, Imposable, MajorationChomage, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, SalaireDeBase, Soumis};
 use socle::date::{Jour, Periode};
 use socle::texte::euros;
 use droit::emplois::emploi_de;
@@ -64,14 +65,14 @@ pub struct LigneBrut<P = PaiementDeLigne> {
     /// saisit pas, ou une paie ecrite avant qu'elle les porte.
     #[serde(default, with = "socle::grandeurs::ecrit::nombre::option", skip_serializing_if = "Option::is_none")]
     pub heures_faites: Option<Heures>,
-    pub soumis: bool,
-    pub imposable: bool,
-    pub conges_spectacles: bool,
-    pub salaire_de_base: bool,
-    pub retabli: bool,
-    pub conges_pris: bool,
+    pub soumis: Soumis,
+    pub imposable: Imposable,
+    pub conges_spectacles: CongesSpectacles,
+    pub salaire_de_base: SalaireDeBase,
+    pub retabli: Retabli,
+    pub conges_pris: CongesPris,
     pub dsn_bloc52: Option<droit::type_de_prime::TypeDePrime>,
-    pub arret_de_travail: bool,
+    pub arret_de_travail: ArretDeTravail,
     pub dsn_autres_bruts: Option<droit::autre_revenu_brut::AutreElementDeRevenuBrut>,
     /// Ce que la ligne dit d'elle-meme sur le bulletin quand sa quantite ne suffit pas : la part payee d'un mois incomplet
     /// (`droit::periodes::DecompteDuMois::sur_le_bulletin`).
@@ -458,7 +459,7 @@ impl Paie {
     /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de rupture au-dela du du
     /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
     pub fn net_verse(&self) -> R<NetDeclareEnDsn> {
-        let au_dela = sans_abattement(&self.remuneration, |l| !l.imposable)?;
+        let au_dela = sans_abattement(&self.remuneration, |l| !l.imposable.vraie())?;
         Ok(NetDeclareEnDsn::dit(self.net_imposable.montant() + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?))
     }
 
@@ -545,7 +546,7 @@ impl Paie {
     }
 
     /// Le contrat de cette paie est-il declare a la caisse des Conges Spectacles (`caisse_conges::affilie`, D. 7121-41).
-    pub fn declaree_a_la_caisse_des_conges(&self) -> R<bool> {
+    pub fn declaree_a_la_caisse_des_conges(&self) -> R<CaisseDesConges> {
         declaree_a_la_caisse_des_conges(self)
     }
 
@@ -625,7 +626,7 @@ pub(crate) struct CasesDeLaDfs {
     pub(crate) profession: Option<droit::fiche::ProfessionDfs>,
     pub(crate) accord: Option<AccordDfs>,
     pub(crate) option: Option<OptionDfs>,
-    pub(crate) cotise_sur_les_frais: bool,
+    pub(crate) cotise_sur_les_frais: CotiserSurLesFrais,
     pub(crate) idcc: Option<droit::fiche::Idcc>,
     pub(crate) qui: Option<String>,
 }
@@ -637,7 +638,7 @@ impl CasesDeLaDfs {
             profession: sal.deduction_forfaitaire.dite().copied(),
             accord: sal.deduction_forfaitaire_accord.dite().copied(),
             option: ent.deduction_forfaitaire_option.dite().copied(),
-            cotise_sur_les_frais: ent.cotiser_sur_les_frais.oui(),
+            cotise_sur_les_frais: CotiserSurLesFrais::si(ent.cotiser_sur_les_frais.oui()),
             idcc: ent.idcc.dite().cloned(),
             qui: sal.nomme(),
         }
@@ -721,7 +722,7 @@ prévoyance conventionnelle, ses tranches de retraite et son assiette minimum ne
         )));
     }
     // Un cadre (S21.G00.40.003 = 01) : la notion qui fait ajouter au bareme les lignes de l'Apec (`bareme_cadre`).
-    if droit::bareme::est_cadre(sal) {
+    if droit::bareme::est_cadre(sal).vraie() {
         return Err(refus_detaille(format!("{} : la déduction forfaitaire spécifique ne se porte pas sur la paie d'un cadre : aucun texte ne dit l'assiette de l'Apec sous déduction.", qui), None, format!(
             "{} : une déduction forfaitaire spécifique sur la paie d'un cadre (statut catégoriel 01, qui lui fait cotiser à \
 l'Apec). L'assiette de l'Apec sous déduction n'est dans aucun texte déposé (atelier/reference/sources/dfs/LISEZ-MOI.md, \
@@ -730,7 +731,7 @@ l'Apec). L'assiette de l'Apec sous déduction n'est dans aucun texte déposé (a
         )));
     }
     let mut reintegres = Montant::ZERO;
-    for l in lb.iter().filter(|l| !l.soumis && !l.montant.est_nul()) {
+    for l in lb.iter().filter(|l| !l.soumis.vraie() && !l.montant.est_nul()) {
         let r = catalogues.rubrique(&l.code, jour)?;
         let (genre, reintegre) = (r.hors_assiette()?, o.reintegre(&r.regle()));
         // L'annexe 2, II, pour toute profession : la prise en charge des titres de transport, la part patronale des
@@ -779,7 +780,7 @@ fn pss_du_contexte(ctx: &Contexte) -> impl Fn(socle::mois::Annee) -> socle::eche
 
 /// La pile d'un salarie : `bareme_applique` sur le bareme du jour `fin` de la compagnie (son epoque,
 /// `droit::contexte::EpoquesDuBareme`), pour sa nature, sa caisse de conges et son statut.
-pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool) -> R<Arc<Pile>> {
+pub(crate) fn bareme_du_salarie(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: CaisseDesConges, cpf_cdd: CpfCdd, majoration: MajorationChomage, apprenti: EnApprentissage) -> R<Arc<Pile>> {
     pile(ctx, sal, nat, contrat, fin, caisse, cpf_cdd, majoration, apprenti, false)
 }
 
@@ -797,11 +798,11 @@ pub fn plafond_conges_spectacles(ctx: &Contexte, spectacle: Option<&droit::fiche
 
 /// La pile d'une paie IMPORTEE, qui ne range que ses bases : ses taux se lisent sur ses pieces
 /// (`bareme::EntrepriseLue::taux_lus`).
-pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: bool, majoration: bool) -> R<Arc<Pile>> {
-    pile(ctx, sal, nat, contrat, fin, caisse, false, majoration, nat.cle == droit::natures::NatureDeContrat::Apprentissage, true)
+pub(crate) fn bareme_pour_ranger(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: CaisseDesConges, majoration: MajorationChomage) -> R<Arc<Pile>> {
+    pile(ctx, sal, nat, contrat, fin, caisse, CpfCdd::si(false), majoration, EnApprentissage::si(nat.cle == droit::natures::NatureDeContrat::Apprentissage), true)
 }
 
-fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: bool, cpf_cdd: bool, majoration: bool, apprenti: bool, taux_lus: bool) -> R<Arc<Pile>> {
+fn pile(ctx: &Contexte, sal: &SalarieDuContrat, nat: &Nature, contrat: &socle::date::PeriodeOuverte, fin: &Jour, caisse: CaisseDesConges, cpf_cdd: CpfCdd, majoration: MajorationChomage, apprenti: EnApprentissage, taux_lus: bool) -> R<Arc<Pile>> {
     let ent = droit::bareme::EntrepriseLue { taux_lus, ..ctx.entreprise_lue(fin)? };
     let partage = ctx.bareme_lu(fin, &ent)?;
     Ok(Arc::new(bareme_applique(&partage, &ent, sal, nat, contrat, fin, caisse, cpf_cdd, majoration, apprenti)?))
@@ -1069,7 +1070,7 @@ Employeur, « {} »)",
 
 /// Le contrat de cette paie est-il declare a la caisse des Conges Spectacles (`caisse_conges::affilie`, D. 7121-41) :
 /// son contrat et la fiche qu'elle a lue.
-pub(crate) fn declaree_a_la_caisse_des_conges(p: &Paie) -> R<bool> {
+pub(crate) fn declaree_a_la_caisse_des_conges(p: &Paie) -> R<CaisseDesConges> {
     let e = &p.engagement;
     droit::caisse_conges::affilie(&*e.nat()?, &p.salarie, &e.contrat())
 }
@@ -1098,7 +1099,7 @@ fn fiche_de_la_saisie(ctx: &Contexte, e: &crate::saisie::Carte, cle: &droit::con
 /// tout compte de `conges::lignes_du_mois`) : sa fiche telle que sa paie la lira au dernier jour du contrat, le metier que
 /// la saisie dit l'emportant (`fiche_de_l_engagement`, `emploi_de`). `emploi` : celui que l'engagement resout
 /// (`emploi_de_la_carte`), qui passe avant la fiche.
-pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::saisie::Carte, emploi: &droit::emplois::EmploiEngagement, fin: &Jour) -> R<bool> {
+pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::saisie::Carte, emploi: &droit::emplois::EmploiEngagement, fin: &Jour) -> R<CaisseDesConges> {
     let nat = e.nature_lue()?;
     // Le solde lit le debut que la carte ecrit (`conges::debut_de`) : sans lui, il refuse, meme quand un jour est joue.
     let contrat = match e.debut {
@@ -1115,7 +1116,7 @@ pub(crate) fn saisie_declaree_a_la_caisse_des_conges(ctx: &Contexte, e: &crate::
 /// sur la fiche du salarie telle que l'engagement la voit (`fiche_de_l_engagement`).
 pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sal: &droit::fiche::FicheSalarie) -> R<Option<Avis>> {
     let Some(jours) = eng.ecrit.periode_essai_jours.filter(|j| !j.nulle()) else { return Ok(None) };
-    if !nat.duree_indeterminee && nat.rompu_avant_terme(eng.motif_rupture) {
+    if !nat.duree_indeterminee.vraie() && nat.rompu_avant_terme(eng.motif_rupture) {
         return Ok(None);
     }
     let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), statut_de(sal)?, ctx.entreprise.idcc.dite())?;
@@ -1152,7 +1153,7 @@ pub(crate) fn calculer_periode(ctx: &Contexte, eng: &Engagement, v: &VariablesDU
 
     // 7.2 : les lignes de remuneration.
     let lb = lignes_brut(eng, ctx)?;
-    if caisse {
+    if caisse.vraie() {
         // La caisse paie ses conges (D. 7121-41) : l'employeur ne les paie pas en plus.
         let conges = |c: &droit::catalogue::CodeDeRubrique| matches!(c.as_str(), "absence_conges_payes" | "indemnite_compensatrice_conges") || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(c);
         if let Some(l) = lb.iter().find(|l| conges(&l.code)) {
@@ -1217,11 +1218,11 @@ Congés Spectacles (code du travail D. 7121-41 ; `caisse_conges::affilie`) : c'e
         },
         deduction,
         apprenti: match exoneration {
-            Some(exoneration) => Some(Apprenti { exoneration, moins_de_onze: !ctx.effectif()?.doit_la_taxe_d_un_apprenti(fin_periode.annee())? }),
+            Some(exoneration) => Some(Apprenti { exoneration, moins_de_onze: MoinsDeOnzeSalaries::si(!ctx.effectif()?.doit_la_taxe_d_un_apprenti(fin_periode.annee())?) }),
             None => None,
         },
         heures_en_plus: crate::heures_en_plus::de_la_paie(ctx, &eng.lignes, &lb, ::calcul::entrees::brut(&remuneration), || crate::conges::exonere_des_mois_anterieurs(ctx, v, mois_paye))?,
-        retenues_du_remplacement: remuneration.iter().any(|l| l.revenu_de_remplacement).then(|| eng.retenues_du_remplacement()).transpose()?,
+        retenues_du_remplacement: remuneration.iter().any(|l| l.revenu_de_remplacement.vraie()).then(|| eng.retenues_du_remplacement()).transpose()?,
         // CGI 81 bis : la meme limite annuelle pour un apprenti et pour un stagiaire (`apprentissage::reste_non_imposable`).
         reste_non_imposable: (exoneration.is_some() || nat.stage()).then(|| crate::apprentissage::reste_non_imposable(mois_paye, || crate::conges::non_imposable_des_mois_anterieurs(ctx, v, mois_paye))),
     };
@@ -1290,24 +1291,24 @@ fn remunerations(ctx: &Contexte, eng: &Engagement, lb: &[LigneBrut], contributio
                 au_cachet: b.unite == droit::catalogue::Unite::Cachet,
                 soumis: b.soumis,
                 imposable: b.imposable,
-                aux_conges_spectacles: match r.perdue_en_partie_aux_conges {
+                aux_conges_spectacles: match r.perdue_en_partie_aux_conges.vraie() {
                     true => b.montant - perdu.part.le_montant(b.montant).au_centime(),
-                    false if b.conges_spectacles => b.montant,
+                    false if b.conges_spectacles.vraie() => b.montant,
                     false => Montant::ZERO,
                 },
                 salaire_de_base: b.salaire_de_base,
                 retabli: b.retabli,
-                prime_declaree: b.dsn_bloc52.is_some(),
-                en_nature: r.nature == droit::catalogue::NatureDeRubrique::AvantageNature,
-                revenu_hors_du_brut: !b.soumis && r.hors_assiette()? == HorsAssiette::Revenu,
-                revenu_de_remplacement: crate::activite_partielle::INDEMNITE.nomme(&b.code),
-                gratification: droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code),
+                prime_declaree: PrimeDeclaree::si(b.dsn_bloc52.is_some()),
+                en_nature: EnNature::si(r.nature == droit::catalogue::NatureDeRubrique::AvantageNature),
+                revenu_hors_du_brut: RevenuHorsDuBrut::si(!b.soumis.vraie() && r.hors_assiette()? == HorsAssiette::Revenu),
+                revenu_de_remplacement: RevenuDeRemplacement::si(crate::activite_partielle::INDEMNITE.nomme(&b.code)),
+                gratification: Gratification::si(droit::catalogue::RubriqueDuMois::dans_la_franchise(&b.code)),
                 ij_subrogees: match droit::catalogue::RubriqueDuMois::IjssNettes.nomme(&b.code) {
                     true => Some(l.assiette_pas().ok_or_else(|| socle::fichiers::absent("assiette_pas"))?),
                     false => None,
                 },
-                csg_sans_abattement: droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code)?,
-                contribution_de_rupture: rupture_qui_contribue && !b.soumis && b.dsn_bloc52.is_some_and(droit::type_de_prime::TypeDePrime::de_la_rupture_ou_de_la_retraite),
+                csg_sans_abattement: CsgSansAbattement::si(droit::catalogue::RubriqueDuMois::csg_sans_abattement(&b.code)?),
+                contribution_de_rupture: ContributionDeRupture::si(rupture_qui_contribue && !b.soumis.vraie() && b.dsn_bloc52.is_some_and(droit::type_de_prime::TypeDePrime::de_la_rupture_ou_de_la_retraite)),
             })
         })
         .collect()
@@ -1586,7 +1587,7 @@ pub(crate) fn net_negatif(ctx: &Contexte, p: &Paie) -> R<Option<Avis>> {
     if en_nature > Montant::ZERO {
         retires.push(format!("les avantages reçus en nature ({})", euros(en_nature)));
     }
-    for l in p.remuneration.iter().filter(|l| !l.soumis && l.montant < Montant::ZERO) {
+    for l in p.remuneration.iter().filter(|l| !l.soumis.vraie() && l.montant < Montant::ZERO) {
         retires.push(format!("{} ({})", l.designation(), euros(l.montant.abs())));
     }
     Ok(Some(

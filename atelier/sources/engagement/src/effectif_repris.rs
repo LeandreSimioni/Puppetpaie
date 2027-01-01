@@ -45,7 +45,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     };
     let nat = nature.proprietes()?;
     let motif_recours = i.motif_recours().or(nat.motif_recours_fixe());
-    if motif_recours.is_none() && !nat.duree_indeterminee {
+    if motif_recours.is_none() && !nat.duree_indeterminee.vraie() {
         return Err(socle::refus!("aucune pièce ne dit le motif de recours du {} de {} : un CDD qui remplace un salarié absent ne compte pas", nat.libelle, qui));
     }
     let Some(contrat) = i.contrat_de_la_paie(p)? else {

@@ -563,7 +563,7 @@ pub fn motif_de_suspension(code: MotifDeSuspension) -> R<Option<ProprietesDeSusp
 /// LE SALARIE SUSPENDU POUR `code` EST-IL INDEMNISE : son salaire est maintenu, ou l'activite partielle le remplace. Sa sante et
 /// sa prevoyance continuent alors comme un mois travaille (`calcul::sante_de_la_suspension`).
 pub fn indemnisee(code: droit::permanents::MotifDeSuspension, qui: &str) -> R<bool> {
-    Ok(code == droit::permanents::MotifDeSuspension::ChomageSansRupture || proprietes_du_motif(code, qui)?.remunere)
+    Ok(code == droit::permanents::MotifDeSuspension::ChomageSansRupture || proprietes_du_motif(code, qui)?.remunere.vraie())
 }
 
 /// Les proprietes du motif d'une suspension de `qui` ; un motif dont aucun texte ne parle se refuse, en
@@ -585,7 +585,7 @@ pub fn proprietes_du_motif(code: MotifDeSuspension, qui: &str) -> R<ProprietesDe
 /// Un motif dont aucun texte ne parle, ou les conges qu'une caisse paie, ne se declarent pas ici.
 pub fn verifier_motif_de_suspension(code: MotifDeSuspension, qui: &str) -> R<ProprietesDeSuspension> {
     let m = proprietes_du_motif(code, qui)?;
-    if m.par_une_caisse {
+    if m.par_une_caisse.vraie() {
         return Err(socle::refus!(
             "Motif de suspension {} ({}) : il sert aux congés qu'une caisse de congés payés indemnise. Les congés payés que vous payez se saisissent dans le mois (« congés pris ») ; ceux qu'une caisse paie, le logiciel ne les déclare pas.",
             code, m.libelle
@@ -692,7 +692,7 @@ pub fn jours_de_conges_non_acquis(
             continue;
         }
         let acquiert = proprietes_du_motif(code, &cle.to_string())?.acquiert_conges;
-        if acquiert {
+        if acquiert.vraie() {
             continue;
         }
         if let Some(commune) = absence(&imp)?.and_then(|a| a.croise(presence)) {
@@ -718,7 +718,7 @@ pub fn anciennete_depuis(compagnie: &VariablesDeLaCompagnie, cle: &IdSalarie, de
         }
         let motif = proprietes_du_motif(code, &cle.to_string())?;
         // Un horaire reduit par l'activite partielle ne suspend aucun jour entier.
-        if motif.remunere || imp.suspension().is_some_and(|s| s.heures.is_some()) {
+        if motif.remunere.vraie() || imp.suspension().is_some_and(|s| s.heures.is_some()) {
             continue;
         }
         let Some(suspendus) = absence(&imp)?.and_then(|x| x.croise(&fenetre)) else { continue };
@@ -774,7 +774,7 @@ pub fn debut_de_l_absence_qui_deplace_la_reference(
                 "arrets-base.json",
             ));
         };
-        if !motif.origine.is_some_and(droit::maintien::Origine::d_une_incapacite) && motif.temps_partiel_therapeutique != Some(true) {
+        if !motif.origine.is_some_and(droit::maintien::Origine::d_une_incapacite) && !droit::fiche::cochee(motif.temps_partiel_therapeutique) {
             continue;
         }
         if let Some(p) = absence_d_arret(&a)? {
@@ -963,7 +963,7 @@ pub(crate) fn salaire_perdu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, 
     for a in &arrets {
         let compte = match droit::arrets::motif_d_arret(a.motif)?.and_then(|m| m.rubrique) {
             None => CompteDuSalairePerdu::Inconnu,
-            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.perdue_en_partie_aux_conges {
+            Some(r) => match ctx.lu.catalogues()?.rubrique(&r, &ctx.lue_au)?.perdue_en_partie_aux_conges.vraie() {
                 true => CompteDuSalairePerdu::Part(droit::grammaire::calculs()?.mesures.parts.salaire_perdu.part.nombre()),
                 false => CompteDuSalairePerdu::Entier,
             },
@@ -1109,7 +1109,7 @@ nomme cette absence. Rien n'est calculé.",
         } else if let Imprevu::Suspension(s) = imp {
             let motif = verifier_motif_de_suspension(s.motif, &qui)?;
             let libelle = motif.libelle.as_str();
-            if motif.remunere {
+            if motif.remunere.vraie() {
                 avert.push(Avis::info(dit!("{} du {} au {} : rien n'est retiré du salaire.", libelle, premier.jj_mm_aaaa(), dernier.jj_mm_aaaa()), selon_du_motif(&motif)?));
             } else if s.motif == MotifDeSuspension::ChomageSansRupture && heures > Heures::ZERO {
                 let chomage = HeuresChomees::de(s, m, periodes, heures)?;
@@ -1267,7 +1267,7 @@ fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &
     let mut avis = ap::avis(&regle, &h, s.taux, heures)?;
     let fiche = fiche_du_salarie(ctx, s)?;
     let hors_de_france = !fiche.domicile_fiscal().assujetti_a_la_csg();
-    avis.extend(ap::avis_des_cotisations(droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()), hors_de_france)?);
+    avis.extend(ap::avis_des_cotisations(droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()).vraie(), hors_de_france)?);
     Ok((Some(crate::LignePaie::composee(ap::INDEMNITE.code(), paiement)), avis))
 }
 
@@ -1356,7 +1356,7 @@ fn cachets_de_la_saisie(ctx: &Contexte, data: &crate::saisie::VueDuMois, adresse
         }
         // Un contrat sans terme n'a pas de fin deduite, et une fin ecrite ne se reecrit pas.
         let nat = e.nature_lue()?;
-        let au_terme = !nat.duree_indeterminee;
+        let au_terme = !nat.duree_indeterminee.vraie();
         let salaires = match est_un_arret(imp) && !nat.mensuelle() {
             true => salaires_des_jours(ctx, e, data.mois, absence)?,
             false => Vec::new(),
@@ -1377,7 +1377,7 @@ fn salaires_des_jours(ctx: &Contexte, e: &crate::saisie::Carte, mois: Mois, abse
     let mut out = Vec::new();
     for (j, l) in crate::ligne::RangDeLigne::de_chacun(lignes) {
         let r = ctx.lu.catalogues()?.rubrique(l.rubrique(), &ctx.lue_au)?;
-        if !r.conges_spectacles || !l.paie() {
+        if !r.conges_spectacles.vraie() || !l.paie() {
             continue;
         }
         let jours = l.jours();

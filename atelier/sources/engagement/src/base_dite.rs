@@ -3,8 +3,8 @@
 //! le calcul compose hors des rubriques du bareme (un allegement, la CSG de l'activite partielle).
 
 use droit::assiette::Assiette;
-use droit::fiche::Statut;
 use droit::forme_bareme::{Pile, Rubrique, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT};
+use socle::conditions::CaisseDesConges;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant};
 use socle::texte::virgule;
@@ -24,7 +24,7 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
             Some(b) => b.en_euros(Assiette::BrutCs)? > Montant::ZERO,
             None => false,
         };
-        return pile.reduction_generale.textes(pile.fnal, caisse);
+        return pile.reduction_generale.textes(pile.fnal, CaisseDesConges::si(caisse));
     }
     let heures = droit::grammaire::calculs()?.mesures.heures_en_plus.clone();
     if id == reduction {

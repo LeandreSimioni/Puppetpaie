@@ -65,6 +65,7 @@ use crate::stock::{self, Objet, VersionDeLEngagement};
 use crate::relire;
 use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
+use socle::conditions::CaisseDesConges;
 use socle::date::{Duree, EnMois, Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
@@ -679,13 +680,13 @@ impl RepriseDeLAnnee {
     /// commun, le metier de son salarie et la duree du contrat (`droit::caisse_conges::affilie`, la seule regle, que la
     /// paie rangee lit aussi : `importe::Importe::paie`). Ce qui le decide et que rien ne dit se refuse en le nommant :
     /// le debut d'un contrat que ni l'engagement ni la paie ne disent, quand la regle le lit.
-    pub fn caisse_conges(&self, ctx: &Contexte, nat: &droit::natures::Nature) -> R<bool> {
+    pub fn caisse_conges(&self, ctx: &Contexte, nat: &droit::natures::Nature) -> R<CaisseDesConges> {
         let ctx = ctx.du_mois(self.mois)?;
         let cle = self.salarie.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Salarie))?;
         // Une paie importee : ce que l'ancien logiciel a declare, son metier par son code declare (comme `Importe::paie`).
         let sal = crate::calcul::convention_de_l_employeur(&ctx, droit::fiche::SalarieDuContrat::sans_carte(crate::fiche_du_salarie(&ctx, cle)?));
         if !droit::caisse_conges::personnel_du_spectacle(nat, &sal)? {
-            return Ok(false);
+            return Ok(CaisseDesConges::si(false));
         }
         let p = self.importe.paies().get(&self.mois).ok_or_else(|| socle::refus!("{} : aucune paie reprise en {}", self.qui, self.mois))?;
         let Some(contrat) = self.importe.contrat_de_la_paie(p)? else {

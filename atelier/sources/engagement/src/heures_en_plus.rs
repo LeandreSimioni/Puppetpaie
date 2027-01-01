@@ -14,6 +14,7 @@ use droit::{detail, dit};
 use droit::heures_en_plus::{PrimesDuTravail, RemunerationHoraire, Reparties};
 use droit::semaine::{Apport, CeQuiEstDu, Due, RegleDeLaSemaine};
 use droit::contexte::IdSalarie;
+use socle::conditions::{AuMoinsVingtSalaries, TempsPartiel};
 use socle::date::Jour;
 use droit::catalogue::{CodeDeRubrique, RegleDeRubrique, Regles};
 use droit::contexte::Contexte;
@@ -53,7 +54,7 @@ pub fn decomptees_par_semaine(ctx: &Contexte) -> R<bool> {
 /// dans le mois ne dit pas entre lesquels ses heures d'avant tombent : refus.
 pub(crate) fn lignes(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois,
-    termes: &[crate::periodes::TermesDUnePeriode], partiel: &dyn Fn(&crate::periodes::TermesDUnePeriode) -> bool,
+    termes: &[crate::periodes::TermesDUnePeriode], partiel: &dyn Fn(&crate::periodes::TermesDUnePeriode) -> TempsPartiel,
 ) -> R<(Vec<(socle::date::Periode, crate::LignePaie)>, Vec<Avis>)> {
     let faites = HeuresFaites {
         sup: crate::conges::heures_dites(ctx, e, &e.heures_supplementaires, "Heures supplémentaires")?,
@@ -141,7 +142,7 @@ fn primes_du_travail(ctx: &Contexte, e: &Carte, mois: Mois, termes: &[crate::per
 #[allow(clippy::too_many_arguments)]
 fn d_une_periode(
     ctx: &Contexte, compagnie: &crate::variables::VariablesDeLaCompagnie, au: &droit::natures::AuMois, e: &Carte, mois: Mois, faites: &HeuresFaites,
-    t: &crate::periodes::TermesDUnePeriode, primes: &PrimesDuMois, du_contrat: Heures, partiel: bool, deja_ce_mois: &HeuresFaites,
+    t: &crate::periodes::TermesDUnePeriode, primes: &PrimesDuMois, du_contrat: Heures, partiel: TempsPartiel, deja_ce_mois: &HeuresFaites,
 ) -> R<(Vec<crate::LignePaie>, Vec<Avis>)> {
     if faites.rien() {
         return Ok((Vec::new(), Vec::new()));
@@ -152,7 +153,7 @@ fn d_une_periode(
     let en_tout = faites.sup.en_heures() + faites.comp.en_heures();
     let mut ailleurs = None;
     let (toutes_sup, toutes_comp) = socle::grandeurs::au_dela_du_contrat(en_tout, partiel);
-    let (sup, a_50, comp) = match partiel {
+    let (sup, a_50, comp) = match partiel.vraie() {
         true if !(faites.sup.est_nul() && faites.a_50.est_nul()) => {
             ailleurs = Some(Avis::avertir(dit!("À temps partiel, ses heures au-delà du contrat sont payées en heures complémentaires."), &textes()?.heures_a_temps_partiel));
             (toutes_sup, HeuresSupplementaires::ZERO, toutes_comp)
@@ -168,7 +169,7 @@ fn d_une_periode(
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
     let idcc = ctx.entreprise.idcc.dite();
-    let paye = if partiel {
+    let paye = if partiel.vraie() {
         lignes_payees(&HEURE_COMPLEMENTAIRE, droit::heures_en_plus::complementaires(idcc, comp, du_contrat, deja_ce_mois.comp)?, &horaire)?
     } else {
         let salarie = crate::conges::salarie_de(e)?;
@@ -180,7 +181,7 @@ fn d_une_periode(
         };
         lignes_payees(&HEURE_SUPPLEMENTAIRE, droit::heures_en_plus::supplementaires(idcc, sup, a_50, deja + deja_ce_mois.sup)?, &horaire)?
     };
-    let quoi = if partiel { "complémentaires" } else { "supplémentaires" };
+    let quoi = if partiel.vraie() { "complémentaires" } else { "supplémentaires" };
     let avec_les_primes = match primes.primes.montant().est_nul() || primes.heures.est_nul() {
         true => detail!(""),
         false => detail!(", et {} de primes liées au travail sur les {} h du mois", euros(primes.primes.montant()), virgule(primes.heures.a_deux_decimales())),
@@ -434,6 +435,6 @@ pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[Lign
     }
     let supplementaires = supplementaires_payees(lb, &regles)?;
     // Le seuil ne sert qu'a la deduction patronale, des heures supplementaires seules.
-    let au_moins_vingt = !supplementaires.est_nul() && ctx.effectif()?.atteint(droit::grammaire::calculs()?.mesures.heures_en_plus.seuil_de_la_deduction, ctx.lue_au.annee())?;
+    let au_moins_vingt = AuMoinsVingtSalaries::si(!supplementaires.est_nul() && ctx.effectif()?.atteint(droit::grammaire::calculs()?.mesures.heures_en_plus.seuil_de_la_deduction, ctx.lue_au.annee())?);
     Ok(Some(HeuresEnPlus { remuneration, heures: supplementaires.en_heures() + complementaires_payees(lb, &regles)?, supplementaires, au_moins_vingt, deja: deja()? }))
 }

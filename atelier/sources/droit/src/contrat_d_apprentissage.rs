@@ -9,6 +9,7 @@ use crate::avis::{Raison, Selon};
 use crate::dit;
 use crate::grammaire::mesures::{ApprentissageDeLaLoi, PartDuMinimum};
 use crate::source::{regles as groupe, Fondement};
+use socle::conditions::DejaCeNiveau;
 use socle::date::{Anciennete, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Brut, Heures, Jours, Montant, NonNul, Par, Smic, Taux};
@@ -114,8 +115,8 @@ pub fn smic_mensuel(horaire: Par<Smic, Heures>) -> R<Smic> {
 pub struct Formation {
     pub annee_au_debut: AnneeDApprentissage,
     pub diplome: DiplomePrepare,
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub majoree: bool,
+    #[serde(rename = "majoree", default, skip_serializing_if = "DejaCeNiveau::fausse")]
+    pub deja_ce_niveau: DejaCeNiveau,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -209,9 +210,9 @@ pub(crate) fn textes_des_minimums() -> R<Selon> {
     Ok(selon.avec(&regles.plus_ages.source))
 }
 
-pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, majoree: bool) -> R<Minimum> {
+pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, deja_ce_niveau: DejaCeNiveau) -> R<Minimum> {
     let m = sans_majoration(age, annee)?;
-    if !majoree {
+    if !deja_ce_niveau.vraie() {
         return Ok(m);
     }
     let regles = de_la_loi()?;

@@ -2202,7 +2202,7 @@ fn resume_de_suspension(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, s: &
         contrat_debut: s.contrat_debut,
         motif: s.motif,
         motif_libelle: motif.libelle.clone(),
-        remunere: motif.remunere,
+        remunere: motif.remunere.vraie(),
         debut: s.debut,
         fin: s.fin,
         premier_jour: premier,
@@ -2234,10 +2234,10 @@ fn motifs_de_suspension() -> R<Vec<MotifSuspension>> {
         .mesures
         .suspensions
         .iter()
-        .filter(|m| !m.par_une_caisse)
+        .filter(|m| !m.par_une_caisse.vraie())
         .map(|m| {
-            let libelle_dit = format!("{}{}", m.libelle, if m.remunere { " (payé)" } else { "" });
-            MotifSuspension { code: m.code, libelle: m.libelle.clone(), libelle_dit, remunere: m.remunere }
+            let libelle_dit = format!("{}{}", m.libelle, if m.remunere.vraie() { " (payé)" } else { "" });
+            MotifSuspension { code: m.code, libelle: m.libelle.clone(), libelle_dit, remunere: m.remunere.vraie() }
         })
         .collect())
 }
@@ -3382,12 +3382,12 @@ pub(crate) fn phrase_du_manque(m: &Manque) -> String {
 /// leurs textes.
 fn preavis_dit(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<(String, Selon)> {
     let motif = e.motif_rupture;
-    let cdd = !nature_de(e)?.duree_indeterminee;
-    let duree = droit::permanents::preavis_mois(contrat.anciennete(), motif, cdd)?;
-    if let Some(r) = droit::permanents::regle_du_preavis(motif, cdd)?.filter(|_| duree.is_none()) {
+    let duree_indeterminee = nature_de(e)?.duree_indeterminee;
+    let duree = droit::permanents::preavis_mois(contrat.anciennete(), motif, duree_indeterminee)?;
+    if let Some(r) = droit::permanents::regle_du_preavis(motif, duree_indeterminee)?.filter(|_| duree.is_none()) {
         return Ok((format!("La loi en donne un, à compter vous-même : {}.", r.dit()), Selon::from(&r)));
     }
-    if let Some(r) = droit::permanents::raison_sans_preavis(motif, cdd)?.filter(|_| duree.is_some_and(|m| m.est_nul())) {
+    if let Some(r) = droit::permanents::raison_sans_preavis(motif, duree_indeterminee)?.filter(|_| duree.is_some_and(|m| m.est_nul())) {
         return Ok((format!("La loi n'en donne aucun pour ce motif : {}.", r.dit()), Selon::from(&r)));
     }
     // Ce que dit la convention, a cote, par le moteur (le calcul de `moteur preavis`).
@@ -3432,7 +3432,7 @@ fn ce_qui_manque(ctx: &Contexte, e: &Carte, contrat: &Periode) -> R<Vec<Manque>>
             let avis = Avis::avertir(dit!("ses dates s'il y en a un, ou « pas de clause de préavis »."), &textes.type_de_preavis).et_selon(selon).en_detail(detail!("{}", loi));
             manques.push(manque("preavis", "Préavis", AvisVu::de(&avis)));
         }
-        Some(p) if declarations::fctu::preavis_non_effectue(p.genre)? && e.dernier_jour_paye.is_none() => manques.push(manque(
+        Some(p) if declarations::fctu::preavis_non_effectue(p.genre)?.vraie() && e.dernier_jour_paye.is_none() => manques.push(manque(
             "dernier_jour_paye",
             "Dernier jour payé",
             AvisVu::de(&Avis::avertir(dit!("le dernier jour travaillé et payé, avant le préavis qui n'est pas effectué."), &textes.dernier_jour_paye)),

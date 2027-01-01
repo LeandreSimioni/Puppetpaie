@@ -21,7 +21,7 @@ fn heures_par_jour(ctx: &Contexte, lignes: &[LignePaie]) -> R<BTreeMap<Jour, Heu
         let travail = r.nature == droit::catalogue::NatureDeRubrique::Salaire
             && matches!(r.unite, droit::catalogue::Unite::Heure | droit::catalogue::Unite::Jour | droit::catalogue::Unite::Service)
             && r.heures_forfait.is_none()
-            && !(r.arret_de_travail || r.conges_pris || r.suspension);
+            && !(r.arret_de_travail.vraie() || r.conges_pris.vraie() || r.suspension.vraie());
         if !travail {
             continue;
         }

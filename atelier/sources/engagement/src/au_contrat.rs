@@ -37,7 +37,7 @@ impl RemunerationDuContrat {
         for (l, b) in p.engagement.lignes.iter().zip(&p.remuneration) {
             let jours: Vec<Jour> = l.dates().iter().map(|d| d.jour()).collect();
             // Une part dans le brut dont le frais, lui, n'y est pas (`remuneration_ensemble`) : elle rejoint celui de ses jours.
-            let est_son_frais = |c: &Citee| b.soumis && !c.ligne.soumis && remuneration(&c.ligne) == remuneration(b);
+            let est_son_frais = |c: &Citee| b.soumis.vraie() && !c.ligne.soumis.vraie() && remuneration(&c.ligne) == remuneration(b);
             let siens: Vec<usize> = (0..citees.len()).filter(|i| est_son_frais(&citees[*i]) && jours.iter().all(|j| citees[*i].jours.contains(j))).collect();
             let Some((&premier, autres)) = siens.split_first() else {
                 citees.push(Citee { ligne: b.clone(), jours });

@@ -11,6 +11,7 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
 use serde::{Deserialize, Serialize};
+use socle::conditions::Cadre;
 use socle::fichiers::{repr, CheminRelatif};
 
 /// Le catalogue livre des emplois, sous `donnees/`.
@@ -395,9 +396,9 @@ socle::donnee_livree! {
         pub pcs_ese: CodePcsEse,
         pub statut: Statut,
         pub famille: FamilleDeMetier,
-        pub cadre_par_defaut: bool,
+        pub cadre_par_defaut: Cadre,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub cadre_selon_la_convention: Option<BTreeMap<Idcc, bool>>,
+        pub cadre_selon_la_convention: Option<BTreeMap<Idcc, Cadre>>,
         pub statut_conventionnel: StatutConventionnel,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub statut_selon_la_convention: Option<BTreeMap<Idcc, StatutConventionnel>>,
@@ -1026,9 +1027,9 @@ impl Metier {
     /// cadre dans la 1285, art. XI.2.1, que la grille 3090 ne nomme pas : `cadre_par_defaut` dans la `note` de
     /// `emplois-base.json`) ; sinon `cadre_par_defaut`. Hors catalogue, sans niveau dit : `None`, seule la compagnie le
     /// sait (la fiche le dit).
-    pub fn cadre_par_defaut(&self, idcc: Option<&Idcc>, dit: Option<&CleDeGrille>) -> R<Option<bool>> {
+    pub fn cadre_par_defaut(&self, idcc: Option<&Idcc>, dit: Option<&CleDeGrille>) -> R<Option<Cadre>> {
         if let Some(c) = self.categorie_du_niveau_dit(idcc, dit)? {
-            return Ok(Some(c == crate::fiche::CategorieConventionnelle::Cadre));
+            return Ok(Some(Cadre::si(c == crate::fiche::CategorieConventionnelle::Cadre)));
         }
         Ok(self.au_catalogue().map(|f| match f.cadre_selon_la_convention.as_ref().zip(idcc).and_then(|(c, i)| c.get(i)) {
             Some(cadre) => *cadre,
@@ -1053,7 +1054,7 @@ impl Metier {
         if !dite {
             return Ok(None);
         }
-        if cadre {
+        if cadre.vraie() {
             return Ok(Some(C::Cadre));
         }
         Ok(self.statut_non_cadre(Some(idcc), dit)?.map(|s| match s {
@@ -1127,7 +1128,7 @@ pub fn cadre_du_contrat(sal: &crate::fiche::ChampsSalarie, metier: Option<&Metie
         return Ok(Some(*rc));
     }
     match metier.filter(|m| m.au_catalogue().is_some()) {
-        Some(m) if m.cadre_par_defaut(idcc, niveau)? == Some(false) => Ok(Some(StatutCategorielRc::NonCadre)),
+        Some(m) if m.cadre_par_defaut(idcc, niveau)? == Some(Cadre::si(false)) => Ok(Some(StatutCategorielRc::NonCadre)),
         _ => Ok(None),
     }
 }
@@ -1235,8 +1236,8 @@ pub fn resoudre(m: &Metier, cadre: Option<Cadre>, feminin: bool, idcc: Option<&I
         pcs_ese,
         code_emploi_ft: Some(m.code_emploi_ft()),
         statut: m.statut(),
-        statut_conventionnel: if est_cadre { Some(StatutConventionnel::Cadre04) } else { m.statut_non_cadre(idcc, niveau)? },
-        statut_categoriel_rc: if est_cadre { StatutCategorielRc::Cadre } else { StatutCategorielRc::NonCadre },
+        statut_conventionnel: if est_cadre.vraie() { Some(StatutConventionnel::Cadre04) } else { m.statut_non_cadre(idcc, niveau)? },
+        statut_categoriel_rc: if est_cadre.vraie() { StatutCategorielRc::Cadre } else { StatutCategorielRc::NonCadre },
     })
 }
 
@@ -1562,7 +1563,7 @@ impl MetierCree {
         for idcc in conventions {
             non_cadres &= m.statut_non_cadre(idcc, None)?.is_some_and(|s| s != StatutConventionnel::Cadre03);
         }
-        Ok(self.fiche.cadre_par_defaut || non_cadres)
+        Ok(self.fiche.cadre_par_defaut.vraie() || non_cadres)
     }
 
     /// SA COPIE NON CADRE DEMANDE-T-ELLE SA CATEGORIE ? Celle du metier `de` (du catalogue, ou deja cree), quand le
@@ -1572,7 +1573,7 @@ impl MetierCree {
         if de.au_catalogue().is_none() {
             return Ok(false);
         }
-        Ok(!MetierCree::copie(de.code.clone(), de, de.libelle(), false)?.se_declare()?)
+        Ok(!MetierCree::copie(de.code.clone(), de, de.libelle(), Cadre::si(false))?.se_declare()?)
     }
 
     /// LA COPIE du metier `de` (du catalogue, ou deja cree) sous le code `code` : nommee `libelle` (au feminin aussi, qui
@@ -1714,7 +1715,7 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
     let du_deroulant = |code: &CodeEmploi, f: &FicheDuCatalogue, cree: Option<&MetierCree>| -> R<MetierDuDeroulant> {
         let m = Metier::du_catalogue(code, f);
         Ok(MetierDuDeroulant {
-            cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Métier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?,
+            cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Métier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?.vraie(),
             code: code.clone(),
             libelle: f.libelle.clone(),
             feminin: f.feminin.clone(),

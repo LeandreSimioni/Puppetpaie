@@ -12,6 +12,7 @@ use droit::taux_connus::TauxConnus;
 use crate::importe::{CotisationImprimee, Importe, PaieVersee};
 use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison, TotalDuBulletin};
 use droit::contexte::{Contexte, LuDeLaCompagnie};
+use socle::conditions::Cadre;
 use socle::date::Jour;
 use std::sync::Arc;
 use socle::echec::{de_cote, refus, Echec, R};
@@ -162,7 +163,7 @@ pub struct Comparaison {
     pub nature: Option<NatureDeContrat>,
     pub statut: Option<droit::fiche::Statut>,
     /// Cadre (`true`) ou non cadre, quand le bulletin le dit.
-    pub cadre: Option<bool>,
+    pub cadre: Option<Cadre>,
     /// D'ou vient le taux AT/MP du calcul.
     pub taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Les ecarts : ceux de ses lignes lues une a une (`lignes_imprimees`), et ceux que toute la paie ajoute quand elle se
@@ -507,7 +508,7 @@ pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<s
 #[derive(Default)]
 struct Suivi {
     statut: Option<droit::fiche::Statut>,
-    cadre: Option<bool>,
+    cadre: Option<Cadre>,
     taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre`).
     rien_de_livre: Option<SorteDeNonComparaison>,
@@ -608,7 +609,7 @@ fn refaire<'a>(
     // du salarie ne les dit pas a sa place.
     let emploi = p.emploi_des_pieces()?;
     c.statut = emploi.as_ref().and_then(|e| e.statut);
-    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
+    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| Cadre::si(s == droit::fiche::StatutCategorielRc::Cadre));
     let Some(cotisations) = &p.cotisations else {
         return Err(socle::refus!("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
     };

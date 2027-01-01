@@ -45,6 +45,7 @@
 //! la phrase peut partir chez l'editeur) ; un PDF a aussi le sort de chacune de ses pages. Les sorts : `reponse::Sort`.
 
 use droit::fiche::Lue as _;
+use socle::conditions::Cadre;
 use socle::echec::Classe;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -2490,7 +2491,7 @@ fn metier_dit(
     e.statut_categoriel_rc = rc;
     let Some(intitule) = e.emploi.clone() else { return Ok(f) };
     if let Some((metier, feminin)) = droit::emplois::par_intitule(&intitule).map_err(|m| m.reclasser(Classe::Refuse))? {
-        let cadre = e.statut_categoriel_rc.map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
+        let cadre = e.statut_categoriel_rc.map(|s| Cadre::si(s == droit::fiche::StatutCategorielRc::Cadre));
         let r = droit::emplois::resoudre(&metier, cadre, feminin || femme, idcc, None).map_err(|m| m.reclasser(Classe::Refuse))?;
         // Ce que le choix du metier donne ; le statut imprime prime.
         e.emploi = Some(r.emploi);
@@ -2914,7 +2915,7 @@ fn fiche_de_certificats(nir: &Nir, ls: &[&Attestee], idcc: Option<&droit::fiche:
         date_anciennete: ls.iter().filter_map(|l| l.c.periode.map(|p| p.debut())).min(),
         ..SalarieLu::de(nir)
     };
-    let rc = ls.iter().rev().find_map(|l| l.c.cadre).map(|c| if c { droit::fiche::StatutCategorielRc::Cadre } else { droit::fiche::StatutCategorielRc::NonCadre });
+    let rc = ls.iter().rev().find_map(|l| l.c.cadre).map(|c| if c.vraie() { droit::fiche::StatutCategorielRc::Cadre } else { droit::fiche::StatutCategorielRc::NonCadre });
     let statut = ls.iter().rev().find_map(|l| l.aem.as_ref().and_then(|a| a.statut));
     let emploi = dernier(&|c| c.emploi.clone());
     let femme = nir.sexe() == Some(droit::fiche::Sexe::Feminin);

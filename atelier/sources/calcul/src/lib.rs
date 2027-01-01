@@ -90,7 +90,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
     let assiettes = Assiettes::de(e, brut, qui_s_abat, regularisees.abattue_csg, garanties.contributions)?;
     // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
-    let au_dela_du_du = AssietteDeLaCsg::dit(e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant));
+    let au_dela_du_du = AssietteDeLaCsg::dit(e.remuneration.iter().filter(|l| !l.soumis.vraie() && l.csg_sans_abattement.vraie()).fold(Montant::ZERO, |a, l| a + l.montant));
     let base_csg = assiettes.csg + au_dela_du_du;
 
     let faites = e.heures();
@@ -124,7 +124,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         bases.insert(Assiette::ApprentiExonere, exonere);
         // Sous onze salaries, sa remuneration n'est soumise ni a la taxe d'apprentissage (C. trav. L. 6241-1-1, I) ni a la taxe
         // sur les salaires (BOSS, exoneration contrat d'apprentissage, § 110, remarque).
-        if a.moins_de_onze {
+        if a.moins_de_onze.vraie() {
             bases.insert(Assiette::ApprentiSansTaxes, brut.montant());
         }
     }

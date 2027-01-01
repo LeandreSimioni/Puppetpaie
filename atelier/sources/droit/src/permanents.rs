@@ -8,6 +8,7 @@ use crate::grammaire::mesures::{CongesDeLaLoi, EffetSurLIndemnite, EffetSurLePre
 use crate::mois_de_salaire::par_tranches;
 use crate::natures::{MotifDeRupture, Nature};
 use crate::source::{regle, regles};
+use socle::conditions::DureeIndeterminee;
 use socle::anciennetes::Anciennetes;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use socle::fichiers::CheminRelatif;
@@ -524,7 +525,7 @@ pub fn indemnite_des_jours(
 /// `None` si l'indemnite de fin de CDD est due, sinon pourquoi elle ne l'est pas.
 pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
     let r = crate::grammaire::calculs()?.mesures.precarite.clone();
-    if nature.duree_indeterminee {
+    if nature.duree_indeterminee.vraie() {
         return Ok(Some(Raison::de(dit!("un CDI n'en a pas"), &r.indemnite.source).en_detail(crate::detail!("Elle compense la précarité d'un contrat à durée déterminée."))));
     }
     if let Some(raison) = r.natures_exclues.get(&nature.cle) {
@@ -592,7 +593,7 @@ pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<
 
 /// Ce motif n'ouvre-t-il aucun preavis (sans la regle d'un CDD) ?
 pub fn sans_preavis(motif_rupture: Option<MotifDeRupture>) -> R<bool> {
-    Ok(raison_sans_preavis(motif_rupture, false)?.is_some())
+    Ok(raison_sans_preavis(motif_rupture, DureeIndeterminee::si(true))?.is_some())
 }
 
 /// Ce que le texte fait du preavis non effectue, pour ce motif.
@@ -1017,11 +1018,11 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     // Un contrat a duree indeterminee dont le motif ouvre un preavis, et dont le preavis non effectue se paie : pas
     // celui que le texte n'indemnise pas (`preavis.indemnite_compensatrice.par_motif`).
     let sans_indemnite = matches!(indemnite_de_preavis(Some(m))?, IndemniteDePreavis::Aucune(_));
-    if n.duree_indeterminee && !sans_indemnite && !sans_preavis(Some(m))? {
+    if n.duree_indeterminee.vraie() && !sans_indemnite && !sans_preavis(Some(m))? {
         faits.push(F::PreavisNonEffectue);
     }
     // Un CDD dont l'indemnite de fin de contrat est due.
-    if !n.duree_indeterminee && precarite_due(n, Some(m))?.is_none() {
+    if !n.duree_indeterminee.vraie() && precarite_due(n, Some(m))?.is_none() {
         faits.push(F::PrecariteDue);
     }
     // LES DATES ET LA TRANSACTION SELON LE MOTIF : une rupture decidee par l'un des deux se NOTIFIE ; un licenciement
@@ -1050,7 +1051,7 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     // partiel la prend sur sa remuneration a temps complet (CJUE 08/05/2019 C-486/18 ; Cass. soc. 18/03/2020
     // n° 16-27.825, atelier/reference/sources/salaire-de-reference-suspension/). La DSN ne le declare pas (un temps
     // partiel n'est pas une suspension) : seule la compagnie le sait, et le dit par sa date.
-    if n.duree_indeterminee && matches!(m, LicenciementEconomique | LicenciementAutreMotif | InaptitudeNonProfessionnelle) {
+    if n.duree_indeterminee.vraie() && matches!(m, LicenciementEconomique | LicenciementAutreMotif | InaptitudeNonProfessionnelle) {
         faits.push(F::CongeParentalPartiel);
     }
     Ok(faits)

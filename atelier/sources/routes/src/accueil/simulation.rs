@@ -27,6 +27,7 @@ use engagement::calcul::Paie;
 use engagement::ligne::{DateDeLigne, FormeSaisie, LigneDonnee, QuantiteDeLigne};
 use engagement::saisie::{Carte, RangDansLeMois, VueDuMois};
 use engagement::viser::Cible;
+use socle::conditions::{AlsaceMoselle, Cadre, CinquanteSalariesEtPlus, EmploieDesPermanents, TauxCollectif};
 use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
@@ -626,13 +627,13 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         taux_atmp,
         code_postal: c.code_postal.clone(),
         premiere_embauche: if c.effectif.is_some() { None } else { Some(annee.premier_jour()) },
-        emploie_des_permanents: cinquante.then_some(true),
+        emploie_des_permanents: cinquante.then_some(EmploieDesPermanents::si(true)),
         date_de_versement_intermittents: Some(droit::fiche::ChoixDuVersement::FinDuMois {}),
         deduction_forfaitaire_option: c.abattement.map(|_| OptionDfs::AccordCollectif),
         ..ChampsEntreprise::default()
     };
     if let Some(cle) = entreprise.avec_permanents().filter(|_| cinquante) {
-        entreprise.avec_permanents.ouvrir_mut(&cle).cinquante_salaries_et_plus = Some(true);
+        entreprise.avec_permanents.ouvrir_mut(&cle).cinquante_salaries_et_plus = Some(CinquanteSalariesEtPlus::si(true));
     }
     let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
         quoi: "L'effectif que la simulation suppose.".to_string(),
@@ -704,7 +705,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         spectacle: Some(spectacle),
         nature: Some(droit::natures::NatureDeContrat::CdduSpectacle),
         metier: Some(metier.clone()),
-        cadre: c.cadre,
+        cadre: c.cadre.map(Cadre::si),
         lignes: Some(lignes),
         ..Carte::default()
     };
@@ -744,7 +745,7 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
     let arrete = droit::bareme::arrete_de_tarification(&pile)?;
     let risque = arrete.risques.iter().find(|r| r.code == code_risque);
     Ok(Ok(risque.and_then(|r| {
-        droit::bareme::taux_de_l_arrete(r, false, false).map(|t| {
+        droit::bareme::taux_de_l_arrete(r, TauxCollectif::si(false), AlsaceMoselle::si(false)).map(|t| {
             let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, arrete.nom);
             (t, phrase)
         })

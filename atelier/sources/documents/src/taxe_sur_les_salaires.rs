@@ -186,7 +186,7 @@ paies ne se fait pas."
         true => due_par(),
         false => due_par().avec(&rapport_reduit.source),
     };
-    match fiche.and_then(|f| f.sous_franchise.dite().copied()) {
+    match fiche.and_then(|f| f.sous_franchise.dite().map(|f| f.vraie())) {
         Some(true) => {
             return Ok(non_due(
                 &[],

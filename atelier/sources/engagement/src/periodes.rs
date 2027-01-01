@@ -14,6 +14,7 @@ use droit::fiche::Lue;
 use crate::calcul::{ligne_de_reduction, pile_de_la_paie, BaseDeCotisation, LigneCotisation, Paie, ReductionGenerale};
 use droit::reduction::{reduction_au_coefficient, reduction_generale};
 use droit::contexte::Contexte;
+use socle::conditions::CaisseDesConges;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
@@ -204,7 +205,7 @@ fn periode_d_une_ligne(ctx: &Contexte, eng: &Engagement, bornes: &[Periode], reg
     siens.dedup();
     match siens.as_slice() {
         [seule] => return Ok(*seule),
-        [_, _, ..] if r.soumis => {
+        [_, _, ..] if r.soumis.vraie() => {
             return Err(socle::refus!(
                 "{} : son contrat change le {}, et « {} » a des jours avant et après. Saisissez deux lignes : une pour les jours d'avant, une pour les autres.",
                 eng.qui(),
@@ -216,7 +217,7 @@ fn periode_d_une_ligne(ctx: &Contexte, eng: &Engagement, bornes: &[Periode], reg
     }
     use crate::heures_en_plus as en_plus;
     let heures_en_plus = [en_plus::HEURE_SUPPLEMENTAIRE, en_plus::HEURE_COMPLEMENTAIRE].contains(&regles.de(l.rubrique()));
-    if heures_en_plus || r.retabli || r.conges_pris || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(l.rubrique()) {
+    if heures_en_plus || r.retabli.vraie() || r.conges_pris.vraie() || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(l.rubrique()) {
         return Err(socle::refus!(
             "{} : son contrat change le {}, et la ligne « {} » ne dit pas si elle est d'avant ou d'après. Retirez-la, et dites-la dans la case de sa carte ou par « Imprévu… ».",
             eng.qui(),
@@ -309,7 +310,7 @@ n'est calculé.",
         base_mois += p.base_des_cotisations()?;
     }
     let pile = pile_de_la_paie(ctx, derniere)?;
-    let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, caisse)?;
+    let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, CaisseDesConges::si(caisse))?;
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
@@ -434,7 +435,7 @@ pub fn decoupage_dit(paie: &Paie) -> R<Option<Avis>> {
         .iter()
         .filter_map(|p| p.engagement.periode.map(|b| (p, b)))
         .map(|(p, b)| {
-            let cadre = if droit::bareme::est_cadre(&p.salarie) { "cadre" } else { "non cadre" };
+            let cadre = if droit::bareme::est_cadre(&p.salarie).vraie() { "cadre" } else { "non cadre" };
             Ok(format!(
                 "du {} au {} ({}, {} h, brut {})",
                 b.debut().jj_mm_aaaa(),

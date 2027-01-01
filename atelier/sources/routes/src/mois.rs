@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
+use socle::conditions::{EnApprentissage, PreavisNonEffectue, PrecariteDue, PrimeAnciennete, SuiteDuCdd};
 use socle::ecriture::ValeurDeCase;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ouverture::SousUnRepli;
@@ -2796,7 +2797,7 @@ fn rupture_de(ctx: &Contexte, e: &engagement::Engagement, brut: &SaisieCarte, na
     }
     let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, brut, nat, e.contrat().debut(), e.mois)?;
     // Un contrat paye au mois (CDI, CDD) dit sa fin dans sa case : elle se tape, le mois ou elle a lieu.
-    if nat.duree_indeterminee || nat.mensuelle() {
+    if nat.duree_indeterminee.vraie() || nat.mensuelle() {
         return Ok(Some(rupture_pour(nat, connu, e.contrat().fin())));
     }
     // Un contrat aux cachets se rompt le mois de son dernier jour joue, que son planning continue apres ou non : sa fin se
@@ -2830,11 +2831,11 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
     if !nat.se_rompt() {
         return Ok(None);
     }
-    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
+    if !nat.duree_indeterminee.vraie() && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
         return Ok(None);
     }
     let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, e, &nat, debut, mois)?;
-    let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
+    let fin = if nat.duree_indeterminee.vraie() || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
     Ok(Some(rupture_pour(&nat, connu, fin)))
 }
 
@@ -2846,7 +2847,7 @@ const SANS_CACHET_DIT: &str = "Pas de bulletin, la DSN porte le contrat.";
 /// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin`. Sans motif, il va a son
 /// terme quand cette fin part dans la mensuelle (`Nature::signalement_fctu`) ; celle qui se signale en veut un.
 fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDsn, fin: Option<Jour>) -> Rupture {
-    let porte = if nat.duree_indeterminee { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
+    let porte = if nat.duree_indeterminee.vraie() { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
     let motif_vide_dit = match nat.motif_rupture_par_defaut() {
         Some(_) if !nat.signalement_fctu(None, connu) => "— à son terme —",
         _ => crate::fiches::A_CHOISIR,
@@ -4408,9 +4409,9 @@ pub(crate) struct Prerempli {
     /// (`avec_la_precarite`) : sa case ne s'ouvre que pour un CDD dont la nature et le motif de la rupture la laissent due
     /// (`droit::permanents::precarite_due`, L1243-8 et L1243-10), et le solde de tout compte la paie tant que la carte ne
     /// dit pas non (`engagement::solde`). La case se montre cochee ; decochee, elle s'ecrit non.
-    precarite_due: Option<bool>,
-    suite_du_cdd: Option<bool>,
-    prime_anciennete: Option<bool>,
+    precarite_due: Option<PrecariteDue>,
+    suite_du_cdd: Option<SuiteDuCdd>,
+    prime_anciennete: Option<PrimeAnciennete>,
     /// LE SALAIRE RECONSTITUE DE L'INDEMNITE SPECIALE (L1226-16), quand sa case est ouverte et que la carte ne le dit pas
     /// (`avec_le_salaire_reconstitue`) : celui que le moteur propose et prend pour elle vide
     /// (`engagement::solde::salaire_reconstitue_propose`, le salaire mensuel du contrat).
@@ -4440,7 +4441,7 @@ impl Prerempli {
     fn avec_la_precarite(self, e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> Prerempli {
         use engagement::saisie::Champ;
         let ouverte = cases.iter().any(|c| c.cle == Champ::PrecariteDue);
-        Prerempli { precarite_due: (ouverte && e.precarite_due != Some(false)).then_some(true), ..self }
+        Prerempli { precarite_due: (ouverte && e.precarite_due != Some(PrecariteDue::si(false))).then_some(PrecariteDue::si(true)), ..self }
     }
 
     /// LE SALAIRE RECONSTITUE QUE LE MOTEUR PREND POUR LA CARTE `e`, dont les cases ouvertes sont `cases` : celui qu'il
@@ -4757,7 +4758,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
         droit::natures::NatureDeContrat::CdduSpectacle => socle::echec::de_cote(engagement::presence::prime_due(ctx, &variables_de_la_compagnie(&ctx.lu), e, mois))? == Some(true),
         _ => false,
     };
-    let prerempli = Prerempli { suite_du_cdd, prime_anciennete: prime.then_some(true), ..prerempli };
+    let prerempli = Prerempli { suite_du_cdd, prime_anciennete: prime.then_some(PrimeAnciennete::si(true)), ..prerempli };
     let dite = |avant: Option<String>| -> Option<String> {
         let toutes: Vec<String> = avant.into_iter().chain(ne_se_preremplit.iter().cloned()).collect();
         (!toutes.is_empty()).then(|| toutes.join(" "))
@@ -4861,7 +4862,7 @@ fn carte_lue(
     let plusieurs = crate::ouverture::choix_d_etablissement(ctx)?.is_some();
     let non_effectue = match &e.preavis {
         Some(p) => declarations::fctu::preavis_non_effectue(p.genre)?,
-        None => false,
+        None => PreavisNonEffectue::si(false),
     };
     // Le temps partiel (modalite 20) dit des heures complementaires (L. 3123-20) ; les autres modalites, des heures
     // supplementaires, comme le calcul les lit (`engagement::heures_en_plus::lignes`).
@@ -4883,7 +4884,7 @@ fn carte_lue(
             F::FinCeMois => fin_ce_mois,
             F::MotifAvantTerme => fin_ce_mois && nat.rompu_avant_terme(e.motif_rupture),
             F::DuMotif(fait) => fin_ce_mois && faits.contains(&fait),
-            F::PreavisNonEffectue => fin_ce_mois && non_effectue,
+            F::PreavisNonEffectue => fin_ce_mois && non_effectue.vraie(),
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
@@ -4923,7 +4924,7 @@ fn carte_lue(
 
 /// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`) ;
 /// `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
-pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: bool) -> Vec<crate::ouverture::Choix> {
+pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: EnApprentissage) -> Vec<crate::ouverture::Choix> {
     nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()
 }
 

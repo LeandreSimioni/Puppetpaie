@@ -24,8 +24,8 @@ fn somme(e: &Entrees, f: impl Fn(&Remuneration) -> bool) -> Montant {
 pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal: CotisationsDuSalarie, tot_pat: CotisationsDeLEmployeur, exonere: Montant) -> R<Nets> {
     let (brut, tot_sal) = (brut.montant(), tot_sal.montant());
     // Ce qui est hors assiette se paie ou se retient quand meme.
-    let hors_assiette = somme(e, |l| !l.soumis);
-    let en_nature = somme(e, |l| l.en_nature);
+    let hors_assiette = somme(e, |l| !l.soumis.vraie());
+    let en_nature = somme(e, |l| l.en_nature.vraie());
     let net = brut - tot_sal + hors_assiette - en_nature;
     // La remuneration nette fiscale (S21.G00.50.002) part du brut soumis, deduit les cotisations salariales et
     // reintegre la CSG/CRDS non deductible et la sante patronale (`reintegrations`). Des lignes hors assiette, elle ne
@@ -33,7 +33,7 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal:
     // versees a titre de remboursement de frais professionnels » et « AJOUTER les indemnites imposables a l'impot sur
     // le revenu ». Un defraiement, une indemnite exoneree (CGI 80 duodecies) n'y entrent pas ; un acompte non plus : il
     // avance le net du mois, il ne change pas le revenu.
-    let hors_assiette_imposable = somme(e, |l| !l.soumis && l.imposable);
+    let hors_assiette_imposable = somme(e, |l| !l.soumis.vraie() && l.imposable.vraie());
     // Le montant net social (S21.G00.58.004, type 03). C. trav. R. 3243-1, 9° bis, qui renvoie au CSS R. 844-1, II
     // (redaction du decret n° 2023-1378, que le decret n° 2026-535 n'a pas touchee) ; page du BOSS « Montant net
     // social » du 01/10/2026, II.A.1 et Q 20, 27 (textes : atelier/reference/sources/montant-net-social/LISEZ-MOI.md). La
@@ -45,7 +45,7 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal:
     // celles qui sont un revenu (indemnites, imposables ou non) ; ni remboursement de frais dans ses limites, ni
     // mouvement de tresorerie (acompte) : la nature de la rubrique le dit, et une nature qui ne le dit pas refuse
     // (`Rubrique::hors_assiette`). Pas de prelevement a la source : un net SOCIAL.
-    let hors_assiette_revenu = somme(e, |l| l.revenu_hors_du_brut);
+    let hors_assiette_revenu = somme(e, |l| l.revenu_hors_du_brut.vraie());
     // La remuneration nette fiscale reintegre la CSG et la CRDS non deductibles (`reintegrations`) : sans leur ligne, la
     // pile du contrat ne la calcule pas (une couche qui l'a retiree, un bareme qui ne l'a pas). Un salarie domicilie hors
     // de France ne la doit pas (CSS L136-1, `bareme::bareme_non_resident`) : rien a reintegrer.
@@ -60,15 +60,15 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal:
             "rubriques_bulletin.csg_crds_nd",
         ));
     }
-    let non_imposable = somme(e, |l| l.csg_sans_abattement && !l.imposable);
-    let soumise_non_imposable = somme(e, |l| l.soumis && !l.imposable);
+    let non_imposable = somme(e, |l| l.csg_sans_abattement.vraie() && !l.imposable.vraie());
+    let soumise_non_imposable = somme(e, |l| l.soumis.vraie() && !l.imposable.vraie());
     let imposable = brut - soumise_non_imposable - tot_sal + hors_assiette_imposable + reintegrations(lignes) + csg_non_admise_en_deduction(lignes, non_imposable)? - exonere;
     Ok(Nets {
         a_payer: NetAvantImpot::dit(net),
         social: NetSocial::dit(brut - tot_sal + hors_assiette_revenu),
         imposable: NetImposable::dit(imposable),
         // La gratification d'un stagiaire dans la franchise se paie sans etre au brut soumis.
-        cout_employeur: CoutEmployeur::dit(brut + tot_pat.montant() + somme(e, |l| l.gratification)),
+        cout_employeur: CoutEmployeur::dit(brut + tot_pat.montant() + somme(e, |l| l.gratification.vraie())),
     })
 }
 
@@ -92,9 +92,9 @@ pub(crate) fn remunerations_51(e: &Entrees, brut: Brut, cotise: Montant) -> Remu
     // `atelier/reference/norme-dsn/texte/bloc-S21.G00.51.txt`) : le salaire RECONSTITUE, le brut sans les absences qui
     // l'ont reduit (les rubriques `retabli`). Un mois entierement suspendu declare donc 001 a 0.00 et 003 au salaire du
     // mois.
-    let retabli = brut - somme(e, |l| l.retabli);
-    let chomage = soumis_au_chomage - somme(e, |l| l.prime_declaree && l.soumis);
+    let retabli = brut - somme(e, |l| l.retabli.vraie());
+    let chomage = soumis_au_chomage - somme(e, |l| l.prime_declaree.vraie() && l.soumis.vraie());
     // Un stagiaire ne cotise pas au chomage : 002 a « 0.00 » (fiche net-entreprises 1332,
     // `atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt`).
-    Remunerations51 { base: somme(e, |l| l.salaire_de_base), retabli, chomage: if nat.stage() { Montant::ZERO } else { chomage } }
+    Remunerations51 { base: somme(e, |l| l.salaire_de_base.vraie()), retabli, chomage: if nat.stage() { Montant::ZERO } else { chomage } }
 }

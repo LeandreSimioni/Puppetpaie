@@ -18,6 +18,7 @@ use crate::imprevus::GesteDeRoute;
 use compagnie::avant::sauver_avant;
 use droit::contexte::{Contexte, LuDeLaCompagnie};
 use droit::emplois::{self, FamilleDeMetier, MetierDuDeroulant};
+use socle::conditions::Cadre;
 use socle::echec::R;
 
 /// Ce que rendent les deux routes de l'ecran des metiers.
@@ -616,7 +617,7 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
         None => 1,
     };
     let cadre = c.cadre == emplois::Encadrement::Cadre;
-    let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), cadre)?;
+    let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), Cadre::si(cadre))?;
     match c.statut_conventionnel {
         // Un metier cadre se declare cadre (04) : une categorie ne se dit que d'un metier non cadre.
         Some(_) if cadre => return Err(socle::refus!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?)),
@@ -717,13 +718,13 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
         m.classer(v);
     }
     if let Some(v) = c.cadre {
-        m.tenir_pour_cadre(v);
+        m.tenir_pour_cadre(Cadre::si(v));
     }
     if let Some(v) = c.code_declare {
         m.declarer(v)?;
     }
     m.classement_qui_se_declare()?;
-    let phrase =socle::phrase!("Métier modifié : {} ({}), {}.", m.fiche.libelle, m.code, if m.fiche.cadre_par_defaut { "cadre" } else { "non cadre" });
+    let phrase =socle::phrase!("Métier modifié : {} ({}), {}.", m.fiche.libelle, m.code, if m.fiche.cadre_par_defaut.vraie() { "cadre" } else { "non cadre" });
     ecrire_les_crees(ctx, crees)?;
     Ok(MetiersEcrits { phrase })
 }

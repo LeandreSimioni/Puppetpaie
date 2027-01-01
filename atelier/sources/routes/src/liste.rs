@@ -6,6 +6,7 @@
 //! carte validée et fermée n'est que sa ligne.
 
 use serde::{Deserialize, Serialize};
+use socle::conditions::EnApprentissage;
 use socle::date::Jour;
 use socle::echec::R;
 
@@ -95,7 +96,7 @@ pub(crate) enum ListeLongue {
     PoursDesRubriques,
     /// Les motifs de rupture qu'une carte de cette nature offre (`mois::motifs_de_rupture`) ; `en_apprentissage` : le contrat
     /// est rompu pendant l'apprentissage par lequel il commence.
-    MotifsDeRupture { nature: droit::natures::NatureDeContrat, en_apprentissage: bool },
+    MotifsDeRupture { nature: droit::natures::NatureDeContrat, en_apprentissage: EnApprentissage },
 }
 
 /// Dans une charge, une liste se dit d'un objet : celui que la case rend (`CaseALaListe::liste`).

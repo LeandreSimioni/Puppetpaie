@@ -6,6 +6,7 @@ use droit::assiette::Assiette;
 use droit::forme_bareme::IdDeCotisation;
 use droit::avis::{textes, Avis};
 use droit::{detail, dit};
+use socle::conditions::CotiserSurLesFrais;
 use socle::echec::R;
 use socle::grandeurs::{Brut, Coefficient, Montant, Taux};
 use socle::texte::euros;
@@ -38,7 +39,7 @@ pub struct DfsDuSalarie {
     pub plafond_annuel: Montant,
     pub frais_hors_assiette: Vec<droit::catalogue::RegleDeRubrique>,
     pub frais_non_cumules: Vec<droit::catalogue::RegleDeRubrique>,
-    pub cotise_sur_les_frais: bool,
+    pub cotise_sur_les_frais: CotiserSurLesFrais,
     /// Les avantages que l'annexe 2, II, laisse hors de l'assiette pour toute profession, par le type d'autre element de
     /// revenu brut de leur rubrique (`DfsDuBareme::avantages_hors_assiette`).
     pub avantages_hors_assiette: Vec<droit::autre_revenu_brut::AutreElementDeRevenuBrut>,
@@ -46,7 +47,7 @@ pub struct DfsDuSalarie {
 
 impl DfsDuSalarie {
     pub fn reintegre(&self, regle: &droit::catalogue::RegleDeRubrique) -> bool {
-        self.frais_non_cumules.contains(regle) || (self.cotise_sur_les_frais && !self.frais_hors_assiette.contains(regle))
+        self.frais_non_cumules.contains(regle) || (self.cotise_sur_les_frais.vraie() && !self.frais_hors_assiette.contains(regle))
     }
 }
 

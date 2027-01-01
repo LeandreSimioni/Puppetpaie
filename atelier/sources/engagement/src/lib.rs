@@ -71,6 +71,7 @@ use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::{Contexte, IdSalarie, IdSpectacle};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, Nature, NatureDeContrat, QuotiteDuContrat};
 pub use ligne::{DateDeLigne, LignePaie};
+use socle::conditions::{BacPro, Cadre, DejaCeNiveau, EnApprentissage, Loge};
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Mois;
 pub use droit::avis::Avis;
@@ -406,7 +407,7 @@ impl Engagement {
                     nat.libelle
                 ));
             }
-            if !fin_saisie && !nat.duree_indeterminee {
+            if !fin_saisie && !nat.duree_indeterminee.vraie() {
                 return Err(socle::refus!(
                     "{} : saisissez la date de fin de son {}, sous « Contrat ».",
                     qui,
@@ -481,7 +482,7 @@ impl Engagement {
         // fin se declare dans la DSN du mois ou il finit (bloc S21.G00.62). La paie d'un mois d'avant ne change donc pas
         // quand la rupture se saisit.
         let fin = match fin {
-            Some(f) if nat.duree_indeterminee && mois_saisi.is_some_and(|m| f > m.dernier_jour()) => None,
+            Some(f) if nat.duree_indeterminee.vraie() && mois_saisi.is_some_and(|m| f > m.dernier_jour()) => None,
             autre => autre,
         };
 
@@ -805,7 +806,7 @@ impl Engagement {
     /// La paie de cette periode est-elle celle d'un apprenti : la formation que dit sa carte (`formation_en_cours`), ou la
     /// nature d'un contrat importe, dont les pieces ne disent pas toujours la formation.
     pub fn en_apprentissage(&self) -> R<EnApprentissage> {
-        Ok(self.nature == NatureDeContrat::Apprentissage || self.formation_en_cours()?.is_some())
+        Ok(EnApprentissage::si(self.nature == NatureDeContrat::Apprentissage || self.formation_en_cours()?.is_some()))
     }
 
     /// La periode de paie : le contrat borne au mois, ou la periode elementaire quand ce calcul en est une (`periode`).
@@ -1152,16 +1153,16 @@ fn alternance_de(v: &carte::CarteLue, qui: &str) -> R<Option<droit::alternance::
         }
     }
     Ok(match valide {
-        carte::CarteValide::Apprentissage(c) => au_terme(C::Apprentissage(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare, majoree: c.deja_ce_niveau == Some(true) })),
-        carte::CarteValide::Professionnalisation(c) => au_terme(C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }),
+        carte::CarteValide::Apprentissage(c) => au_terme(C::Apprentissage(Formation { annee_au_debut: c.annee_d_apprentissage, diplome: c.diplome_prepare, deja_ce_niveau: DejaCeNiveau::si(droit::fiche::cochee(c.deja_ce_niveau)) })),
+        carte::CarteValide::Professionnalisation(c) => au_terme(C::Professionnalisation { bac_pro: BacPro::si(droit::fiche::cochee(c.bac_pro)) }),
         carte::CarteValide::Cdi(c) => match (c.fin_d_apprentissage, c.fin_de_professionnalisation) {
             (None, None) => None,
-            (None, jusqu_au) => Some(Alternance { contrat: C::Professionnalisation { bac_pro: c.bac_pro == Some(true) }, jusqu_au }),
+            (None, jusqu_au) => Some(Alternance { contrat: C::Professionnalisation { bac_pro: BacPro::si(droit::fiche::cochee(c.bac_pro)) }, jusqu_au }),
             (jusqu_au, None) => {
                 let (Some(annee_au_debut), Some(diplome)) = (c.annee_d_apprentissage, c.diplome_prepare) else {
                     return Err(socle::refus!("{} : son CDI commence par une période d'apprentissage. Dire aussi, sous « Avancé », l'année d'apprentissage au début et le diplôme préparé.", qui));
                 };
-                Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome, majoree: c.deja_ce_niveau == Some(true) }), jusqu_au })
+                Some(Alternance { contrat: C::Apprentissage(Formation { annee_au_debut, diplome, deja_ce_niveau: DejaCeNiveau::si(droit::fiche::cochee(c.deja_ce_niveau)) }), jusqu_au })
             }
             (Some(_), Some(_)) => {
                 return Err(socle::refus!("{} : son CDI commence par un apprentissage ou par une professionnalisation, pas par les deux. Vider l'une des deux dates de fin, sous « Avancé ».", qui));
@@ -1718,7 +1719,7 @@ fn versement_trop_tard(ctx: &Contexte, p: &calcul::Paie) -> R<Option<Avis>> {
     // metier dans la partie des artistes de cirque (X.3.5, `droit::minima::ARTISTES_DE_CIRQUE`).
     let fin_mois = eng.fin_mois();
     let fin_cirque = match eng.contrat().fin().filter(|f| *f <= fin_mois) {
-        Some(f) if !eng.nat()?.duree_indeterminee && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => artiste_de_cirque_1285(ctx, p, &fin_mois)?.then_some(f),
+        Some(f) if !eng.nat()?.duree_indeterminee.vraie() && droit::versement::au_plus_tard_cirque_1285(&f)? < verse => artiste_de_cirque_1285(ctx, p, &fin_mois)?.then_some(f),
         _ => None,
     };
     droit::versement::trop_tard(&verse, eng.mois, fin_cirque.as_ref())
@@ -3352,7 +3353,7 @@ fn journees_a_l_etranger(lignes: &mut [LignePaie], journees: &[usize], qui: &str
             None => indemnite.euros,
         };
         let paye = |case: fn(&Journee) -> &Vec<bool>| du_jour.iter().any(|(k, p)| case(&es[*k])[*p]);
-        let gratuites = droit::missions::Gratuites { loge: paye(|e| &e.loge), repas: droit::missions::RepasOfferts::de(paye(|e| &e.midi), paye(|e| &e.soir)) };
+        let gratuites = droit::missions::Gratuites { loge: Loge::si(paye(|e| &e.loge)), repas: droit::missions::RepasOfferts::de(paye(|e| &e.midi), paye(|e| &e.soir)) };
         let limite = droit::missions::reduite(du_palier, gratuites)?;
         let total: Montant = du_jour.iter().map(|(k, _)| es[*k].par_jour).sum();
         // LES FACTURES DU JOUR MONTENT SA LIMITE JUSQU'A ELLES : la fraction excedentaire d'une allocation forfaitaire
@@ -3876,7 +3877,7 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         avis.extend(crate::minima::jours_chomes_de_droit_travailles(ctx, p)?);
         avis.extend(crate::calcul::net_negatif(ctx, p)?);
         avis.extend(a_verifier(ctx, carte, p)?);
-        if carte.importe.is_none() && p.declaree_a_la_caisse_des_conges()? {
+        if carte.importe.is_none() && p.declaree_a_la_caisse_des_conges()?.vraie() {
             avis.extend(crate::imprevus::salaire_perdu(ctx, compagnie, carte, mois)?.avis);
         }
         avis.extend(dit);
@@ -3889,14 +3890,14 @@ pub(crate) fn charger_donnees(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie
         if relue(i).is_some() {
             continue;
         }
-        let m = match (&e.metier, e.cadre) {
+        let m = match (&e.metier, e.cadre.map(Cadre::vraie)) {
             (Some(metier), Some(false)) => Some((metier, metier.metier_tel_que_choisi(e.metier_cree.as_ref(), &ctx.lu)?)),
             _ => None,
         };
         let habituellement_cadre = match &m {
             Some((_, m)) => {
                 let idcc = ctx.entreprise.idcc.dite().map(|i| crate::minima::idcc_du_contrat(i, p.spectacle.as_ref(), &p.salarie, Some(m))).transpose()?;
-                m.cadre_par_defaut(idcc.as_ref(), e.niveau.as_ref())? == Some(true)
+                m.cadre_par_defaut(idcc.as_ref(), e.niveau.as_ref())? == Some(Cadre::si(true))
             }
             None => false,
         };

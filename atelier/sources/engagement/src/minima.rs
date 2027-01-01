@@ -7,6 +7,7 @@ use droit::fiche::{CasePieceSalarie, GenreAudiovisuel, Lue, Statut};
 use crate::calcul::{LigneBrut, Paie};
 use droit::catalogue::{RegleDeRubrique, Regles, Unite};
 use droit::contexte::Contexte;
+use socle::conditions::EmissionTv1734;
 use socle::date::{repr_texte, Duree, EnJours, Jour};
 use droit::emplois;
 use crate::Engagement;
@@ -20,8 +21,8 @@ use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
 /// spectacle `sp` (un contrat paye au mois n'en a pas), pour le metier de la paie `metier`.
 pub fn idcc_du_contrat(idcc: &droit::fiche::Idcc, sp: Option<&droit::fiche::Spectacle>, sal: &droit::fiche::ChampsSalarie, metier: Option<&emplois::Metier>) -> R<droit::fiche::Idcc> {
-    let Some(sp) = sp.filter(|s| s.emission_tv_1734.dite() == Some(&true)) else { return Ok(idcc.clone()) };
-    droit::minima::idcc_du_contrat(idcc, &SpectacleDuContrat { emission_tv_1734: true, cle: &sp.cle }, sal, metier)
+    let Some(sp) = sp.filter(|s| s.emission_tv_1734.oui()) else { return Ok(idcc.clone()) };
+    droit::minima::idcc_du_contrat(idcc, &SpectacleDuContrat { emission_tv_1734: EmissionTv1734::si(true), cle: &sp.cle }, sal, metier)
 }
 
 /// Les rubriques que les minima savent comparer (`rubriques-base.json`).
@@ -564,7 +565,7 @@ impl<'a> Cx<'a> {
             let heures = &techniciens.heures;
             let mut textes = vec![&semaine.source, &techniciens.en_tete.source, &heures.source];
             let reference = semaine.montant.du_tableau(techniciens.en_tete.prix_de) * Semaines::UNE;
-            let (semaine, quoi) = if spec.is_some_and(|s| s.champs.derogation_annexe_iii_3097 == Some(true)) {
+            let (semaine, quoi) = if spec.is_some_and(|s| droit::fiche::cochee(s.champs.derogation_annexe_iii_3097)) {
                 textes.push(&techniciens.annexe_iii.source);
                 (techniciens.annexe_iii.garanti(reference), "film sous dérogation de l'annexe III")
             } else {
@@ -1542,18 +1543,18 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 // que l'aide lui donne (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
                 let regle = rub.regle();
                 for r in releve.generales_de(&regle) {
-                    for g in r.regles.iter().filter(|g| g.chome_de_droit) {
+                    for g in r.regles.iter().filter(|g| g.chome_de_droit.vraie()) {
                         dire(r.libelle_dans_la_convention(), g)?;
                     }
                 }
                 for a in releve.annexes_de(cx.annexe.as_ref()) {
                     let partie = cx.partie_dite(&a.annexe)?;
                     for r in a.rubriques.iter().filter(|r| r.rubrique == regle) {
-                        for g in r.regles.iter().filter(|g| g.chome_de_droit) {
+                        for g in r.regles.iter().filter(|g| g.chome_de_droit.vraie()) {
                             dire(format!("Convention, {} ({}) :", partie, a.nom), g)?;
                         }
                         for p in &r.du_personnel {
-                            for g in p.regles.iter().filter(|g| g.chome_de_droit) {
+                            for g in p.regles.iter().filter(|g| g.chome_de_droit.vraie()) {
                                 dire(format!("Convention, {}. {}", partie, p.libelle_dans_l_annexe()), g)?;
                             }
                         }

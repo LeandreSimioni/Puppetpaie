@@ -7,6 +7,7 @@ use super::{Calculs, Lecteur, Lu, MotCalcule, MotDeLaPaie, Qui, Regle};
 use crate::forme_bareme::reduction::AssietteDuFnal;
 use crate::mots::{NomDeCotisation, NomDeNotion, RedactionDeLaReduction};
 use crate::source::{Fondement, Source};
+use socle::conditions::CaisseDesConges;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant, NonNul, Smic, Taux};
@@ -67,7 +68,7 @@ impl ReductionDeLaLoi {
 
     /// Ce que sa formule donne, et le plus qu'elle peut donner.
     fn de_la_formule(&self, valeurs: &ValeursDeLaReduction, smic: Smic, remuneration: NonNul<Montant>, caisse: CaisseDesConges) -> R<(Coefficient, Coefficient)> {
-        let des_lettres = |lettre: char| self.caisse.lettres.iter().find(|(l, _)| caisse && *l == lettre).map(|(_, v)| *v);
+        let des_lettres = |lettre: char| self.caisse.lettres.iter().find(|(l, _)| caisse.vraie() && *l == lettre).map(|(_, v)| *v);
         let valeur = |nom: &NomDeValeur| match nom {
             NomDeValeur::Lettre(l) => des_lettres(*l).map(ValeurDeFormule::Nombre),
             NomDeValeur::Dite(dite) if *dite == [Lu::Mot(MotDeLaPaie::Remuneration), Lu::Regle(Regle::Annuel), notion("brut")] => Some(ValeurDeFormule::Argent(remuneration.grandeur())),
@@ -78,7 +79,7 @@ impl ReductionDeLaLoi {
                 _ => None,
             },
         };
-        let formule = if caisse { &self.caisse.formule } else { &self.formule };
+        let formule = if caisse.vraie() { &self.caisse.formule } else { &self.formule };
         match (formule.vaut(&valeur), des_lettres('b')) {
             (Some(ValeurDeFormule::Nombre(dit)), majore) => Ok((dit, majore.into_iter().fold(valeurs.ensemble(), |plus_haut, b| plus_haut * b))),
             _ => Err(socle::refus!("La formule de la réduction générale ne se calcule pas pour ce salaire.")),
@@ -97,7 +98,7 @@ impl ReductionDeLaLoi {
     pub fn sources(&self, fnal: AssietteDuFnal, caisse: CaisseDesConges) -> R<Option<Fondement>> {
         let t = &self.textes;
         let dits = t.formule.iter().chain([&self.valeurs(fnal)?.source]).chain(&t.puissance).chain(&t.plafond).chain(&t.smic);
-        Ok(Fondement::reunis(dits.chain(t.caisse.iter().filter(|_| caisse)).collect()))
+        Ok(Fondement::reunis(dits.chain(t.caisse.iter().filter(|_| caisse.vraie())).collect()))
     }
 
     /// Ce que l'Urssaf, l'assurance chomage et la retraite en recoivent : chaque recouvrement au rapport de la somme de ses taux, la
@@ -190,7 +191,7 @@ impl Lecteur<'_> {
         for (_, v) in &lue.valeurs {
             let un_euro = Smic::dit(Montant::UN_EURO);
             for caisse in [false, true] {
-                if !lue.de_la_formule(v, un_euro, NonNul::une(), caisse).map(egales)? {
+                if !lue.de_la_formule(v, un_euro, NonNul::une(), CaisseDesConges::si(caisse)).map(egales)? {
                     return Err(self.faute(formule, "au SMIC, elle ne donne pas la valeur maximale du coefficient"));
                 }
             }

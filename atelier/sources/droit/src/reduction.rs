@@ -5,6 +5,7 @@ use serde::Serialize;
 use crate::forme_bareme::reduction::SeuilDeSmic;
 use crate::forme_bareme::Pile;
 use crate::grammaire::reduction_generale::RecouvrementDuChomage;
+use socle::conditions::CaisseDesConges;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Smic, Taux};
 

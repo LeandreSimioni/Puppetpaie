@@ -74,6 +74,7 @@ lisent au-dessus du type, dans le code.
 |---|---|---|
 | montant | `Montant` | `socle/src/grandeurs.rs` |
 | les notions de la paie (brut, nets, SMIC, plafond…) : leurs mots et leur type se lisent dans `compilateur/langue/mots.json` ; leur liste fermée, leur nom et leur clé, et ce qui en est une | `Notion`, `DeLaPaie`, `EnCentimes` | `socle/src/grandeurs/notions.rs` |
+| les conditions de la paie (cadre, faute grave, contrat à durée indéterminée, ligne soumise…) : ce qu'une règle demande avant de valoir, quand aucune liste ne le dit ; leur liste fermée est au fichier | `Cadre`, `FauteGrave`, `DureeIndeterminee` | `socle/src/conditions.rs` |
 | règle qu'un texte dit, lue à la fabrication, avec ce qu'elle reçoit et ce qu'elle rend | `Branchee` | `compilateur/src/branche.rs` |
 | ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantité (heures supplémentaires, complémentaires, jours ouvrables, cachets, effectif) | `TypeDUnMot`, `Quantite`, `Nommee` | `socle/src/grandeurs/notions.rs` |
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |

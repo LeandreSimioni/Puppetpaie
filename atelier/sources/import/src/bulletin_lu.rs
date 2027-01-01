@@ -891,7 +891,7 @@ fn lignes_du_catalogue(livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTab
             match lignes.iter().find(|x| x.canon == c) {
                 Some(x) if x.rubrique.as_ref() == Some(&r.code) => continue,
                 Some(x) => return Err(socle::refus!("« {} » est imprimé par deux rubriques du catalogue ({} et {}) : un bulletin ne dit pas laquelle", libelle, x.rubrique.iter().map(CodeDeRubrique::as_str).collect::<String>(), r.code)),
-                None => lignes.push(LigneTable { libelle, canon: c, rubrique: Some(r.code.clone()), heures: None, non_soumise: !r.soumis, quantite_tue: if r.unite == droit::catalogue::Unite::Mois { lire_nombre("1") } else { None } }),
+                None => lignes.push(LigneTable { libelle, canon: c, rubrique: Some(r.code.clone()), heures: None, non_soumise: !r.soumis.vraie(), quantite_tue: if r.unite == droit::catalogue::Unite::Mois { lire_nombre("1") } else { None } }),
             }
         }
     }
@@ -899,7 +899,7 @@ fn lignes_du_catalogue(livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTab
 }
 
 fn lignes_de(l: &[(String, Option<CodeDeRubrique>)], livrees: &[droit::catalogue::Rubrique]) -> R<Vec<LigneTable>> {
-    let hors_assiette = |code: &CodeDeRubrique| livrees.iter().any(|r| r.code == *code && !r.soumis);
+    let hors_assiette = |code: &CodeDeRubrique| livrees.iter().any(|r| r.code == *code && !r.soumis.vraie());
     let mut lignes: Vec<LigneTable> = Vec::new();
     for (libelle, rubrique) in l {
         let c = canon(libelle);

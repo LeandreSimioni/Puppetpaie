@@ -1,6 +1,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use droit::contexte::IdSalarie;
+use socle::conditions::AuLieuHabituel;
 use socle::date::{Anciennete, Duree, Jour};
 use socle::echec::{refus, R};
 use socle::grandeurs::{MontantUnitaire, Taux};
@@ -128,7 +129,7 @@ fn lieux_du_travail(carte: &Carte) -> BTreeMap<Jour, String> {
 /// (`jours_de_la_carte`) ; `None` : aucun n'est ecrit.
 fn lieu_du_contrat(carte: &Carte) -> R<Option<String>> {
     let ecrit = carte.lieu.as_ref().map(|l| l.trim().to_string()).filter(|l| cle_du_lieu(l).is_some());
-    Ok(droit::grammaire::calculs()?.mesures.manieres.lieu_d_un_permanent.d_un_deplacement(carte.mensuelle()?, ecrit))
+    Ok(droit::grammaire::calculs()?.mesures.manieres.lieu_d_un_permanent.d_un_deplacement(AuLieuHabituel::si(carte.mensuelle()?), ecrit))
 }
 
 /// LE LIEU ECRIT AU CONTRAT POUR `jour`, comme `Engagement::lieu_de` le lit : celui des lignes de travail ce jour-la

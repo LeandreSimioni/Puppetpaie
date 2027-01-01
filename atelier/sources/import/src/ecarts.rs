@@ -13,6 +13,7 @@ use droit::fiche::AnnexeConvention;
 use engagement::ecarts::{CeQuiDiffere, Comparaison, MesureDeLEcart, OrigineDuTauxAtmp, SorteDeNonComparaison};
 use engagement::ecarts_connus::EcartConnuConstate;
 use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison};
+use socle::conditions::Cadre;
 use socle::echec::R;
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 
@@ -107,7 +108,7 @@ pub struct Cas {
     #[serde(skip_serializing_if = "Option::is_none")]
     nature: Option<droit::natures::NatureDeContrat>,
     statut: Option<droit::fiche::Statut>,
-    cadre: Option<bool>,
+    cadre: Option<Cadre>,
     #[serde(skip_serializing_if = "Option::is_none")]
     taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Ecrits dans leur forme la plus courte ; « -0 » est 0 (`ecrit::sans_zero`).

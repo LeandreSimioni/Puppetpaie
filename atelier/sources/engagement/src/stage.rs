@@ -32,7 +32,7 @@ pub struct TotalDuStage {
 /// rembourse n'en est pas, ni sa part au-dela de sa limite, une indemnite.
 fn recompense(ctx: &Contexte, l: &crate::calcul::LigneBrut) -> R<bool> {
     use droit::catalogue::NatureDeRubrique as N;
-    Ok(l.soumis && matches!(ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.nature, N::Salaire | N::Prime | N::AvantageNature))
+    Ok(l.soumis.vraie() && matches!(ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.nature, N::Salaire | N::Prime | N::AvantageNature))
 }
 
 /// LE TOTAL DU STAGE QUE FINIT LA PAIE `p` : elle, et les paies validees de chaque mois d'avant depuis son debut. Un mois

@@ -372,8 +372,8 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let mut en_nature = zero;
         for r in p.remuneration() {
             let (code, montant) = match r {
-                RemunerationDuMois::Calculee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
-                RemunerationDuMois::Rattachee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
+                RemunerationDuMois::Calculee(l) if l.soumis.vraie() || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
+                RemunerationDuMois::Rattachee(l) if l.soumis.vraie() || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
                 _ => continue,
             };
             if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?.nature == catalogue::NatureDeRubrique::AvantageNature {
@@ -389,8 +389,8 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let mut gratification = zero;
         for r in p.remuneration() {
             let (code, l_libelle, l_montant) = match r {
-                RemunerationDuMois::Calculee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
-                RemunerationDuMois::Rattachee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
+                RemunerationDuMois::Calculee(l) if !l.soumis.vraie() => (&l.code, &l.libelle, l.montant),
+                RemunerationDuMois::Rattachee(l) if !l.soumis.vraie() => (&l.code, &l.libelle, l.montant),
                 RemunerationDuMois::Calculee(_) | RemunerationDuMois::Rattachee(_) => continue,
                 // Une ligne que l'import n'a pas rattachee : sans rubrique, ou sans montant.
                 RemunerationDuMois::Imprimee(i) if !i.soumis => {

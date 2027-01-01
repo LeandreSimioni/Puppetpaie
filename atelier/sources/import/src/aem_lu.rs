@@ -1,6 +1,7 @@
 use std::path::Path;
 
 use droit::fiche::{NumeroObjetSpectacle, Statut};
+use socle::conditions::Cadre;
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
 use socle::grandeurs::{Brut, Cachets, Heures, Jours};
@@ -131,7 +132,7 @@ pub struct Aem {
     pub emploi: Option<String>,
     /// Le numero d'objet imprime ; aucun hors de sa forme (`NumeroObjetSpectacle::d_une_piece`).
     pub numero_objet: Option<NumeroObjetSpectacle>,
-    pub cadre: Option<bool>,
+    pub cadre: Option<Cadre>,
     /// Artiste (annexe 10) ou technicien (annexe 8).
     pub statut: Option<Statut>,
     /// La date d'embauche et la date de fin du contrat, telles qu'imprimees.
@@ -895,7 +896,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
                         && (((o.cy() - w.cy()).abs() <= LIGNE && w.x0 - o.x1 >= Mesure::ZERO && w.x0 - o.x1 < mesure!("8"))
                             || ((o.x0 - w.x0).abs() <= mesure!("3") && w.cy() - o.cy() > mesure!("2") && w.cy() - o.cy() < mesure!("12")))
                 });
-                a.cadre = Some(!non);
+                a.cadre = Some(Cadre::si(!non));
             }
             _ => {}
         }

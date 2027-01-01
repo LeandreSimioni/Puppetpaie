@@ -3,6 +3,7 @@ use crate::grammaire::calculs;
 use crate::grammaire::reduction_generale::{RecouvrementDuChomage, ReductionDeLaLoi};
 use crate::mots::{NomDeCotisation, NomDeDefinition};
 use crate::source::{regles, Fondement};
+use socle::conditions::CaisseDesConges;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Par, Smic};
 

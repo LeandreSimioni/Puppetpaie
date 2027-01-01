@@ -451,7 +451,7 @@ fn valeurs(c: &Certificat, p: &ContratDuCertificat, ent: &ChampsEntreprise) -> R
     };
     out.push(("nom_usage", usage));
     out.push(("emploi", s.emploi.ecrite(&s, droit::fiche::CaseSalarie::Emploi).map(str::to_string)?));
-    out.push(("cadre", if droit::bareme::est_cadre(s) { "OUI" } else { "NON" }.to_string()));
+    out.push(("cadre", if droit::bareme::est_cadre(s).vraie() { "OUI" } else { "NON" }.to_string()));
     out.push(("prenom", s.prenom.ecrite(&s, droit::fiche::CaseSalarie::Prenom).map(str::to_string)?));
     if let Some(p) = s.pseudonyme.portee() {
         out.push(("pseudonyme", p.to_string()));

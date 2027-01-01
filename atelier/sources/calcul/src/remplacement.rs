@@ -19,7 +19,7 @@ pub(crate) struct DuRemplacement {
 }
 
 pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Brut, salariales: CotisationsDuSalarie) -> R<Option<DuRemplacement>> {
-    let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement).map(|l| l.montant).sum();
+    let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement.vraie()).map(|l| l.montant).sum();
     if indemnite.est_nul() || !e.salarie.domicile.assujetti_a_la_csg() {
         return Ok(None);
     }

@@ -10,6 +10,7 @@ use engagement::ligne::DateDeLigne;
 use engagement::saisie::{Carte, Champ, Groupe};
 use engagement::stock::Saisie;
 use engagement::LignePaie;
+use socle::conditions::EnApprentissage;
 use socle::date::Jour;
 use socle::echec::{Panne, R};
 use socle::liste::ListeFermee;
@@ -85,7 +86,7 @@ fn de_la_case(ctx: &Contexte, nature: NatureDeContrat, c: &Carte, k: Champ) -> R
             [genre, du_au(p.debut, p.fin)].into_iter().filter(|x| !x.is_empty()).collect::<Vec<_>>().join(", ")
         }
         Champ::Transaction => droit::preavis::base()?.transaction.codes.iter().find(|x| Some(x.code) == c.transaction).ok_or_else(inconnue)?.libelle.clone(),
-        Champ::MotifRupture => nat.motifs_rupture(true).into_iter().find(|m| Some(m.code) == c.motif_rupture).ok_or_else(inconnue)?.libelle.clone(),
+        Champ::MotifRupture => nat.motifs_rupture(EnApprentissage::si(true)).into_iter().find(|m| Some(m.code) == c.motif_rupture).ok_or_else(inconnue)?.libelle.clone(),
         Champ::DiplomePrepare => c.diplome_prepare.as_ref().ok_or_else(inconnue)?.libelle()?.to_string(),
         _ => valeur_en_clair(ctx, &nat, k, &c.valeur_du(k).ok_or_else(inconnue)?)?,
     })

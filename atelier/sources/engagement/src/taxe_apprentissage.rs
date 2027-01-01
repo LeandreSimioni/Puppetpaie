@@ -123,7 +123,7 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         let mut masse = Montant::ZERO;
         for p in &ici {
             for e in p.elementaires() {
-                occupe |= e.engagement.en_apprentissage()?;
+                occupe |= e.engagement.en_apprentissage()?.vraie();
                 masse += remuneration_cotisee(e)?;
             }
             for r in &p.rappels {

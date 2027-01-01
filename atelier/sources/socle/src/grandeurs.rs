@@ -710,8 +710,8 @@ impl HeuresComplementaires {
     }
 }
 
-pub fn au_dela_du_contrat(heures: Heures, partiel: bool) -> (HeuresSupplementaires, HeuresComplementaires) {
-    match partiel {
+pub fn au_dela_du_contrat(heures: Heures, partiel: crate::conditions::TempsPartiel) -> (HeuresSupplementaires, HeuresComplementaires) {
+    match partiel.vraie() {
         true => (HeuresSupplementaires::ZERO, HeuresComplementaires(heures.0)),
         false => (HeuresSupplementaires(heures.0), HeuresComplementaires::ZERO),
     }

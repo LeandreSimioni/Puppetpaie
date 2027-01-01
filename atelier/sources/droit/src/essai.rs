@@ -24,7 +24,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
     let debut = &contrat.debut();
     let calculs = crate::grammaire::calculs()?;
     let essai = &calculs.mesures.essai;
-    if !nat.duree_indeterminee {
+    if !nat.duree_indeterminee.vraie() {
         let Some(ferme) = contrat.fermee() else { return Ok(None) };
         let fin = &ferme.fin();
         let r = &essai.cdd;

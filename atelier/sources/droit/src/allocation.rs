@@ -6,6 +6,7 @@ use crate::emplois::AnnexeChomage;
 use crate::plafond::Pss;
 use crate::permanents::Fondee;
 use crate::source::{regles, Fondement};
+use socle::conditions::DroitOuvert;
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::mois::Annee;
 use socle::arrondi::Arrondi;

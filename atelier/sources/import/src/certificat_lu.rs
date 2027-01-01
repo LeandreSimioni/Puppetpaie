@@ -27,6 +27,7 @@ use std::path::Path;
 
 use declarations::identite::{EmployeurLu, IdentiteDeclaree};
 use droit::fiche::Nir;
+use socle::conditions::Cadre;
 use socle::date::{Jour, Periode};
 use socle::grandeurs::{Brut, Montant};
 use crate::releve::Mesure;
@@ -128,7 +129,7 @@ pub struct Certificat {
     pub adresse: Vec<String>,
     pub emploi: Option<String>,
     /// « OUI » ou « NON ».
-    pub cadre: Option<bool>,
+    pub cadre: Option<Cadre>,
     /// Les dates de travail (« DEBUT », « FIN »), quand la page dit l'une et l'autre, la fin pas avant le debut.
     pub periode: Option<Periode>,
     /// Le « NB JOURS OU CACHETS » (des chiffres seuls), lu une fois, a la lecture de la piece.
@@ -407,8 +408,8 @@ fn lire_page(p: &crate::releve::PageRelevee, page: usize) -> Option<PageCertific
                 "emploi" => c.emploi = texte(&v),
                 "cadre" => {
                     c.cadre = match jetons(&v.join(" ")).first().map(String::as_str) {
-                        Some("oui") => Some(true),
-                        Some("non") => Some(false),
+                        Some("oui") => Some(Cadre::si(true)),
+                        Some("non") => Some(Cadre::si(false)),
                         _ => None,
                     }
                 }

@@ -1,6 +1,7 @@
 use std::collections::HashMap;
 use std::sync::{Arc, OnceLock};
 
+use socle::conditions::Loge;
 use socle::date::Jour;
 use socle::fichiers::CheminRelatif;
 use socle::echec::R;
@@ -274,7 +275,7 @@ impl RepasOfferts {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Gratuites {
     /// « logé gratuitement » : l'employeur fournit le logement ou regle directement l'hotelier (BOSS § 1390).
-    pub loge: bool,
+    pub loge: Loge,
     pub repas: RepasOfferts,
 }
 
@@ -282,7 +283,7 @@ impl Gratuites {
     fn reduction(self) -> R<Coefficient> {
         let calculs = crate::grammaire::calculs()?;
         let regle = &calculs.mesures.mission_a_l_etranger;
-        let logement = if self.loge { regle.loge } else { Taux::ZERO };
+        let logement = if self.loge.vraie() { regle.loge } else { Taux::ZERO };
         Ok((logement + self.repas.reduction(regle)).en_coefficient())
     }
 }

@@ -2,6 +2,7 @@
 //! nominatif (cotisation 129), le bordereau (CTP 987) et le bloc S21.G00.44 (013/014). Le droit la juge sur ce que la
 //! DSN ecrit d'un contrat : nature (40.007), dispositif (40.008), motif de recours (40.021).
 
+use socle::conditions::CpfCdd;
 use socle::echec::R;
 
 use crate::natures::{DispositifDePolitiquePublique, MotifDeRecours, Nature, NatureDeContrat, NatureDuContratDsn};
@@ -11,10 +12,10 @@ use crate::natures::{DispositifDePolitiquePublique, MotifDeRecours, Nature, Natu
 /// C'est la ou le calcul lit le motif de recours saisi : un CDD sans motif refuse (le motif dit s'il est saisonnier), un
 /// motif que la nature n'a pas aussi (`Nature::motif_recours_refuse`). `qui` nomme le contrat dans un refus
 /// (`engagement::numeros::le_contrat`) ; `ou` dit ou le motif se dit (`juger`).
-pub fn ouvre_cpf_cdd(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui: &str, ou: OuSeDitLeMotif) -> R<bool> {
+pub fn ouvre_cpf_cdd(nature: NatureDeContrat, motif_recours: Option<MotifDeRecours>, qui: &str, ou: OuSeDitLeMotif) -> R<CpfCdd> {
     match juger(nature, motif_recours, qui, ou)? {
-        Jugement::Ouvre => Ok(true),
-        Jugement::NOuvrePas => Ok(false),
+        Jugement::Ouvre => Ok(CpfCdd::si(true)),
+        Jugement::NOuvrePas => Ok(CpfCdd::si(false)),
         Jugement::MotifADire(refus) => Err(refus),
     }
 }

@@ -11,6 +11,7 @@ use droit::{detail, dit};
 
 use droit::base_assujettie::BaseAssujettie;
 use droit::contexte::{aujourdhui, Contexte};
+use socle::conditions::PreavisNonEffectue;
 use socle::date::{Jour, Periode};
 use crate::dsn::{
     autre_revenu, bases_et_cotisations, bloc_anciennete, bloc_contrat_fctu, primes_et_indemnites,
@@ -101,9 +102,9 @@ pub struct FinDeContrat {
 /// Le type de preavis (S21.G00.63.001) est-il un preavis NON effectue ? Le drapeau `non_effectue` de
 /// `fctu-base.json` : 02, 03, 10, 50, 51, 61, que nomme la CCH-12 de S21.G00.62.006 (cahier technique DSN 2026.1,
 /// p. 275). Un type inconnu refuse.
-pub fn preavis_non_effectue(type_preavis: TypeDePreavis) -> R<bool> {
+pub fn preavis_non_effectue(type_preavis: TypeDePreavis) -> R<PreavisNonEffectue> {
     match nomenclatures()?.types_preavis.du_code(type_preavis) {
-        Some(c) => Ok(c.non_effectue == Some(true)),
+        Some(c) => Ok(PreavisNonEffectue::si(c.non_effectue == Some(true))),
         None => Err(socle::refus!(
             "Type de préavis {} inconnu de la norme : choisissez-le dans la liste.",
             repr(type_preavis.code())
@@ -145,7 +146,7 @@ fn controler_62_006(
         ).selon(&textes.dernier_jour_paye_du_contrat));
     }
     if let (Some(t), Some(dp)) = (type_preavis, debut_preavis) {
-        if preavis_non_effectue(t)? && jour_paye >= dp {
+        if preavis_non_effectue(t)?.vraie() && jour_paye >= dp {
             return Err(socle::refus!(
                 "Préavis « {} » : le dernier jour travaillé et payé au salaire habituel ({}) doit précéder le début du \
 préavis ({}).",
@@ -176,7 +177,7 @@ pub fn dernier_jour_paye(e: &Engagement) -> R<Jour> {
         Some(j) => j,
         None => {
             if let Some(t) = type_preavis {
-                if preavis_non_effectue(t)? {
+                if preavis_non_effectue(t)?.vraie() {
                     return Err(socle::refus!(
                         "Contrat {} : préavis « {} », et la saisie ne dit pas le dernier jour travaillé et payé au salaire \
 habituel (« Dernier jour payé »). Sur un préavis non effectué, ce n'est pas la fin du contrat ({}) : il \

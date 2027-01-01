@@ -2,6 +2,7 @@
 
 use droit::assiette::Assiette;
 use droit::reduction::{reduction_generale, reduction_generale_sous_dfs, ReductionGenerale};
+use socle::conditions::CaisseDesConges;
 use socle::echec::R;
 use socle::grandeurs::{Brut, CotisationsDeLEmployeur, Heures, Montant, NonNul, Par, Smic};
 
@@ -40,14 +41,14 @@ pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Smic, Heures>) 
     let rien: Montant = socle::grandeurs::nulle();
     let montants = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(rien, |a, l| a + l.montant);
     let heures = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(Heures::ZERO, |a, l| a + l.heures_annexes);
-    if !lb.iter().any(|l| l.retabli && !l.montant.est_nul()) {
+    if !lb.iter().any(|l| l.retabli.vraie() && !l.montant.est_nul()) {
         return Ok(None);
     }
-    let habituelle = montants(&|l| l.salaire_de_base);
+    let habituelle = montants(&|l| l.salaire_de_base.vraie());
     let Some(entiere) = NonNul::de(habituelle).filter(|_| habituelle > rien) else { return Ok(None) };
-    let percue = rien.max(habituelle + montants(&|l| l.retabli && l.soumis));
-    let smic_du_salaire = (heures(&|l| l.salaire_de_base) * smic_horaire).au_centime();
-    let autres = heures(&|l| !l.salaire_de_base && !l.retabli);
+    let percue = rien.max(habituelle + montants(&|l| l.retabli.vraie() && l.soumis.vraie()));
+    let smic_du_salaire = (heures(&|l| l.salaire_de_base.vraie()) * smic_horaire).au_centime();
+    let autres = heures(&|l| !l.salaire_de_base.vraie() && !l.retabli.vraie());
     let corrige = droit::grammaire::calculs()?.mesures.proratas.smic_d_un_mois_d_absence.prorata;
     let heures = smic_horaire.combien_font(corrige.de(smic_du_salaire, percue, entiere)).map(|h| Heures::ZERO.max(h + autres));
     Ok(Some(SmicDUneAbsence { percue, habituelle, heures }))
@@ -72,7 +73,7 @@ pub fn ligne_de_reduction(rg: &ReductionGenerale, brut: Brut) -> LigneCotisation
 /// SMIC de reference, qu'elle en donne une ou non (`Chiffres::heures_de_la_reduction`).
 pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut: Brut, cotise: Montant, apres_deduction: Option<Montant>) -> R<(Option<ReductionGenerale>, Heures)> {
     let (bar, heures_annexes) = (e.bareme, e.heures());
-    let caisse_conges = bases[&Assiette::BrutCs] > Montant::ZERO;
+    let caisse_conges = CaisseDesConges::si(bases[&Assiette::BrutCs] > Montant::ZERO);
     // Sous DFS, la reduction se calcule sur le brut abattu, dans une limite de celle du brut seul, sans
     // les frais reintegres (`reduction_generale_sous_dfs`).
     let absence = smic_d_une_absence(e.remuneration, bar.smic_de_la_reduction()?)?;

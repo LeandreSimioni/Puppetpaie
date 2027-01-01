@@ -15,6 +15,7 @@ use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
+use socle::conditions::{ArretDeTravail, Association1679a, CascSvpExemptee, CinquanteSalaries3241, CinquanteSalariesEtPlus, CongesPris, CongesSpectacles, CotiserSurLesFrais, DerogationAnnexeIii3097, DomicileFiscalEnFrance, EmissionTv1734, EnNature, ExempteParLaLoi, ExonereParUneConvention, Experimente3241, ForfaitJours, Imposable, MoinsDeOnzeSalaries, PlafondArtisteJoursPayes, PlafondCongesSpectacles, Retabli, SalaireDeBase, Soumis, SousFranchise, Suspension, VehiculeElectrique, VersementMobiliteExonere};
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
@@ -2219,12 +2220,17 @@ impl FormeDeCase for bool {
     const SORTE: SorteDeCase = SorteDeCase::OuiNon;
 }
 
+macro_rules! cases_a_cocher {
+    ($($t:ty),*) => { $( impl FormeDeCase for $t { const SORTE: SorteDeCase = SorteDeCase::OuiNon; } )* };
+}
+socle::pour_chaque_condition!(cases_a_cocher);
+
 /// CE QUE DIT UNE CASE A COCHER (`SorteDeCase::OuiNon`, dessinee en case a cocher) : cochee, oui ; pas cochee, non. Une
 /// case qu'on voit n'est pas une absence (Leandre, 05/12/2026 : « une case qu'on voit, c'est pas une absence ») : decochee,
 /// elle n'ecrit rien, et ce vide dit non, celui d'une fiche ecrite avant comme celui d'aujourd'hui. Un oui-non ne manque
 /// donc jamais a un calcul. Le vide d'une case que le moteur pre-remplit dit ce qu'il prend (`prerempli` de la route).
-pub fn cochee(case: Option<bool>) -> bool {
-    case == Some(true)
+pub fn cochee(case: Option<impl std::borrow::Borrow<bool>>) -> bool {
+    case.is_some_and(|c| *c.borrow())
 }
 impl FormeDeCase for Jour {
     const SORTE: SorteDeCase = SorteDeCase::Jour;
@@ -4092,9 +4098,9 @@ pub struct ResidenceALEtranger {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub code_distribution: Option<CodeDeDistributionALEtranger>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub domicile_fiscal_en_france: Option<bool>,
+    pub domicile_fiscal_en_france: Option<DomicileFiscalEnFrance>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub exonere_par_une_convention: Option<bool>,
+    pub exonere_par_une_convention: Option<ExonereParUneConvention>,
 }
 
 impl ResidenceALEtranger {
@@ -4119,8 +4125,8 @@ impl FormeDeCase for ResidenceALEtranger {
         vec![
             declaree::<socle::pays::PaysHorsDuSystemePostal>("pays"),
             declaree::<CodeDeDistributionALEtranger>("code_distribution").ouverte_par(PAYS, REMPLIE),
-            declaree::<bool>("domicile_fiscal_en_france").ouverte_par(PAYS, REMPLIE),
-            declaree::<bool>("exonere_par_une_convention").ouverte_par(PAYS, REMPLIE).ouverte_par(DOMICILE, PAS_COCHEE),
+            declaree::<DomicileFiscalEnFrance>("domicile_fiscal_en_france").ouverte_par(PAYS, REMPLIE),
+            declaree::<ExonereParUneConvention>("exonere_par_une_convention").ouverte_par(PAYS, REMPLIE).ouverte_par(DOMICILE, PAS_COCHEE),
         ]
     }
 }
@@ -4298,9 +4304,9 @@ cases! {
         Tva(Tva) = "tva" => tva,
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         PartTva(Taux) = "part_tva" => part_tva,
-        SousFranchise(bool) = "sous_franchise" => sous_franchise,
-        ExempteParLaLoi(bool) = "exempte_par_la_loi" => exempte_par_la_loi,
-        Association1679a(bool) = "association_1679a" => association_1679a,
+        SousFranchise(SousFranchise) = "sous_franchise" => sous_franchise,
+        ExempteParLaLoi(ExempteParLaLoi) = "exempte_par_la_loi" => exempte_par_la_loi,
+        Association1679a(Association1679a) = "association_1679a" => association_1679a,
     }
 }
 
@@ -4370,9 +4376,9 @@ cases! {
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
         /// Moins de onze salaries dans la zone de sa commune : il n'y paie pas le versement mobilite (CGCT, L. 2333-64, I :
         /// « l'effectif salarie employe dans chacune des zones »).
-        MoinsDeOnzeSalaries(bool) = "moins_de_onze_salaries" => moins_de_onze_salaries,
+        MoinsDeOnzeSalaries(MoinsDeOnzeSalaries) = "moins_de_onze_salaries" => moins_de_onze_salaries,
         /// L'autorite de la mobilite de sa zone l'a exonere.
-        VersementMobiliteExonere(bool) = "versement_mobilite_exonere" => versement_mobilite_exonere,
+        VersementMobiliteExonere(VersementMobiliteExonere) = "versement_mobilite_exonere" => versement_mobilite_exonere,
         VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
     }
 }
@@ -4388,16 +4394,16 @@ impl Etablissement {
     /// IL EMPLOIE MOINS DE ONZE SALARIES DANS LA ZONE DE SA COMMUNE, au jour `jour` : la coche. L'ancien zero
     /// (`ancien_zero`) ne le disait que si sa commune avait un versement mobilite ce jour-la ; sans elle, ou sans commune
     /// connue, il ne dit rien de l'effectif.
-    pub fn moins_de_onze_au(&self, jour: &Jour) -> R<bool> {
+    pub fn moins_de_onze_au(&self, jour: &Jour) -> R<MoinsDeOnzeSalaries> {
         if cochee(self.moins_de_onze_salaries) {
-            return Ok(true);
+            return Ok(MoinsDeOnzeSalaries::si(true));
         }
         if !self.ancien_zero() {
-            return Ok(false);
+            return Ok(MoinsDeOnzeSalaries::si(false));
         }
         match self.commune_du_versement_mobilite()? {
-            Some(c) => Ok(crate::mobilite::de_la_commune(&c, jour)?.vm.is_some()),
-            None => Ok(false),
+            Some(c) => Ok(MoinsDeOnzeSalaries::si(crate::mobilite::de_la_commune(&c, jour)?.vm.is_some())),
+            None => Ok(MoinsDeOnzeSalaries::si(false)),
         }
     }
 
@@ -4429,7 +4435,7 @@ cases! {
         Fin(Jour) = "fin" => fin,
         Iban(Iban) = "iban" => iban,
         /// La compagnie la lui sert en nature (repas, transport, logement) : rien ne se vire.
-        EnNature(bool) = "en_nature" => en_nature,
+        EnNature(EnNature) = "en_nature" => en_nature,
     }
 }
 
@@ -4519,7 +4525,7 @@ fiche! {
         TauxPas(crate::pas::TauxRecu) = "taux_pas" => taux_pas,
         VehiculePersonnel(VehiculePersonnel) = "vehicule_personnel" => vehicule_personnel,
         PuissanceVehicule(PuissanceAdministrative) = "puissance_vehicule" => puissance_vehicule,
-        VehiculeElectrique(bool) = "vehicule_electrique" => vehicule_electrique,
+        VehiculeElectrique(VehiculeElectrique) = "vehicule_electrique" => vehicule_electrique,
     }
     pieces CasePieceSalarie {
         /// LES CASES D'UN SALARIE AU MOIS : sa complementaire sante, sa prevoyance, ses jours, ses conges
@@ -4527,7 +4533,7 @@ fiche! {
         permanent: Permanent, CasesDuPermanent, crate::natures::AuMois {
             SanteSvp(SanteSvp) = "sante_svp" => sante_svp,
             JoursTravailles(Vec<JourDeLaSemaine>) = "jours_travailles" => jours_travailles,
-            ForfaitJours(bool) = "forfait_jours" => forfait_jours,
+            ForfaitJours(ForfaitJours) = "forfait_jours" => forfait_jours,
             SanteDispense(String) = "sante_dispense" => sante_dispense,
             SanteDispenseDepuis(Jour) = "sante_dispense_depuis" => sante_dispense_depuis,
             SanteDispenseJusquAu(Jour) = "sante_dispense_jusqu_au" => sante_dispense_jusqu_au,
@@ -4541,7 +4547,7 @@ fiche! {
             EchelonCcneac(EchelonCcneac) = "echelon_ccneac" => echelon_ccneac,
             PosteDepuis(Jour) = "poste_depuis" => poste_depuis,
             StagiaireCcneac(StagiaireCcneac) = "stagiaire_ccneac" => stagiaire_ccneac,
-            Experimente3241(bool) = "experimente_3241" => experimente_3241,
+            Experimente3241(Experimente3241) = "experimente_3241" => experimente_3241,
         }
         /// LA REPRISE DES CUMULS DE L'ANNEE : ce que seuls les cumuls de l'annee civile lisent, quand une paie de
         /// l'annee a ete reprise d'un ancien logiciel. Seule une paie reprise l'ouvre (`RepriseDesCumuls`).
@@ -4583,8 +4589,8 @@ fiche! {
         AnnexeConvention(AnnexeConvention) = "annexe_convention" => annexe_convention,
         Secteur2121(Secteur2121) = "secteur_2121" => secteur_2121,
         TypeRadio1922(TypeRadio1922) = "type_radio_1922" => type_radio_1922,
-        CinquanteSalaries3241(bool) = "cinquante_salaries_3241" => cinquante_salaries_3241,
-        PlafondCongesSpectacles(bool) = "plafond_conges_spectacles" => plafond_conges_spectacles,
+        CinquanteSalaries3241(CinquanteSalaries3241) = "cinquante_salaries_3241" => cinquante_salaries_3241,
+        PlafondCongesSpectacles(PlafondCongesSpectacles) = "plafond_conges_spectacles" => plafond_conges_spectacles,
         UrssafCompte(String) = "urssaf_compte" => urssaf_compte,
         MedecineTravail(CodeMedecine) = "medecine_travail" => medecine_travail,
         ContactSanteTravail(ContactSanteTravail) = "contact_sante_travail" => contact_sante_travail,
@@ -4593,13 +4599,13 @@ fiche! {
         CongesspectaclesAdherent(String) = "congesspectacles_adherent" => congesspectacles_adherent,
         OrganisationPatronale(crate::forme_bareme::OrganisationPatronale) = "organisation_patronale" => organisation_patronale,
         OrganisationPatronaleDepuis(Jour) = "organisation_patronale_depuis" => organisation_patronale_depuis,
-        EmploieDesPermanents(bool) = "emploie_des_permanents" => emploie_des_permanents,
+        EmploieDesPermanents(socle::conditions::EmploieDesPermanents) = "emploie_des_permanents" => emploie_des_permanents,
         DateDeVersementIntermittents(ChoixDuVersement) = "date_de_versement_intermittents" => date_de_versement_intermittents,
         HeureEmbauche(socle::paris::HeureDuJour) = "heure_embauche" => heure_embauche,
         JoursFeriesChomes(JoursFeriesChomes) = "jours_feries_chomes" => jours_feries_chomes,
         DeductionForfaitaireOption(OptionDfs) = "deduction_forfaitaire_option" => deduction_forfaitaire_option,
-        CotiserSurLesFrais(bool) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
-        PlafondArtisteJoursPayes(bool) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
+        CotiserSurLesFrais(CotiserSurLesFrais) = "cotiser_sur_les_frais" => cotiser_sur_les_frais,
+        PlafondArtisteJoursPayes(PlafondArtisteJoursPayes) = "plafond_artiste_jours_payes" => plafond_artiste_jours_payes,
         PremiereEmbauche(Jour) = "premiere_embauche" => premiere_embauche,
         FinDActivite(Jour) = "fin_d_activite" => fin_d_activite,
         TaxeSurLesSalaires(AssujettissementALaTaxe) = "taxe_sur_les_salaires" => taxe_sur_les_salaires,
@@ -4633,7 +4639,7 @@ fiche! {
         /// LES CASES D'UNE COMPAGNIE QUI EMPLOIE DES PERMANENTS : « au moins cinquante salaries », que seule la case
         /// « emploie des permanents » cochee ouvre (`ChampsEntreprise::avec_permanents`).
         avec_permanents: EmploieDesPermanents, CasesAvecPermanents, EmploieDesPermanents {
-            CinquanteSalariesEtPlus(bool) = "cinquante_salaries_et_plus" => cinquante_salaries_et_plus,
+            CinquanteSalariesEtPlus(CinquanteSalariesEtPlus) = "cinquante_salaries_et_plus" => cinquante_salaries_et_plus,
         }
         metier: Metier, CasesDuMetierEntreprise, crate::minima::ParLaGrille {
             JaugeAnnexe1(JaugeAnnexe1) = "jauge_annexe_1" => jauge_annexe_1,
@@ -4646,11 +4652,11 @@ fiche! {
         /// L'EXEMPTION DE LA CASC-SVP (3090, art. 4.22 B) : seule une compagnie d'au moins cinquante salaries dotee d'un
         /// comite l'ouvre (`ChampsEntreprise::exemption_casc`).
         casc: Casc, CasesDeLaCasc, ExemptionCasc {
-            CascSvpExemptee(bool) = "casc_svp_exemptee" => casc_svp_exemptee,
+            CascSvpExemptee(CascSvpExemptee) = "casc_svp_exemptee" => casc_svp_exemptee,
         }
         /// L'EXONERATION DU VERSEMENT MOBILITE DU SIEGE : seule une compagnie qui le doit par son effectif l'ouvre.
         mobilite: Mobilite, CasesDeLaMobilite, crate::contexte::DoitLeVersementMobilite {
-            SiegeExonereDuVersementMobilite(bool) = "siege_exonere_du_versement_mobilite" => siege_exonere_du_versement_mobilite,
+            SiegeExonereDuVersementMobilite(VersementMobiliteExonere) = "siege_exonere_du_versement_mobilite" => siege_exonere_du_versement_mobilite,
         }
     }
     notes {
@@ -4700,9 +4706,9 @@ fiche! {
         PremiereRepresentation(Jour) = "premiere_representation" => premiere_representation,
         CodeAnalytique(CodeAnalytique) = "code_analytique" => code_analytique,
         GenreAudiovisuel(GenreAudiovisuel) = "genre_audiovisuel" => genre_audiovisuel,
-        EmissionTv1734(bool) = "emission_tv_1734" => emission_tv_1734,
+        EmissionTv1734(EmissionTv1734) = "emission_tv_1734" => emission_tv_1734,
         FormatCinema(FormatCinema) = "format_cinema" => format_cinema,
-        DerogationAnnexeIii3097(bool) = "derogation_annexe_iii_3097" => derogation_annexe_iii_3097,
+        DerogationAnnexeIii3097(DerogationAnnexeIii3097) = "derogation_annexe_iii_3097" => derogation_annexe_iii_3097,
         Actif(bool) = "actif" => actif,
     }
     pieces CasePieceSpectacle {}
@@ -4732,9 +4738,9 @@ fiche! {
         Unite(crate::catalogue::Unite) = "unite" => unite,
         Nature(crate::catalogue::NatureDeRubrique) = "nature" => nature,
         Saisie(Vec<crate::catalogue::CaseSaisie>) = "saisie" => saisie,
-        Soumis(bool) = "soumis" => soumis,
-        Imposable(bool) = "imposable" => imposable,
-        CongesSpectacles(bool) = "conges_spectacles" => conges_spectacles,
+        Soumis(Soumis) = "soumis" => soumis,
+        Imposable(Imposable) = "imposable" => imposable,
+        CongesSpectacles(CongesSpectacles) = "conges_spectacles" => conges_spectacles,
         Sens(socle::grandeurs::Signe) = "sens" => sens,
         HeuresForfait(HeuresParUnite) = "heures_forfait" => heures_forfait,
         Plafond(crate::catalogue::Unite) = "plafond" => plafond,
@@ -4743,11 +4749,11 @@ fiche! {
         DsnAutresBruts(crate::autre_revenu_brut::AutreElementDeRevenuBrut) = "dsn_autres_bruts" => dsn_autres_bruts,
         Annexe(crate::emplois::AnnexeChomage) = "annexe" => annexe,
         ComptePour(crate::catalogue::ComptePour) = "compte_pour" => compte_pour,
-        SalaireDeBase(bool) = "salaire_de_base" => salaire_de_base,
-        Retabli(bool) = "retabli" => retabli,
-        Suspension(bool) = "suspension" => suspension,
-        ArretDeTravail(bool) = "arret_de_travail" => arret_de_travail,
-        CongesPris(bool) = "conges_pris" => conges_pris,
+        SalaireDeBase(SalaireDeBase) = "salaire_de_base" => salaire_de_base,
+        Retabli(Retabli) = "retabli" => retabli,
+        Suspension(Suspension) = "suspension" => suspension,
+        ArretDeTravail(ArretDeTravail) = "arret_de_travail" => arret_de_travail,
+        CongesPris(CongesPris) = "conges_pris" => conges_pris,
         DsnBloc52(crate::type_de_prime::TypeDePrime) = "dsn_bloc52" => dsn_bloc52,
         Dit(String) = "dit" => dit,
         HorsDesChoix(bool) = "hors_des_choix" => hors_des_choix,

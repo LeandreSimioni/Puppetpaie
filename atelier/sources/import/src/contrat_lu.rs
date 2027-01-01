@@ -718,7 +718,7 @@ impl LecteurDeContrats {
                 return Err(socle::refus!(socle::du_logiciel!("La table de lecture des lignes rend la rubrique {}, que le catalogue livré n'a pas."), code).reclasser(socle::echec::Classe::DefautDuLogiciel));
             };
             // Une ligne de salaire : ni un defraiement, ni un pourcentage.
-            if !r.soumis {
+            if !r.soumis.vraie() {
                 i = f;
                 continue;
             }

@@ -4,6 +4,7 @@ use crate::avis::{Avis, Selon};
 use crate::dit;
 use crate::fonde::Fonde;
 use crate::mots::Defini;
+use socle::conditions::AuMoinsVingtSalaries;
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Montant, NombreDeMois, NonNul, Par, SorteDHeures, Taux};
 use socle::texte::virgule;
@@ -68,7 +69,7 @@ impl PrimesDuTravail {
         use crate::catalogue::NatureDeRubrique as N;
         use crate::mots::SorteDeLigne;
         let mots = crate::mots::mots()?;
-        if !r.soumis || mots.remuneration_horaire.hors.nomme(&r.regle()) {
+        if !r.soumis.vraie() || mots.remuneration_horaire.hors.nomme(&r.regle()) {
             return Ok(());
         }
         let longue = &mots.majorations_a_deduire;
@@ -78,8 +79,8 @@ impl PrimesDuTravail {
         }
         let decision = &mots.primes_hors_du_temps_de_travail;
         let entre = match r.nature {
-            N::Salaire if !r.heures_deja_comptees && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
-            N::Salaire if !r.heures_deja_comptees => !decision.sortes.nomme(SorteDeLigne::SalaireAPart),
+            N::Salaire if !r.heures_deja_comptees.vraie() && r.unite == crate::catalogue::Unite::Heure => return Ok(()),
+            N::Salaire if !r.heures_deja_comptees.vraie() => !decision.sortes.nomme(SorteDeLigne::SalaireAPart),
             N::Indemnite => !decision.sortes.nomme(SorteDeLigne::Indemnite),
             N::Prime | N::AvantageNature | N::Salaire => !decision.rubriques.nomme(&r.regle()),
             N::Frais | N::Retenue | N::Absence | N::Mention => return Ok(()),
@@ -259,9 +260,9 @@ pub fn taux_maximum_de_reduction() -> R<Taux> {
     Ok(loi()?.reduction_salariale.taux_maximum)
 }
 
-pub fn deduction_par_heure(au_seuil: bool) -> R<Par<Montant, HeuresSupplementaires>> {
+pub fn deduction_par_heure(au_moins_vingt: AuMoinsVingtSalaries) -> R<Par<Montant, HeuresSupplementaires>> {
     let loi = loi()?;
-    Ok(if au_seuil { &loi.deduction_au_seuil } else { &loi.deduction_sous_le_seuil }.montant)
+    Ok(if au_moins_vingt.vraie() { &loi.deduction_au_seuil } else { &loi.deduction_sous_le_seuil }.montant)
 }
 
 pub fn limite_de_l_exoneration() -> R<(Montant, crate::source::Fondement)> {

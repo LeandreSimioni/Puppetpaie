@@ -2,6 +2,7 @@ use crate::avis::{Raison, Selon};
 use crate::dit;
 use crate::natures::Nature;
 use crate::clauses;
+use socle::conditions::{AvecSubrogation, PlafondNet};
 use socle::date::{Anciennete, Duree, EnJours, EnMois};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Taux};
@@ -169,8 +170,8 @@ pub struct MaintienDeSalaire {
     pub carence: Duree<EnJours>,
     pub tranches: Vec<Tranche>,
     /// « un montant total superieur a la remuneration nette qu'il aurait effectivement percue » est exclu.
-    pub plafond_net: bool,
-    pub subrogation: bool,
+    pub plafond_net: PlafondNet,
+    pub subrogation: AvecSubrogation,
     pub deja_indemnises: Option<JoursDejaIndemnises>,
     pub selon: Selon,
 }
@@ -248,8 +249,8 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
                 base: Base::Brut,
                 carence: Duree::NULLE,
                 tranches: vec![Tranche { duree: DureeDUneTranche::PendantLeConge, taux: PartMaintenue::Entier(Entier::Entier) }],
-                plafond_net: false,
-                subrogation: true,
+                plafond_net: PlafondNet::si(false),
+                subrogation: AvecSubrogation::si(true),
                 deja_indemnises: None,
                 selon: Selon::from(deuil),
             }));
@@ -268,8 +269,8 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         base: Base::Brut,
         carence,
         tranches,
-        plafond_net: false,
-        subrogation: false,
+        plafond_net: PlafondNet::si(false),
+        subrogation: AvecSubrogation::si(false),
         deja_indemnises: Some(JoursDejaIndemnises::AvantLaPaie(crate::grammaire::calculs()?.mesures.indemnites_deja_percues.durant)),
         selon,
     }))
@@ -321,8 +322,8 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
             None => Duree::NULLE,
         },
         tranches,
-        plafond_net: m.plafond_net.is_some(),
-        subrogation: m.subrogation.is_some(),
+        plafond_net: PlafondNet::si(m.plafond_net.is_some()),
+        subrogation: AvecSubrogation::si(m.subrogation.is_some()),
         deja_indemnises: m.deja_indemnises.as_ref().map(JoursDejaIndemnises::de).transpose()?,
         selon,
     })))

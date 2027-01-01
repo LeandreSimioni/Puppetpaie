@@ -32,6 +32,7 @@ use crate::avis::Avis;
 use crate::dit;
 use crate::natures::Nature;
 use crate::fiche::{Lue, SalarieDuContrat};
+use socle::conditions::CaisseDesConges;
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use crate::emplois;
 use socle::echec::R;
@@ -39,8 +40,8 @@ use socle::echec::R;
 /// Ce que la pile du bareme decrit sans contrat : le CORPS est un intermittent affilie (le CDDU), la section
 /// `par_nature.permanent` un salarie que l'employeur paie de ses conges (CDI, CDD de droit commun). C'est la valeur
 /// que prennent les lectures qui n'ont pas de contrat.
-pub fn par_defaut(nat: &Nature) -> bool {
-    !nat.mensuelle()
+pub fn par_defaut(nat: &Nature) -> CaisseDesConges {
+    CaisseDesConges::si(!nat.mensuelle())
 }
 
 pub fn emploi_continu(contrat: &Periode) -> R<bool> {
@@ -49,7 +50,7 @@ pub fn emploi_continu(contrat: &Periode) -> R<bool> {
 }
 
 pub fn intermittent(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<bool> {
-    if nat.duree_indeterminee || nat.stage() {
+    if nat.duree_indeterminee.vraie() || nat.stage() {
         return Ok(false);
     }
     if !nat.mensuelle() {
@@ -96,7 +97,7 @@ pub fn emploi_permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Opti
 
 /// Le metier d'un contrat d'usage qui est un emploi permanent.
 fn permanent_en_usage(nat: &Nature, sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
-    if nat.mensuelle() || nat.duree_indeterminee {
+    if nat.mensuelle() || nat.duree_indeterminee.vraie() {
         return Ok(None);
     }
     Ok(sal.metier_de_la_paie()?.filter(emplois::Metier::emploi_permanent))
@@ -115,7 +116,7 @@ fn metier_du_spectacle(sal: &SalarieDuContrat) -> R<Option<emplois::Metier>> {
 
 pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
     // Un stagiaire n'est pas du personnel : ni la caisse des Conges Spectacles, ni les annexes ne le connaissent.
-    if nat.duree_indeterminee || nat.stage() {
+    if nat.duree_indeterminee.vraie() || nat.stage() {
         return Ok(false);
     }
     if !nat.mensuelle() {
@@ -125,7 +126,7 @@ pub fn personnel_du_spectacle(nat: &Nature, sal: &SalarieDuContrat) -> R<bool> {
 }
 
 pub fn hors_de_l_annexe8(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> R<Option<(emplois::Metier, crate::fiche::Idcc)>> {
-    if nat.duree_indeterminee || nat.stage() {
+    if nat.duree_indeterminee.vraie() || nat.stage() {
         return Ok(None);
     }
     let Some(m) = metier_du_spectacle(sal)?.filter(|m| m.annexe() == Some(emplois::AnnexeChomage::Viii) && m.au_catalogue().is_some()) else {
@@ -190,13 +191,13 @@ pub fn chomage_a_l_urssaf(nat: &Nature, sal: &SalarieDuContrat, jour: &Jour) -> 
 /// - un CDD de droit commun d'un artiste ou d'un technicien du spectacle (`personnel_du_spectacle`) : oui, sauf s'il
 ///   dure douze mois ou plus ; sans terme, refus -- sa duree decide, et le moteur ne la devine pas ;
 /// - un CDD de droit commun d'un autre salarie : non.
-pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -> R<bool> {
+pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -> R<CaisseDesConges> {
     if !personnel_du_spectacle(nat, sal)? {
-        return Ok(false);
+        return Ok(CaisseDesConges::si(false));
     }
     let signe = match contrat.fermee() {
         Some(p) => p,
-        None if !nat.mensuelle() => return Ok(true),
+        None if !nat.mensuelle() => return Ok(CaisseDesConges::si(true)),
         None => {
             let calculs = crate::grammaire::calculs()?;
             let regle = &calculs.mesures.conges_a_la_caisse;
@@ -210,9 +211,9 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
             .selon(&regle.source))
         }
     };
-    Ok(!emploi_continu(&signe)?)
+    Ok(CaisseDesConges::si(!emploi_continu(&signe)?))
 }
 
-pub fn affilie_comme_permanent(nat: &Nature) -> bool {
-    !nat.stage() && nat.section_des_organismes() == crate::natures::Paie::Mensuelle
+pub fn affilie_comme_permanent(nat: &Nature) -> CaisseDesConges {
+    CaisseDesConges::si(!nat.stage() && nat.section_des_organismes() == crate::natures::Paie::Mensuelle)
 }

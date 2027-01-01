@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize, Serializer};
 use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
 use crate::type_taux_pas::TypeDeTauxPas;
+use socle::conditions::ContratCourt;
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::fichiers::repr;
@@ -328,7 +329,7 @@ pub fn rubriques_par_defaut(
     let calculs = crate::grammaire::calculs()?;
     let sans_taux = &calculs.mesures.prelevement_sans_taux_transmis;
     let sans_valeur = |quoi: &str| socle::echec::Echec::from(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(format!("mesures.prelevement_sans_taux_transmis.{quoi}")), jour: le });
-    let abat = match contrat_court {
+    let abat = match contrat_court.vraie() {
         true => sans_taux.abattement_d_un_contrat_court.au(&le).ok_or_else(|| sans_valeur("abattement_d_un_contrat_court"))?.valeur,
         false => Montant::ZERO,
     };

@@ -35,6 +35,7 @@ use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::{self};
+use socle::conditions::BacPro;
 use socle::echec::{erreur, Classe, R};
 use socle::mois::Mois;
 use crate::catalogue::{Ecran, Place};
@@ -121,7 +122,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
             let p = socle::texte::virgule::<socle::grandeurs::Taux>;
             Ok(CeQueDitLeI::regle(
                 detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.sans), ans(&r.jeunes.avant), p(ensuite.sans), p(avant.au_bac_pro), p(ensuite.au_bac_pro)),
-                droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?,
+                droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: BacPro::si(false) }.textes_des_minimums()?,
             ))
         }),
         (Champ::DejaCeNiveau, |_| {

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
+use socle::conditions::DroitOuvert;
 use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Brut, Cachets, Heures, Jours, NonNul, Par};
@@ -278,7 +279,7 @@ impl NatureDeLaPeriode {
         match self {
             NatureDeLaPeriode::Maladie | NatureDeLaPeriode::Paternite => RegleDeLaPeriode::AllongeLaPeriode,
             NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Adoption => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
-            NatureDeLaPeriode::AffectionDeLongueDuree if droit_ouvert => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
+            NatureDeLaPeriode::AffectionDeLongueDuree if droit_ouvert.vraie() => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
             NatureDeLaPeriode::AffectionDeLongueDuree => RegleDeLaPeriode::SansDroitOuvert,
             NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: false },
         }

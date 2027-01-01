@@ -1399,7 +1399,7 @@ impl Objet {
     /// LA CLE GARDEE `cadre` AU `jour` (`saisie::Carte.cadre`) : celle du premier mois, puis chaque avenant venu qui la
     /// redit ou la retire, comme un terme (`termes_au`), quel que soit le metier : une carte ecrite quand elle etait une
     /// case se calcule comme alors. Un avenant neuf qui change le metier la retire (`dater`).
-    fn cadre_garde(&self, jour: &Jour) -> Option<bool> {
+    fn cadre_garde(&self, jour: &Jour) -> Option<socle::conditions::Cadre> {
         let mut cadre = self.carte().cadre;
         for a in self.avenants().iter().filter(|a| a.depuis <= *jour) {
             if a.retire_le_cadre {

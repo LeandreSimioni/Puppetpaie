@@ -327,7 +327,7 @@ impl AuMinimum<'_> {
 /// (`arret_de_travail`, `retabli`).
 fn remunerations_baissees(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, signe: Version, dit: Version, mois: &BTreeSet<Mois>) -> R<BTreeSet<RegleDeRubrique>> {
     let regles = lu.regles()?;
-    let convenue = |l: &&crate::calcul::LigneBrut| !l.arret_de_travail && !l.retabli;
+    let convenue = |l: &&crate::calcul::LigneBrut| !l.arret_de_travail.vraie() && !l.retabli.vraie();
     let mut totaux: BTreeMap<RegleDeRubrique, (Montant, Montant)> = BTreeMap::new();
     for m in mois {
         let paie = |v: Version| crate::etats::paie_ecrite_de_la_version(&lu.racine, o, v, *m);

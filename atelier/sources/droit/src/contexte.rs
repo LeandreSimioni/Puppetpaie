@@ -14,6 +14,7 @@ use crate::code_cotisation::CleDeCotisationDsn;
 use crate::fiche::{ChampsEntreprise, Idcc, Lue, ChampsSpectacle, Datee, Etablissement, FicheEntrepriseDatee, FicheSalarie, FicheSalarieDatee, FicheSpectacleDatee, Salaries, Spectacle, Spectacles, TauxAtmp};
 use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, CoucheNature, IdDeCotisation, NatureModifiee, Pile, Rubrique, RubriqueModifiee, Surcouche};
 use crate::bareme::VersementMobiliteDit;
+use socle::conditions::{AlsaceMoselle, CinquanteSalariesEtPlus};
 use socle::echec::Lieu;
 use socle::grandeurs::{Heures, Par, Smic};
 use socle::valeur_de_texte::Borne;
@@ -163,7 +164,7 @@ pub struct EffectifsParAnnee {
     pub premiere_embauche: Option<Annee>,
     /// La fiche dit la compagnie d'au moins cinquante salaries (`cinquante_salaries_et_plus`, une compagnie qui emploie des
     /// permanents) : sans elle, aucun seuil de cinquante et plus n'est atteint, et l'effectif ne se lit pas pour eux.
-    pub cinquante_salaries: bool,
+    pub cinquante_salaries: CinquanteSalariesEtPlus,
 }
 
 /// LA CLE DE LA REPRESENTATION DU PERSONNEL (`fiche::Piece::Cse`) : seul l'effectif de la compagnie la donne
@@ -188,8 +189,8 @@ pub struct CinquanteSalaries(());
 /// La case est-elle cochee ? Elle est rangee avec les cases d'une compagnie qui emploie des permanents, la seule voie
 /// vers cinquante salaries (`fiche::EmploieDesPermanents`) : une compagnie d'intermittents ne la voit pas, et un seuil
 /// de cinquante et plus ne l'atteint pas.
-pub fn cinquante_salaries_et_plus(fiche: &ChampsEntreprise) -> bool {
-    fiche.avec_permanents().is_some_and(|cle| fiche.avec_permanents.ouvrir(&cle).cinquante_salaries_et_plus.oui())
+pub fn cinquante_salaries_et_plus(fiche: &ChampsEntreprise) -> CinquanteSalariesEtPlus {
+    CinquanteSalariesEtPlus::si(fiche.avec_permanents().is_some_and(|cle| fiche.avec_permanents.ouvrir(&cle).cinquante_salaries_et_plus.oui()))
 }
 
 /// LE FICHIER DES EFFECTIFS (`config/effectifs.json`), sa seule forme : les effectifs par annee civile et par code, ceux
@@ -324,7 +325,7 @@ impl EffectifsParAnnee {
 
     pub fn cinquante(&self, annee: Annee) -> R<Option<CinquanteSalaries>> {
         let seuil = crate::grammaire::calculs()?.effectifs.hors_de_la_casc.effectif;
-        Ok((self.cinquante_salaries && self.valeur(annee).is_some_and(|v| seuil.franchi(v))).then_some(CinquanteSalaries(())))
+        Ok((self.cinquante_salaries.vraie() && self.valeur(annee).is_some_and(|v| seuil.franchi(v))).then_some(CinquanteSalaries(())))
     }
 
     pub fn a_dire(&self, annee_paie: Annee) -> R<Vec<Annee>> {
@@ -342,7 +343,7 @@ impl EffectifsParAnnee {
     pub fn atteint(&self, seuil: Borne<socle::grandeurs::Effectif>, annee_paie: Annee) -> R<bool> {
         let calculs = crate::grammaire::calculs()?;
         let effectifs = &calculs.effectifs;
-        if effectifs.que_la_fiche_dit(seuil) && !self.cinquante_salaries {
+        if effectifs.que_la_fiche_dit(seuil) && !self.cinquante_salaries.vraie() {
             return Ok(false);
         }
         Ok(annee_paie.les_precedentes(effectifs.franchissement.annees).into_iter().all(|a| self.annee(a).is_some_and(|v| seuil.franchi(v))))
@@ -1019,7 +1020,7 @@ fn exiger_le_taux_atmp(pile: &Pile) -> R<()> {
 /// datee comme toute la configuration), lue par la regle `lire` (`bareme::taux_atmp_de_l_annee`, celui de l'annee seule ;
 /// `bareme::taux_atmp_applique`, celui que la paie applique), d'apres `socle_an`. Le taux qu'une piece atteste (`atmp_lu`, `Contexte::avec_le_taux_atmp_lu`) vaut pour une annee que la case ne dit pas.
 fn taux_atmp_du_siege(
-    lire: fn(&TauxAtmp, Annee, Option<&Pile>, bool) -> Option<R<TauxAtmp>>, atmp_lu: &Option<(Annee, socle::grandeurs::Taux)>, an: Annee, ent: &ChampsEntreprise, socle_an: Option<&Pile>,
+    lire: fn(&TauxAtmp, Annee, Option<&Pile>, AlsaceMoselle) -> Option<R<TauxAtmp>>, atmp_lu: &Option<(Annee, socle::grandeurs::Taux)>, an: Annee, ent: &ChampsEntreprise, socle_an: Option<&Pile>,
 ) -> Option<R<TauxAtmp>> {
     let dit = ent.taux_atmp.as_ref().filter(|t| !t.est_vide());
     if let Some((a, v)) = atmp_lu {
@@ -1880,7 +1881,7 @@ impl Contexte {
             _ => return None,
         };
         let dit = self.entreprise_au(&self.jour_du_taux_atmp(an)).taux_atmp?;
-        matches!(crate::bareme::taux_atmp_applique(&dit, an, None, true), Some(Ok(_))).then_some(manque)
+        matches!(crate::bareme::taux_atmp_applique(&dit, an, None, AlsaceMoselle::si(true)), Some(Ok(_))).then_some(manque)
     }
 
     /// TOUS LES TAUX DE L'ANNEE `an` ENCORE ATTENDUS : celui du siege (`taux_atmp_attendu`), puis celui de chaque autre

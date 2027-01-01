@@ -8,6 +8,7 @@ use crate::mots::TextesDuPreavis;
 use crate::natures::MotifDeRupture;
 use crate::permanents::{ParMotif, ReglesDuPreavis};
 use crate::source::{Fondement, Source};
+use socle::conditions::DureeIndeterminee;
 use socle::date::{Anciennete, Duree, EnJours, EnMois};
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, TempsDit};

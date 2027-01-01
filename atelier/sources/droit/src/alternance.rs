@@ -9,6 +9,7 @@ use crate::contrat_d_apprentissage::Formation;
 use crate::dit;
 use crate::natures::DispositifDePolitiquePublique;
 use crate::source::{regles as groupe, Fondement};
+use socle::conditions::{BacPro, DejaCeNiveau};
 use socle::date::{Anciennete, Jour};
 use socle::echec::R;
 use socle::grandeurs::Taux;
@@ -33,15 +34,15 @@ pub struct Alternance {
 pub enum ContratDAlternance {
     Apprentissage(Formation),
     /// `bac_pro` : il est « titulaire d'une qualification au moins égale à celle d'un baccalauréat professionnel » (D. 6325-15).
-    Professionnalisation { bac_pro: bool },
+    Professionnalisation { bac_pro: BacPro },
 }
 
 impl Alternance {
     pub fn sans_son_diplome(self) -> Alternance {
         Alternance {
             contrat: match self.contrat {
-                ContratDAlternance::Apprentissage(f) => ContratDAlternance::Apprentissage(Formation { majoree: false, ..f }),
-                ContratDAlternance::Professionnalisation { bac_pro: _ } => ContratDAlternance::Professionnalisation { bac_pro: false },
+                ContratDAlternance::Apprentissage(f) => ContratDAlternance::Apprentissage(Formation { deja_ce_niveau: DejaCeNiveau::si(false), ..f }),
+                ContratDAlternance::Professionnalisation { bac_pro: _ } => ContratDAlternance::Professionnalisation { bac_pro: BacPro::si(false) },
             },
             jusqu_au: self.jusqu_au,
         }
@@ -76,7 +77,7 @@ impl ContratDAlternance {
         match self {
             ContratDAlternance::Apprentissage(f) => {
                 let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour)?;
-                crate::contrat_d_apprentissage::minimum(age, annee, f.majoree)
+                crate::contrat_d_apprentissage::minimum(age, annee, f.deja_ce_niveau)
             }
             ContratDAlternance::Professionnalisation { bac_pro } => {
                 let regles = &crate::grammaire::calculs()?.mesures.professionnalisation;
@@ -90,7 +91,7 @@ impl ContratDAlternance {
                     true => jeunes.part_avant,
                     false => jeunes.part_ensuite,
                 };
-                let part_du_smic = match bac_pro {
+                let part_du_smic = match bac_pro.vraie() {
                     true => part.au_bac_pro,
                     false => part.sans,
                 };

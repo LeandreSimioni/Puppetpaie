@@ -6,6 +6,7 @@ use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::seuils::Effet;
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::source::Fondement;
+use socle::conditions::{AuLieuHabituel, CaisseDesConges};
 use socle::arrondi::{Arrondi, Unite, Vers};
 use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
@@ -248,8 +249,8 @@ impl LeDouble {
 
 impl LieuHabituel {
     /// Le lieu ecrit au contrat, quand il peut etre celui d'un deplacement.
-    pub fn d_un_deplacement(&self, habituel: bool, ecrit: Option<String>) -> Option<String> {
-        ecrit.filter(|_| !habituel)
+    pub fn d_un_deplacement(&self, habituel: AuLieuHabituel, ecrit: Option<String>) -> Option<String> {
+        ecrit.filter(|_| !habituel.vraie())
     }
 }
 
@@ -261,9 +262,9 @@ impl FinSignalee {
 }
 
 impl HistoriqueReconstitue {
-    /// Ce que la DSN sait d'un contrat commence un mois d'avant ; `du_spectacle` : il est declare a la caisse des Conges Spectacles.
-    pub fn connu(&self, du_spectacle: bool) -> crate::natures::ConnuDeLaDsn {
-        match du_spectacle {
+    /// Ce que la DSN sait d'un contrat commence un mois d'avant ; `a_la_caisse` : il est declare a la caisse des Conges Spectacles.
+    pub fn connu(&self, a_la_caisse: CaisseDesConges) -> crate::natures::ConnuDeLaDsn {
+        match a_la_caisse.vraie() {
             true => crate::natures::ConnuDeLaDsn::Reconstitue,
             false => crate::natures::ConnuDeLaDsn::DejaDeclare,
         }

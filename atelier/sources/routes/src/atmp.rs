@@ -29,6 +29,7 @@ use droit::fiche::Lue as _;
 use droit::bareme::{self, CodeRisqueAt, RisqueAtmp};
 use droit::contexte::Contexte;
 use droit::fiche::{Etablissement, FicheEntrepriseDatee, NotificationAtmp, ProvenanceAtmp, TauxAtmp};
+use socle::conditions::{AlsaceMoselle, TauxCollectif};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois};
 use socle::echec::{Classe, R};
@@ -175,7 +176,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, arrete: &droit::grammaire::mesures:
     // dit un taux, ou est d'une annee d'apres ; une ligne de cette annee qui ne dit que le code (la personne l'a inscrit
     // sans taux) se complete a sa propre date. Une ligne que l'arrete a ecrite ne retient rien : l'arrete de son annee
     // la refait a la meme date, et la meme ligne n'ecrit rien (`fiches::inscrire_taux_atmp`).
-    let de_l_arrete = |lignes: &[TauxAtmp], alsace: bool, neuf: bool, depuis: Jour| -> Option<TauxAtmp> {
+    let de_l_arrete = |lignes: &[TauxAtmp], alsace: AlsaceMoselle, neuf: TauxCollectif, depuis: Jour| -> Option<TauxAtmp> {
         // A meme date, la derniere ecrite.
         let l = lignes.iter().filter(|t| !t.est_vide()).max_by_key(|t| t.depuis)?;
         let mut a_completer: Option<Jour> = None;
@@ -209,7 +210,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, arrete: &droit::grammaire::mesures:
     // (`routes::redire`) ; l'arrete ne s'y inscrit qu'une fois toutes ses valeurs redites.
     let siege: Vec<TauxAtmp> = fiche.taux_atmp.as_deref().filter(|l| !droit::fiche::porte_un_illisible(Some(l))).into_iter().flatten().filter_map(|d| d.valeur.clone()).collect();
     let alsace = bareme::en_alsace_moselle(ctx.entreprise_au(&janvier).code_postal.portee());
-    if let Some(t) = de_l_arrete(&siege, alsace, false, janvier) {
+    if let Some(t) = de_l_arrete(&siege, alsace, TauxCollectif::si(false), janvier) {
         // Bref : la fiche dit le code, la date et l'origine de la ligne ; deux annees peuvent s'inscrire ensemble.
         let phrase = format!("Taux AT/MP {}, siège : {}.", an, taux_collectif_dit(&t));
         if let Some(restent) = crate::fiches::inscrire_taux_atmp(ctx, t, &note)? {
@@ -233,7 +234,7 @@ fn inscrire_selon(ctx: &Contexte, an: Annee, arrete: &droit::grammaire::mesures:
             let neuf = bareme::etablissement_neuf(&e, an)?;
             let alsace = bareme::en_alsace_moselle(e.code_postal.portee());
             // La même ligne, déjà écrite, n'écrit rien (comme au siège, `fiches::inscrire_taux_atmp`).
-            let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, neuf, depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
+            let de_l_arrete_neuve = e.taux_atmp.as_ref().and_then(|l| de_l_arrete(std::slice::from_ref(l), alsace, TauxCollectif::si(neuf), depuis)).filter(|t| e.taux_atmp.as_ref() != Some(t));
             if let Some(t) = de_l_arrete_neuve {
                 dit.push(format!("Taux AT/MP {}, établissement {} : {}.", an, nom_de(&e), taux_collectif_dit(&t)));
                 e.taux_atmp = Some(t);

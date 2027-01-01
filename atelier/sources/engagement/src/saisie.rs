@@ -7,6 +7,7 @@
 //! groupes et par leurs champs (`Champ`), jamais par le nom d'une cle.
 
 use serde::{Deserialize, Serialize};
+use socle::conditions::{Cadre, EnApprentissage};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::grandeurs::{Brut, Cachets, Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, NombreDeMois, Par};
@@ -180,7 +181,7 @@ carte! {
         /// (`stock::empreinte_de_saisie`). Le calcul la lit encore (`emplois::resoudre`), et chaque mois la porte comme
         /// un terme (`stock::Objet::vue`) : une carte qui la dit garde son calcul. Le metier qui change la retire
         /// (`Carte::reprendre_le_cadre`, `stock::dater`).
-        pub cadre: Option<bool>,
+        pub cadre: Option<Cadre>,
         #[portee]
         /// LA LIGNE DU METIER CREE QUE LA CARTE CHOISIT (`metier`), telle que l'engagement l'a choisie : une cle portee,
         /// que la vue d'un engagement ecrit pose (`stock::Objet::vue`, de `stock::Saisie::metiers_crees`, seul endroit ou
@@ -216,18 +217,18 @@ carte! {
         pub fin_de_professionnalisation: Option<Jour>,
         #[champ(Partage, SuiteDuCdd)]
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub suite_du_cdd: Option<bool>,
+        pub suite_du_cdd: Option<socle::conditions::SuiteDuCdd>,
         #[champ(Partage, PrimeAnciennete)]
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub prime_anciennete: Option<bool>,
+        pub prime_anciennete: Option<socle::conditions::PrimeAnciennete>,
         #[champ(Terme, BacPro)]
         /// Le salarie en professionnalisation a deja un baccalaureat professionnel ou plus (C. trav. D. 6325-15).
-        pub bac_pro: Option<bool>,
+        pub bac_pro: Option<socle::conditions::BacPro>,
         #[champ(Terme, DiplomePrepare)]
         pub diplome_prepare: Option<droit::contrat_d_apprentissage::DiplomePrepare>,
         #[champ(Terme, DejaCeNiveau)]
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub deja_ce_niveau: Option<bool>,
+        pub deja_ce_niveau: Option<socle::conditions::DejaCeNiveau>,
         #[champ(Terme, QuotiteContrat)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
@@ -325,7 +326,7 @@ carte! {
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub indemnite_licenciement: Option<Montant>,
         #[champ(Fait, FauteGrave)]
-        pub faute_grave: Option<bool>,
+        pub faute_grave: Option<socle::conditions::FauteGrave>,
         #[champ(Fin, MotifRupture)]
         pub motif_rupture: Option<droit::natures::MotifDeRupture>,
         #[champ(Fin, NotificationRupture)]
@@ -341,14 +342,14 @@ carte! {
         #[champ(Fin, DernierJourPaye)]
         pub dernier_jour_paye: Option<Jour>,
         #[champ(Fin, EnDroitALaRetraite)]
-        pub en_droit_a_la_retraite: Option<bool>,
+        pub en_droit_a_la_retraite: Option<socle::conditions::EnDroitALaRetraite>,
         #[champ(Fin, PreavisNonEffectue)]
-        pub preavis_non_effectue: Option<bool>,
+        pub preavis_non_effectue: Option<socle::conditions::PreavisNonEffectue>,
         #[champ(Fin, PreavisMois)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
         pub preavis_mois: Option<socle::grandeurs::NombreDeMois>,
         #[champ(Fin, PrecariteDue)]
-        pub precarite_due: Option<bool>,
+        pub precarite_due: Option<socle::conditions::PrecariteDue>,
         #[champ(Fin, PrecaritePourquoi)]
         pub precarite_pourquoi: Option<String>,
         #[champ(Fin, SalaireReconstitue)]
@@ -550,6 +551,11 @@ impl Simple for bool {
     }
 }
 
+macro_rules! condition_simple {
+    ($($t:ty),*) => { $( impl Simple for $t { fn simple(&self) -> Option<Valeur> { Some(Valeur::Oui(self.vraie())) } } )* };
+}
+socle::pour_chaque_condition!(condition_simple);
+
 macro_rules! rien_de_simple {
     ($($t:ty),*) => { $( impl Simple for $t { fn simple(&self) -> Option<Valeur> { None } } )* };
 }
@@ -583,8 +589,8 @@ impl Carte {
     }
 
     /// Le contrat de cette carte, un CDI, finit-il pendant l'apprentissage par lequel il commence ?
-    pub fn finit_en_apprentissage(&self) -> bool {
-        matches!((self.fin, self.fin_d_apprentissage), (Some(fin), Some(a)) if fin <= a)
+    pub fn finit_en_apprentissage(&self) -> EnApprentissage {
+        EnApprentissage::si(matches!((self.fin, self.fin_d_apprentissage), (Some(fin), Some(a)) if fin <= a))
     }
 
     /// La carte des seuls champs des groupes `g`.

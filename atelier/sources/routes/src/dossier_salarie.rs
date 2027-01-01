@@ -606,7 +606,7 @@ pub(crate) fn certificats_dus(ctx: &Contexte, paies: &[Paie]) -> R<(Vec<Du>, Vec
         // 202302.txt`, l. 20-31). Un permanent, un contrat de douze mois ou plus n'en ont pas.
         // Un versement de rappels d'un contrat fini (`Engagement::fini_avant_son_mois`) : son certificat est parti avec la
         // fin du contrat.
-        if p.engagement.fini_avant_son_mois() || !p.declaree_a_la_caisse_des_conges()? {
+        if p.engagement.fini_avant_son_mois() || !p.declaree_a_la_caisse_des_conges()?.vraie() {
             continue;
         }
         let (cle, debut) = (cle_de(p), p.engagement.contrat().debut());

@@ -17,6 +17,7 @@ pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 use crate::mots::{mots, Facons, MotsSeuls, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use crate::regles::SeuilDEffectif;
+use socle::conditions::Cadre;
 use socle::echec::R;
 use socle::date::{Duree, EnMois, Jour};
 use socle::mois::{Annee, JourDUnMois, MoisDeLAnnee};
@@ -664,7 +665,7 @@ impl AuTaux {
 impl Calcul {
     /// Vaut-il pour ce salarie ?
     pub fn vaut_pour(&self, cadre: Cadre) -> bool {
-        cadre || !self.cadres
+        cadre.vraie() || !self.cadres
     }
 
     /// CE QU'IL DONNE d'une remuneration, `tant_de_fois` disant ce que valent tant de plafonds.

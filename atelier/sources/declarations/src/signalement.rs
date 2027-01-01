@@ -115,7 +115,7 @@ pub fn verifier(a: &Arret, nature: NatureSignalement, constitution: Option<&Jour
                 .selon(&textes.arret_signale_a_tort),
         );
     }
-    if motif.temps_partiel_therapeutique == Some(true) {
+    if droit::fiche::cochee(motif.temps_partiel_therapeutique) {
         return impossible(socle::refus!(
             "Le motif {} (temps partiel thérapeutique) ne se signale pas : il se \
 déclare dans la DSN du mois, et le logiciel ne l'écrit pas.",
@@ -266,7 +266,7 @@ reprise.",
                 ))
             }
         };
-        if mr.temps_partiel_therapeutique == Some(true) {
+        if droit::fiche::cochee(mr.temps_partiel_therapeutique) {
             return impossible(socle::refus!(
                 "Le motif de reprise {} (temps partiel thérapeutique) ne se signale pas : la DSN du mois le déclare.",
                 reprise_motif

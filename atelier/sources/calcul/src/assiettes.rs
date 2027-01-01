@@ -37,7 +37,7 @@ fn assiette_de_la_csg(e: &Entrees, brut: Brut, qui_s_abat: Montant, abattue: Mon
 }
 
 fn assiette_des_conges(e: &Entrees) -> Montant {
-    if !e.caisse_des_conges {
+    if !e.caisse_des_conges.vraie() {
         return Montant::ZERO;
     }
     let paye: Montant = e.soumises().map(|l| l.aux_conges_spectacles).sum();

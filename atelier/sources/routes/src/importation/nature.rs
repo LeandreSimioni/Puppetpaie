@@ -35,6 +35,7 @@ use std::path::Path;
 
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::importe::Importe;
+use socle::conditions::EmploieDesPermanents;
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, R};
 use socle::grandeurs::{Brut, Montant, NombreDeMois, Par};
@@ -116,7 +117,7 @@ const TOUTES: [Demande; 6] = [Demande::Debut, Demande::Fin, Demande::Numero, Dem
 /// dont la contribution CPF-CDD depend (`droit::cpf_cdd`).
 fn demande(n: &droit::natures::Nature, en_cours: bool) -> Vec<Demande> {
     use Demande::*;
-    let mut d = match (en_cours && n.mensuelle(), n.duree_indeterminee) {
+    let mut d = match (en_cours && n.mensuelle(), n.duree_indeterminee.vraie()) {
         // Un stage n'a ni salaire du mois ni duree du travail : sa gratification se dit sur sa carte.
         (true, false) if n.stage() => vec![Debut, Fin, Numero],
         (false, true) | (false, false) => vec![],
@@ -270,7 +271,7 @@ impl DeclareParLaDsn {
     /// carte demande.
     fn alternance_a_dire(&self) -> &'static str {
         use droit::natures::NatureDeContrat as N;
-        if !self.nature.as_ref().is_some_and(|n| n.duree_indeterminee) {
+        if !self.nature.as_ref().is_some_and(|n| n.duree_indeterminee.vraie()) {
             return "";
         }
         match self.contrat.dispositif.and_then(droit::natures::de_l_alternance) {
@@ -818,7 +819,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     // Une nature qui n'est pas payee au mois (un contrat d'usage) ne dit rien d'un permanent.
     let permanents_declares = nat.mensuelle() && !ctx.emploie_des_permanents_pendant(&Periode::du_jour(depuis));
     if permanents_declares {
-        crate::fiches::poser_entreprise(ctx, droit::fiche::ChangementEntreprise::EmploieDesPermanents(Some(true)), Some(depuis))?;
+        crate::fiches::poser_entreprise(ctx, droit::fiche::ChangementEntreprise::EmploieDesPermanents(Some(EmploieDesPermanents::si(true))), Some(depuis))?;
     }
     // Les contrats de prevoyance et de sante des permanents que l'ecran attend maintenant : ceux que les DSN reprises
     // declarent (S21.G00.15) se posent, lus sous la fiche telle qu'elle vient d'etre ecrite.

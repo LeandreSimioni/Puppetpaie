@@ -21,6 +21,7 @@ use crate::avis::Avis;
 use crate::dit;
 use crate::source::Fondement;
 use crate::fiche::{CaseARemplir, CaseEntreprise, ChampsEntreprise, Lue, ChampsSalarie, Etablissement, Nic, SalarieDuContrat, Siret, Statut, RepresentationPersonnel, StatutCategorielRc, IDCC_3090};
+use socle::conditions::{AlsaceMoselle, Cadre, CaisseDesConges, CpfCdd, EnApprentissage, HorsDesAnnexes, MajorationChomage, TauxCollectif};
 use socle::date::{Jour, Periode, PeriodeOuverte};
 use socle::mois::Annee;
 use socle::echec::{Lieu, Echec, R};
@@ -326,8 +327,8 @@ pub fn bareme_du_statut_dans_la_nature(mut bar: Pile, nat: &Nature, statut: Stat
     bar
 }
 
-pub fn bareme_cpf_cdd(mut bar: Pile, nat: &Nature, cpf_cdd: bool) -> R<Pile> {
-    if !cpf_cdd {
+pub fn bareme_cpf_cdd(mut bar: Pile, nat: &Nature, cpf_cdd: CpfCdd) -> R<Pile> {
+    if !cpf_cdd.vraie() {
         return Ok(bar);
     }
     // Une nature sans section de bareme n'en a pas non plus pour la contribution.
@@ -384,8 +385,8 @@ pub fn bareme_majoration_chomage(mut bar: Pile, due: bool) -> R<Pile> {
 /// retirees, 040 et 048 de l'Urssaf ajoutees, la part chomage de la reduction generale a l'Urssaf et ses CTP 668 et
 /// 669). Les textes : `atelier/reference/sources/cddu-hors-annexe8/LISEZ-MOI.md`. Sans section : refus, pour ce
 /// contrat seul.
-pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: bool) -> R<Pile> {
-    if !hors_des_annexes {
+pub fn bareme_chomage_hors_des_annexes(mut bar: Pile, hors_des_annexes: HorsDesAnnexes) -> R<Pile> {
+    if !hors_des_annexes.vraie() {
         return Ok(bar);
     }
     let Some(sec) = bar.chomage_hors_des_annexes.clone() else {
@@ -464,7 +465,7 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
 /// du bulletin et leurs cotisations individuelles (128, 130) sortent de la pile, et le bordereau les suit. A partir de
 /// onze, les deux sont dues.
 fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: EnApprentissage) -> R<Pile> {
-    if !apprenti || ent.effectifs.doit_la_taxe_d_un_apprenti(bar.annee)? {
+    if !apprenti.vraie() || ent.effectifs.doit_la_taxe_d_un_apprenti(bar.annee)? {
         return Ok(bar);
     }
     bar.rubriques_bulletin.retain(|r| r.taxe_apprentissage != Some(true) && r.id != crate::forme_bareme::AUTRES_4);
@@ -515,7 +516,7 @@ fn bareme_du_stage(mut bar: Pile) -> R<Pile> {
 
 /// Le taux de la taxe d'apprentissage d'un salarie dont l'etablissement est en Alsace-Moselle, sur sa ligne et sa cotisation.
 pub fn bareme_taxe_apprentissage_en_zone(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Pile> {
-    if !alsace_moselle(ent, sal) {
+    if !alsace_moselle(ent, sal).vraie() {
         return Ok(bar);
     }
     let est_la_taxe = |c: &CotisationDsn| c.code81 == Some(CodeCotisation81::TaxeDApprentissage);
@@ -591,7 +592,7 @@ fn codes_par_dessus(d: &mut CodesDeLaReductionEnDsn, s: &CodesDeLaReductionEnDsn
 
 /// S21.G00.40.003 = 01 : cadre au sens de la retraite complementaire.
 pub fn est_cadre(sal: &ChampsSalarie) -> Cadre {
-    sal.statut_categoriel_rc.dite() == Some(&StatutCategorielRc::Cadre)
+    Cadre::si(sal.statut_categoriel_rc.dite() == Some(&StatutCategorielRc::Cadre))
 }
 
 /// Le salarie travaille-t-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ?
@@ -603,7 +604,7 @@ pub fn alsace_moselle(ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> AlsaceM
 /// L'etablissement `nic` est-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ? Le siege (`nic` vide, ou celui du siege)
 /// se lit a l'adresse de la fiche, meme si la liste des etablissements le porte aussi ; un autre etablissement
 /// (`ChampsEntreprise::etablissement`) a son code postal, sinon celui de l'entreprise.
-pub fn etablissement_en_alsace_moselle(ent: &ChampsEntreprise, nic: Option<&Nic>) -> bool {
+pub fn etablissement_en_alsace_moselle(ent: &ChampsEntreprise, nic: Option<&Nic>) -> AlsaceMoselle {
     let autre = nic.and_then(|n| ent.etablissement(n)).and_then(|e| e.code_postal.remplie());
     en_alsace_moselle(autre.or(ent.code_postal.portee()))
 }
@@ -997,8 +998,8 @@ pub fn bareme_caisse_conges(bar: Pile, avant_la_nature: Option<&AvantLaNature>, 
     if affilie == crate::caisse_conges::par_defaut(nat) {
         return Ok(bar);
     }
-    let cle = if affilie { "affilie" } else { "non_affilie" };
-    let sec = bar.par_caisse_conges.as_ref().map(|p| if affilie { p.affilie.clone() } else { p.non_affilie.clone() });
+    let cle = if affilie.vraie() { "affilie" } else { "non_affilie" };
+    let sec = bar.par_caisse_conges.as_ref().map(|p| if affilie.vraie() { p.affilie.clone() } else { p.non_affilie.clone() });
     let Some(sec) = sec else {
         return Err(refus(
             format!(socle::du_logiciel!("Le barème {} ne sait pas payer ce contrat avec les Congés Spectacles."), annee(&bar)),
@@ -1006,10 +1007,10 @@ pub fn bareme_caisse_conges(bar: Pile, avant_la_nature: Option<&AvantLaNature>, 
                 "Contrat de nature '{}' {} la caisse des Congés Spectacles, et le barème {} n'a pas de section \
 par_caisse_conges['{}']. Le payer comme sa nature le décrit donnerait {}. Refus.",
                 nat.cle,
-                if affilie { "déclaré à" } else { "non déclaré à" },
+                if affilie.vraie() { "déclaré à" } else { "non déclaré à" },
                 annee(&bar),
                 cle,
-                if affilie {
+                if affilie.vraie() {
                     "un bulletin sans cotisation à la caisse ni majoration d'assiette"
                 } else {
                     "une cotisation à la caisse et des assiettes majorées que l'employeur ne doit pas"
@@ -1257,7 +1258,7 @@ fn bareme_de_la_meme_assiette(mut bar: Pile) -> R<Pile> {
 
 pub fn bareme_applique(
     partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, contrat: &PeriodeOuverte, fin_periode: &Jour, caisse_conges: CaisseDesConges,
-    cpf_cdd: bool, majoration_chomage: bool, apprenti: EnApprentissage,
+    cpf_cdd: CpfCdd, majoration_chomage: MajorationChomage, apprenti: EnApprentissage,
 ) -> R<Pile> {
     let fiche = &ent.fiche;
     let mut bar = if fiche.secondaires().is_empty() {
@@ -1287,10 +1288,10 @@ pub fn bareme_applique(
         return Ok(bareme_taux_appliques(bar, &ent.taux_appliques));
     }
     bar = bareme_cpf_cdd(bar, nat, cpf_cdd)?;
-    bar = bareme_majoration_chomage(bar, majoration_chomage)?;
+    bar = bareme_majoration_chomage(bar, majoration_chomage.vraie())?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
-    bar = bareme_chomage_hors_des_annexes(bar, !ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, fin_periode)?)?;
+    bar = bareme_chomage_hors_des_annexes(bar, HorsDesAnnexes::si(!ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, fin_periode)?))?;
     bar = bareme_taxe_apprentissage(bar, fiche, Some(fin_periode))?;
     bar = bareme_taxe_apprentissage_en_zone(bar, fiche, sal)?;
     bar = bareme_apprenti(bar, ent, apprenti)?;
@@ -1778,7 +1779,7 @@ fn bareme_du_detail_urssaf(mut bar: Pile) -> R<Pile> {
 /// La cotisation salariale maladie du regime local d'Alsace-Moselle (CSS
 /// L242-13), au bulletin et dans la DSN (bloc 81, code 115).
 pub fn bareme_regime_local(mut bar: Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> R<Pile> {
-    if !alsace_moselle(ent, sal) {
+    if !alsace_moselle(ent, sal).vraie() {
         return Ok(bar);
     }
     let Some(rl) = bar.regime_local_alsace_moselle.clone() else {
@@ -1911,7 +1912,7 @@ retraite ({} %) qu'aux adhérents d'avant le {}. Renseigner \
             return Ok(bar);
         }
     }
-    if est_cadre(sal) {
+    if est_cadre(sal).vraie() {
         return Err(refus(
             socle::mots!("La retraite complémentaire d'un cadre intermittent ne se lit pas pour cette adhésion : la demander à Audiens."),
             socle::mots!(
@@ -1971,7 +1972,7 @@ fn ajouter_cotisations(cots: &mut Vec<CotisationDsn>, ajouts: &[CotisationDsn], 
 /// Le bareme du statut, avec la surcouche cadre si la fiche le dit : la
 /// section `par_categorie.cadre` (un intermittent) ou `cadre_permanent`.
 pub fn bareme_cadre(mut bar: Pile, sal: &SalarieDuContrat, nat: Option<&Nature>) -> R<Pile> {
-    if !est_cadre(sal) {
+    if !est_cadre(sal).vraie() {
         return Ok(bar);
     }
     let mensuelle = mensuelle(nat);
@@ -2264,9 +2265,9 @@ pub const SANS_NOTIFICATION: CodeRisqueAt = CodeRisqueAt::du_moteur("999ZZ");
 /// (`collectif` : un etablissement nouvellement cree, `etablissement_neuf`). Rien quand le taux est celui que la CARSAT
 /// notifie, ou qu'il n'y en a pas (999ZZ). En Alsace-Moselle (`alsace_moselle`), le taux de sa colonne ; rien quand
 /// l'arrete ne la porte pas : le taux se saisit.
-pub fn taux_de_l_arrete(r: &RisqueAtmp, collectif: bool, alsace_moselle: AlsaceMoselle) -> Option<Taux> {
-    let taux = if alsace_moselle { r.alsace_moselle } else { r.taux };
-    taux.filter(|_| r.tc || collectif)
+pub fn taux_de_l_arrete(r: &RisqueAtmp, collectif: TauxCollectif, alsace_moselle: AlsaceMoselle) -> Option<Taux> {
+    let taux = if alsace_moselle.vraie() { r.alsace_moselle } else { r.taux };
+    taux.filter(|_| r.tc || collectif.vraie())
 }
 
 /// L'ARRETE QUI TARIFIE L'ANNEE DU BAREME : le sien, ou le dernier paru.
@@ -2289,8 +2290,8 @@ pub fn etablissement_neuf(e: &Etablissement, an: Annee) -> R<bool> {
     Ok(e.ouverture.dite().is_some_and(|o| an < regle.avant && (o.annee() == an || an.les_precedentes(regle.annees).contains(&o.annee()))))
 }
 
-pub fn en_alsace_moselle(code_postal: Option<&str>) -> bool {
-    matches!(code_postal.and_then(|c| c.trim().get(..2)), Some("57" | "67" | "68"))
+pub fn en_alsace_moselle(code_postal: Option<&str>) -> AlsaceMoselle {
+    AlsaceMoselle::si(matches!(code_postal.and_then(|c| c.trim().get(..2)), Some("57" | "67" | "68")))
 }
 
 #[cfg(test)]
@@ -2391,9 +2392,9 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
         (Some(_), None) => manque("La ligne inscrite ne dit pas à partir de quand son taux vaut.".to_string()),
         (Some(_), Some(d)) if d.annee() > an => manque(format!("Le taux inscrit ne vaut qu'à partir du {}.", d.jj_mm_aaaa())),
         (Some(v), Some(d)) => {
-            let collectif = risque.as_ref().is_some_and(|r| r.tc) && !alsace_moselle;
+            let collectif = risque.as_ref().is_some_and(|r| r.tc) && !alsace_moselle.vraie();
             if d.annee() < an && !collectif {
-                let ou = if alsace_moselle { " (l'établissement est en Alsace-Moselle)" } else { "" };
+                let ou = if alsace_moselle.vraie() { " (l'établissement est en Alsace-Moselle)" } else { "" };
                 return manque(format!("Celui de {} ({}) ne vaut que pour son année{}.", d.annee(), socle::texte::pourcent(v), ou));
             }
             // La ligne telle que la case la dit : elle vaut pour l'annee.

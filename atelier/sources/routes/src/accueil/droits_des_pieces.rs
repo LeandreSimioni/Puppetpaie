@@ -13,6 +13,7 @@ use import::attestes::{BlocDImport, Registre, Reste};
 use import::aem_lu::Formulaire;
 use import::reponse::Source;
 use import::tri::Sorte;
+use socle::conditions::DroitOuvert;
 use socle::date::{Anciennete, DateOuJourEtMois, Duree, Jour, Periode};
 use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, TableauRendu};
 use socle::echec::{Classe, R};
@@ -1148,7 +1149,7 @@ fn premier_jour_qui_compte(c: &ChargeDroitsDesPieces, derniere: Option<Jour>) ->
         (Some(a), _) => Some(droit::allocation::fin_qui_a_ouvert(a)?.lendemain()?),
         (None, Some(fin)) => {
             let constantes = Constantes::lues()?;
-            Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::NULLE, &c.periodes_completes(), false)?.0.debut())
+            Some(droit::cumul::fenetre_des_droits(&constantes, fin, Duree::NULLE, &c.periodes_completes(), DroitOuvert::si(false))?.0.debut())
         }
         (None, None) => None,
     })
@@ -2641,7 +2642,7 @@ fn minimum_du_bulletin(
         let r = catalogues.clone()?.rubrique(code, &jour)?;
         // Ce qui s'ajoute au prix d'heures qu'une autre ligne paie (leur majoration, leurs primes) n'est pas un salaire a
         // comparer.
-        if r.declaree_en().is_none() || r.heures_deja_comptees {
+        if r.declaree_en().is_none() || r.heures_deja_comptees.vraie() {
             continue;
         }
         // Le prix d'une unite que la ligne imprime ; une quantite ou un taux absent, ou des cachets a virgule (qui ne sont

@@ -32,6 +32,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use socle::conditions::Soumis;
 use socle::forme::Nombre;
 
 use super::bulletins_fictifs::{m, page_a, page_b, pdf_octets, Identite, RangA, RangB, A, B};
@@ -511,7 +512,12 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
         droit::plafond::plafond_de_la_periode(&b.periode, &droit::plafond::JoursSansRemuneration::aucun(), None, &resoudre)
     } else {
         let dates: Vec<Jour> = jours_travailles.iter().copied().collect();
-        droit::plafond::plafond_urssaf(&b.periode, jetons(&b.statut).concat() == "artiste", &resoudre, &dates)
+        let statut = match jetons(&b.statut).concat().as_str() {
+            "artiste" => droit::fiche::Statut::Artiste,
+            "technicien" => droit::fiche::Statut::Technicien,
+            autre => return Err(refus!("« {} » n'est le statut ni d'un artiste ni d'un technicien", autre)),
+        };
+        droit::plafond::plafond_urssaf(&b.periode, statut, &resoudre, &dates)
     }
     .map_err(|m| m.reformuler(|p| format!("bulletin {} : {}", b.rang, p)))?;
     let assiette_csg = assiette_csg(brut, plafond, b.periode.fin().annee()).map_err(|m| m.reformuler(|p| format!("bulletin {} : {}", b.rang, p)))?;
@@ -634,14 +640,14 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
         })?;
         // Le dossier de fabrication n'a pas de rubriques de la compagnie : le catalogue livre, le meme a toute date.
         let r = mur::catalogues(racine_catalogue)?.rubrique(&code, &droit::contexte::jour_reel())?;
-        if r.soumis != soumise {
+        if r.soumis != Soumis::si(soumise) {
             return Err(refus!(
                 "{} : « {} » ({}) est une ligne {} : mettez-la dans `{}`",
                 ou,
                 connu.libelle,
                 code,
-                if r.soumis { "soumise" } else { "non soumise" },
-                if r.soumis { "lignes" } else { "non_soumis" }
+                if r.soumis.vraie() { "soumise" } else { "non soumise" },
+                if r.soumis.vraie() { "lignes" } else { "non_soumis" }
             ));
         }
         // La quantite de la ligne dans l'unite de sa rubrique (`QuantiteDeLigne`), comme le lecteur de bulletins la compte

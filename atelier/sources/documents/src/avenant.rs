@@ -175,7 +175,7 @@ fn citee(l: &LigneBrut, regles: &droit::catalogue::Regles) -> (String, bool) {
 
 /// La ligne fait-elle le brut ? (`soumis` de la rubrique.)
 pub(crate) fn fait_le_brut(l: &LigneBrut) -> bool {
-    l.soumis
+    l.soumis.vraie()
 }
 
 /// « 2 cachets à 130,00 € », ou « 1 journée de travail à

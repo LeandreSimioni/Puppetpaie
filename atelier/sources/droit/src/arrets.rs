@@ -96,7 +96,7 @@ socle::donnee_livree! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub origine: Option<Origine>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub temps_partiel_therapeutique: Option<bool>,
+        pub temps_partiel_therapeutique: Option<socle::conditions::TempsPartielTherapeutique>,
         #[serde(skip_serializing_if = "Option::is_none")]
         pub reserve: Option<bool>,
         #[serde(skip_serializing_if = "Option::is_none")]
