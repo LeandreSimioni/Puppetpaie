@@ -2,20 +2,20 @@
 //! aucune de celles-la se refuse quand la regle se branche, avant tout calcul.
 
 use crate::arbre::{Arbre, Operation};
-use crate::calcul::{calcule, Connu, Reponse, LE_JOUR};
+use crate::calcul::{calcule, comptee_en, Connu, Reponse, LE_JOUR};
 use crate::langue::Langue;
 use crate::lecture::Lecture;
 use crate::reecritures;
 use rust_decimal::Decimal;
 use socle::date::Jour;
-use socle::grandeurs::{ecrit::texte, Grandeur, Nommee, Taux, TypeDUnMot};
+use socle::grandeurs::{ecrit::texte, Grandeur, Nommee, Taux, TypeDUnMot, ValeurDUnMot};
 use std::collections::BTreeMap;
 use std::marker::PhantomData;
 
 /// Ce qu'un endroit de la paie donne a sa regle.
 pub trait Donne {
     fn notions() -> Vec<TypeDUnMot>;
-    fn valeurs(&self) -> Vec<(TypeDUnMot, String)>;
+    fn valeurs(&self) -> Vec<(TypeDUnMot, ValeurDUnMot)>;
 }
 
 macro_rules! ensemble {
@@ -24,8 +24,8 @@ macro_rules! ensemble {
             fn notions() -> Vec<TypeDUnMot> {
                 vec![$($t::TYPE),*]
             }
-            fn valeurs(&self) -> Vec<(TypeDUnMot, String)> {
-                vec![$(($t::TYPE, texte::dit(self.$i))),*]
+            fn valeurs(&self) -> Vec<(TypeDUnMot, ValeurDUnMot)> {
+                vec![$(($t::TYPE, self.$i.valeur())),*]
             }
         }
     };
@@ -48,7 +48,7 @@ pub struct Branchee<E, S> {
     va: PhantomData<fn(E) -> S>,
 }
 
-impl<E: Donne, S: Nommee> Branchee<E, S> {
+impl<E: Donne, S: Nommee + Grandeur> Branchee<E, S> {
     pub fn de(langue: &Langue, texte: &str) -> Result<Branchee<E, S>, String> {
         let lues = langue.lit(texte).map_err(|e| format!("« {} » ne se lit pas : {:?}", texte, e))?;
         let seule = |nom: &Arbre| -> Result<Option<TypeDUnMot>, String> {
@@ -118,13 +118,24 @@ impl<E: Donne, S: Nommee> Branchee<E, S> {
 
     pub fn calcule(&self, donne: &E, le_jour: &Jour) -> Result<S, String> {
         let faute = |e: rust_decimal::Error| e.to_string();
-        let mut valeurs: BTreeMap<String, Decimal> = BTreeMap::new();
-        valeurs.insert(LE_JOUR.to_string(), le_jour.aaaammjj().parse().map_err(faute)?);
+        let mut ici = DeCetEndroit::default();
+        ici.valeurs.insert(LE_JOUR.to_string(), le_jour.aaaammjj().parse().map_err(faute)?);
         for (notion, v) in donne.valeurs() {
-            let v: Decimal = v.parse().map_err(faute)?;
-            valeurs.extend(self.noms.iter().filter(|(_, n)| **n == notion).map(|(nom, _)| (nom.clone(), v)));
+            for nom in self.noms.iter().filter(|(_, n)| **n == notion).map(|(nom, _)| nom.clone()) {
+                match &v {
+                    ValeurDUnMot::OuiNon(oui) => {
+                        ici.faits.insert(nom, *oui);
+                    }
+                    ValeurDUnMot::Nombre(v) => {
+                        ici.valeurs.insert(nom, v.parse().map_err(faute)?);
+                    }
+                    ValeurDUnMot::Mois(v) => {
+                        ici.valeurs.insert(comptee_en(&nom, "mois"), v.parse().map_err(faute)?);
+                    }
+                }
+            }
         }
-        let rendues = calcule(&self.lues, &DeCetEndroit(valeurs))?;
+        let rendues = calcule(&self.lues, &ici)?;
         match rendues.iter().find(|(nom, _)| *nom == self.rendu) {
             Some((_, Reponse::Valeur(v))) => dans_son_type(*v),
             _ => Err(format!("la règle ne donne pas « {} » ici", self.rendu)),
@@ -136,14 +147,18 @@ fn dans_son_type<G: Grandeur>(v: Decimal) -> Result<G, String> {
     texte::deserialize(serde::de::value::StringDeserializer::<serde::de::value::Error>::new(v.to_string())).map_err(|e| e.to_string())
 }
 
-struct DeCetEndroit(BTreeMap<String, Decimal>);
+#[derive(Default)]
+struct DeCetEndroit {
+    valeurs: BTreeMap<String, Decimal>,
+    faits: BTreeMap<String, bool>,
+}
 
 impl Connu for DeCetEndroit {
     fn valeur(&self, nom: &str) -> Option<Decimal> {
-        self.0.get(nom).copied()
+        self.valeurs.get(nom).copied()
     }
-    fn fait(&self, _: &str) -> Option<bool> {
-        None
+    fn fait(&self, nom: &str) -> Option<bool> {
+        self.faits.get(nom).copied()
     }
     fn liste(&self, _: &str) -> Option<Vec<String>> {
         None

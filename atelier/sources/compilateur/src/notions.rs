@@ -55,8 +55,21 @@ pub(crate) fn lues(langue: &Langue, types: Vec<(TypeDUnMot, String)>) -> Result<
 }
 
 impl Langue {
+    /// La condition qu'un fait demande : « en cas de faute grave », « le salarié est cadre ».
+    fn condition(&self, fait: &Arbre) -> Result<Option<Designation>, String> {
+        let dite = match fait {
+            Arbre::Fait(Operation::Pour, p) => p.first(),
+            Arbre::Fait(Operation::Est, p) => p.get(1),
+            _ => None,
+        };
+        Ok(dite.map(|d| self.designe(d)).transpose()?.flatten().filter(|d| matches!(d.notion, TypeDUnMot::Condition(_))))
+    }
+
     /// La notion que ce nom designe : la facon la plus precise l'emporte ; deux facons aussi precises se refusent.
     pub fn designe(&self, nom: &Arbre) -> Result<Option<Designation>, String> {
+        if matches!(nom, Arbre::Fait(Operation::Pour | Operation::Est, _)) {
+            return self.condition(nom);
+        }
         if !matches!(nom, Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre, _)) {
             return Ok(None);
         }

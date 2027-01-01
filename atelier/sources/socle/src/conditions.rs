@@ -33,7 +33,21 @@ macro_rules! conditions {
         }
 
         impl crate::valeur_de_texte::Designation for $nom {}
+
+        impl crate::grandeurs::Nommee for $nom {
+            const TYPE: crate::grandeurs::TypeDUnMot = crate::grandeurs::TypeDUnMot::Condition(Condition::$nom);
+
+            fn valeur(&self) -> crate::grandeurs::ValeurDUnMot {
+                crate::grandeurs::ValeurDUnMot::OuiNon(self.0)
+            }
+        }
         )*
+
+        /// Leur liste fermee.
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+        pub enum Condition {
+            $($nom,)*
+        }
 
         /// Ce que `$m` fait de chaque condition.
         #[macro_export]

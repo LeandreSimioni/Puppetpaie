@@ -18,7 +18,7 @@ use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
 mod notions;
-pub use notions::{DeLaPaie, EnCentimes, Nommee, Notion, Quantite, TypeDUnMot};
+pub use notions::{DeLaPaie, DureeDUnePersonne, EnCentimes, Nommee, Notion, Quantite, TypeDUnMot, ValeurDUnMot};
 pub use par::{aux_heures_de_sa_case, au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert

@@ -56,6 +56,11 @@ impl From<String> for Faute {
 /// Au-dela, aucun jour de cette sorte ne viendra.
 const UN_AN: u16 = 366;
 
+/// Le nom d'une duree que la paie donne, et en quoi elle se compte : « anciennete, en mois ».
+pub(crate) fn comptee_en(nom: &str, unite: &str) -> String {
+    format!("{}, en {}", nom, unite)
+}
+
 /// Une date est un nombre, l'annee, le mois, le jour (20260131) : deux dates se comparent.
 fn en_nombre(j: &Jour) -> Result<Decimal, String> {
     j.aaaammjj().parse().map_err(|e: rust_decimal::Error| e.to_string())
@@ -193,7 +198,7 @@ impl Marche<'_> {
             return self.chez(article, &nu, en);
         }
         if let Some(u) = en {
-            let demande = format!("{}, en {}", nom, u);
+            let demande = comptee_en(&nom.to_string(), u);
             return Ok(Fraction(self.connu.valeur(&demande).ok_or_else(|| Faute::Manque(format!("il manque « {} »", demande)))?, Decimal::ONE, duree(u)));
         }
         let compte = match (nom, nom.sorte()) {

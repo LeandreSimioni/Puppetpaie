@@ -730,6 +730,11 @@ impl Age {
     pub fn au(naissance: &Jour, jour: &Jour) -> Age {
         Age(Anciennete::revolue(naissance, jour).ans_revolus())
     }
+
+    /// Ses mois ecrits (`Anciennete::mois_ecrits`).
+    pub fn mois_ecrits(self) -> String {
+        self.0.mois_ecrits()
+    }
 }
 
 impl From<Duree<EnMois>> for Age {

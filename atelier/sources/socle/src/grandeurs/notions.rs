@@ -2,8 +2,11 @@
 //! (`Notion`) : c'est en elles que le compilateur des textes traduit un mot qui entre dans un calcul, et c'est d'elles
 //! qu'une ligne montree tire son nom (`Notion::nom`).
 
+use crate::conditions::Condition;
+use crate::date::{Age, Anciennete};
+
 use super::{
-    AssietteDeLaCsg, AssietteDuChomage, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresDAbsence, HeuresRemunerees, HeuresSupplementaires, HeuresTravaillees, ImpotPreleve, IndemniteDeFinDeContrat, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
+    ecrit, AssietteDeLaCsg, AssietteDuChomage, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresDAbsence, HeuresRemunerees, HeuresSupplementaires, HeuresTravaillees, ImpotPreleve, IndemniteDeFinDeContrat, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
     PlafondDeLaSecuriteSociale, SalaireDeBase, SalaireRetabli, SalaireDeReferenceDeLaRupture, SalaireDeReferenceDuChomage, Smic,
 };
 
@@ -15,23 +18,61 @@ pub trait DeLaPaie: EnCentimes {
     fn en_montant(self) -> Montant;
 }
 
-/// Ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantite. Une regle recoit et rend ces types-la, et eux seuls.
+/// Ce qu'un mot des textes peut nommer : une notion de la paie, une quantite, une duree, ou une condition. Une regle recoit et rend ces
+/// types-la, et eux seuls.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
 #[serde(untagged)]
 pub enum TypeDUnMot {
     Notion(Notion),
     Quantite(Quantite),
+    Duree(DureeDUnePersonne),
+    Condition(Condition),
+}
+
+/// Une duree que les textes nomment.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Serialize, serde::Deserialize)]
+pub enum DureeDUnePersonne {
+    Age,
+    Anciennete,
 }
 
 impl TypeDUnMot {
+    /// Ceux qu'un texte nomme toujours ; une condition peut n'etre qu'une case.
     pub fn tous() -> impl Iterator<Item = TypeDUnMot> {
         Notion::TOUTES.iter().copied().map(TypeDUnMot::Notion).chain(Quantite::TOUTES.iter().copied().map(TypeDUnMot::Quantite))
+            .chain([DureeDUnePersonne::Age, DureeDUnePersonne::Anciennete].map(TypeDUnMot::Duree))
     }
 }
 
-/// Une grandeur qu'un mot des textes nomme.
-pub trait Nommee: Grandeur {
+/// La valeur de ce qu'un mot nomme, telle qu'une regle la recoit.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ValeurDUnMot {
+    Nombre(String),
+    Mois(String),
+    OuiNon(bool),
+}
+
+/// Ce qu'un mot des textes nomme.
+pub trait Nommee {
     const TYPE: TypeDUnMot;
+
+    fn valeur(&self) -> ValeurDUnMot;
+}
+
+impl Nommee for Anciennete {
+    const TYPE: TypeDUnMot = TypeDUnMot::Duree(DureeDUnePersonne::Anciennete);
+
+    fn valeur(&self) -> ValeurDUnMot {
+        ValeurDUnMot::Mois(self.mois_ecrits())
+    }
+}
+
+impl Nommee for Age {
+    const TYPE: TypeDUnMot = TypeDUnMot::Duree(DureeDUnePersonne::Age);
+
+    fn valeur(&self) -> ValeurDUnMot {
+        ValeurDUnMot::Mois(self.mois_ecrits())
+    }
 }
 
 macro_rules! quantites {
@@ -49,6 +90,10 @@ macro_rules! quantites {
         $(
         impl Nommee for $nom {
             const TYPE: TypeDUnMot = TypeDUnMot::Quantite(Quantite::$nom);
+
+            fn valeur(&self) -> ValeurDUnMot {
+                ValeurDUnMot::Nombre(ecrit::texte::dit(*self))
+            }
         }
         )*
     };
@@ -101,6 +146,10 @@ macro_rules! notions {
 
         impl Nommee for $nom {
             const TYPE: TypeDUnMot = TypeDUnMot::Notion(Notion::$nom);
+
+            fn valeur(&self) -> ValeurDUnMot {
+                ValeurDUnMot::Nombre(ecrit::texte::dit(*self))
+            }
         }
 
         impl DeLaPaie for $nom {
