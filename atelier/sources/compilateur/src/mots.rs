@@ -54,6 +54,8 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
                 match d {
                     _ if d.is_ascii_digit() => i += 1,
                     ',' | '.' if suit => i += 1,
+                    // « 6241-1-1 », un numero d'article sans sa lettre.
+                    '-' if suit => i += 1,
                     _ if d.is_whitespace() && chiffre_ou_blanc(&t, i) => i += 1,
                     _ => break,
                 }
@@ -69,7 +71,8 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
         let (debut, fin) = (place(depart), place(i));
         let ecrit: String = t[depart..i].iter().filter(|(_, d)| !d.is_whitespace()).flat_map(|(_, d)| d.to_lowercase()).collect::<String>().replace('’', "'");
         // « A compter du » : la capitale a perdu son accent.
-        let ecrit = if &phrase[debut..fin] == "A" { "à".to_string() } else { ecrit };
+        let au_debut = phrase[..debut].trim_end().chars().last().is_none_or(|c| ".:;°".contains(c));
+        let ecrit = if au_debut && &phrase[debut..fin] == "A" { "à".to_string() } else { ecrit };
         match CONTRACTIONS.iter().find(|(e, _)| *e == ecrit) {
             Some((_, mots)) => dits.extend(mots.iter().map(|m| Morceau { mot: (*m).to_string(), debut, fin })),
             None => dits.push(Morceau { mot: ecrit, debut, fin }),

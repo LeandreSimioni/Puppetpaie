@@ -47,6 +47,9 @@ struct Table<'a> {
     phrase: &'a str,
     morceaux: &'a [Morceau],
     cases: Vec<Vec<Case>>,
+    /// Ou chaque mot d'un lien est dit dans la phrase, et les liens dont tous les mots y sont.
+    ou_dits: BTreeMap<&'a str, Vec<bool>>,
+    liens: Vec<&'a Lien>,
 }
 
 /// Les lemmes qu'un morceau peut etre : lui-meme, et chaque mot du vocabulaire dont il est une forme.
@@ -57,19 +60,32 @@ fn est_le_mot(langue: &Langue, morceau: &str, mot: &str) -> bool {
         })
 }
 
-impl Table<'_> {
+impl<'a> Table<'a> {
+    fn neuve(langue: &'a Langue, phrase: &'a str, morceaux: &'a [Morceau]) -> Table<'a> {
+        let n = morceaux.len();
+        let mut ou_dits: BTreeMap<&str, Vec<bool>> = BTreeMap::new();
+        let des_liens = langue.liens.iter().flat_map(|l| &l.places).filter_map(Place::mot);
+        for m in des_liens {
+            ou_dits.entry(m).or_insert_with(|| morceaux.iter().map(|x| est_le_mot(langue, &x.mot, m)).collect());
+        }
+        let liens = langue.liens.iter().filter(|l| l.places.iter().filter_map(Place::mot).all(|m| ou_dits[m].contains(&true))).collect();
+        Table { langue, phrase, morceaux, cases: vec![vec![Case::new(); n + 1]; n], ou_dits, liens }
+    }
+
     fn texte(&self, i: usize, j: usize) -> &str {
         &self.phrase[self.morceaux[i].debut..self.morceaux[j - 1].fin]
     }
 
     fn mots_seuls(&self, i: usize, j: usize) -> Case {
         let mut case = Case::new();
+        // Un nom de plusieurs mots l'emporte sur ses mots un a un : « plafond de la securite sociale ».
+        let dits = j - i - 1;
         let mut pose = |nature: &str, regle: Arbre| {
-            case.entry(nature.to_string()).or_default().insert(Lecture { regle, sans_effet: Vec::new() }, 0);
+            case.entry(nature.to_string()).or_default().insert(Lecture { regle, sans_effet: Vec::new() }, dits);
         };
         let la = &self.morceaux[i..j];
         if let [seul] = la {
-            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) {
+            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || seul.mot.contains('-') && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
                 pose(NUMERO, Arbre::Mot(seul.mot.clone(), None));
             }
             if let Ok(n) = seul.mot.replace(',', ".").parse::<Decimal>() {
@@ -101,7 +117,7 @@ impl Table<'_> {
         }
         match premiere {
             Place::Mot(m) => {
-                if est_le_mot(self.langue, &self.morceaux[i].mot, m) {
+                if self.ou_dits[m.as_str()][i] {
                     self.pose(suite, i + 1, j, ici, deja, rend);
                 }
             }
@@ -116,7 +132,7 @@ impl Table<'_> {
                     (Some(a), Some(b)) => a == b,
                     _ => true,
                 };
-                if accorde && est_le_mot(self.langue, ecrit, m) {
+                if accorde && self.ou_dits[m.as_str()][i] {
                     self.pose(suite, i + 1, j, ici, deja, rend);
                 }
             }
@@ -179,7 +195,7 @@ impl Table<'_> {
         sans_effet.extend(pieces.iter().filter(|(n, ..)| *n != SANS_EFFET && !lien.donne.emploie(n)).map(|(_, _, _, i, k)| self.texte(*i, *k).to_string()));
         sans_effet.sort();
         let dits = lien.places.iter().filter(|p| !matches!(p, Place::Piece { .. })).count() + pieces.iter().map(|(_, _, d, ..)| d).sum::<usize>();
-        Some((Lecture { regle, sans_effet }, dits))
+        Some((Lecture { regle, sans_effet }, dits + usize::from(lien.au_plus_pres)))
     }
 
     fn remplit(&mut self) {
@@ -190,7 +206,7 @@ impl Table<'_> {
                 let mut case = self.mots_seuls(i, j);
                 loop {
                     let mut neuves = Vec::new();
-                    for lien in &self.langue.liens {
+                    for lien in &self.liens {
                         self.pose(&lien.places, i, j, &case, &mut Vec::new(), &mut |p| {
                             if let Some((l, dits)) = self.monte(lien, p) {
                                 if case.get(&lien.fait).and_then(|s| s.get(&l)).is_none_or(|d| *d < dits) {
@@ -206,6 +222,15 @@ impl Table<'_> {
                         let d = case.entry(nature).or_default().entry(l).or_default();
                         *d = dits.max(*d);
                     }
+                }
+                // Le lien le plus precis l'emporte, morceau par morceau, parmi ce qui est de la meme sorte.
+                for lectures in case.values_mut() {
+                    let mut plus: BTreeMap<Option<Sorte>, usize> = BTreeMap::new();
+                    for (l, d) in lectures.iter() {
+                        let p = plus.entry(l.regle.sorte()).or_insert(*d);
+                        *p = (*p).max(*d);
+                    }
+                    lectures.retain(|l, d| plus.get(&l.regle.sorte()) == Some(d));
                 }
                 self.cases[i][j] = case;
             }
@@ -242,7 +267,7 @@ pub const REGLE: &str = "règle";
 impl Langue {
     fn lit_une_phrase(&self, phrase: &str, morceaux: &[Morceau], avant: &[&Arbre]) -> Result<Lecture, Refus> {
         let n = morceaux.len();
-        let mut table = Table { langue: self, phrase, morceaux, cases: vec![vec![Case::new(); n + 1]; n] };
+        let mut table = Table::neuve(self, phrase, morceaux);
         table.remplit();
         // Le lien le plus precis l'emporte : « dans la limite de » n'est pas « dans » suivi d'un nom.
         let toutes: Vec<(&Lecture, &usize)> = table.cases[0][n].get(REGLE).into_iter().flatten().filter(|(l, _)| l.regle.sorte() == Some(Sorte::Regle)).collect();
@@ -299,8 +324,28 @@ impl Langue {
         let tete = if morceaux[..tete].iter().any(|m| !m.mot.chars().all(char::is_alphanumeric)) { tete } else { 0 };
         let queue = morceaux.iter().rev().take_while(|m| matches!(m.mot.as_str(), ";" | "." | ":")).count();
         let fin = morceaux.len() - queue;
-        let vide = |m: &Morceau| self.mots.iter().any(|(f, mot)| mot.nature == LIAISON && f.iter().any(|f| f.len() == 1 && f[0] == m.mot));
-        let (ecartes, restent): (Vec<Morceau>, Vec<Morceau>) = morceaux.into_iter().take(fin).skip(tete).partition(vide);
+        let liaisons: Vec<&Vec<String>> = self.mots.iter().filter(|(_, mot)| mot.nature == LIAISON).flat_map(|(f, _)| f).collect();
+        let (mut ecartes, mut restent) = (Vec::new(), Vec::new());
+        let mut suite = morceaux.into_iter().take(fin).skip(tete).collect::<Vec<_>>();
+        while !suite.is_empty() {
+            let dite = liaisons.iter().filter(|f| f.len() <= suite.len() && f.iter().zip(&suite).all(|(a, b)| *a == b.mot)).map(|f| f.len()).max();
+            let Some(longueur) = dite else {
+                restent.push(suite.remove(0));
+                continue;
+            };
+            let apres = suite.split_off(longueur);
+            // « est arrondi, s'il y a lieu, a » : ses deux virgules partent avec lui.
+            if apres.first().is_some_and(|m| m.mot == ",") && restent.last().is_some_and(|m: &Morceau| m.mot == ",") {
+                restent.pop();
+                suite.extend(apres.into_iter().skip(1));
+                let suivent = suite.split_off(longueur);
+                ecartes.push(suite.iter().map(|m| m.mot.as_str()).collect::<Vec<_>>().join(" "));
+                suite = suivent;
+                continue;
+            }
+            ecartes.push(suite.iter().map(|m| m.mot.as_str()).collect::<Vec<_>>().join(" "));
+            suite = apres;
+        }
         // « peut, toutefois, exceder » : ses virgules partent avec lui.
         let mut out: Vec<Morceau> = Vec::new();
         for m in restent {
@@ -309,7 +354,7 @@ impl Langue {
                 out.push(m);
             }
         }
-        (out, ecartes.into_iter().map(|m| m.mot).collect())
+        (out, ecartes)
     }
 
     /// Un nom est feminin, masculin, ou le vocabulaire ne le dit pas.

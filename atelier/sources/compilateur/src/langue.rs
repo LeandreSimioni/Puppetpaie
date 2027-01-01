@@ -28,6 +28,9 @@ struct LienEcrit {
     fait: String,
     dit: Vec<String>,
     donne: String,
+    /// Le complement tient au mot qu'il suit : « verses a compter du » avant « s'appliquent… a compter du ».
+    #[serde(default)]
+    au_plus_pres: bool,
 }
 
 /// La piece qu'un lien declare sans effet, l'article.
@@ -41,6 +44,15 @@ pub enum Place {
     Accorde(String, String),
     /// « [mention~N M] » : son participe se rapporte a N, le nom le plus proche qui s'accorde avec lui.
     Piece { nature: String, avec: Option<String>, nom: String },
+}
+
+impl Place {
+    pub fn mot(&self) -> Option<&str> {
+        match self {
+            Place::Mot(m) | Place::Accorde(m, _) => Some(m),
+            Place::Piece { .. } => None,
+        }
+    }
 }
 
 /// Ce qu'un lien rend, ecrit avec les noms de ses places.
@@ -57,6 +69,7 @@ pub struct Lien {
     pub dit: String,
     pub places: Vec<Place>,
     pub donne: Modele,
+    pub au_plus_pres: bool,
 }
 
 #[derive(Debug)]
@@ -172,7 +185,7 @@ impl Langue {
                         _ => {}
                     }
                 }
-                liens.push(Lien { fait: l.fait.clone(), dit: dit.clone(), places, donne: donne.clone() });
+                liens.push(Lien { fait: l.fait.clone(), dit: dit.clone(), places, donne: donne.clone(), au_plus_pres: l.au_plus_pres });
             }
         }
         Ok(Langue { mots, liens })

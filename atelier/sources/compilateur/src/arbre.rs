@@ -15,6 +15,8 @@ pub enum Operation {
     PlusGrand,
     /// Arrondi au multiple le plus proche : ce qu'on arrondit, puis le pas ; un demi monte.
     Arrondi,
+    /// Arrondi au multiple au-dessus.
+    ArrondiAuDessus,
     /// Ce qu'on compte : « le nombre de jours ».
     Nombre,
     Depasse,
@@ -143,7 +145,7 @@ impl Arbre {
             (O::Fois, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(b))),
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
             (O::Plus | O::Moins | O::PlusPetit | O::PlusGrand, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
-            (O::Arrondi, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            (O::Arrondi | O::ArrondiAuDessus, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
             (O::Nombre, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
@@ -352,16 +354,23 @@ impl Arbre {
                 Ok(Arbre::Fait(o, vec![condition.clone(), de(regle, &lus)?]))
             }
             (O::Et | O::Ou, [a, b]) => {
+                // « son taux est fixe a…, a la charge de… » : le meme nom, redit, reste celui qu'on a trouve.
+                let ecrit = a.sujet();
                 let a = de(a, &[])?;
+                let garde = Arbre::Mot(format!("={}", a), None);
                 let mut lus = Vec::new();
                 a.sujets(&mut lus);
-                let b = de(b, &lus)?;
+                let b = de(&b.partout(&|x| (Some(x) == ecrit).then(|| garde.clone())), &lus)?;
+                let b = match a.sujet() {
+                    Some(dit) => b.partout(&|x| (*x == garde).then(|| dit.clone())),
+                    None => b,
+                };
                 Ok(Arbre::Fait(o, vec![a, b]))
             }
             (O::Egal | O::Ajuste | O::Est | O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus, [sujet, suite]) => {
                 // Le meme nom, redit dans la suite (« X est reduit de »), reste le meme nom.
                 let dit = de(sujet, &[])?;
-                let garde = Arbre::Mot(String::new(), None);
+                let garde = Arbre::Mot(format!("={}", dit), None);
                 let nom = dit.un_nom().clone();
                 let suite = de(&suite.partout(&|a| (a == sujet).then(|| garde.clone())), &[&nom])?;
                 let suite = suite.partout(&|a| (*a == garde).then(|| dit.clone()));
@@ -446,6 +455,7 @@ impl std::fmt::Display for Arbre {
             (O::PlusPetit, [a, b]) => write!(f, "le plus petit de ({} ; {})", a, b),
             (O::PlusGrand, [a, b]) => write!(f, "le plus grand de ({} ; {})", a, b),
             (O::Arrondi, [a, b]) => write!(f, "arrondi de ({}) à {} le plus proche", a, b),
+            (O::ArrondiAuDessus, [a, b]) => write!(f, "arrondi de ({}) à {} au-dessus", a, b),
             (O::Nombre, [a]) => write!(f, "nombre de {}", a),
             (O::Depasse, [a, b]) => write!(f, "{} > {}", a, b),
             (O::AuMoins, [a, b]) => write!(f, "{} ≥ {}", a, b),

@@ -112,6 +112,10 @@ impl Marche<'_> {
                 }
                 Fraction(compte.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero) * pas, Decimal::ONE)
             }
+            O::ArrondiAuDessus if !a2.is_zero() => {
+                let pas = a2 / b2;
+                Fraction((a1 / fois(b1, pas)?).ceil() * pas, Decimal::ONE)
+            }
             _ => return Err(trop()),
         })
     }
