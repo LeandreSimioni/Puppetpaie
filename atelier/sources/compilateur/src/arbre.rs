@@ -287,6 +287,8 @@ impl Arbre {
             (O::DemiMonte, [Valeur(_), Valeur(_)]) => Some(Regle),
             (O::Evolution, [Valeur(_)]) => Some(Valeur(Unite::AUCUNE)),
             (O::Tel, [n @ (Valeur(_) | Chose), Fait]) => Some(n.clone()),
+            // Deux calculs l'un a cote de l'autre ne se citent pas : ils s'additionnent, ou l'un des deux vaut.
+            (O::Liste, _) if pieces.iter().any(|p| matches!(p, Arbre::Fait(O::Fois | O::Divise | O::Plus | O::Moins, _))) => None,
             (O::Liste, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
             (O::Liste, [Chose, Chose]) => Some(Chose),
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
@@ -436,7 +438,7 @@ impl Arbre {
     pub fn sujet(&self) -> Option<&Arbre> {
         match self {
             Arbre::Fait(Operation::Si | Operation::Deroge, p) => p[1].sujet(),
-            Arbre::Fait(Operation::Affirme | Operation::Et | Operation::Ou | Operation::Non, p) => p[0].sujet(),
+            Arbre::Fait(Operation::Affirme | Operation::Et | Operation::Ou | Operation::Non | Operation::Permis | Operation::Doit | Operation::AuPlusTard | Operation::AuPlusTot, p) => p[0].sujet(),
             Arbre::Fait(Operation::Egal | Operation::Ajuste | Operation::Est | Operation::Depasse | Operation::AuMoins | Operation::Inferieur | Operation::AuPlus, p) => Some(p[0].dont_on_parle()),
             _ => None,
         }
@@ -573,7 +575,7 @@ impl Arbre {
                 }
                 Ok(Arbre::Fait(o, vec![de(nom, &[])?]))
             }
-            (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON => match connus.first() {
+            (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON => match connus.iter().find(|s| s.coeur().is_some()) {
                 // « le montant du salaire… son montant » : celui du salaire.
                 Some(Arbre::Fait(O::De, q)) if q[0].coeur() == nom.coeur() => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, q[1].clone()])),
                 Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()])),
