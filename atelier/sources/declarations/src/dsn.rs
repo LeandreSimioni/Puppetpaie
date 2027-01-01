@@ -1942,7 +1942,7 @@ contrat). Rien n'est écrit.",
 /// `casc_svp` : la CASC-SVP de ce mois, a placer (`placer`), ou `None`.
 fn casc_svp(ctx: &Contexte, ent: &ChampsEntreprise, orgs: &Organismes, mois: Mois) -> R<Option<AContribuer>> {
     let base = droit::adhesions::casc_svp_base()?;
-    if ent.idcc.dite() != Some(&base.idcc) || mois < base.dsn.depuis.mois_civil() {
+    if ent.idcc.dite() != Some(&base.idcc) || mois < base.dsn.depuis()? {
         return Ok(None);
     }
     let (an, eff) = (mois.annee(), ctx.effectif()?);

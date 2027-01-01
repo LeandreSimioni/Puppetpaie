@@ -3,7 +3,7 @@
 //! Thalie Sante des intermittents, par exemple, n'existe qu'a partir du 01/01/2026 : la fiche de parametrage Audiens
 //! version 139 le dit (`ParametresContrats DateDebutValidite="01012026"`, contrat `TSINTERMITTENTS` ;
 //! `atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml`, l. 305-307), et
-//! `logiciel/donnees/organismes-base.json` le porte (`depuis`).
+//! `logiciel/donnees/organismes-base.json` l'y lit (`datee`).
 //!
 //! UN SEUL CRITERE, partout : un contrat vaut pour une periode qu'il couvre, au moins un jour. Le calcul et la DSN
 //! d'un mois ne lisent que ceux-la, une affiliation (bloc S21.G00.70) ne rattache qu'a eux, et la Configuration ne
@@ -67,7 +67,6 @@ regle! {
     pub struct CascDsn {
         pub contrat: crate::organismes::ReferenceDeContrat,
         pub organisme: crate::organismes::IdentifiantDOrganisme,
-        pub depuis: Jour,
     }
     designe {
         pub identifiant: crate::organismes::ReferenceDAdhesion,
@@ -75,10 +74,17 @@ regle! {
     }
 }
 
+impl CascDsn {
+    /// Le mois depuis lequel la DSN la porte.
+    pub fn depuis(&self) -> R<socle::mois::Mois> {
+        self.source.jour().map(|j| j.mois_civil()).ok_or_else(|| socle::fichiers::absent("le jour depuis lequel la DSN porte la CASC-SVP"))
+    }
+}
+
 /// LA LECTURE DE `casc-svp-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn casc_svp_base() -> R<Arc<CascSvp>> {
     static CACHE: OnceLock<Arc<CascSvp>> = OnceLock::new();
-    socle::forme::livree(&CACHE, crate::donnee!("casc-svp-base.json"), socle::du_logiciel!("La table livrée de la CASC-SVP ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("casc-svp-base.json"), socle::du_logiciel!("La table livrée de la CASC-SVP ne se lit pas."), |lue: CascSvp| lue.dsn.depuis().map(|_| lue))
 }
 
 /// L'ADHESION CASC-SVP d'une compagnie de la 3090 qui n'en est pas exemptee (`bareme::casc_exemptee`), ou `None`.

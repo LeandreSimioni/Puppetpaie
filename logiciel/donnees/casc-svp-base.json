@@ -4,7 +4,6 @@
   "dsn": {
     "contrat": "CASCSVP",
     "organisme": "P0983",
-    "depuis": "2025-01-01",
     "identifiant": "100",
     "lignes_bulletin": [
       "ccn"
@@ -29,6 +28,7 @@
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
           "lien": "https://casc-svp.portailce.com/Article/Article/9",
+          "datee": "La déclaration des",
           "phrases": ["La déclaration des"]
         },
         {

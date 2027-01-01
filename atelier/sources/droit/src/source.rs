@@ -639,6 +639,11 @@ impl Fondement {
         self.0.iter().collect()
     }
 
+    /// Le jour que dit celui de ses textes qui en porte un.
+    pub fn jour(&self) -> Option<socle::date::Jour> {
+        self.0.iter().find_map(|s| s.date).map(crate::grammaire::DateDUnTexte::jour)
+    }
+
     pub fn reunis(fondements: Vec<&Fondement>) -> Option<Fondement> {
         let (premier, autres) = fondements.split_first()?;
         if autres.iter().all(|f| f == premier) {

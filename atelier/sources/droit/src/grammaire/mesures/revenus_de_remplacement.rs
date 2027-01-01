@@ -107,7 +107,7 @@ impl Calculs {
         let (tous, la_crds, plein_taux, part_deductible, la_csg) = (&self.revenus_de_remplacement, CRDS, PLEIN, PART_DEDUCTIBLE, CSG);
         let part = |sur, prelevee_au| PartDesignee { pour: None, colonne: None, sur, qui: None, prelevee_au };
         let lu = |cotisation: &NomDeCotisation, definition: &NomDeDefinition, part| self.taux(cotisation, definition, part, verse_le)?.ok_or_else(|| socle::fichiers::absent("ce qui se retient d'un revenu de remplacement"));
-        let crds = lu(&la_crds, &plein_taux, part(Some(Sur::NonDite), None))?;
+        let crds = lu(&la_crds, &plein_taux, part(Some(Sur::TouteLaRemuneration), None))?;
         let plein = lu(&la_csg, &plein_taux, part(None, None))?;
         let a_part = tous.a_part(revenu, verse_le);
         let deductible = lu(&la_csg, &part_deductible, part(None, a_part))?;

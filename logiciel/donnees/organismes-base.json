@@ -831,13 +831,13 @@
       "tsintermittents": {
         "nom": "Thalie Santé, santé au travail des intermittents",
         "libelle": "TSINTERMITTENTS",
-        "depuis": "2026-01-01",
         "organisme": "P0983",
         "reference": "103",
         "source": {
           "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
           "emetteur": "audiens",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+          "datee": "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\"",
           "phrases": ["<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE", "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\""]
         }
       }

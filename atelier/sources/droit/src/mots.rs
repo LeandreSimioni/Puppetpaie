@@ -256,7 +256,6 @@ regles! {
         pub paie_d_un_apprenti: Fondement,
         pub forfait_social: Fondement,
         pub comite: TextesDuComite,
-        pub deduction_des_heures_supplementaires: Fondement,
         pub travailleurs_handicapes: Fondement,
         pub echeance_de_la_dsn: Fondement,
         pub hors_de_la_casc: Fondement,

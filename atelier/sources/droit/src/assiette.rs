@@ -112,16 +112,22 @@ impl Assiette {
     /// LA PART DE LA REMUNERATION QU'ELLE PREND, celle qu'un texte dit d'un taux ; aucune : une assiette a elle.
     pub fn prise_sur(self) -> Option<Sur> {
         match self {
-            Assiette::Brut | Assiette::BrutDfs | Assiette::BrutX115 | Assiette::BrutX115Dfs | Assiette::BrutX110 | Assiette::BrutX110Dfs => Some(Sur::TouteLaRemuneration),
+            Assiette::Brut | Assiette::BrutDfs | Assiette::BrutX115 | Assiette::BrutX115Dfs | Assiette::BrutX110 | Assiette::BrutX110Dfs | Assiette::BrutCs => Some(Sur::TouteLaRemuneration),
             Assiette::Csg | Assiette::CsgRemplacement | Assiette::CsgRemplacementEcretee | Assiette::CsgDesHeuresExonerees => Some(Sur::TouteLaRemuneration),
             Assiette::T1Journaliere | Assiette::T1Mensuelle | Assiette::T1MensuelleX115 | Assiette::T1Annuelle => Some(Sur::Tranche1),
             Assiette::BrutPlafonne | Assiette::BrutPlafonneDfs | Assiette::BrutX115Plafonne | Assiette::BrutX115PlafonneDfs => Some(Sur::Tranche1),
             Assiette::T2Journaliere | Assiette::T2Mensuelle | Assiette::T2Annuelle => Some(Sur::Tranche2),
             Assiette::T2PrevoyanceJournaliere | Assiette::T2Conventionnelle => Some(Sur::Tranche2DeLaPrevoyance),
             Assiette::Cet | Assiette::CetMensuelle | Assiette::CetAnnuelle | Assiette::T1T2Mensuelle => Some(Sur::Tranches1Et2),
-            Assiette::BrutChomage => Some(Sur::AssietteDuChomage),
+            Assiette::BrutChomage | Assiette::Apec | Assiette::ApecMensuelle => Some(Sur::AssietteDuChomage),
+            Assiette::ForfaitSocial => Some(Sur::ContributionsDePrevoyance),
             _ => None,
         }
+    }
+
+    /// SE PREND-ELLE SUR CE QUE DIT LE TEXTE D'UN TAUX ? L'assiette d'un jour se partage entre deux lignes.
+    pub fn se_prend_sur(self, sur: Sur) -> bool {
+        self.prise_sur() == Some(sur) || matches!((self, sur), (Assiette::T1Journaliere | Assiette::ApecT2Journaliere, Sur::AssietteDuChomage))
     }
 
     /// SA VALEUR EST-ELLE DES HEURES (le nombre des heures en plus d'un salarie paye au mois, S21.G00.58) ? Toute autre

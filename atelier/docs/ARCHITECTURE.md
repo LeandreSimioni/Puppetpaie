@@ -85,7 +85,7 @@ que par la structure :
   entre seul (`MotsSeuls` refuse un bout de phrase), rangé par son sens dans `choix_de_sens`, et refusé si aucun texte ne l'emploie. Le but qu'une
   phrase se donne (« afin de », « pour permettre ») se lit jusqu'au bout de sa proposition et se rend à part (`Calculs::buts`) ; s'il dit un taux, un
   montant ou une condition, la phrase se refuse. Un mot qui change le calcul (« dans la limite de », « moins de ») est une règle, ou porte son texte.
-  **Ce qu'un texte ne dit pas ne se suppose pas** : un taux sans assiette s'écrit « (assiette non dite) ».
+  **Ce qu'un texte ne dit pas ne se suppose pas** : une cotisation du vocabulaire dont aucun texte ne dit l'assiette se refuse.
   **Le taux et son assiette sortent ensemble de la phrase** (`TauxLu::sur`, `TauxDeCotisation::porte_sur`) : une ligne du barème dont la `base` ne prend pas cette part-là (`Assiette::prise_sur`) ne se lit pas, et le logiciel ne se fabrique pas. `"sur"` ne sert qu'à choisir, quand les textes disent plusieurs taux. Une ligne à qui son texte donne l'assiette d'une autre la nomme (`assiette_de` : la CASC-SVP et l'APPAV prennent celle de la retraite). Ce contrôle lit chaque couche du barème, pas leur empilement ; il ne voit ni un taux dont le texte ne dit pas l'assiette, ni les compléments, ni ce que le code compose.
   `textes phrases` écrit ce que Rust a compris de chaque phrase : la condition, le taux, l'assiette, le payeur, les dates, les buts laissés de côté.
   `textes comment-se-lit "<phrase>"` montre comment le lecteur lit déjà une phrase quelconque, ses mots inconnus compris : c'est la première étape d'un paquet.
@@ -95,7 +95,7 @@ que par la structure :
   désignée avant elle. `droit/build.rs` le fait pour toutes les données, et une phrase introuvable, qu'on ne sait pas situer, ou coupée (elle finit sur
   un mot de liaison, un guillemet ou une parenthèse ouverts ; elle commence sans majuscule) arrête la fabrication. Une phrase coupée par une page ou une
   colonne se rejoint à la lecture (`officiel::page`). Aucune ne s'écrit plus à la main.
-  La date d'un texte non plus : quand ses phrases ne la disent pas, `datee` désigne ce qui la dit (son titre, la balise du début de sa vigueur) et
+  La date d'un texte non plus : quand ses phrases ne la disent pas, `datee` désigne ce qui la dit (son titre, la balise du début ou de la fin de sa vigueur, la phrase qui dit un jour) et
   Rust y lit le jour (`grammaire::DateDUnTexte`).
 - **La porte des valeurs du dehors** : une donnée livrée ne se lit que par `socle::forme::livree`, qui exige du fichier
   entier qu'il soit une `Regle` (`socle/src/valeur_de_texte.rs`) : des valeurs prises dans leur texte (`regle!`), des groupes
@@ -2436,7 +2436,7 @@ config/effectifs.json                   son effectif, écrit par le moteur depui
 ```
 
 **Le socle est une seule suite de valeurs datées, sans année.** Chaque règle de `bareme.json` est une liste
-`{depuis, valeur}`, la plus ancienne d'abord ; la première vaut depuis le début de nos données (`debut`), et chaque
+`{depuis, valeur}` (ou `{source, valeur}`, quand la source est datée), la plus ancienne d'abord ; la première vaut depuis le début de nos données (`debut`), et chaque
 `depuis` qui suit se lit dans le texte de sa valeur, comme elle (`datee::regle`) ; une valeur vaut de son `depuis` jusqu'au `depuis` suivant de la
 même case (une `valeur` nulle finit la case). Les tableaux de lignes (`rubriques_bulletin`,
 `cotisations_dsn`, les sections d'un statut, d'une nature) ne se datent pas : une ligne qui ne vaut pas toujours nomme ce

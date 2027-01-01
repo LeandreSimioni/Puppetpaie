@@ -434,6 +434,6 @@ pub(crate) fn de_la_paie(ctx: &Contexte, lignes: &[crate::LignePaie], lb: &[Lign
     }
     let supplementaires = supplementaires_payees(lb, &regles)?;
     // Le seuil ne sert qu'a la deduction patronale, des heures supplementaires seules.
-    let au_moins_vingt = !supplementaires.est_nul() && ctx.effectif()?.atteint(droit::grammaire::calculs()?.effectifs.deduction_des_heures_supplementaires.effectif, ctx.lue_au.annee())?;
+    let au_moins_vingt = !supplementaires.est_nul() && ctx.effectif()?.atteint(droit::grammaire::calculs()?.mesures.heures_en_plus.seuil_de_la_deduction, ctx.lue_au.annee())?;
     Ok(Some(HeuresEnPlus { remuneration, heures: supplementaires.en_heures() + complementaires_payees(lb, &regles)?, supplementaires, au_moins_vingt, deja: deja()? }))
 }

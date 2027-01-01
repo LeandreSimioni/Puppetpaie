@@ -365,7 +365,7 @@ impl Lecture<'_> {
         // contribution que la DSN ne declare pas encore reste due a l'organisme que son conseil de gestion designe, qu'aucun
         // texte depose ne nomme (CCNEAC III.3.1 pour le FNAS) : a repartir.
         let casc = droit::adhesions::casc_svp_base()?;
-        if self.ctx.entreprise.idcc.dite() == Some(&casc.idcc) && self.mois >= casc.dsn.depuis.mois_civil() && casc.dsn.lignes_bulletin.contains(id) {
+        if self.ctx.entreprise.idcc.dite() == Some(&casc.idcc) && self.mois >= casc.dsn.depuis()? && casc.dsn.lignes_bulletin.contains(id) {
             nommes.push(
                 self.orgs
                     .adhesion_du_contrat(&casc.dsn.contrat)

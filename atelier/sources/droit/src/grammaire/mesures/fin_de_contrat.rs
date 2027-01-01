@@ -338,7 +338,7 @@ impl<'a> Lecteur<'a> {
             };
             Ok(SeuilEnPlafonds { plafonds: x.borne()?, source: textes.clone() })
         }));
-        let cotisations = f.note(self.facon(&t.cotisations.source, &[n("affiliation"), n("regime_general"), REMUNERATION, Lu::Regle(Regle::PrisEnCompte)], formules));
+        let cotisations = f.note(self.facon(&t.cotisations.source, &[n("affiliation"), n("regime_general"), REMUNERATION], formules));
         let impot = f.note(self.operation(&t.impot.source, &[Lu::Regle(Regle::AuDelaDe), PLAFOND, REMUNERATION, n("imposable")], formules));
         let tout = (|| Some(RegimeAuPlafond { ruptures: ruptures?, exoneration: exoneration?, au_premier_euro: au_premier_euro?, cotisations: cotisations?, versements: loi_de_finances?.clone(), impot: impot? }))();
         f.sinon(tout)

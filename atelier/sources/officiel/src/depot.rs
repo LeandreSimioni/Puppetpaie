@@ -31,7 +31,7 @@ pub const DECISIONS: CheminRelatif = CheminRelatif::du_moteur("atelier/reference
 
 const PHRASES: &str = "phrases";
 const CITATION: &str = "citation";
-/// Les premiers mots de ce qui date le texte (son titre, le debut de sa vigueur), puis cela, entier.
+/// Les premiers mots de ce qui date le texte (son titre, sa vigueur, la phrase qui dit un jour), puis cela, entier.
 const DATEE: &str = "datee";
 const DATE: &str = "date";
 const ENDROIT: [&str; 6] = ["fichier", "article", "idcc", "lien", PHRASES, DATEE];

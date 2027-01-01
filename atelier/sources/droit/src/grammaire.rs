@@ -114,6 +114,8 @@ pub enum Sur {
     AssietteDuChomage,
     /// La part d'une indemnite de fin de contrat que l'assiette des cotisations exclut.
     PartExclue,
+    /// Ce que l'employeur verse a la prevoyance.
+    ContributionsDePrevoyance,
     /// Son texte ne dit pas sur quoi.
     NonDite,
 }
@@ -580,6 +582,7 @@ enum AssietteLue {
     NonDite,
     TouteLaRemuneration,
     PartExclue,
+    ContributionsDePrevoyance,
     Une(Tranche),
 }
 
@@ -589,6 +592,7 @@ impl std::fmt::Display for AssietteLue {
             AssietteLue::NonDite => f.write_str("(assiette non dite)"),
             AssietteLue::TouteLaRemuneration => f.write_str("de la rémunération"),
             AssietteLue::PartExclue => f.write_str("de la part de l'indemnité exclue des cotisations"),
+            AssietteLue::ContributionsDePrevoyance => f.write_str("des contributions de prévoyance de l'employeur"),
             AssietteLue::Une(t) => {
                 f.write_str("de la rémunération")?;
                 if let Some(Plafonds(n)) = t.au_dela_de {
@@ -713,6 +717,7 @@ impl Tranches {
             Sur::TouteLaRemuneration => AssietteLue::TouteLaRemuneration,
             Sur::NonDite => AssietteLue::NonDite,
             Sur::PartExclue => AssietteLue::PartExclue,
+            Sur::ContributionsDePrevoyance => AssietteLue::ContributionsDePrevoyance,
             Sur::Tranche1 => AssietteLue::Une(self.la_1),
             Sur::Tranche2 => AssietteLue::Une(self.la_2),
             Sur::Tranche2DeLaPrevoyance => AssietteLue::Une(self.la_2_de_la_prevoyance),
@@ -722,7 +727,7 @@ impl Tranches {
     }
 
     fn dite(&self, lue: AssietteLue) -> Option<Sur> {
-        [Sur::TouteLaRemuneration, Sur::NonDite, Sur::PartExclue, Sur::Tranche1, Sur::Tranche2, Sur::Tranche2DeLaPrevoyance, Sur::Tranches1Et2, Sur::AssietteDuChomage].into_iter().find(|s| self.lue(*s) == lue)
+        [Sur::TouteLaRemuneration, Sur::NonDite, Sur::PartExclue, Sur::ContributionsDePrevoyance, Sur::Tranche1, Sur::Tranche2, Sur::Tranche2DeLaPrevoyance, Sur::Tranches1Et2, Sur::AssietteDuChomage].into_iter().find(|s| self.lue(*s) == lue)
     }
 }
 
@@ -1128,6 +1133,11 @@ const CSG: NomDeCotisation = NomDeCotisation::du_moteur("contribution_sociale_ge
 const CAISSE_D_ASSURANCE_VIEILLESSE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("caisse_d_assurance_vieillesse");
 const HORS_TAXES: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("hors_taxes");
 const TOUTES_TAXES: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("toutes_taxes");
+const OU: Lu = Lu::Regle(Regle::Ou);
+const AVANTAGE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("avantage");
+const AFFILIATION: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("affiliation");
+const CONTRIBUTIONS_DE_PREVOYANCE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("contributions_de_prevoyance");
+const PERSONNE_PHYSIQUE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("personne_physique");
 const IMPOT_SUR_LE_REVENU: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("impot_sur_le_revenu");
 const RUPTURE_CONVENTIONNELLE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("rupture_conventionnelle");
 const MISE_A_LA_RETRAITE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("mise_a_la_retraite");
@@ -1328,7 +1338,14 @@ impl<'a> Lecteur<'a> {
                     sources.push((*s).clone());
                 }
             }
-            let parts = ensemble.parts(&Fondement::de(sources.into())).ok_or_else(|| socle::refus!("Les textes d'une cotisation ne disent pas tous ses taux ({}).", nom))?;
+            let mut parts = ensemble.parts(&Fondement::de(sources.into())).ok_or_else(|| socle::refus!("Les textes d'une cotisation ne disent pas tous ses taux ({}).", nom))?;
+            if let Some(texte) = &c.assiette {
+                let sur = AssietteLue::Une(self.assiette(nom)?.tranche());
+                for p in parts.iter_mut().filter(|p| p.sur == AssietteLue::NonDite) {
+                    p.source = Fondement::reunis(vec![&p.source, texte]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
+                    p.sur = sur;
+                }
+            }
             Ok(Version { a_compter_du, parts })
         });
         let mut versions = versions.collect::<R<Vec<Version>>>()?;
@@ -1337,6 +1354,9 @@ impl<'a> Lecteur<'a> {
             if let (Some(avant), Some(neuve)) = (avant.last(), apres.first_mut()) {
                 neuve.garde_l_assiette_de(avant)?;
             }
+        }
+        if !points && versions.iter().flat_map(|v| &v.parts).any(|p| p.sur == AssietteLue::NonDite) {
+            return Err(socle::refus!("Aucun texte ne dit sur quoi porte un taux de cette cotisation ({}).", nom));
         }
         Ok(Cotisation { versions, points })
     }
@@ -1444,6 +1464,7 @@ impl<'a> Lecteur<'a> {
             (MotCalcule::Tranche2, Some(QuelleTranche2::RetraiteComplementaire)) => Some(t.la_2),
             (MotCalcule::Tranche2, Some(QuelleTranche2::Prevoyance)) => Some(t.la_2_de_la_prevoyance),
             (MotCalcule::Tranches1Et2, _) => Some(t.les_deux),
+            (MotCalcule::AssietteDuChomage, _) => Some(t.du_chomage),
             _ => None,
         }
     }
@@ -2094,11 +2115,28 @@ impl Phrase<'_> {
                 Lu::PrevuPar(a) if nommee || self.lecteur.connait_l_article(c, &a) => {}
                 Lu::Notion(n) if n == HORS_TAXES && hors_taxes.is_none() => hors_taxes = Some(d.taux.pop().ok_or_else(|| self.faute(PLACE))?),
                 Lu::Notion(n) if n == TOUTES_TAXES && hors_taxes.take().is_some_and(|ht| d.taux.last().is_some_and(|ttc| *ttc > ht)) => {}
-                Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU || n == CAISSE_D_ASSURANCE_VIEILLESSE => {}
+                Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU || n == CAISSE_D_ASSURANCE_VIEILLESSE || n == PERSONNE_PHYSIQUE => {}
                 Lu::Notion(n) if nommee && (n == RUPTURE_CONVENTIONNELLE || n == MISE_A_LA_RETRAITE) => {
                     self.part_exclue(c)?;
                     d.sur(AssietteLue::PartExclue);
                 }
+                // « toutes les sommes, ainsi que les avantages et accessoires […], dus en contrepartie ou a l'occasion d'un travail ».
+                Lu::Notion(n) if n == AVANTAGE => {
+                    let du_travail = [mesures::notion("du"), mesures::notion("contrepartie"), OU, OU, OU, mesures::notion("fonction"), Lu::Regle(Regle::Vaut), OU];
+                    if !du_travail.iter().all(|attendu| self.reste.next_if_eq(attendu).is_some()) {
+                        return Err(self.faute("elle ne dit pas ce que ces sommes rémunèrent"));
+                    }
+                    d.sur(AssietteLue::TouteLaRemuneration);
+                }
+                // « dues au titre de l'affiliation au regime general des personnes mentionnees aux articles … ».
+                Lu::Notion(n) if n == AFFILIATION => {
+                    let au_regime_general = self.reste.next_if_eq(&mesures::notion("regime_general")).is_some();
+                    while self.reste.next_if(|l| matches!(l, Lu::Article(_) | Lu::Regle(Regle::Et))).is_some() {}
+                    if !au_regime_general {
+                        return Err(self.faute("elle ne dit pas à quel régime"));
+                    }
+                }
+                Lu::Notion(n) if n == CONTRIBUTIONS_DE_PREVOYANCE => d.sur(AssietteLue::ContributionsDePrevoyance),
                 Lu::Regle(Regle::ALaChargeDe) if matches!(self.reste.peek(), Some(Lu::Qui(_))) => {}
                 Lu::Regle(Regle::TauxModule) if !d.taux.is_empty() => {}
                 Lu::Mot(MotDeLaPaie::Remuneration) => {
@@ -2259,6 +2297,23 @@ impl Phrase<'_> {
 
     /// La part de la remuneration dont elle vient de parler.
     fn part_de_la_remuneration(&mut self, la_2: Option<QuelleTranche2>) -> R<AssietteLue> {
+        let lecteur = self.lecteur;
+        // « sont comprises dans l'assiette des contributions dans la limite d'un plafond fixe a … ».
+        if let Some(Lu::Calcule(m)) = self.reste.next_if_eq(&Lu::Calcule(MotCalcule::AssietteDuChomage)) {
+            let tranche = lecteur.tranche(&m, la_2).ok_or_else(|| self.faute("elle ne dit aucune limite"))?;
+            if self.reste.next_if_eq(&Lu::Regle(Regle::DansLaLimiteDe)).is_some() && self.limite(la_2)? != tranche.dans_la_limite_de {
+                return Err(self.faute("sa limite n'est pas celle de l'assiette qu'elle nomme"));
+            }
+            return Ok(AssietteLue::Une(tranche));
+        }
+        // « avant tout abattement pour frais professionnel, hors application de plafond specifique que peuvent appliquer certains employeurs ».
+        if self.reste.next_if_eq(&mesures::notion("avant")).is_some() {
+            let entiere = [mesures::notion("abattement"), mesures::notion("frais"), Lu::Regle(Regle::Sauf), Lu::Mot(MotDeLaPaie::Plafond), mesures::notion("pouvoir"), Lu::Qui(Qui::Employeur)];
+            return match entiere.iter().all(|attendu| self.reste.next_if_eq(attendu).is_some()) {
+                true => Ok(AssietteLue::TouteLaRemuneration),
+                false => Err(self.faute("elle ne dit pas ce qui vient avant l'abattement")),
+            };
+        }
         self.reste.next_if_eq(&Lu::Regle(Regle::Et));
         let au_dela_de = match self.reste.next_if_eq(&Lu::Regle(Regle::AuDelaDe)) {
             Some(_) => {
@@ -2758,7 +2813,7 @@ fn en_chiffres(mots: &[String]) -> bool {
     matches!(mots, [j, m, a, ..] if [j, m, a].map(String::len) == [2, 2, 4] && [j, m, a].iter().all(|n| n.chars().all(|c| c.is_ascii_digit())))
 }
 
-/// CE QUI DATE UN TEXTE : le debut de sa vigueur, le jour d'une loi, ou la seule annee que dit son titre.
+/// CE QUI DATE UN TEXTE : le seul jour qu'il dit, celui d'une loi, ou la seule annee que dit son titre.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DateDUnTexte {
     Vigueur(Jour),
@@ -2776,8 +2831,9 @@ impl DateDUnTexte {
 }
 
 pub(crate) fn date_d_un_texte(date: &str) -> Option<DateDUnTexte> {
-    if let Some(vigueur) = date.strip_prefix("<DATE_DEBUT>") {
-        let [annee, mois, jour] = vigueur.strip_suffix("</DATE_DEBUT>")?.split('-').collect::<Vec<_>>()[..] else { return None };
+    let balise = |b: &str| date.strip_prefix(&format!("<{}>", b))?.strip_suffix(&format!("</{}>", b)).map(str::to_string);
+    if let Some(vigueur) = balise("DATE_DEBUT").or_else(|| balise("DATE_FIN")) {
+        let [annee, mois, jour] = vigueur.split('-').collect::<Vec<_>>()[..] else { return None };
         return socle::mois::jour_en_mots(jour, mois, annee).map(DateDUnTexte::Vigueur);
     }
     let mots = en_mots(date);
@@ -2785,6 +2841,10 @@ pub(crate) fn date_d_un_texte(date: &str) -> Option<DateDUnTexte> {
         if [loi, numero, du].map(String::as_str) == ["loi", "n°", "du"] {
             return jour_en_tete(jour).map(|(j, _)| DateDUnTexte::DUneLoi(j));
         }
+    }
+    let jours: Vec<Jour> = (0..mots.len()).filter_map(|i| mots.get(i..).and_then(jour_en_tete)).map(|(j, _)| j).collect();
+    if let [seul] = jours[..] {
+        return Some(DateDUnTexte::Vigueur(seul));
     }
     let annees: Vec<Annee> = mots.iter().filter(|m| m.len() == 4).filter_map(|m| annee_en_tete(std::slice::from_ref(m)).map(|(a, _)| a)).collect();
     match annees[..] {

@@ -59,6 +59,7 @@ pub struct HeuresEnPlusDeLaLoi {
     pub reduction_salariale: ReductionSalariale,
     pub deduction_sous_le_seuil: DeductionParHeure,
     pub deduction_au_seuil: DeductionParHeure,
+    pub seuil_de_la_deduction: Borne<Effectif>,
     pub exoneration_de_l_impot: ExonerationDeLImpot,
     pub net_exonere: ReduiteDeLaCsgDeductible,
     pub csg_des_heures_exonerees: CsgDesHeuresExonerees,
@@ -175,12 +176,12 @@ impl Lecteur<'_> {
             (Some(limite), Some(net), Some(s)) if Arrondi::a(Unite::Entier, Vers::LePlusProche).de(net) != limite => f.note(Err(self.faute(s, "son exemple ne rend pas la limite de la loi"))),
             _ => Some(()),
         };
-        let meme_seuil = match (sous, des, t.deduction_au_seuil.source.sources().first()) {
+        let seuil_de_la_deduction = match (sous, des, t.deduction_au_seuil.source.sources().first()) {
             (Some(sous), Some(des), Some(s)) if sous.nombre() != des.nombre() || sous.retient(des.nombre()) || !des.retient(des.nombre()) => f.note(Err(self.faute(s, "les deux déductions n'ont pas le même seuil"))),
-            _ => Some(()),
+            _ => des,
         };
         f.sinon((|| {
-            (meme_limite?, meme_seuil?);
+            meme_limite?;
             Some(HeuresEnPlusDeLaLoi {
                 pause_du_jour: pause_du_jour?,
                 par_semaine: par_semaine?,
@@ -191,6 +192,7 @@ impl Lecteur<'_> {
                 reduction_salariale: reduction_salariale?,
                 deduction_sous_le_seuil: deduction_sous_le_seuil?,
                 deduction_au_seuil: deduction_au_seuil?,
+                seuil_de_la_deduction: seuil_de_la_deduction?,
                 exoneration_de_l_impot: ExonerationDeLImpot { limite_annuelle: limite?, source: Fondement::reunis(vec![textes, au_dela])? },
                 net_exonere: net_exonere?,
                 csg_des_heures_exonerees: csg_des_heures_exonerees?,

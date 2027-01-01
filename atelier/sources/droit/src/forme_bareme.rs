@@ -62,7 +62,7 @@ const fn est_livree<R: Regle>() {}
 pub(crate) fn assiette_de_ses_taux<'a>(base: Option<Assiette>, taux: impl IntoIterator<Item = &'a Option<TauxDeCotisation>>) -> Result<(), String> {
     for t in taux.into_iter().flatten() {
         let sur = t.porte_sur().map_err(|e| e.phrase.to_string())?;
-        if sur != Sur::NonDite && base.and_then(Assiette::prise_sur) != Some(sur) {
+        if sur != Sur::NonDite && !base.is_some_and(|b| b.se_prend_sur(sur)) {
             return Err(format!("un taux de {:?} porte sur {:?}, et sa ligne se calcule sur {:?}", t.taux(), sur, base));
         }
     }
@@ -221,7 +221,7 @@ pub(crate) mod datee {
         type Value = RegleDatee<R>;
 
         fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("une valeur datée : son « depuis » (la première n'en a pas), sa « valeur » avec sa « source »")
+            f.write_str("une valeur datée : son « depuis » ou sa source datée (la première n'en a pas), sa « valeur » avec sa « source »")
         }
 
         fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Self::Value, A::Error> {
@@ -234,9 +234,10 @@ pub(crate) mod datee {
                     Cle::Depuis if lue.is_some() => return Err(A::Error::custom("une valeur du barème dit son « depuis » avant sa « valeur »")),
                     Cle::Depuis => dit = Some(m.next_value::<Lue<PriseDEffet>>()?.0),
                     Cle::Valeur => {
-                        let depuis = match dit {
-                            Some(p) => p.jour(),
-                            None => debut_lu::<A::Error>()?,
+                        let depuis = match (dit, source.as_ref().and_then(Fondement::jour)) {
+                            (Some(p), _) => p.jour(),
+                            (None, Some(jour)) => jour,
+                            (None, None) => debut_lu::<A::Error>()?,
                         };
                         decodee = depuis <= jour_lu::<A::Error>()?;
                         lue = Some(match decodee {
@@ -252,6 +253,9 @@ pub(crate) mod datee {
                 }
             }
             let (depuis, valeur) = lue.ok_or_else(|| A::Error::missing_field("valeur"))?;
+            if source.as_ref().and_then(Fondement::jour).is_some_and(|jour| dit.is_some() || jour != depuis) {
+                return Err(A::Error::custom("une valeur dit son jour une fois : son « depuis », ou sa « source » datée, avant sa « valeur »"));
+            }
             if let Some(dit) = dit {
                 let mots = match (&source, &valeur) {
                     (Some(s), _) => s.citations(),

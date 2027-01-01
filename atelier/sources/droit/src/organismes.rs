@@ -538,7 +538,6 @@ regle! {
     pub struct ContratDonne {
         pub libelle: ReferenceDeContrat,
         pub organisme: IdentifiantDOrganisme,
-        pub depuis: Option<Jour>,
     }
     designe {
         pub nom: Mots,
@@ -1031,7 +1030,7 @@ impl Attendu {
             libelle_defaut: None,
             reference: Some(c.reference.clone()),
             en_dsn_depuis: None,
-            depuis: c.depuis,
+            depuis: c.source.jour(),
             beneficiaires: crate::natures::Paie::Activite.au_pluriel().to_string(),
             quoi: c.nom.as_str().to_string(),
             organisme: Some(c.organisme.clone()),

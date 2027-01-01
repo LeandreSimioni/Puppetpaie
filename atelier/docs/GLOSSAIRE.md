@@ -536,7 +536,7 @@ lisent au-dessus du type, dans le code.
 | rang qu'un texte dit : « deuxième mois », « 1re semaine » | `socle::valeur_de_texte::RangDit` | `socle/src/valeur_de_texte.rs` |
 | temps qu'un texte dit, dans l'unité qu'il emploie | `socle::valeur_de_texte::TempsDit` | `socle/src/valeur_de_texte.rs` |
 | un mot courant que le logiciel lit sans qu'il change le calcul, seul et rangé par son sens : le choix qu'il en fait, visible | `droit::mots::MotsSeuls`, `droit::mots::SensDUnMot` | `droit/src/mots.rs` |
-| sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une part, ou rien de dit | `droit::grammaire::AssietteLue` | `droit/src/grammaire.rs` |
+| sur quoi un taux se prend, tel que son texte le dit : toute la rémunération, une tranche, la part exclue d'une indemnité, les contributions de prévoyance, ou rien de dit | `droit::grammaire::AssietteLue` | `droit/src/grammaire.rs` |
 | la tranche 2, qui a deux définitions : retraite complémentaire, prévoyance | `droit::mots::LaTranche2` | `droit/src/mots.rs` |
 | les calculs que la grammaire lit dans les phrases des textes | `droit::grammaire::Calculs` | `droit/src/grammaire.rs` |
 | le calcul qu'une phrase dit, et le taux quand elle en dit un | `droit::grammaire::Calcul`, `droit::grammaire::AuTaux` | `droit/src/grammaire.rs` |
@@ -1178,7 +1178,7 @@ lisent au-dessus du type, dans le code.
 | ce qui change d'un contrat signé, la liste que tout avenant lit | `Changements`, `Changement`, `CeQuiChange` | `engagement/src/convenu.rs` |
 | cotisation de la DSN | `CodeCotisation81` | `droit/src/code_cotisation.rs` |
 | clé de totalisation | `CleDeTotalisation` | `droit/src/code_cotisation.rs` |
-| assiette du calcul, et la part de la rémunération qu'elle prend (`prise_sur`), celle que le texte de chaque taux dit | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
+| assiette du calcul, et la part de la rémunération qu'elle prend (`prise_sur`, `se_prend_sur`), celle que le texte de chaque taux dit | `droit::assiette::Assiette` | `droit/src/assiette.rs` |
 | barème | `droit::forme_bareme::Pile` | `droit/src/forme_bareme.rs` |
 | barème d'une compagnie pour une année, par époques | `droit::contexte::EpoquesDuBareme` | `droit/src/contexte.rs` |
 | variables du barème d'une compagnie pour une année | `droit::contexte::VariablesDuBareme` | `droit/src/contexte.rs` |

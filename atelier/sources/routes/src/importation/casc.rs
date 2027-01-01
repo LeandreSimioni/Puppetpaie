@@ -205,7 +205,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     }
     let eff = ctx.effectif().map_err(|e| e.reclasser(Classe::Refuse))?;
     let faits = declarations::casc::mois_regularises(ctx).map_err(|m| m.reclasser(Classe::Disque))?;
-    let depuis = base.dsn.depuis.mois_civil();
+    let depuis = base.dsn.depuis()?;
     let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.lu)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
     let annee_de = |m: &Mois| m.annee();
     if let Some(m) = d.mois {

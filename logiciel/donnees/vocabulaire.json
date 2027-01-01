@@ -1,6 +1,6 @@
 {
   "choix_de_sens": {
-    "article": ["chacune", "la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "chacun", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul", "certains", "présente", "seule"],
+    "article": ["quelles", "chacune", "la", "le", "les", "l'", "un", "une", "tout", "toute", "chaque", "chacun", "toutes", "quelque", "plusieurs", "dudit", "lequel", "lesquels", "seul", "certains", "présente", "seule"],
     "preposition": ["auprès", "d'", "de", "du", "des", "à", "a", "au", "aux", "par", "pour", "sur", "dans", "comme", "selon", "avec", "chez", "contre"],
     "celui_qu_on_a_dit": ["présentes", "ce", "ces", "cette", "il", "son", "ses", "leur", "celui", "ceux", "ci", "même", "ladite", "ailleurs", "leurs", "eux", "ils", "celle", "elle", "vous", "lui", "vos", "FCT", "desdites", "telle"],
     "qui": ["auquel", "qui", "que", "qu'", "dont", "laquelle", "lesquelles", "où", "duquel"],
@@ -8,10 +8,10 @@
     "avoir": ["justifierait", "ait", "avoir", "ont", "ayant", "avait", "avez", "auraient", "aurait", "justifie", "justifier", "justification", "justifient", "ouvrent", "avaient"],
     "etre": ["soient", "constitue", "constituent", "est", "sont", "été", "resté", "être", "serait", "êtes", "sera", "seront", "étant", "était", "analyse", "caractère", "confère", "trouvent", "représente", "placé", "réside"],
     "fixer": ["créés", "élève", "figure", "constaté", "constatés", "régi", "requise", "désignés", "prévisible", "fixée", "fixé", "indiqué", "instituée", "instauré", "instaurer", "déterminé", "ramené", "égal", "égale", "suit", "obligatoires", "déterminés", "fixées", "conclu", "réglé", "inscrit", "figurant", "portée", "porté", "inscrite", "composée", "formules", "indiqués", "réputé", "va", "déterminée", "constatée", "prononcée", "déterminer", "dénommée", "considérée", "considéré", "constater", "donné", "dit", "arrêtées", "classées", "conclusion", "composé", "constitués", "fixent", "stipulée", "programmées", "définis"],
-    "calculer": ["opérée", "servi", "décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer", "obtenus", "convertie", "calculés", "ramenée"],
-    "devoir": ["offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant", "faites", "présentée", "requises", "acquittée", "régler", "ordonné", "attribuées", "assure", "adressées", "profit"],
+    "calculer": ["retenus", "appliquer", "opérée", "servi", "décomptent", "correspondent", "servant", "retenu", "correspond", "décompté", "calculée", "calculé", "assises", "assise", "appliquée", "applicable", "application", "détermination", "correspondant", "produit", "résultat", "obtenu", "résulte", "formule", "liquidation", "résultant", "calcule", "calculer", "retenir", "retenues", "inclure", "base", "applicables", "décomptées", "applique", "prend", "donne", "font", "retenant", "compté", "résulté", "recherche", "recherchée", "recherchées", "recherché", "retenue", "totalisées", "théorique", "effectue", "=", "conduisant", "opérer", "appréciées", "faite", "utiliser", "restituer", "obtenus", "convertie", "calculés", "ramenée"],
+    "devoir": ["attribue", "offertes", "destinée", "rendue", "accordée", "payée", "servie", "allouées", "exigée", "versée", "devrait", "remis", "transmis", "adressée", "déclarent", "déposé", "déposée", "payées", "due", "dues", "dû", "acquitte", "acquittent", "verse", "versés", "versement", "versé", "déclaré", "recouvré", "assuré", "financé", "alimenté", "financement", "versées", "consacrer", "déclarées", "recevoir", "devant", "devront", "doit", "versements", "déclarer", "tenu", "souscrire", "verser", "déclarée", "exigé", "exigées", "servir", "percevra", "porté", "attribution", "créé", "sanctionnée", "sanctionnant", "faites", "présentée", "requises", "acquittée", "régler", "ordonné", "attribuées", "assure", "adressées", "profit"],
     "percevoir": ["reçoit", "bénéficié", "titulaires", "perçu", "perçues", "perçus", "bénéficient", "bénéficie", "bénéficier", "rémunéré", "acquise", "souscrits", "perçoit", "perçue", "titulaire", "bénéficiant", "exposés", "organise", "subi", "percevoir", "engagés", "engagées"],
-    "comprendre": ["entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés", "appartenant", "constitution"],
+    "comprendre": ["associés", "entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés", "appartenant", "constitution"],
     "renvoyer": ["afférentes", "réserve", "matière", "manière", "stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée", "associée", "associées", "issus", "précités", "auxquels", "auxdits", "désignées", "régies", "voir", "faisant", "exception"],
     "ce_qui_suit": ["savoir", "courant", "puis", "spécifique", "suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant", "quelconque"],
     "parler_de": ["zoom", "concerné", "agissant", "considérés", "concernées", "événements", "rapportent", "mêmes", "rechargeables"],
@@ -19,11 +19,11 @@
     "changer": ["modifications", "devenir", "améliorer", "survenu", "entraînent", "conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient", "entraîne", "nouvelle", "conduire", "évolution"],
     "somme": ["gains", "charges", "fractions", "revenus", "limites", "calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb", "somme", "Nbre", "valeurs", "revenu", "cumulé"],
     "contribution": ["risques", "cotisation", "cotisations", "contribution", "contributions", "sociales", "tranches", "assiette", "assiettes", "participation", "risque", "assurances"],
-    "personne": ["personnel", "agents", "intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "établissements", "personnes", "intéressés", "allocataire", "allocataires", "jeunes", "assurée", "débiteur", "travailleurs"],
-    "travail": ["accomplies", "employant", "exécution", "service", "emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe", "accompli", "pratiqués", "existence", "dispensées", "activités", "exercées", "professionnelles", "spectacle", "emploient", "professionnelle", "formations", "organisent", "occupé", "relève", "occupés", "réalisé"],
-    "ecrit": ["régimes", "informations", "nature", "type", "PASRAU", "bareme", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne", "contenu", "rédigé", "chapitre", "législatives", "réglementaires"],
+    "personne": ["qualité", "personnel", "agents", "intéressé", "agent", "stagiaire", "collecteur", "catégorie", "assurés", "salariés", "bénéficiaires", "employés", "on", "bénéficiaire", "catégories", "établissements", "personnes", "intéressés", "allocataire", "allocataires", "jeunes", "assurée", "débiteur", "travailleurs"],
+    "travail": ["exercice", "mandat", "élective", "professionnel", "accomplies", "employant", "exécution", "service", "emploie", "travail", "accomplie", "recours", "emploi", "occupant", "emplois", "travaillé", "relèvent", "exigeant", "activité", "initial", "normale", "reprise", "complémentaire", "occupe", "accompli", "pratiqués", "existence", "dispensées", "activités", "exercées", "professionnelles", "spectacle", "emploient", "professionnelle", "formations", "organisent", "occupé", "relève", "occupés", "réalisé"],
+    "ecrit": ["dénomination", "régimes", "informations", "nature", "type", "PASRAU", "bareme", "mentions", "portées", "double", "barème", "avenant", "annexes", "accord", "régime", "arrêté", "tableau", "présent", "décret", "règles", "rédaction", "annexe", "AEM", "réglementation", "remarque", "détail", "verso", "document", "exprimé", "inscrites", "enregistré", "mention", "ligne", "contenu", "rédigé", "chapitre", "législatives", "réglementaires"],
     "jour_d_un_ecrit": ["date", "signature", "an", "référence", "émis", "annuellement", "dates"],
-    "raison": ["suite", "résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs", "émane", "expirerait", "normalement", "occasionnés"],
+    "raison": ["occasion", "suite", "résultante", "donc", "justifiée", "justifié", "consécutive", "consécutif", "cause", "notamment", "motifs", "émane", "expirerait", "normalement", "occasionnés"],
     "ou_cela_s_ecrit": ["bulletin", "liste"],
     "qui_calcule": ["logiciel"],
     "opposer": ["également", "cependant", "autres", "toutefois", "alors", "cas", "diverses", "distinct"],
@@ -32,13 +32,13 @@
     "mesurer": ["identiques", "durées", "courent", "court", "durée", "période", "périodes", "totale", "délai", "proportion", "prix", "initialement", "PRA", "présumée", "immédiatement", "parcourue", "kilomètres", "globale", "placement", "périodicité", "supplémentaires"],
     "nier": ["pas", "aucune", "aucun"],
     "ou_cela_vaut": ["établissement", "branche", "localité", "profession", "situés", "national", "nationaux", "destination"],
-    "sous_quelle_forme": ["légalement", "sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement", "régulièrement", "automatiquement"],
+    "sous_quelle_forme": ["directe", "indirecte", "légalement", "sous", "forme", "électronique", "disponibles", "téléchargement", "gratuitement", "régulièrement", "automatiquement"],
     "numero_d_une_partie": ["VII", "alinéas", "second", "duodecies", "II", "III", "IV", "Ier", "I", "bis", "b", "c", "ter", "V", "e", "quinquies"],
     "etiquette_d_un_fichier": ["cot", "av", "rc", "metrop", "parametrescontrats", "elementsdecalculattendus", "groupe", "libellegrp", "pers", "basemontantspecifique", "libellecodenature", "valeurcodenature", "coef", "OK"],
     "forme_d_un_etat": ["royaume", "république", "duché", "grand"]
   },
   "locutions": ["nous vous prions donc de trouver ci-dessous", "d'après", "du fait du", "en même temps", "relations contractuelles", "sa situation", "font l'objet", "de plein droit", "dont il assume la charge", "assuré social", "pour leur compte", "pour le compte", "par conséquent", "lors de", "A l'égard des", "en matière de", "de caractère", "ce dernier", "à prendre en considération", "à l'occasion de", "spé- cifique", "periodicite=\"Mensuel\"", "en fonction de", "pour rappel", "décret en Conseil d'Etat", "à cet effet", "au cours", "à compter de", "fait l'objet", "au titre du mois", "au bénéfice des", "anciens salariés", "ayants droit", "mise en place", "dans le cadre", "par entreprise", "cas particulier", "selon les cas", "autres ressources", "pourra être révisé", "également applicable", "que ce soit", "s'il y a lieu", "a cet effet", "organismes de sécurité sociale", "par rapport à", "en vigueur", "prendre en compte", "telles qu'elles", "sécurité sociale", "a lieu", "au titre ou au cours d'un mois", "tenir compte", "le cas échéant", "c'est-à-dire", "d'une part", "d'autre part", "sachant que", "en pratique", "autrement dit", "en raison d'un", "du fait de", "sans préjudice de", "compte tenu", "en cours", "prise en considération", "présents dans la période", "commençant à courir", "se trouve en situation de", "il en est de même des", "il faut entendre", "en présence d'une", "il est fait référence à", "ci-dessus", "il convient de", "soit d'une", "pour obtenir", "de la manière suivante", "tel qu'il", "ministre chargé de l'emploi", "en conclusion", "en fonction du", "en fonction des", "du fait d'un", "ci-après", "en d'autres termes", "ligne H", "norme P25V01", "la rubrique intitulée", "dans la rubrique", "le total des", "applicable à compter de", "fait partie des", "fait ressortir", "a commis", "en ce qui concerne", "dans les deux cas", "relation de travail", "exerçant des emplois", "en Euros", "Dans tous les cas", "valeur obtenue", "au sein d'un", "Par exemple", "voir la rubrique", "à un niveau", "simultanément", "en outre", "Tableau -", "en faveur des", "périodes d'emploi courant", "prenant effet", "à plusieurs titres", "NOTA"],
-  "noms_des_textes": ["premier et deuxième alinéas", "code de la construction et de l'habitation", "sixième partie du même code", "septième partie du présent code", "ordonnance précitée", "cinquième alinéa", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII", "cf. section 1", "présente sous-section", "décret précité", "série France-entière", "loi du 1er juillet 1901", "article 239 quater D", "titre III du livre Ier de la deuxième partie du code du travail", "titre III du livre 1er de la deuxième partie du code du travail", "livre III", "code de la mutualité", "avant-dernier alinéa", "première phrase", "fin du deuxième alinéa", "fin du même troisième alinéa", "fin des deux derniers alinéas", "fin de la première phrase du deuxième alinéa", "fin du troisième alinéa", "a du 4", "code de la construction et de l'habitat", "sixième alinéa", "code des impositions sur les biens et services"],
+  "noms_des_textes": ["même article L. 2111-1", "section 1 du chapitre 4 du titre 3 du livre 1 du code de la sécurité sociale", "chapitres premier et II du titre IV du livre II du code de la sécurité sociale", "premier et deuxième alinéas", "code de la construction et de l'habitation", "sixième partie du même code", "septième partie du présent code", "ordonnance précitée", "cinquième alinéa", "article 1er du décret précité", "même code", "code général des impôts", "code de la sécurité sociale", "code du travail", "présent code", "premier alinéa", "deuxième alinéa", "convention collective", "la convention, son règlement général", "bases d'imposition", "code de l'action sociale et des familles", "code rural et de la pêche maritime", "troisième alinéa", "dernier alinéa", "alinéa précédent", "CGI", "deux précédents alinéas", "mêmes alinéas", "trois alinéas précédents", "deux premiers alinéas", "deuxième alinéa du d du 1 du III de l'article 204 H du CGI", "n° 2502-SD", "le § 1250", "BOSS", "chapitre 2 de la rubrique relative à l'assiette générale", "code des transports", "annexe VIII", "annexe X", "annexes 8 ou 10", "présente annexe", "alinéa", "livres troisième et quatrième de la sixième partie du code du travail", "deuxième phrase", "paragraphes 1 à 4", "traité sur l'Union européenne", "1 bis de l'article 206", "Fiche 1, point 2.1.2.1", "Fiche 1, point 2.4.3", "code général des collectivités territoriales", "code de la santé publique", "code de l'éducation", "code du tourisme", "annexe XXVIII", "livre VII", "cf. section 1", "présente sous-section", "décret précité", "série France-entière", "loi du 1er juillet 1901", "article 239 quater D", "titre III du livre Ier de la deuxième partie du code du travail", "titre III du livre 1er de la deuxième partie du code du travail", "livre III", "code de la mutualité", "avant-dernier alinéa", "première phrase", "fin du deuxième alinéa", "fin du même troisième alinéa", "fin des deux derniers alinéas", "fin de la première phrase du deuxième alinéa", "fin du troisième alinéa", "a du 4", "code de la construction et de l'habitat", "sixième alinéa", "code des impositions sur les biens et services"],
   "duree_legale": {
     "par_semaine": 35,
     "source": {
@@ -249,7 +249,8 @@
       "salaires",
       "traitements et salaires",
       "rémunérations",
-      "revenus d'activité",
+      "revenus d'activité", "revenus d'activités",
+      "revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette définie à l'article L. 136-1-1",
       "éléments de l'assiette",
       "revenus bruts",
       "montant brut des rémunérations",
@@ -336,6 +337,7 @@
       "T1 journalière",
       "tranche 1",
       "tranche A de la sécurité sociale",
+      "tranche A journalière",
       "TAPrev"
     ],
     "source": {
@@ -2323,7 +2325,8 @@
     "professions": {"facons": ["professions"]},
     "deduction_forfaitaire_specifique": {"facons": ["déduction forfaitaire spécifique"]},
     "realite": {"facons": ["réalité", "effectivement", "réellement"]},
-    "avantage": {"facons": ["avantages", "avantage"]},
+    "avantage": {"facons": ["avantages", "avantage", "avantages et accessoires en nature ou en argent"]},
+    "contributions_de_prevoyance": {"facons": ["contributions destinées au financement de la prévoyance"]},
     "contraintes_professionnelles": {"facons": ["contraintes professionnelles particulièrement lourdes"]},
     "majoration_de_l_assiette": {"facons": ["majoration de l'assiette"]},
     "versement_transport": {"facons": ["VT"]},
@@ -5613,18 +5616,6 @@
         ]
       }
     },
-    "deduction_des_heures_supplementaires": {
-      "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L241-18-1.xml",
-      "emetteur": "loi",
-      "legifrance": {
-        "code": "securite-sociale",
-        "article": "L241-18-1"
-      },
-      "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053278678",
-      "phrases": [
-        "I. - Dans les entreprises"
-      ]
-    },
     "travailleurs_handicapes": {
       "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
       "emetteur": "loi",
@@ -5792,11 +5783,29 @@
           ]
         },
         "des_non_residents": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
-          "emetteur": "loi",
-          "article": "D242-3",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615",
-          "phrases": ["Toutefois, pour les personnes mentionnées à l'article L. 131-9"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#securite-sociale",
+              "emetteur": "loi",
+              "article": "D242-3",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000036679615",
+              "phrases": [
+                "Toutefois, pour les personnes mentionnées à l'article L. 131-9"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L242-1.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L242-1"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000053282401",
+              "phrases": [
+                "I.-Les cotisations de"
+              ]
+            }
+          ]
         }
       }
     },
@@ -5913,14 +5922,21 @@
       ],
       "taux": {
         "plein": {
-          "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
-          "emetteur": "loi",
-          "legifrance": {
-            "code": "securite-sociale",
-            "article": "L136-8"
-          },
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336623",
-          "phrases": ["A 9,2 % pour la contribution sociale"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/code-de-la-securite-sociale/xml/L136-8.xml",
+              "emetteur": "loi",
+              "legifrance": {
+                "code": "securite-sociale",
+                "article": "L136-8"
+              },
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054336623",
+              "phrases": [
+                "A 9,2 % pour la contribution sociale"
+              ]
+            },
+            {"fichier":"atelier/reference/sources/code-de-la-securite-sociale/xml/L136-1-1.xml","emetteur":"loi","legifrance":{"code":"securite-sociale","article":"L136-1-1"},"lien":"https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000055004433","phrases":["I. - La contribution prévue"]}
+          ]
         },
         "part_deductible": {
           "fichier": "atelier/reference/sources/code-general-des-impots/xml/154_quinquies.xml",
@@ -5940,11 +5956,26 @@
       ],
       "taux": {
         "plein": {
-          "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
-          "emetteur": "loi",
-          "article": "ordonnance n° 96-50, art. 19",
-          "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000190291",
-          "phrases": ["Le taux des contributions instituées"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+              "emetteur": "loi",
+              "article": "ordonnance n° 96-50, art. 19",
+              "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000190291",
+              "phrases": [
+                "Le taux des contributions instituées"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/ordonnance-96-50-crds/legifrance-ordonnance-96-50-crds-20251231.txt",
+              "emetteur": "loi",
+              "article": "ordonnance n° 96-50, art. 14, I",
+              "lien": "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000190291",
+              "phrases": [
+                "I.-Il est institué une contribution assise"
+              ]
+            }
+          ]
         }
       }
     },
@@ -5970,11 +6001,26 @@
       ],
       "taux": {
         "plein": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "D2135-34",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030190792",
-          "phrases": ["Le taux de la contribution prévue"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "D2135-34",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000030190792",
+              "phrases": [
+                "Le taux de la contribution prévue"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L2135-15-1",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051179031",
+              "phrases": [
+                "Cette contribution est assise"
+              ]
+            }
+          ]
         }
       }
     },
@@ -6014,11 +6060,27 @@
       ],
       "taux": {
         "de_droit_commun": {
-          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
-          "emetteur": "unedic",
-          "article": "circulaire 2025-05, préambule",
-          "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
-          "phrases": ["la modification du taux des contributions", "Cette baisse entre en vigueur"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+              "emetteur": "unedic",
+              "article": "circulaire 2025-05, préambule",
+              "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
+              "phrases": [
+                "la modification du taux des contributions",
+                "Cette baisse entre en vigueur"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt",
+              "emetteur": "unedic",
+              "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
+              "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-RG-Reglement_general_annexe_a_la_convention.pdf",
+              "phrases": [
+                "Les rémunérations mentionnées"
+              ]
+            }
+          ]
         },
         "des_annexes_8_et_10": {
           "sources": [
@@ -6027,23 +6089,60 @@
               "emetteur": "unedic",
               "article": "annexe VIII du règlement général, art. 50, § 1er",
               "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf",
-              "phrases": ["Le taux des contributions destinées"]
+              "phrases": [
+                "Le taux des contributions destinées"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
               "emetteur": "unedic",
               "article": "annexe X du règlement général, art. 50, § 1er",
               "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf",
-              "phrases": ["Le taux des contributions destinées"]
+              "phrases": [
+                "Le taux des contributions destinées"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe8-convention-20241115.txt",
+              "emetteur": "unedic",
+              "article": "annexe VIII du règlement général, art. 49, al. 2",
+              "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_8_2024.pdf",
+              "phrases": [
+                "Les rémunérations mentionnées au premier alinéa sont comprises"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-annexe10-convention-20241115.txt",
+              "emetteur": "unedic",
+              "article": "annexe X du règlement général, art. 49, al. 2",
+              "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-ANX-RG-Annexe_10_2024.pdf",
+              "phrases": [
+                "Les rémunérations mentionnées au premier alinéa sont comprises"
+              ]
             }
           ]
         },
         "majoration_des_cddu": {
-          "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
-          "emetteur": "unedic",
-          "article": "circulaire 2025-05, § 2.1.1, l. 233",
-          "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
-          "phrases": ["La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3°"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt",
+              "emetteur": "unedic",
+              "article": "circulaire 2025-05, § 2.1.1, l. 233",
+              "lien": "https://www.unedic.org/ged/documents/circulars/pdf/PRE-CIRC-Circulaire_n_2025-05_du_1er_mai_2025.pdf",
+              "phrases": [
+                "La majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3°"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/chomage-permanents/unedic-reglement-general-convention-20241115.txt",
+              "emetteur": "unedic",
+              "article": "Règlement général annexé à la convention du 15/11/2024, art. 49, al. 2",
+              "lien": "https://www.unedic.org/ged/documents/regulatory_texts/pdf/TXT-RG-Reglement_general_annexe_a_la_convention.pdf",
+              "phrases": [
+                "Les rémunérations mentionnées"
+              ]
+            }
+          ]
         }
       }
     },
@@ -6063,11 +6162,28 @@
           "phrases": ["Le pourcentage de la contribution légale"]
         },
         "conventionnelle_des_intermittents": {
-          "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
-          "emetteur": "afdas",
-          "article": "Taux de contribution formation continue, intermittents du spectacle",
-          "lien": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/taux-de-contribution-formation-continue.html",
-          "phrases": ["Taux de contribution pour les intermittents", "Taux fixe quel que soit", "2%"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/afdas-contributions-2026/afdas-taux-contribution-formation-continue-20261104.txt",
+              "emetteur": "afdas",
+              "article": "Taux de contribution formation continue, intermittents du spectacle",
+              "lien": "https://www.afdas.com/entreprise/vous-informer-sur-vos-contributions/taux-de-contribution-formation-continue.html",
+              "phrases": [
+                "Taux de contribution pour les intermittents",
+                "Taux fixe quel que soit",
+                "2%"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L6331-55",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701729",
+              "phrases": [
+                "Les rémunérations sont entendues"
+              ]
+            }
+          ]
         },
         "moins_de_onze_salaries": {
           "fichier": "atelier/reference/sources/code-du-travail/xml/L6331-1.xml",
@@ -6102,18 +6218,49 @@
       ],
       "taux": {
         "part_principale": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "L6241-2",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705",
-          "phrases": ["Une part principale du produit"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L6241-2",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705",
+              "phrases": [
+                "Une part principale du produit"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L6241-1-1",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
+              "phrases": [
+                "I.-La taxe d'apprentissage mentionnée"
+              ]
+            }
+          ]
         },
         "solde": {
-          "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
-          "emetteur": "loi",
-          "article": "L6241-2",
-          "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705",
-          "phrases": ["Le solde, soit la part du produit", "Par l'intermédiaire de la Caisse des dépôts"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L6241-2",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000043701705",
+              "phrases": [
+                "Le solde, soit la part du produit",
+                "Par l'intermédiaire de la Caisse des dépôts"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/legi-entrepot/articles.jsonl.gz#travail",
+              "emetteur": "loi",
+              "article": "L6241-1-1",
+              "lien": "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051227941",
+              "phrases": [
+                "I.-La taxe d'apprentissage mentionnée"
+              ]
+            }
+          ]
         }
       }
     },
@@ -6210,9 +6357,7 @@
       }
     },
     "forfait_social": {
-      "facons": [
-        "Contributions destinées au financement de la prévoyance"
-      ],
+      "facons": [],
       "taux": {
         "plein": {
           "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
@@ -6278,14 +6423,24 @@
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"]
+              "phrases": [
+                "Prévoyance | Prévoyance",
+                "Part salariale | Part patronale",
+                "Non cadres | 0,",
+                "Cadres | 0,"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2026, p. 4, prévoyance et santé des intermittents",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
+              "phrases": [
+                "Prévoyance | Prévoyance",
+                "Part salariale | Part patronale",
+                "Non cadres | 0,",
+                "Cadres | 0,"
+              ],
               "datee": "Paramètres Audiens"
             },
             {
@@ -6293,7 +6448,42 @@
               "emetteur": "audiens",
               "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
-              "phrases": ["Prévoyance | Prévoyance", "Part salariale | Part patronale", "Non cadres | 0,", "Cadres | 0,"],
+              "phrases": [
+                "Prévoyance | Prévoyance",
+                "Part salariale | Part patronale",
+                "Non cadres | 0,",
+                "Cadres | 0,"
+              ],
+              "datee": "Paramètres Audiens"
+            },
+            {
+              "fichier": "atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "datee": "Paramètres Audiens",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2025, p. 4, prévoyance et santé des intermittents",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
+              "phrases": [
+                "La base de calcul de ces cotisations"
+              ]
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2026, p. 4, prévoyance et santé des intermittents",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
+              "phrases": [
+                "La base de calcul de ces cotisations"
+              ],
+              "datee": "Paramètres Audiens"
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
+              "emetteur": "audiens",
+              "article": "Paramètres Audiens 2027, p. 4, prévoyance et santé des intermittents",
+              "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
+              "phrases": [
+                "La base de calcul de ces cotisations"
+              ],
               "datee": "Paramètres Audiens"
             }
           ]
@@ -6347,21 +6537,33 @@
               "emetteur": "audiens",
               "article": "« Congés Spectacles », Paramètres Audiens 2025",
               "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/Audiens-Parametres-2025.txt",
-              "phrases": ["Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle", "Pour la période du 1er janvier 2025"]
+              "phrases": [
+                "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle",
+                "La cotisation est calculée sur le salaire brut avant",
+                "Pour la période du 1er janvier 2025"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2026/Audiens-Parametres-2026.txt",
               "emetteur": "audiens",
               "article": "p. 4, « Les modalités pour les Congés Spectacles »",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2026.pdf",
-              "phrases": ["Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle", "Pour la période du 1er janvier 2026"]
+              "phrases": [
+                "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle",
+                "La cotisation est calculée sur le salaire brut avant",
+                "Pour la période du 1er janvier 2026"
+              ]
             },
             {
               "fichier": "atelier/reference/sources/audiens-parametres-2027/audiens-parametres-et-taux-2027-20261222.txt",
               "emetteur": "audiens",
               "article": "p. 4, « Les modalités pour les Congés Spectacles »",
               "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/Parametres-et-taux-2027.pdf",
-              "phrases": ["Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle", "Pour la période du 1er janvier 2027"]
+              "phrases": [
+                "Les modalités pour les Congés Spectacles des artistes et techniciens intermittents du spectacle",
+                "La cotisation est calculée sur le salaire brut avant",
+                "Pour la période du 1er janvier 2027"
+              ]
             }
           ]
         }
