@@ -27,7 +27,7 @@ pub struct ReductionGenerale {
     pub agirc_arrco: Montant,
 }
 
-pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_conges: bool) -> R<Option<ReductionGenerale>> {
+pub fn reduction_generale(pile: &Pile, brut: Montant, heures: Heures, caisse_conges: CaisseDesConges) -> R<Option<ReductionGenerale>> {
     let Some(remuneration) = NonNul::de(brut).filter(|_| pile.declaration_de_la_reduction.is_some() && brut > Montant::ZERO && heures > Heures::ZERO) else { return Ok(None) };
     let rg = &pile.reduction_generale;
     let smic_ref = (heures * pile.smic_de_la_reduction()?).au_centime();
@@ -56,7 +56,7 @@ fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant
 
 /// Celle d'une paie sous deduction forfaitaire specifique : sur `abattu`, dans la limite de celle de `brut`.
 pub fn reduction_generale_sous_dfs(
-    pile: &Pile, limite: Taux, brut: Montant, abattu: Montant, heures: Heures, caisse_conges: bool,
+    pile: &Pile, limite: Taux, brut: Montant, abattu: Montant, heures: Heures, caisse_conges: CaisseDesConges,
 ) -> R<Option<ReductionGenerale>> {
     let Some(apres) = reduction_generale(pile, abattu, heures, caisse_conges)? else { return Ok(None) };
     let sans = match reduction_generale(pile, brut, heures, caisse_conges)? {

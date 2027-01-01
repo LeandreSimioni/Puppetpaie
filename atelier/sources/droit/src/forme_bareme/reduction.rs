@@ -100,7 +100,7 @@ impl<'de> serde::Deserialize<'de> for ReductionDuBareme {
 }
 
 impl ReductionDuBareme {
-    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: bool) -> R<Coefficient> {
+    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: CaisseDesConges) -> R<Coefficient> {
         self.loi.coefficient(fnal, smic, remuneration, caisse)
     }
 
@@ -109,7 +109,7 @@ impl ReductionDuBareme {
         self.loi.parts(fnal, montant, self.chomage.taux(), recouvre)
     }
 
-    pub fn textes(&self, fnal: AssietteDuFnal, caisse: bool) -> R<Option<Fondement>> {
+    pub fn textes(&self, fnal: AssietteDuFnal, caisse: CaisseDesConges) -> R<Option<Fondement>> {
         self.loi.sources(fnal, caisse)
     }
 }

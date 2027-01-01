@@ -1059,7 +1059,7 @@ socle::donnee_livree! {
         #[serde(rename = "quoi")]
         _quoi: String,
         pub paie: Paie,
-        pub duree_indeterminee: bool,
+        pub duree_indeterminee: DureeIndeterminee,
         bareme: Bareme,
         unite_quotite: QuotiteDeLaNature,
         #[serde(rename = "quotite_reference_defaut")]
@@ -1851,7 +1851,7 @@ impl Nature {
 
     /// Les motifs de rupture que la nature admet ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel
     /// il commence.
-    pub fn motifs_rupture(&self, en_apprentissage: bool) -> Vec<&RuptureOfferte> {
+    pub fn motifs_rupture(&self, en_apprentissage: EnApprentissage) -> Vec<&RuptureOfferte> {
         self.fin_de_contrat.motifs.iter().filter(|m| en_apprentissage || m.en_apprentissage != Some(true)).collect()
     }
 
@@ -1870,7 +1870,7 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: bool, numero: impl std::fmt::Display) -> R<Option<socle::echec::Echec>> {
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: EnApprentissage, numero: impl std::fmt::Display) -> R<Option<socle::echec::Echec>> {
         let motifs = self.motifs_rupture(en_apprentissage);
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return Ok(None);
@@ -1997,7 +1997,7 @@ impl Nature {
 
 use socle::date::{Jour, PeriodeOuverte};
 
-pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool> {
+pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<ContratCourt> {
     if nat.duree_indeterminee {
         return Ok(false);
     }

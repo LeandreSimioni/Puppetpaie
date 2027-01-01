@@ -1118,8 +1118,7 @@ pub(crate) fn essai_trop_long(ctx: &Contexte, eng: &Engagement, nat: &Nature, sa
     if !nat.duree_indeterminee && nat.rompu_avant_terme(eng.motif_rupture) {
         return Ok(None);
     }
-    let artiste = statut_de(sal)? == Statut::Artiste;
-    let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), artiste, ctx.entreprise.idcc.dite())?;
+    let plafond = droit::essai::plafond(nat, &eng.contrat(), sal.statut_conventionnel.dite().copied(), statut_de(sal)?, ctx.entreprise.idcc.dite())?;
     Ok(droit::essai::au_dela(jours, plafond.as_ref()).or_else(|| plafond.as_ref().and_then(droit::essai::a_verifier)))
 }
 
@@ -1400,9 +1399,8 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
     }
     // Le plafond d'un intermittent depend de son statut (artiste : arrete du 24/01/1975, art. 3 ; technicien : R. 242-2
     // CSS).
-    let artiste = statut_de(sal)? == Statut::Artiste;
     let ep = EngagementPlafond {
-        artiste,
+        statut: statut_de(sal)?,
         periode: e.periode_payee()?,
         // Un contrat paye a l'engagement a son terme (`Engagement::contrat` : sans fin seulement pour un permanent ouvert).
         contrat: e.contrat().fermee().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Fin))?,
@@ -1414,7 +1412,7 @@ pub(crate) fn plafond_de_l_engagement(ctx: &Contexte, e: &Engagement, sal: &Cham
 }
 
 fn plafonnement(ctx: &Contexte, eng: &Engagement, sal: &SalarieDuContrat, v: &VariablesDUnePaie) -> R<droit::plafond::Plafonnement> {
-    if !droit::plafond::se_regularise(statut_de(sal)? == Statut::Artiste)? {
+    if !droit::plafond::se_regularise(statut_de(sal)?)? {
         return Ok(droit::plafond::Plafonnement::ParPaie);
     }
     let mois = eng.periode_payee()?.fin().mois_civil();
@@ -1454,7 +1452,7 @@ pub(crate) fn ajouter_a_l_annee(annee: &mut droit::plafond::AnneeAnterieure, p: 
         }
         return Ok(());
     }
-    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste)? {
+    if !droit::plafond::se_regularise(statut_de(&p.salarie)?)? {
         return Ok(());
     }
     let lue = |a: Assiette| assiette_de_l_annee(p, a, "la régularisation du plafond sur l'année lit");
@@ -1672,7 +1670,7 @@ pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>>
 }
 
 pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &VariablesDUnePaie) -> R<Option<Avis>> {
-    if !droit::plafond::se_regularise(statut_de(&p.salarie)? == Statut::Artiste)? {
+    if !droit::plafond::se_regularise(statut_de(&p.salarie)?)? {
         return Ok(None);
     }
     let muets = crate::conges::masse_des_reprises(ctx, v, p.engagement.mois)?.muets;

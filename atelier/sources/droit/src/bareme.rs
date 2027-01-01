@@ -463,7 +463,7 @@ pub fn bareme_taxe_apprentissage(mut bar: Pile, ent: &ChampsEntreprise, fin: Opt
 /// `atelier/reference/sources/apprentissage-et-stages/legi-apprentissage-et-professionnalisation-20261222.txt`) : leurs lignes
 /// du bulletin et leurs cotisations individuelles (128, 130) sortent de la pile, et le bordereau les suit. A partir de
 /// onze, les deux sont dues.
-fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: bool) -> R<Pile> {
+fn bareme_apprenti(mut bar: Pile, ent: &EntrepriseLue, apprenti: EnApprentissage) -> R<Pile> {
     if !apprenti || ent.effectifs.doit_la_taxe_d_un_apprenti(bar.annee)? {
         return Ok(bar);
     }
@@ -590,13 +590,13 @@ fn codes_par_dessus(d: &mut CodesDeLaReductionEnDsn, s: &CodesDeLaReductionEnDsn
 // ------------------------------------------------------------ les cadres
 
 /// S21.G00.40.003 = 01 : cadre au sens de la retraite complementaire.
-pub fn est_cadre(sal: &ChampsSalarie) -> bool {
+pub fn est_cadre(sal: &ChampsSalarie) -> Cadre {
     sal.statut_categoriel_rc.dite() == Some(&StatutCategorielRc::Cadre)
 }
 
 /// Le salarie travaille-t-il dans le Bas-Rhin, le Haut-Rhin ou la Moselle ?
 /// Le code postal de SON etablissement, sinon celui de l'entreprise.
-pub fn alsace_moselle(ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> bool {
+pub fn alsace_moselle(ent: &ChampsEntreprise, sal: &SalarieDuContrat) -> AlsaceMoselle {
     etablissement_en_alsace_moselle(ent, sal.etablissement.as_ref())
 }
 
@@ -993,7 +993,7 @@ pub struct AvantLaNature {
 /// (`affilie` : la ligne et le 066 reprises du statut tel qu'il etait avant la nature -- `avant_la_nature` --, et les
 /// majorations). Qui est declare : `caisse_conges::affilie` ; les textes : la section du bareme et
 /// `atelier/reference/sources/caisse-conges-affiliation/LISEZ-MOI.md`. Sans section : refus.
-pub fn bareme_caisse_conges(bar: Pile, avant_la_nature: Option<&AvantLaNature>, nat: &Nature, affilie: bool) -> R<Pile> {
+pub fn bareme_caisse_conges(bar: Pile, avant_la_nature: Option<&AvantLaNature>, nat: &Nature, affilie: CaisseDesConges) -> R<Pile> {
     if affilie == crate::caisse_conges::par_defaut(nat) {
         return Ok(bar);
     }
@@ -1256,8 +1256,8 @@ fn bareme_de_la_meme_assiette(mut bar: Pile) -> R<Pile> {
 }
 
 pub fn bareme_applique(
-    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, contrat: &PeriodeOuverte, fin_periode: &Jour, caisse_conges: bool,
-    cpf_cdd: bool, majoration_chomage: bool, apprenti: bool,
+    partage: &Pile, ent: &EntrepriseLue, sal: &SalarieDuContrat, nat: &Nature, contrat: &PeriodeOuverte, fin_periode: &Jour, caisse_conges: CaisseDesConges,
+    cpf_cdd: bool, majoration_chomage: bool, apprenti: EnApprentissage,
 ) -> R<Pile> {
     let fiche = &ent.fiche;
     let mut bar = if fiche.secondaires().is_empty() {
@@ -1309,7 +1309,7 @@ pub fn bareme_applique(
     Ok(bareme_taux_appliques(bar, &ent.taux_appliques))
 }
 
-pub fn majoration_de_l_apprentissage(socle: &Pile, nat: &Nature, affilie: bool) -> R<socle::grandeurs::Coefficient> {
+pub fn majoration_de_l_apprentissage(socle: &Pile, nat: &Nature, affilie: CaisseDesConges) -> R<socle::grandeurs::Coefficient> {
     let avant_la_nature = (affilie != crate::caisse_conges::par_defaut(nat))
         .then(|| AvantLaNature { rubriques: socle.rubriques_bulletin.clone(), cotisations: socle.cotisations_dsn.clone() });
     let bar = bareme_de_la_nature(socle.clone(), nat)?;
@@ -2264,7 +2264,7 @@ pub const SANS_NOTIFICATION: CodeRisqueAt = CodeRisqueAt::du_moteur("999ZZ");
 /// (`collectif` : un etablissement nouvellement cree, `etablissement_neuf`). Rien quand le taux est celui que la CARSAT
 /// notifie, ou qu'il n'y en a pas (999ZZ). En Alsace-Moselle (`alsace_moselle`), le taux de sa colonne ; rien quand
 /// l'arrete ne la porte pas : le taux se saisit.
-pub fn taux_de_l_arrete(r: &RisqueAtmp, collectif: bool, alsace_moselle: bool) -> Option<Taux> {
+pub fn taux_de_l_arrete(r: &RisqueAtmp, collectif: bool, alsace_moselle: AlsaceMoselle) -> Option<Taux> {
     let taux = if alsace_moselle { r.alsace_moselle } else { r.taux };
     taux.filter(|_| r.tc || collectif)
 }
@@ -2368,7 +2368,7 @@ mod tests_detail_urssaf {
     }
 }
 
-pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
+pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: AlsaceMoselle) -> Option<R<crate::fiche::TauxAtmp>> {
     let code = dit.code_risque.clone()?;
     let risque = match socle_an.map(risques_de).transpose() {
         Ok(risques) => risques.into_iter().flatten().find(|r| r.code == code),
@@ -2402,7 +2402,7 @@ pub fn taux_atmp_de_l_annee(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: O
     }
 }
 
-pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: bool) -> Option<R<crate::fiche::TauxAtmp>> {
+pub fn taux_atmp_applique(dit: &crate::fiche::TauxAtmp, an: Annee, socle_an: Option<&Pile>, alsace_moselle: AlsaceMoselle) -> Option<R<crate::fiche::TauxAtmp>> {
     match taux_atmp_de_l_annee(dit, an, socle_an, alsace_moselle)? {
         Err(e) if e.classe == Some(socle::echec::Classe::TauxAtmpAbsent) => {
             let d_avant = dit.valeur.is_some() && dit.depuis.is_some_and(|d| d.annee() < an);

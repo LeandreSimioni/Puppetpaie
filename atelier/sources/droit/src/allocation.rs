@@ -562,7 +562,7 @@ pub fn affiliation(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes
         Some(p) => lignes.iter().filter(|l| l.fin > p).cloned().collect(),
         None => lignes.to_vec(),
     };
-    let droit_ouvert = precedente.is_some();
+    let droit_ouvert = DroitOuvert::si(precedente.is_some());
     let heures_par_jour = NonNul::de(r.jours_par_periode.en_jours_comptes()).map(|jours| r.heures_par_periode.par(jours)).ok_or_else(|| socle::fichiers::absent("jours_par_periode"))?;
     let mut meilleure: Option<Affiliation> = None;
     let mut k = socle::compte::Compte::AUCUN;
@@ -599,7 +599,7 @@ pub struct Butoir {
 pub fn butoir(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
     let fin = a_la_fin.position.periode.fin();
     let precedente = a_la_fin.precedente;
-    let droit_ouvert = precedente.is_some();
+    let droit_ouvert = DroitOuvert::si(precedente.is_some());
     // Les jours qui sortent de la fenetre.
     let premiers = lignes.iter().map(|l| l.fin).chain(
         periodes

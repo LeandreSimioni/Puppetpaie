@@ -261,7 +261,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         return Ok(Droit::PasDu(refus));
     }
     let selon = section.tranches.iter().fold(Selon::from(&section.droit.source).avec(&section.carence.source), |s, t| s.avec(&t.source)).avec(&section.allongement.source);
-    let carence = crate::permanents::jours_de_carence(origine.professionnelle(), origine == Origine::Trajet)?;
+    let carence = crate::permanents::jours_de_carence(origine)?;
     let tranches = crate::permanents::duree_du_maintien(anciennete)?;
     Ok(Droit::Du(MaintienDeSalaire {
         texte: "la loi".into(),

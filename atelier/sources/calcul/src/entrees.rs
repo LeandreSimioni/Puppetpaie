@@ -20,7 +20,7 @@ pub struct Entrees<'a> {
     /// Les jours du contrat, que les plafonds journaliers et les heures d'un cachet multiplient.
     pub jours: Jours,
     /// Declare a la caisse des Conges Spectacles (`droit::caisse_conges::affilie`).
-    pub caisse_des_conges: bool,
+    pub caisse_des_conges: CaisseDesConges,
     pub salarie: SalarieDeLaPaie,
     /// Ce que paie chaque ligne de la carte.
     pub remuneration: &'a [Remuneration],
@@ -104,7 +104,7 @@ pub fn brut(lignes: &[Remuneration]) -> Brut {
 pub struct SalarieDeLaPaie {
     pub statut: Option<Statut>,
     pub domicile: DomicileFiscal,
-    pub cadre: bool,
+    pub cadre: Cadre,
 }
 
 /// CE QUE LE CALCUL LIT D'UNE LIGNE DE REMUNERATION : son montant, ses heures, et ce que sa rubrique en fait.

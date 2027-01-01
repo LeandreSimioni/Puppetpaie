@@ -69,10 +69,9 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         true => dite,
         false => format!("{}, majoré de {} % pour les congés payés par la caisse", dite, virgule((c - Coefficient::UN).en_taux())),
     };
-    let artiste = statut_de(&p.salarie)? == Statut::Artiste;
     // Une paie qui se regularise compte son plafond sur l'annee civile ; la forme non abattue d'une paie sous deduction ne
     // se regularise pas.
-    let sur_l_annee = match droit::plafond::se_regularise(artiste)? && (dfs.is_none() || abattue) {
+    let sur_l_annee = match droit::plafond::se_regularise(statut_de(&p.salarie)?)? && (dfs.is_none() || abattue) {
         true => " compté sur l'année",
         false => "",
     };

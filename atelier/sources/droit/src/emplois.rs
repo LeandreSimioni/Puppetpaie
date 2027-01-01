@@ -1046,7 +1046,7 @@ impl Metier {
     /// (`FicheDuCatalogue::cadre_selon_la_convention`, `statut_selon_la_convention`) : cadre (`cadre`), sinon celle de son
     /// statut non cadre (`statut_non_cadre` : 05 agent de maitrise, 06 et 07 employe ; 04, cadre de la convention).
     /// `None` : elle ne le classe pas autrement, ou il est hors catalogue.
-    fn categorie_selon_la_convention(&self, idcc: Option<&Idcc>, cadre: bool, dit: Option<&CleDeGrille>) -> R<Option<crate::fiche::CategorieConventionnelle>> {
+    fn categorie_selon_la_convention(&self, idcc: Option<&Idcc>, cadre: Cadre, dit: Option<&CleDeGrille>) -> R<Option<crate::fiche::CategorieConventionnelle>> {
         use crate::fiche::CategorieConventionnelle as C;
         let Some((f, idcc)) = self.au_catalogue().zip(idcc) else { return Ok(None) };
         let dite = f.cadre_selon_la_convention.as_ref().is_some_and(|c| c.contains_key(idcc)) || f.statut_selon_la_convention.as_ref().is_some_and(|s| s.contains_key(idcc));
@@ -1204,7 +1204,7 @@ impl ChampsDuMetier {
 /// comme un autre), dans la convention du contrat `idcc`, au niveau que l'engagement dit (`niveau`, la case de sa carte).
 /// `cadre` a `None` prend celui du metier (`Metier::cadre_par_defaut`, que le niveau dit decide, comme la PCS-ESE) ; seule la cle gardee
 /// d'une carte ecrite avant le dit autrement (`saisie::Carte.cadre`).
-pub fn resoudre(m: &Metier, cadre: Option<bool>, feminin: bool, idcc: Option<&Idcc>, niveau: Option<&CleDeGrille>) -> R<ChampsDuMetier> {
+pub fn resoudre(m: &Metier, cadre: Option<Cadre>, feminin: bool, idcc: Option<&Idcc>, niveau: Option<&CleDeGrille>) -> R<ChampsDuMetier> {
     let par_defaut = match cadre {
         Some(c) => Some(c),
         None => m.cadre_par_defaut(idcc, niveau)?,
@@ -1578,7 +1578,7 @@ impl MetierCree {
     /// LA COPIE du metier `de` (du catalogue, ou deja cree) sous le code `code` : nommee `libelle` (au feminin aussi, qui
     /// se change ensuite), cadre ou non (`cadre`) dans toute convention ; le reste est celui de `de`, le code qu'il fait
     /// declarer compris. Un metier de la seule nomenclature n'a pas de fiche a copier.
-    pub fn copie(code: CodeEmploi, de: &Metier, libelle: String, cadre: bool) -> R<MetierCree> {
+    pub fn copie(code: CodeEmploi, de: &Metier, libelle: String, cadre: Cadre) -> R<MetierCree> {
         let Some(f) = de.au_catalogue() else {
             return Err(socle::refus!("Le métier {} n'est pas au catalogue : il ne se copie pas ; copiez un métier de la liste.", de.code));
         };
@@ -1601,7 +1601,7 @@ impl MetierCree {
     }
 
     /// Cadre ou non, dans toute convention.
-    pub fn tenir_pour_cadre(&mut self, cadre: bool) {
+    pub fn tenir_pour_cadre(&mut self, cadre: Cadre) {
         self.fiche.cadre_par_defaut = cadre;
         self.fiche.cadre_selon_la_convention = None;
         self.fiche.pcs_selon_la_convention = None;

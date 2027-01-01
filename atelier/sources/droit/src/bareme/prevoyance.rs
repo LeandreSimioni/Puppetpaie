@@ -141,18 +141,18 @@ impl TauxDePrevoyance {
 }
 
 impl ParStatut {
-    fn du(&self, cadre: bool, an: Option<Annee>) -> Option<&TauxDePrevoyance> {
+    fn du(&self, cadre: Cadre, an: Option<Annee>) -> Option<&TauxDePrevoyance> {
         let siens = if cadre { &self.cadres } else { &self.non_cadres };
         TauxDePrevoyance::de_l_annee(siens.as_ref().or(self.tous.as_ref())?, an)
     }
 }
 
 impl Regime {
-    fn du<'a>(&'a self, tranche: &'a Option<ParStatut>, cadre: bool, an: Option<Annee>) -> Option<&'a TauxDePrevoyance> {
+    fn du<'a>(&'a self, tranche: &'a Option<ParStatut>, cadre: Cadre, an: Option<Annee>) -> Option<&'a TauxDePrevoyance> {
         [tranche, &self.tranches_1_et_2].into_iter().flatten().find_map(|p| p.du(cadre, an))
     }
 
-    fn ouverture(&self, cadre: bool) -> Option<(Anciennete, &Ouverture)> {
+    fn ouverture(&self, cadre: Cadre) -> Option<(Anciennete, &Ouverture)> {
         self.ouverture_des_non_cadres.as_ref().filter(|_| !cadre).map(|o| (Anciennete::from(o.anciennete), o))
     }
 }
@@ -295,7 +295,7 @@ impl Minimum {
     }
 }
 
-fn minimum_t1(reg: &Regime, obligation: &PrevoyanceDesCadres, annexe: Option<&AnnexeConvention>, cadre: bool, an: Option<Annee>) -> R<Option<Minimum>> {
+fn minimum_t1(reg: &Regime, obligation: &PrevoyanceDesCadres, annexe: Option<&AnnexeConvention>, cadre: Cadre, an: Option<Annee>) -> R<Option<Minimum>> {
     let convention = match reg.du(&reg.tranche_1, cadre, an) {
         Some(t) => Minimum::de(t, "la convention".to_string())?,
         None => None,
@@ -350,7 +350,7 @@ fn repartir(taux: Taux, part: Coefficient, base: Assiette, obligatoire: bool, so
 }
 
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
-pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
+pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: Cadre, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
     let c = catalogue()?;
     let idcc = super::la_convention(entreprise)?;
     let reg = regime(&c, idcc)?;
@@ -466,7 +466,7 @@ convention {}.",
     Ok(Cotisation::Due { t1, t2, sous_un_minimum })
 }
 
-pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &Jour, entreprise: &ChampsEntreprise) -> R<super::AffiliationPrevoyance> {
+pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: Cadre, fin: &Jour, entreprise: &ChampsEntreprise) -> R<super::AffiliationPrevoyance> {
     use super::AffiliationPrevoyance as A;
     match cotisation(sal, au_mois, cadre, Some(fin), entreprise)? {
         Cotisation::SansRegime | Cotisation::PasDue { .. } => return Ok(A::NonAffilie),

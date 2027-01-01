@@ -663,7 +663,7 @@ impl AuTaux {
 
 impl Calcul {
     /// Vaut-il pour ce salarie ?
-    pub fn vaut_pour(&self, cadre: bool) -> bool {
+    pub fn vaut_pour(&self, cadre: Cadre) -> bool {
         cadre || !self.cadres
     }
 

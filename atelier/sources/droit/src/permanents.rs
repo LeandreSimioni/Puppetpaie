@@ -539,16 +539,16 @@ pub fn indemnite_precarite(remuneration_totale: Montant) -> R<Montant> {
 }
 
 /// Pourquoi cette fin de contrat a cet effet sur le preavis, si elle l'a.
-fn raison_si(voulu: EffetSurLePreavis, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
+fn raison_si(voulu: EffetSurLePreavis, motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<Raison>> {
     let calculs = crate::grammaire::calculs()?;
-    Ok(motif_rupture.and_then(|m| calculs.mesures.preavis.de_la_fin(m, cdd)).filter(|(effet, _)| *effet == voulu).map(|(_, r)| r.clone()))
+    Ok(motif_rupture.and_then(|m| calculs.mesures.preavis.de_la_fin(m, contrat)).filter(|(effet, _)| *effet == voulu).map(|(_, r)| r.clone()))
 }
 
 /// La duree du preavis, en mois de salaire ; zero : le motif n'en ouvre pas ; `None` : la loi ne la donne pas, ou une autre.
-pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<NombreDeMois>> {
+pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<NombreDeMois>> {
     let calculs = crate::grammaire::calculs()?;
     let preavis = &calculs.mesures.preavis;
-    Ok(match motif_rupture.and_then(|m| preavis.de_la_fin(m, cdd)) {
+    Ok(match motif_rupture.and_then(|m| preavis.de_la_fin(m, contrat)) {
         Some((EffetSurLePreavis::Aucun, _)) => Some(NombreDeMois::ZERO),
         Some((EffetSurLePreavis::UneAutreDuree, _)) => None,
         None => preavis.atteint(anciennete).map(|p| p.duree.en_nombre()),
@@ -571,13 +571,13 @@ pub fn textes_du_preavis(motif_rupture: Option<MotifDeRupture>) -> R<Selon> {
 }
 
 /// Le preavis que la loi donne pour ce motif sans que le moteur sache le compter.
-pub fn regle_du_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
-    raison_si(EffetSurLePreavis::UneAutreDuree, motif_rupture, cdd)
+pub fn regle_du_preavis(motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<Raison>> {
+    raison_si(EffetSurLePreavis::UneAutreDuree, motif_rupture, contrat)
 }
 
 /// Pourquoi la loi ne donne aucun preavis pour ce motif.
-pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
-    raison_si(EffetSurLePreavis::Aucun, motif_rupture, cdd)
+pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<Raison>> {
+    raison_si(EffetSurLePreavis::Aucun, motif_rupture, contrat)
 }
 
 /// Ce que les textes disent des indemnites d'une fin de contrat.
@@ -963,8 +963,8 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
 }
 
 /// Les jours que le maintien de la loi ne paie pas.
-pub fn jours_de_carence(accident_du_travail: bool, accident_de_trajet: bool) -> R<Duree<EnJours>> {
-    Ok(crate::grammaire::calculs()?.mesures.maintien_de_salaire.carence.jours(accident_du_travail, accident_de_trajet))
+pub fn jours_de_carence(origine: crate::maintien::Origine) -> R<Duree<EnJours>> {
+    Ok(crate::grammaire::calculs()?.mesures.maintien_de_salaire.carence.jours(origine))
 }
 
 /// Les tranches d'indemnisation, allongees par l'anciennete : chacune dure des jours.

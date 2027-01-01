@@ -1,3 +1,4 @@
+use crate::fiche::Statut;
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte::dit;
@@ -31,8 +32,8 @@ impl Pss {
 
 use socle::mois::Annee;
 
-pub fn engagement_court(contrat: &Periode, artiste: bool) -> R<bool> {
-    Ok(artiste && duree_courte(contrat.duree())?)
+pub fn engagement_court(contrat: &Periode, statut: Statut) -> R<bool> {
+    Ok(statut == Statut::Artiste && duree_courte(contrat.duree())?)
 }
 
 fn duree_courte(duree: Duree<EnJours>) -> R<bool> {
@@ -61,8 +62,8 @@ fn journees_illisibles(contrat: &Periode, dites: Jours, datees: socle::compte::C
     .selon(&regle.source))
 }
 
-pub fn plafond_urssaf(contrat: &Periode, artiste: bool, pss: &dyn Fn(Annee) -> R<Pss>, dates: &[Jour]) -> R<PlafondDeLaSecuriteSociale> {
-    if !engagement_court(contrat, artiste)? {
+pub fn plafond_urssaf(contrat: &Periode, statut: Statut, pss: &dyn Fn(Annee) -> R<Pss>, dates: &[Jour]) -> R<PlafondDeLaSecuriteSociale> {
+    if !engagement_court(contrat, statut)? {
         return plafond_de_la_periode(contrat, &JoursSansRemuneration::aucun(), None, pss);
     }
     if dates.is_empty() {
@@ -270,8 +271,8 @@ pub enum Plafonnement {
     Regularise(AnneeAnterieure),
 }
 
-pub fn se_regularise(artiste: bool) -> R<bool> {
-    if !artiste {
+pub fn se_regularise(statut: Statut) -> R<bool> {
+    if statut != Statut::Artiste {
         return Ok(true);
     }
     Ok(crate::grammaire::calculs()?.mesures.decisions.artiste_et_technicien.se_regularise)
@@ -359,7 +360,7 @@ use crate::grammaire::{calculs, Calcul};
 
 #[derive(Debug, Clone)]
 pub struct EngagementPlafond {
-    pub artiste: bool,
+    pub statut: Statut,
     pub periode: Periode,
     pub contrat: Periode,
     pub dates_travail: Vec<Jour>,
@@ -368,13 +369,13 @@ pub struct EngagementPlafond {
 }
 
 pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<PlafondDeLaSecuriteSociale> {
-    if !engagement_court(&e.contrat, e.artiste)? {
+    if !engagement_court(&e.contrat, e.statut)? {
         let couverte = e.periode.croise(&e.contrat).ok_or_else(|| {
             socle::refus!(
                 "la période de paie du {} au {} ne touche pas le contrat du {} au {}",
                 e.periode.debut().iso(), e.periode.fin().iso(), e.contrat.debut().iso(), e.contrat.fin().iso())
         })?;
-        if e.artiste && e.seuls_jours_payes {
+        if e.statut == Statut::Artiste && e.seuls_jours_payes {
             let couverts = Jours::du_compte(socle::compte::Compte::de(couverte.jours()));
             let entier = prorata_calendaire(&couverte, &JoursSansRemuneration::aucun(), pss)?;
             let tous = NonNul::de(couverts).ok_or_else(|| socle::fichiers::absent("les jours du contrat"))?;
@@ -395,5 +396,5 @@ pub fn pour_paie(e: &EngagementPlafond, pss: &dyn Fn(Annee) -> R<Pss>) -> R<Plaf
             j.jj_mm_aaaa(), e.periode.debut().jj_mm_aaaa(), e.periode.fin().jj_mm_aaaa())
         .selon(&crate::avis::textes()?.plafond_de_chaque_paie));
     }
-    plafond_urssaf(&e.contrat, e.artiste, pss, &e.dates_travail)
+    plafond_urssaf(&e.contrat, e.statut, pss, &e.dates_travail)
 }

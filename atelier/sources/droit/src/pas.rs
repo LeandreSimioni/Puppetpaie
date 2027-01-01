@@ -321,7 +321,7 @@ impl Versement {
 pub fn rubriques_par_defaut(
     remuneration_nette_fiscale: Montant,
     le: Jour,
-    contrat_court: bool,
+    contrat_court: ContratCourt,
     zone: ZoneDuPas,
 ) -> R<Versement> {
     let rnf = remuneration_nette_fiscale.au_centime();
@@ -374,7 +374,7 @@ pub fn du_versement(
     taux: Option<&TauxRecu>,
     remuneration_nette_fiscale: Montant,
     le: Jour,
-    contrat_court: bool,
+    contrat_court: ContratCourt,
     zone: ZoneDuPas,
 ) -> R<Versement> {
     let Some(t) = taux else {

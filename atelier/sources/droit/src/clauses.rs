@@ -947,7 +947,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
 // ----------------------------------------------- l'indemnite de licenciement
 /// La clause d'annexe qui s'applique a ce salarie, ou `None`. Le personnel technique de l'annexe I se lit sur la
 /// GRILLE du metier.
-fn clause_d_annexe<'l>(sec: &'l Licenciement, annexe: Option<AnnexeConvention>, prof: &Profil, economique: bool) -> Option<&'l ClauseDAnnexe> {
+fn clause_d_annexe<'l>(sec: &'l Licenciement, annexe: Option<AnnexeConvention>, prof: &Profil, economique: MotifEconomique) -> Option<&'l ClauseDAnnexe> {
     let par = sec.par_annexe.as_ref().zip(annexe).and_then(|(m, a)| m.get(&a))?;
     let cat = prof.categorie.as_ref();
     let choix = match (&par.cadre_de_direction, &par.technicien, &par.artiste) {
@@ -1026,7 +1026,7 @@ impl MajorationDAge {
 }
 
 impl Licenciement {
-    fn mois(&self, anciennete: Anciennete, economique: bool, age: Option<Anciennete>) -> Option<MoisLus> {
+    fn mois(&self, anciennete: Anciennete, economique: MotifEconomique, age: Option<Anciennete>) -> Option<MoisLus> {
         if !self.anciennete.anciennete.atteintes(anciennete) {
             return None;
         }
@@ -1103,7 +1103,7 @@ pub fn indemnite_licenciement(
     if let Some(raison) = sans {
         return Ok(Indemnite::aucune(true, detail!("{}", raison.dit()), (&raison).into()));
     }
-    let economique = motif.is_some_and(|m| t.motifs_economiques.motifs.contains(&m));
+    let economique = MotifEconomique::si(motif.is_some_and(|m| t.motifs_economiques.motifs.contains(&m)));
     let annexe = clause_d_annexe(sec, annexe, prof, economique);
     let demandee = match annexe {
         Some(c) => c.anciennete.as_ref(),
@@ -1183,7 +1183,7 @@ pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: 
 
 impl Convention {
     fn mois_de_retraite(&self, indemnite: &IndemniteDeRetraite, anciennete: Anciennete, age: Option<Anciennete>) -> R<MoisLus> {
-        let comme_le_licenciement = |renvoi: &Fondee, economique: bool| -> R<MoisLus> {
+        let comme_le_licenciement = |renvoi: &Fondee, economique: MotifEconomique| -> R<MoisLus> {
             let sec = self.indemnite_licenciement.as_ref().ok_or_else(|| manque("indemnite_licenciement"))?;
             let selon = Selon::from(&renvoi.source);
             Ok(match sec.mois(anciennete, economique, age) {

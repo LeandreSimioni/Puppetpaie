@@ -9,6 +9,7 @@ pub mod arrondi;
 pub mod base64;
 pub mod compte;
 pub mod compteurs;
+pub mod conditions;
 pub mod csv;
 pub(crate) mod d28;
 pub mod date;

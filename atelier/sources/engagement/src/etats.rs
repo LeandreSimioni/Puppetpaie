@@ -2098,7 +2098,7 @@ fn page_a_recalculer(mois: Mois) -> Echec {
 fn se_regularise_sans_page(ctx: &Contexte, mois: Mois, o: &Objet) -> R<bool> {
     let carte = o.carte();
     let qui = crate::salarie_nomme(ctx, carte.salarie.as_ref());
-    let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s == droit::fiche::Statut::Artiste);
+    let regularise = |s: droit::fiche::Statut| droit::plafond::se_regularise(s);
     if let Some(s) = crate::emploi_de_la_carte(ctx, carte, &qui)?.ecrit.statut {
         return regularise(s);
     }

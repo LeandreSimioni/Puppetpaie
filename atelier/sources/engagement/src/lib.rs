@@ -804,7 +804,7 @@ impl Engagement {
 
     /// La paie de cette periode est-elle celle d'un apprenti : la formation que dit sa carte (`formation_en_cours`), ou la
     /// nature d'un contrat importe, dont les pieces ne disent pas toujours la formation.
-    pub fn en_apprentissage(&self) -> R<bool> {
+    pub fn en_apprentissage(&self) -> R<EnApprentissage> {
         Ok(self.nature == NatureDeContrat::Apprentissage || self.formation_en_cours()?.is_some())
     }
 

@@ -84,8 +84,8 @@ impl Preavis {
     }
 
     /// Ce que le texte de cette fin fait du preavis ; celui d'un CDD d'abord, quand c'en est un.
-    pub fn de_la_fin(&self, motif: MotifDeRupture, cdd: bool) -> Option<&(EffetSurLePreavis, Raison)> {
-        Some(&self.rupture_anticipee_cdd).filter(|_| cdd).and_then(|l| l.get(&motif)).or_else(|| self.par_motif.get(&motif))
+    pub fn de_la_fin(&self, motif: MotifDeRupture, contrat: DureeIndeterminee) -> Option<&(EffetSurLePreavis, Raison)> {
+        Some(&self.rupture_anticipee_cdd).filter(|_| !contrat.vraie()).and_then(|l| l.get(&motif)).or_else(|| self.par_motif.get(&motif))
     }
 }
 

@@ -66,7 +66,7 @@ impl ReductionDeLaLoi {
     }
 
     /// Ce que sa formule donne, et le plus qu'elle peut donner.
-    fn de_la_formule(&self, valeurs: &ValeursDeLaReduction, smic: Smic, remuneration: NonNul<Montant>, caisse: bool) -> R<(Coefficient, Coefficient)> {
+    fn de_la_formule(&self, valeurs: &ValeursDeLaReduction, smic: Smic, remuneration: NonNul<Montant>, caisse: CaisseDesConges) -> R<(Coefficient, Coefficient)> {
         let des_lettres = |lettre: char| self.caisse.lettres.iter().find(|(l, _)| caisse && *l == lettre).map(|(_, v)| *v);
         let valeur = |nom: &NomDeValeur| match nom {
             NomDeValeur::Lettre(l) => des_lettres(*l).map(ValeurDeFormule::Nombre),
@@ -86,7 +86,7 @@ impl ReductionDeLaLoi {
     }
 
     /// Le coefficient d'une remuneration, pour le SMIC des memes heures ; l'arrondi reste a faire.
-    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: bool) -> R<Coefficient> {
+    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: CaisseDesConges) -> R<Coefficient> {
         if self.plafond.is_some_and(|fois| remuneration.grandeur() >= smic.montant() * fois) {
             return Ok(Coefficient::ZERO);
         }
@@ -94,7 +94,7 @@ impl ReductionDeLaLoi {
         Ok(dit.max(Coefficient::ZERO).min(plus_haut))
     }
 
-    pub fn sources(&self, fnal: AssietteDuFnal, caisse: bool) -> R<Option<Fondement>> {
+    pub fn sources(&self, fnal: AssietteDuFnal, caisse: CaisseDesConges) -> R<Option<Fondement>> {
         let t = &self.textes;
         let dits = t.formule.iter().chain([&self.valeurs(fnal)?.source]).chain(&t.puissance).chain(&t.plafond).chain(&t.smic);
         Ok(Fondement::reunis(dits.chain(t.caisse.iter().filter(|_| caisse)).collect()))
