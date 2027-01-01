@@ -82,14 +82,6 @@ fn du_mois(date: Decimal, jour: Decimal) -> Decimal {
 struct Fraction(Decimal, Decimal, Option<(&'static str, u8)>);
 
 impl Fraction {
-    /// Ce qu'un nom compte : « le nombre d'annees » dit en mois se compte en annees.
-    fn dans(self, voulue: Option<(&'static str, u8)>) -> Fraction {
-        match (self.2, voulue) {
-            (Some((a, m)), Some((b, n))) if a == b => Fraction(self.0 * Decimal::from(m), self.1 * Decimal::from(n), voulue),
-            _ => self,
-        }
-    }
-
     /// Deux durees se comptent dans la meme : « 2 ans » et « 18 mois ».
     fn ensemble(self, autre: Fraction) -> Result<(Fraction, Fraction), String> {
         match (self.2, autre.2) {
@@ -185,7 +177,7 @@ impl Marche<'_> {
                     match self.valeur(d.vaut, &dedans) {
                         // « le salaire est reduit d'un abattement ; l'abattement est egal a 10 % du salaire » : du salaire d'avant.
                         Err(Faute::Cercle(n)) if !d.pose && en_cours.iter().any(|(x, _)| x.to_string() == n) => {}
-                        v => return v.map(|f| f.dans(nom.compte().and_then(duree))),
+                        v => return v,
                     }
                 }
                 continue;
@@ -204,25 +196,6 @@ impl Marche<'_> {
         }
         if let Some((nu, article)) = nom.renvoi() {
             return self.chez(article, &nu, en);
-        }
-        if let Arbre::Fait(Operation::Nombre, p) = nom {
-            if let Arbre::Fait(Operation::De, q) = &p[0] {
-                // « pour une annee incomplete, le nombre de mois complets » : de l'annee d'anciennete comme de toute autre.
-                let compte = |x: &Arbre| Arbre::Fait(Operation::Nombre, vec![x.clone()]);
-                let dite = self.dites[..fin].iter().rev().find(|d| d.nom.to_string() == compte(&q[0]).to_string());
-                if let Some(Arbre::Fait(Operation::Nombre, v)) = dite.map(|d| d.vaut) {
-                    let precise = compte(&Arbre::Fait(Operation::De, vec![v[0].clone(), q[1].clone()]));
-                    return self.nom(&precise, en_cours, None).map(|f| f.dans(nom.compte().and_then(duree)));
-                }
-                // « le nombre de mois complets d'anciennete » : l'anciennete, comptee en mois entiers.
-                let complet = matches!(&q[0], Arbre::Fait(Operation::Avec, m) if m[1].to_string() == "complet");
-                if let (true, Some(Sorte::Valeur(t)), Some((base, n))) = (complet, q[1].sorte(), nom.compte().and_then(duree)) {
-                    if t.est_toute_duree() {
-                        let Fraction(h, b, _) = self.nom(&q[1], en_cours, Some(base))?.dans(Some((base, n)));
-                        return Ok(Fraction((h / b).floor(), Decimal::ONE, Some((base, n))));
-                    }
-                }
-            }
         }
         if let Some(u) = en {
             let demande = comptee_en(&nom.to_string(), u);
@@ -562,9 +535,7 @@ pub fn calcule(lues: &[Lecture], connu: &dyn Connu) -> Result<Vec<(String, Repon
     for d in &marche.dites {
         // « le salaire retenu de chaque mois » n'a pas une valeur : il en a une par mois.
         let par_element = d.nom.serie().is_some() || d.sous.iter().any(|c| matches!(c, Arbre::Fait(Operation::Pour, p) if p[0].serie().is_some()));
-        // « l'annee incomplete compte ses mois » : elle n'a pas de valeur a elle quand le texte compte des annees d'anciennete.
-        let d_une_autre = matches!(d.nom, Arbre::Fait(Operation::Nombre, p) if matches!(p[0], Arbre::Mot(..)) && marche.dites.iter().any(|x| x.vaut.compte_plus_precis(&p[0])));
-        if !par_element && !d_une_autre && !noms.contains(&d.nom) && (d.au_lieu.is_some() || d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, &[])?))?) {
+        if !par_element && !noms.contains(&d.nom) && (d.au_lieu.is_some() || d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, &[])?))?) {
             noms.push(d.nom);
             let Fraction(h, b, _) = marche.valeur(d.nom, &[]).map_err(Faute::dite)?;
             out.push((d.nom.to_string(), Reponse::Valeur(h / b)));
