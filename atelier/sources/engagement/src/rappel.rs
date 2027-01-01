@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, PlafondDeLaSecuriteSociale, Smic, Taux};
 use socle::mois::Mois;
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation, Paie};

@@ -17,7 +17,7 @@ use droit::contexte::Contexte;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CoutEmployeur, Heures, Montant, NombreDeMois, Par, courte};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CoutEmployeur, Heures, Montant, NombreDeMois, Par, PlafondDeLaSecuriteSociale, Smic, courte};
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
 /// avec ses termes d'avant (`droit::periodes::jour_de_l_avenant`), et la fin de l'apprentissage par lequel commence un CDI.
@@ -104,7 +104,7 @@ impl TermesDUnePeriode {
     pub fn ligne_du_mois(&self) -> LignePaie {
         LignePaie::Composee(crate::ligne::Composee {
             rubrique: crate::conges::MOIS_PAYE.code().clone(),
-            paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire)),
+            paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire.montant())),
             heures: Some(courte(self.quotite.au_centieme()).dans_sa_case()),
             a_son_taux: None,
             precision: self.part.sur_le_bulletin(self.heures_par_jour),
@@ -115,7 +115,7 @@ impl TermesDUnePeriode {
 
     /// Le salaire que cette ligne paie, au centime (`calcul::lignes_brut`).
     pub fn salaire_paye(&self) -> Montant {
-        (courte(self.part.fraction) * courte(self.salaire)).au_centime()
+        (courte(self.part.fraction) * courte(self.salaire)).au_centime().montant()
     }
 }
 
@@ -158,7 +158,7 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
     for l in &eng.lignes {
         match l {
             LignePaie::Composee(crate::ligne::Composee { rubrique, paiement: crate::ligne::PaiementDeLigne::PartDuMois(_, salaire), .. })
-                if salaire_apres.is_none() && regles.de(rubrique) == crate::conges::MOIS_PAYE => salaire_apres = Some(*salaire),
+                if salaire_apres.is_none() && regles.de(rubrique) == crate::conges::MOIS_PAYE => salaire_apres = Some(Par::<Brut, NombreDeMois>::dit(*salaire)),
             _ => autres.push((periode_d_une_ligne(ctx, eng, bornes, &regles, l)?, l.clone())),
         }
     }
@@ -401,7 +401,7 @@ n'est calculé.",
         ReductionGenerale {
             coefficient: d.coefficient,
             montant: somme(&|r| r.montant),
-            smic_reference: somme(&|r| r.smic_reference),
+            smic_reference: rgs.iter().fold(Smic::ZERO, |a, r| a + r.smic_reference),
             heures: rgs.iter().fold(Heures::ZERO, |a, r| a + r.heures),
             urssaf: somme(&|r| r.urssaf),
             chomage: somme(&|r| r.chomage),

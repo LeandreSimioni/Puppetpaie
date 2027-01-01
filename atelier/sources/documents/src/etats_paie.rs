@@ -34,7 +34,7 @@ use crate::plan_comptable::{EtatDExport, FormatDExport, LogicielComptable, Regro
 use engagement::etats::{PaieDuMois, RemunerationDuMois};
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use crate::tableaux_export::{
-    au_rang, ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
+    au_rang, ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDeTexte, Ligne,
     Section, Tableau, FORMATS_TABLEAU, R, TOTAL_GENERAL,
 };
 
@@ -629,7 +629,7 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
         let a_verser = match p.ecart() {
             Some(x) => Some(x.a_verser().au_centime()),
             None => net_a_payer.map(NetAvantImpot::montant).map(|n| match pas_retenu {
-                Some(pr) => n - pr,
+                Some(pr) => n - pr.montant(),
                 None => n,
             }),
         };
@@ -1707,7 +1707,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     l.om(C::Abattement, v.abattement()).om(C::AssiettePas, v.montant_soumis());
                     l.ot(C::Type, v.type_taux().map(|t| format!("{} — {}", t, t.libelle())));
                     l.taux_de_pas(C::Taux, v.taux());
-                    l.montant(C::Prelevement, v.prelevement().au_centime());
+                    l.montant(C::Prelevement, v.prelevement().au_centime().montant());
                 }
                 None => {
                     l.rien(C::Abattement).rien(C::AssiettePas).rien(C::Type).rien(C::Taux).rien(C::Prelevement);
@@ -1900,7 +1900,7 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 vues.insert(*k);
             }
             if !paie.bases().contains_key(&Assiette::Csg) {
-                l.assiette(Assiette::Csg, paie.base_csg()?.map(|m| engagement::calcul::BaseDeCotisation::Montant(m.au_centime())))?;
+                l.assiette(Assiette::Csg, paie.base_csg()?.map(|m| engagement::calcul::BaseDeCotisation::Montant(m.au_centime().montant())))?;
                 vues.insert(Assiette::Csg);
             }
             lignes.push(l);
@@ -1918,7 +1918,7 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     vues.insert(*k);
                 }
                 if !r.bases.contains_key(&Assiette::Csg) {
-                    l.assiette(Assiette::Csg, Some(engagement::calcul::BaseDeCotisation::Montant(r.base_csg.au_centime())))?;
+                    l.assiette(Assiette::Csg, Some(engagement::calcul::BaseDeCotisation::Montant(r.base_csg.au_centime().montant())))?;
                     vues.insert(Assiette::Csg);
                 }
                 lignes.push(l);

@@ -30,7 +30,7 @@ use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
 use socle::echec::{refus_avec, Lieu, R};
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NetAvantImpot, NetImposable, NetSocial, Signe, Taux, Unites, ecrit::norme};
+use socle::grandeurs::{Brut, Cachets, Heures, ImpotPreleve, Jours, Montant, NetAvantImpot, NetImposable, NetSocial, Signe, Taux, Unites, ecrit::norme};
 use socle::refus;
 use droit::organismes::{AdhesionDeLaCotisation, CodeCtp, Ctp, IdentifiantDOrganisme, OrganismeDeLaDsn, Organismes, QualifiantDAssiette, ReferenceDAdhesion, RoleDuContrat, Versement};
 use engagement::numeros::NumeroContrat;
@@ -805,7 +805,7 @@ pub fn bases(p: &Paie) -> R<HashMap<Assiette, Montant>> {
     let lue = |a: Assiette| -> R<Montant> { b.get(&a).and_then(|x| x.montant()).ok_or_else(|| socle::echec::paie_illisible(a.nom())) };
     out.insert(Assiette::Brut, p.base_des_cotisations()?);
     out.insert(Assiette::BrutCs, lue(Assiette::BrutCs)?);
-    out.insert(Assiette::Csg, p.base_csg);
+    out.insert(Assiette::Csg, p.base_csg.montant());
     out.insert(Assiette::BrutX115, lue(Assiette::BrutX115)?);
     out.insert(Assiette::BrutX110, lue(Assiette::BrutX110)?);
     out.insert(Assiette::Zero, Montant::ZERO);
@@ -986,7 +986,7 @@ pub fn base_declaree(p: &Paie, bar: &BaremeDuMois, bloc78: BaseAssujettie) -> R<
     };
     Ok(match cle_abattue(p, bloc78, cle)? {
         Assiette::Brut => p.base_des_cotisations()?,
-        Assiette::Csg => p.base_csg + csg_du_remplacement(p)?,
+        Assiette::Csg => p.base_csg.montant() + csg_du_remplacement(p)?,
         // Une base en euros ; une base en heures n'est pas un montant que la DSN declare, et se refuse en nommant son assiette.
         k => match p.bases.get(&k) {
             Some(b) => b.en_euros(k)?,
@@ -3310,7 +3310,7 @@ pub fn bases_et_cotisations(
                         Some(rg) => rg.smic_reference,
                         None => p.smic_des_heures,
                     };
-                    f.add(droit::rubrique!("S21.G00.79.004"), ms(v, signe));
+                    f.add(droit::rubrique!("S21.G00.79.004"), ms(v.montant(), signe));
                 }
                 // La base 03 de la DGFiP n'a pas d'affiliation (78.005 : organismes complementaires seulement).
                 if let Some(part) = part_taxee.filter(|_| c.adhesion.is_none() && !base_91_ecrite) {
@@ -3398,7 +3398,7 @@ n'a pas où s'écrire. Rien n'est écrit."),
 /// La cotisation 077 d'un salarie domicilie hors de France : son code et son montant (`bases_et_cotisations`).
 fn retenue_non_resident(f: &mut Fichier, retenue: ImpotPreleve, signe: Signe) -> R<()> {
     f.ecrire_code(droit::code_cotisation::CodeCotisation81::RetenueALaSourceNonResidents)?;
-    f.add(droit::rubrique!("S21.G00.81.004"), ms(retenue, signe));
+    f.add(droit::rubrique!("S21.G00.81.004"), ms(retenue.montant(), signe));
     Ok(())
 }
 
@@ -3472,7 +3472,7 @@ fn bloc_versement(
     if type_taux.transmis() {
         f.add_opt(droit::rubrique!("S21.G00.50.008"), v.identifiant.as_ref())?;
     }
-    f.add(droit::rubrique!("S21.G00.50.009"), norme::montant(v.prelevement));
+    f.add(droit::rubrique!("S21.G00.50.009"), norme::montant(v.prelevement.montant()));
     // La part non imposable du salaire d'un apprenti, et rien d'autre (`bloc-S21.G00.50.txt`, 50.011).
     if !p.non_imposable_verse().est_nul() {
         f.add(droit::rubrique!("S21.G00.50.011"), norme::montant(p.non_imposable_verse()));
@@ -3858,7 +3858,7 @@ fn bloc_regularisation(
         f.add_opt(droit::rubrique!("S21.G00.50.008"), v.identifiant.as_ref())?;
     }
     let indu = pas_c.indu();
-    f.add(droit::rubrique!("S21.G00.50.009"), if indu { "0.00".into() } else { norme::montant(v.prelevement) });
+    f.add(droit::rubrique!("S21.G00.50.009"), if indu { "0.00".into() } else { norme::montant(v.prelevement.montant()) });
     let d_non_imposable = apres.non_imposable_verse() - r.declare.non_imposable;
     if !d_non_imposable.est_nul() {
         f.add(droit::rubrique!("S21.G00.50.011"), norme::montant(d_non_imposable));
@@ -3895,7 +3895,7 @@ fn bloc_regularisation(
         f.add(droit::rubrique!("S21.G00.56.002"), "03");
         f.add(droit::rubrique!("S21.G00.56.003"), norme::montant(d_ni));
         f.add(droit::rubrique!("S21.G00.56.006"), taux_o);
-        f.add(droit::rubrique!("S21.G00.56.007"), norme::montant(preleve));
+        f.add(droit::rubrique!("S21.G00.56.007"), norme::montant(preleve.montant()));
         f.add(droit::rubrique!("S21.G00.56.010"), norme::montant(d_ni));
     }
     blocs_58_de_la_correction(f, r, &periode, fin_mois)?;

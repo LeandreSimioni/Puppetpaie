@@ -1643,7 +1643,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             }
             S21_50_009 => {
                 let m = non_lues.euros(rub, &v);
-                versement.into_iter().for_each(|x| x.nets.pas = m);
+                versement.into_iter().for_each(|x| x.nets.pas = m.map(socle::grandeurs::ImpotPreleve::dit));
             }
             S21_51_001 => {
                 let Some(x) = versement else { continue };

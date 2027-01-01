@@ -1456,8 +1456,8 @@ fn provision_d_une_annee_importee(
         }
         let dit = sa_reprise.and_then(|r| r.salaire_du_mois.dite()).copied();
         let salaire = match dit {
-            Some(s) => Some(s),
-            None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?.map(Brut::montant),
+            Some(s) => Some(Brut::dit(s)),
+            None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?,
         };
         let Some(salaire) = salaire else {
             avert.push(format!(

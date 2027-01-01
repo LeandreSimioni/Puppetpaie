@@ -3,7 +3,7 @@
 use droit::assiette::Assiette;
 use droit::reduction::{reduction_generale, reduction_generale_sous_dfs, ReductionGenerale};
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, Heures, Montant, NonNul, Par};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, Heures, Montant, NonNul, Par, Smic};
 
 use crate::bases::Bases;
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};

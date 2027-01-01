@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, Par};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, Par, PlafondDeLaSecuriteSociale, Smic};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};

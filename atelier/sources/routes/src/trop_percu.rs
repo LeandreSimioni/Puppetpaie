@@ -15,7 +15,7 @@ use engagement::trop_percu::{DejaVerse, NotesDesTropPercus, Remboursement, TropP
 use engagement::variables::VariablesDeLaCompagnie;
 use socle::date::Jour;
 use socle::echec::{Classe, R};
-use socle::grandeurs::{Montant, NetApresImpot};
+use socle::grandeurs::{ImpotPreleve, Montant, NetApresImpot};
 use socle::mois::{Graphie, Mois};
 use socle::texte::euros;
 
@@ -407,7 +407,7 @@ fn deja_versee(
 fn net_a_payer(p: &Paie) -> NetApresImpot {
     match &p.pas {
         Some(v) => p.net_paye(v),
-        None => p.net_a_payer_verse().apres(Montant::ZERO),
+        None => p.net_a_payer_verse().apres(ImpotPreleve::ZERO),
     }
 }
 

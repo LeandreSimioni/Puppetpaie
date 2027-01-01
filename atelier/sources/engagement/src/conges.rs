@@ -15,7 +15,7 @@ use crate::{Avis, LignePaie};
 use droit::feries;
 use socle::texte::{euros, virgule};
 use socle::echec::R;
-use socle::grandeurs::{Brut, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, au_centieme_au_pair, courte};
+use socle::grandeurs::{Brut, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, PlafondDeLaSecuriteSociale, au_centieme_au_pair, courte};
 use droit::avis::textes;
 use droit::conges::{jours_ouvrables, IndemniteDesJours};
 use droit::{detail, dit};
@@ -982,6 +982,7 @@ pub(crate) fn masse_des_reprises(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mo
     let avant_la_date = |m: Mois| dits.is_some_and(|(date, ..)| m < date.mois_civil());
     let mut comptees = Vec::new();
     if let Some((_, brut, plafond, deduction)) = dits {
+        let plafond = PlafondDeLaSecuriteSociale::dit(plafond);
         let mut au_mois = false;
         for (_, r) in reprises.iter().filter(|(m, _)| avant_la_date(*m)) {
             au_mois |= match r.nature {
@@ -994,7 +995,7 @@ pub(crate) fn masse_des_reprises(ctx: &Contexte, v: &VariablesDUnePaie, mois: Mo
         comptees.push(RepriseComptee {
             portees,
             remunerations: RemunerationsRegularisees { cotisations, qui_s_abat: brut },
-            t1: cotisations.min(plafond),
+            t1: cotisations.min(plafond.montant()),
             plafond,
             plafond_entier: plafond,
         });
@@ -1081,7 +1082,7 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
     };
     let t1 = match p.bases.get(&BaseAssujettie::BrutePlafonnee) {
         Some(b) => *b,
-        None if cotisations <= plafond => cotisations,
+        None if cotisations <= plafond.montant() => cotisations,
         None => return Ok(DansLaMasse::Muette),
     };
     let remunerations = droit::plafond::RemunerationsRegularisees { cotisations, qui_s_abat: brut.montant() };
@@ -1189,7 +1190,7 @@ pub(crate) fn retraite_des_mois_anterieurs(
     };
     if let Some(soumis) = soumis {
         let appliquees = droit::plafond::tranches_sous_le_plafond_annuel(soumis, &annee)?;
-        annee.ajouter(PorteesParLaPaie::Toutes, RemunerationsRegularisees::la_meme(soumis), Montant::ZERO, appliquees);
+        annee.ajouter(PorteesParLaPaie::Toutes, RemunerationsRegularisees::la_meme(soumis), PlafondDeLaSecuriteSociale::ZERO, appliquees);
     }
     let cle = cle_de_fiche(ctx, v.salarie())?;
     for m in mois.annee().les_mois().into_iter().filter(|m| *m < mois) {
@@ -1671,7 +1672,7 @@ pub(crate) fn lignes_du_mois(
             jours_payes: t.part.jours,
             horaire: &horaire,
             heure: crate::activite_partielle::TermesDeLHeure {
-                salaire: t.salaire + prime_du_mois(t).par(NonNul::une()),
+                salaire: t.salaire + Brut::dit(prime_du_mois(t)).par(NonNul::une()),
                 quotite: t.quotite,
                 partiel: partiel(t),
                 alternance: e.en_alternance_le(&nat, &t.periode.debut()),
@@ -1713,7 +1714,7 @@ pub(crate) fn lignes_du_mois(
                 ));
             };
             let taux = (t.part.fraction * t.salaire).par(jours).au_centime();
-            retires.push((t.periode, siens, taux, (taux * siens).au_centime()));
+            retires.push((t.periode, siens, taux.montant(), (taux * siens).au_centime().montant()));
         }
         let (cpt, _, _) = avant_la_paie(ctx, compagnie, &CompteDuContrat::de(ctx, compagnie, au, e)?, &presence.fin(), mois)?;
         let maintien: Montant = retires.iter().map(|r| r.3).sum();
@@ -1936,7 +1937,7 @@ pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Brut, salaire_
         ));
     };
     let mut cpt = ecrit.clone();
-    cpt.remuneration_periode += brut_du_mois;
+    cpt.remuneration_periode += brut_du_mois.montant();
     let Some(salaire) = salaire_mensuel else {
         return Err(socle::refus!(
             "{} : son engagement payé au mois ne dit pas son salaire mensuel brut : l'indemnité de ses congés au maintien ne se calcule pas. Le saisir dans la case « Salaire mensuel brut ».",

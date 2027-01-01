@@ -7,7 +7,7 @@ use droit::fiche::Lue as _;
 use droit::assiette::Assiette;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Heures, Montant, NombreDeMois, Par, Smic};
 use socle::mois::Mois;
 
 pub use ::calcul::apprenti::{parts_exonerees, EXONERATION};
@@ -59,7 +59,7 @@ pub(crate) fn non_imposable_de(bases: &std::collections::BTreeMap<Assiette, Base
 pub(crate) fn reste_non_imposable(mois: Mois, deja: impl FnOnce() -> R<Montant>) -> R<Montant> {
     let mut annuel = Montant::ZERO;
     for m in mois.annee().les_mois() {
-        annuel += regles::smic_mensuel(droit::contexte::smic(&m.dernier_jour())?)?;
+        annuel += regles::smic_mensuel(droit::contexte::smic(&m.dernier_jour())?)?.montant();
     }
     Ok((annuel - deja()?).max(Montant::ZERO))
 }
@@ -95,7 +95,7 @@ pub(crate) fn minimum(eng: &Engagement, naissance: Option<&Jour>) -> R<MinimumDu
 /// pour les heures par mois du contrat, au dernier jour de `mois`. `None` : elle n'en dit pas une en cours, ou il manque son
 /// annee, son debut, ses heures ou la naissance du salarie. Le minimum de la convention, quand il vaut, se dit sur la carte
 /// (`minima::avertissements`).
-pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Montant, NombreDeMois>>> {
+pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Brut, NombreDeMois>>> {
     use droit::alternance::ContratDAlternance as C;
     use droit::natures::NatureDeContrat as N;
     let jour = mois.dernier_jour();
@@ -111,5 +111,5 @@ pub fn salaire_minimum(ctx: &Contexte, c: &Carte, mois: Mois) -> R<Option<Par<Mo
     let (Some(debut), Some(heures), Some(salarie)) = (c.debut, c.quotite_contrat, &c.salarie) else { return Ok(None) };
     let Some(naissance) = ctx.fiche_de(salarie)?.date_naissance.dite().copied() else { return Ok(None) };
     let part = contrat.minimum(&naissance, &debut, &jour)?.part_du_smic;
-    Ok(Some((droit::contexte::smic(&jour)? * heures).fois_taux(part).au_centime()))
+    Ok(Some(Par::<Brut, NombreDeMois>::dit((droit::contexte::smic(&jour)? * heures).fois_taux(part).au_centime().montant())))
 }

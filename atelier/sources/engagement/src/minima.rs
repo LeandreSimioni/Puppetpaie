@@ -14,7 +14,7 @@ use droit::avis::{Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, Semaines, Taux};
+use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, Semaines, Smic, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
@@ -500,7 +500,7 @@ impl<'a> Cx<'a> {
                 &court.source,
             ),
             Some(_) if long => {
-                let smic = self.paie.smic.fois_taux(au_mois.part_du_smic);
+                let smic = self.paie.smic.fois_taux(au_mois.part_du_smic).montant();
                 (
                     if smic > au_mois_a_l_heure { smic } else { au_mois_a_l_heure },
                     format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN), virgule(au_mois.part_du_smic)),
@@ -1072,7 +1072,7 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
     let au_forfait = ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some();
     if !au_forfait {
         let smic = droit::contexte::smic(&paie.engagement.periode_payee()?.fin())?;
-        if paye_a_l_heure(l).is_some_and(|x| x <= smic) {
+        if paye_a_l_heure(l).is_some_and(|x| x <= smic.montant()) {
             return Ok(true);
         }
     }
@@ -1617,8 +1617,8 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             continue;
         }
         let du = match &alternance {
-            Some(a) => (heures * smic).fois_taux(a.part_du_smic).au_centime(),
-            None => (heures * smic).au_centime(),
+            Some(a) => (heures * smic).montant().fois_taux(a.part_du_smic).au_centime(),
+            None => (heures * smic).au_centime().montant(),
         };
         let paye = l.montant;
         if paye >= du {
@@ -1645,7 +1645,7 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
 }
 
 pub fn smic_par_dessus(montant: ParUnite, smic: Par<Smic, Heures>) -> Option<Par<Smic, Heures>> {
-    montant.par_heure().filter(|m| *m < smic).map(|_| smic)
+    montant.par_heure().filter(|m| *m < smic.montant()).map(|_| smic)
 }
 
 /// LES CASES DE LA FICHE D'UN SALARIE QUE LE MINIMUM DE SON METIER LIT, pour un engagement de metier `m` (le metier de

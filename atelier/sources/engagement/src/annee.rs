@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Brut, Kilometres, Montant, NetImposable};
+use socle::grandeurs::{Brut, ImpotPreleve, Kilometres, Montant, NetImposable};
 
 use crate::calcul::Paie;
 
@@ -73,7 +73,7 @@ pub struct Impose {
 }
 
 impl Impose {
-    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(NetImposable::ZERO), impot: Some(Montant::ZERO) };
+    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(NetImposable::ZERO), impot: Some(ImpotPreleve::ZERO) };
     pub(crate) const NON_DIT: Impose = Impose { net_imposable: None, impot: None };
 
     pub(crate) fn plus(self, autre: Impose) -> Impose {
@@ -88,7 +88,7 @@ impl Impose {
         let impot = match pas {
             Some(v) => Some(v.impot_retenu()),
             // Un mois sans paie n'a pas de prelevement.
-            None => net_imposable.est_nul().then_some(Montant::ZERO),
+            None => net_imposable.est_nul().then_some(ImpotPreleve::ZERO),
         };
         Impose { net_imposable: Some(net_imposable), impot }
     }

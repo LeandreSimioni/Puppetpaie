@@ -1,7 +1,7 @@
 //! LE COMPILATEUR DES TEXTES (`atelier/docs/COMPILATEUR.md`) : une phrase entre, une regle entiere en sort.
 //!
-//! Les mots sont dans `langue/mots.json`, les liens logiques dans `langue/liens.json`, les types de la
-//! paie que les mots designent dans `langue/notions.json`. Ici, le mecanisme et les operations
+//! Les mots sont dans `langue/mots.json`, chacun avec le type du logiciel qu'il nomme s'il en nomme un, et
+//! les liens logiques dans `langue/liens.json`. Ici, le mecanisme et les operations
 //! de base, et rien qui nomme un sujet de paie.
 #![forbid(unsafe_code)]
 

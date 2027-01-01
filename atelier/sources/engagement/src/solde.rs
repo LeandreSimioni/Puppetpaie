@@ -17,7 +17,7 @@ use socle::mois::Mois;
 use crate::Avis;
 use socle::texte::euros;
 use socle::echec::R;
-use socle::grandeurs::{Brut, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, courte};
+use socle::grandeurs::{Brut, Jours, JoursOuvrables, Montant, NombreDeMois, NonNul, Par, SalaireDeReferenceDeLaRupture, courte};
 use socle::grandeurs::ecrit::texte;
 use droit::avis::{textes, Detail, Raison, Selon};
 use droit::grammaire::mesures::{LimitesDeLImpot, Regime};
@@ -636,14 +636,14 @@ pub(crate) fn solde_de_tout_compte(
                 let rubrique = permanents::rubrique_de_l_indemnite_de_preavis(motif)?;
                 // Les mois du preavis sont la part du mois que la ligne paie (sa rubrique compte des mois).
                 let par_mois = if motif == Some(MotifDeRupture::InaptitudeProfessionnelle) { salaire_reconstitue(ctx, e)? } else { salaire };
-                stc.lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::PartDuMois(courte(m), courte(par_mois))));
+                stc.lignes.push(LignePaie::composee(rubrique, PaiementDeLigne::PartDuMois(courte(m), courte(par_mois.montant()))));
                 let (cas, raison) = match indemnite {
                     IndemniteDePreavis::AutreArticle(r) => (detail!(" Pour ce motif, {}.", r.dit()), Some(r)),
                     IndemniteDePreavis::ATrancher(r) => (detail!(" À vérifier avant de payer : {}.", r.dit()), Some(r)),
                     IndemniteDePreavis::Licenciement | IndemniteDePreavis::Aucune(_) => (detail!(""), None),
                 };
                 let paye = m * salaire;
-                let conges = conges_non_effectues(ctx, e, emploi, &fin, (jours, non_effectue.as_ref()), paye.au_centime(), &mut stc)?;
+                let conges = conges_non_effectues(ctx, e, emploi, &fin, (jours, non_effectue.as_ref()), paye.au_centime().montant(), &mut stc)?;
                 let indemnite = &regles.preavis.indemnite_compensatrice.principe.source;
                 let selon = raison.into_iter().fold(Selon::from(indemnite), |s, r| s.avec(r)).avec(&duree.selon).avec(&conges);
                 stc.avertissements.push(
@@ -764,9 +764,9 @@ fn delai_de_prevenance(
     }
     let non_effectue = Periode::du_au(fin.lendemain()?, delai.expiration)?;
     let (fraction, jours) = salaire_apres_la_fin(ctx, au, e, &non_effectue, premier)?;
-    stc.lignes.push(ligne(&indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire)));
+    stc.lignes.push(ligne(&indemnite.rubrique, PaiementDeLigne::PartDuMois(fraction, salaire.montant())));
     let montant = (fraction * salaire).au_centime();
-    let conges = conges_non_effectues(ctx, e, emploi, fin, (jours_acquis(&non_effectue)?, Some(&non_effectue)), montant, stc)?;
+    let conges = conges_non_effectues(ctx, e, emploi, fin, (jours_acquis(&non_effectue)?, Some(&non_effectue)), montant.montant(), stc)?;
     let avantages = avantages_du_mois(ctx, deja)?;
     let avantages = if avantages.is_empty() {
         detail!("")
@@ -803,7 +803,7 @@ fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Period
 /// hors les feries chomes) : aucun est un defaut du calendrier, qui remonte.
 pub(crate) fn salaire_d_un_jour_ouvrable(salaire: Par<Brut, NombreDeMois>, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Par<Montant, JoursOuvrables>> {
     let jours = NonNul::de(jours_ouvrables(&Periode::du_mois(mois), chomes)?).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le mois {} n'a aucun jour ouvrable."), mois))?;
-    Ok(salaire * NombreDeMois::du_mois(mois).par(jours))
+    Ok((salaire * NombreDeMois::du_mois(mois).par(jours)).montant())
 }
 
 fn conges_non_effectues(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, fin: &socle::date::Jour, (jours, periode): (JoursOuvrables, Option<&Periode>), montant: Montant, stc: &mut Solde) -> R<Raison> {
@@ -935,7 +935,7 @@ fn indemnite_de_rupture(
     let absence: &dyn Fn() -> R<Option<socle::date::Jour>> =
         if fin_cdi == permanents::FinDeCdi::DepartALaRetraite { &a_la_lettre } else { absence };
     let mut lue = None;
-    let mut retenu = || -> R<Montant> { Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu) };
+    let mut retenu = || -> R<SalaireDeReferenceDeLaRupture> { Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu) };
     let mut rubrique = rubrique_sec.clone();
     let mut soumise = None;
     let mut imposee = None;
@@ -1272,10 +1272,10 @@ fn partager(
     let neuf = &limites.au_plafond;
     let (cotise_au_plafond, s_impose_au_plafond) = (v.rupture >= neuf.ruptures.jour, v.verse_le >= neuf.versements.jour);
     let au_premier_euro = if cotise_au_plafond { &neuf.au_premier_euro } else { &limites.cotisations_au_premier_euro };
-    let des_cotisations = if cotise_au_plafond { annuel } else { limites.cotisations.plafonds.le_montant(annuel) };
-    let entiere = au_premier_euro.plafonds.reportee(|f| f.le_montant(annuel)).retient(v.total);
+    let des_cotisations = if cotise_au_plafond { annuel.montant() } else { limites.cotisations.plafonds.le_montant(annuel.montant()) };
+    let entiere = au_premier_euro.plafonds.reportee(|f| f.le_montant(annuel.montant())).retient(v.total);
     let avant = socle::mois::Annee::du_mois(mois).precedente()?;
-    let plafond_du_versement = || -> R<Montant> { Ok(ctx.plafond_securite_sociale(v.verse_le.annee())?.annuel()) };
+    let plafond_du_versement = || -> R<Montant> { Ok(ctx.plafond_securite_sociale(v.verse_le.annee())?.annuel().montant()) };
     let mut lu = None;
     let nommee = match v.impot {
         Exoneration::Rien => Montant::ZERO,
@@ -1410,7 +1410,7 @@ fn partager(
         phrases.push(format!(
             "Elle dépasse {} plafonds annuels de la Sécurité sociale ({}) : elle cotise entière.",
             au_premier_euro.plafonds.nombre(),
-            euros(au_premier_euro.plafonds.nombre().le_montant(annuel))
+            euros(au_premier_euro.plafonds.nombre().le_montant(annuel.montant()))
         ));
     } else if cotise_au_plafond && v.total > des_cotisations {
         phrases.push(format!("Au-delà du plafond annuel de la Sécurité sociale ({}), elle cotise et paie la CSG et la CRDS.", euros(des_cotisations)));
@@ -1583,7 +1583,7 @@ fn indemnite_de_licenciement(
     let csg_laisse = if du > Montant::ZERO || !licenciement {
         du
     } else {
-        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, crate::conges::salaire_mensuel(ctx, e)? * NombreDeMois::UN, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
+        let loi = permanents::indemnite_que_la_csg_laisse(anciennete, (crate::conges::salaire_mensuel(ctx, e)? * NombreDeMois::UN).montant(), &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?;
         let sans_faute = indemnite_conventionnelle(ctx, e, emploi, anciennete, &mut || Ok(salaire_de_reference(&mut lue, ctx, compagnie, e, mois, absence)?.retenu), None);
         let (sans_faute, _) = comptee_ou_de_cote(speciale, sans_faute)?;
         plus_grand(loi, if sans_faute.du { du_ou_rien(sans_faute.haut) } else { Montant::ZERO })
@@ -1691,9 +1691,9 @@ fn reference_de_l_indemnite(
     e: &Carte,
     mois: Mois,
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
-) -> R<Montant> {
+) -> R<SalaireDeReferenceDeLaRupture> {
     match speciale {
-        true => Ok(salaire_reconstitue(ctx, e)? * NombreDeMois::UN),
+        true => Ok(SalaireDeReferenceDeLaRupture::dit((salaire_reconstitue(ctx, e)? * NombreDeMois::UN).montant())),
         false => Ok(salaire_de_reference(lue, ctx, compagnie, e, mois, absence)?.retenu),
     }
 }

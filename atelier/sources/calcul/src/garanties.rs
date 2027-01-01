@@ -110,7 +110,7 @@ pub(crate) fn garanties(e: &Entrees, brut: Brut, regularisees: &Regularisees, jo
     }
     let mutuelle = bar.rubrique(&MUTUELLE).filter(|r| part_patronale(r).is_some());
     if let (Some(r), Some(pss)) = (mutuelle, e.plafond_sante) {
-        lignes_des_garanties.push(ligne_de_garantie(r, pss)?);
+        lignes_des_garanties.push(ligne_de_garantie(r, pss.montant())?);
     }
     let garanties = garanties_collectives(bar);
     let contributions = contributions_aux_garanties(&lignes_des_garanties, &garanties)?;

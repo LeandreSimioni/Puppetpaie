@@ -849,7 +849,7 @@ fn relire(
         };
         // Le SMIC par-dessus le minimum d'une ligne horaire, comme l'aide le met.
         let par_dessus = match smic {
-            Some(s) => engagement::minima::smic_par_dessus(m.minimum, s).map(ParUnite::Heure),
+            Some(s) => engagement::minima::smic_par_dessus(m.minimum, s).map(|s| ParUnite::Heure(s.montant())),
             None => None,
         };
         let (minimum, quel) = match par_dessus {

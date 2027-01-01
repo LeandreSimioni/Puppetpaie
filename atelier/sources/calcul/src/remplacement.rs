@@ -29,7 +29,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Brut, salariales: Cotisatio
     let due_deductible = droit::regles::cotisation(assiette, csg.csg_deductible)?;
     let due_non_deductible = droit::regles::cotisation(assiette, non_deductible)?;
     let due = due_deductible + due_non_deductible;
-    let au_plus = (brut.montant() - salariales.montant() + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?).max(Montant::ZERO);
+    let au_plus = (brut.montant() - salariales.montant() + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?.montant()).max(Montant::ZERO);
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
     let de_la_non_deductible = match NonNul::de(csg.csg_deductible + non_deductible).filter(|_| ecretee) {

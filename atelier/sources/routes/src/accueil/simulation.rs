@@ -169,14 +169,14 @@ pub struct MontantDit<N: Grandeur> {
     pub dit: String,
 }
 
-impl<N: Grandeur + socle::texte::EnEuros> MontantDit<N> {
+impl<N: Grandeur + PartialEq + socle::texte::EnEuros> MontantDit<N> {
     fn de(m: N) -> MontantDit<N> {
         MontantDit { montant: m, dit: socle::texte::euros(m) }
     }
 
     /// Le montant, s'il n'est pas nul.
     fn non_nul(m: N) -> Option<MontantDit<N>> {
-        (!m.est_nul()).then(|| MontantDit::de(m))
+        (m != socle::grandeurs::nulle()).then(|| MontantDit::de(m))
     }
 }
 

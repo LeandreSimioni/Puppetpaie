@@ -1,18 +1,10 @@
-//! LES MOTS ET LES NOTIONS DE LA PAIE : en quel type du logiciel un nom se traduit (`langue/notions.json`). La liste des
+//! LES MOTS ET LES NOTIONS DE LA PAIE : en quel type du logiciel un nom se traduit (`type`, dans `langue/mots.json`). La liste des
 //! types est celle du logiciel, et elle est fermee (`socle::grandeurs::Notion`).
 
 use crate::arbre::{Arbre, Operation};
 use crate::lecture::GROUPE;
 use crate::langue::Langue;
-use serde::Deserialize;
 use socle::grandeurs::Notion;
-
-#[derive(Debug, Deserialize)]
-#[serde(deny_unknown_fields)]
-struct NotionEcrite {
-    notion: Notion,
-    dit: Vec<String>,
-}
 
 /// Une facon de dire une notion : le mot au coeur, et tous les mots.
 #[derive(Debug)]
@@ -36,18 +28,21 @@ fn mots(nom: &Arbre) -> Vec<String> {
     mots
 }
 
-pub(crate) fn lues(langue: &Langue, json: &str) -> Result<Vec<Facon>, String> {
-    let ecrites: Vec<NotionEcrite> = serde_json::from_str(json).map_err(|e| format!("notions.json : {}", e))?;
-    if let Some(n) = Notion::TOUTES.iter().find(|n| ecrites.iter().filter(|e| e.notion == **n && !e.dit.is_empty()).count() != 1) {
-        return Err(format!("notions.json : {:?} se dit une fois, par un mot au moins", n));
+/// Les facons de dire chaque type : les mots du vocabulaire qui le portent.
+pub(crate) fn lues(langue: &Langue, types: Vec<(Notion, String)>) -> Result<Vec<Facon>, String> {
+    if let Some(n) = Notion::TOUTES.iter().find(|n| !types.iter().any(|(t, _)| t == *n)) {
+        return Err(format!("mots.json : aucun mot ne dit le type {:?}", n));
     }
     let mut facons: Vec<Facon> = Vec::new();
-    for (notion, dite) in ecrites.into_iter().flat_map(|e| e.dit.into_iter().map(move |d| (e.notion, d))) {
-        let nom = langue.lit_comme(&dite, GROUPE).ok_or_else(|| format!("notions.json : « {} » n'est pas un nom du vocabulaire", dite))?;
-        let coeur = nom.coeur().ok_or_else(|| format!("notions.json : « {} » ne nomme rien", dite))?.to_string();
+    for (notion, dite) in types {
+        let nom = langue.lit_comme(&dite, GROUPE).ok_or_else(|| format!("mots.json : « {} » n'est pas un nom du vocabulaire", dite))?;
+        let coeur = nom.coeur().ok_or_else(|| format!("mots.json : « {} » ne nomme rien", dite))?.to_string();
         let mots = mots(&nom);
         if let Some(f) = facons.iter().find(|f| f.mots == mots) {
-            return Err(format!("notions.json : « {} » se dit deux fois ({:?}, {:?})", dite, f.notion, notion));
+            if f.notion == notion {
+                continue;
+            }
+            return Err(format!("mots.json : « {} » se dit deux fois ({:?}, {:?})", dite, f.notion, notion));
         }
         facons.push(Facon { notion, dite, coeur, mots });
     }

@@ -140,7 +140,7 @@ impl<'c> MoisExoneresDeTaxe<'c> {
             return Ok(Decision::Due);
         }
         let smic = droit::contrat_d_apprentissage::smic_mensuel(droit::contexte::smic(&avant.dernier_jour())?)?;
-        Ok(match droit::grammaire::calculs()?.mesures.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| fois.le_montant(smic)).retient(masse) {
+        Ok(match droit::grammaire::calculs()?.mesures.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| fois.le_montant(smic.montant())).retient(masse) {
             true => Decision::Exoneree,
             false => Decision::Due,
         })

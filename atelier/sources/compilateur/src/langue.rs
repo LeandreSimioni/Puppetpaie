@@ -5,6 +5,7 @@ use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};
 use crate::mots;
 use crate::notions::Facon;
 use rust_decimal::Decimal;
+use socle::grandeurs::Notion;
 use serde::Deserialize;
 
 /// Ce qu'un mot est, et ou il peut aller : les natures que les liens demandent.
@@ -26,6 +27,9 @@ pub struct Mot {
     pub est: Option<String>,
     /// De quelle sorte il se dit : l'anciennete, d'une « personne ».
     pub chez: Option<String>,
+    /// Le type du logiciel qu'il nomme : une regle qui le dit recoit ou rend ce type.
+    #[serde(rename = "type")]
+    pub notion: Option<Notion>,
     /// Sa valeur, quand il est un nombre ecrit en lettres.
     pub valeur: Option<Decimal>,
 }
@@ -43,6 +47,8 @@ struct LienEcrit {
 
 /// Ce qu'une duree dit d'un nom, avant de savoir lequel : son age, ou sa duree.
 const ETENDUE: &str = "étendue";
+/// Plusieurs mots du vocabulaire qui nomment ensemble un type du logiciel : ils se lisent un a un, comme toujours.
+const EXPRESSION: &str = "expression";
 const DUREE: &str = "durée";
 
 /// La piece qu'un lien declare sans effet, l'article.
@@ -222,11 +228,16 @@ impl Langue {
         })
     }
 
-    pub fn lue(mots_json: &str, liens_json: &str, notions_json: &str) -> Result<Langue, String> {
+    pub fn lue(mots_json: &str, liens_json: &str) -> Result<Langue, String> {
         let dits: Vec<Mot> = serde_json::from_str(mots_json).map_err(|e| format!("mots.json : {}", e))?;
+        let types: Vec<(Notion, String)> = dits.iter().flat_map(|m| m.notion.iter().flat_map(move |n| std::iter::once(&m.mot).chain(&m.aussi).map(move |d| (*n, d.clone())))).collect();
+        if let Some(m) = dits.iter().find(|m| m.nature == EXPRESSION && m.notion.is_none()) {
+            return Err(format!("« {} » : une expression dit le type qu'elle nomme", m.mot));
+        }
         let ecrits: Vec<LienEcrit> = serde_json::from_str(liens_json).map_err(|e| format!("liens.json : {}", e))?;
         let mots: Vec<(Vec<Vec<String>>, Mot)> = dits
             .into_iter()
+            .filter(|m| m.nature != EXPRESSION)
             .map(|m| {
                 let facons = std::iter::once(&m.mot).chain(&m.aussi).map(|f| mots::decoupe(f).into_iter().map(|x| x.mot).collect()).collect();
                 (facons, m)
@@ -264,13 +275,13 @@ impl Langue {
             }
         }
         let langue = Langue { mots, liens, notions: Vec::new() };
-        let notions = crate::notions::lues(&langue, notions_json)?;
+        let notions = crate::notions::lues(&langue, types)?;
         Ok(Langue { notions, ..langue })
     }
 
     /// La langue de `compilateur/langue/`.
     pub fn du_depot() -> Result<Langue, String> {
-        Langue::lue(include_str!("../langue/mots.json"), include_str!("../langue/liens.json"), include_str!("../langue/notions.json"))
+        Langue::lue(include_str!("../langue/mots.json"), include_str!("../langue/liens.json"))
     }
 }
 

@@ -14,7 +14,7 @@ use droit::grammaire::{RetenuesDUnRevenuDeRemplacement, RevenuDeRemplacement};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Brut, Coefficient, Heures, Jours, Montant, NonNul, Par, nulle, sans_zero};
+use socle::grandeurs::{Brut, Coefficient, Heures, Jours, Montant, NonNul, Par, PlafondDeLaSecuriteSociale, Smic, nulle, sans_zero};
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique des indemnites journalieres brutes que la compagnie subrogee deduit ; les nettes qu'elle reverse sont de la
@@ -802,7 +802,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Ok(b) => b,
                 Err(au_releve) => return Ok(au_releve),
             };
-            let journalier = au_plafond(&bruts, plafond, p);
+            let journalier = au_plafond(&bruts, plafond.montant(), p);
             let brute = (journalier - journalier.fois_taux(regles.principe_accident.taux_forfaitaire.taux)).au_centime();
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
@@ -828,7 +828,7 @@ fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant,
 fn montants_d_accident(brut: Montant, pass: PlafondDeLaSecuriteSociale, ij: &IndemnitesDeLaCaisse) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
     let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
-    let base = journalier.dans(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
+    let base = journalier.dans(pass.montant().fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
     let gain_net = journalier - journalier.fois_taux(p.taux_forfaitaire.taux);
     let au_taux = |part: socle::grandeurs::Taux| base.fois_taux(part).min(gain_net).au_centime();
     Ok((au_taux(p.indemnite.part), au_taux(ij.majoration_d_un_accident.part)))

@@ -164,7 +164,7 @@ fn d_une_periode(
         _ => (faites.sup, faites.a_50, faites.comp),
     };
     let (salaire, quotite) = (t.salaire, t.quotite);
-    let Some(horaire) = droit::heures_en_plus::remuneration_horaire(salaire, quotite, &primes.primes, primes.heures)? else {
+    let Some(horaire) = droit::heures_en_plus::remuneration_horaire(salaire.montant(), quotite, &primes.primes, primes.heures)? else {
         return Err(socle::refus!("{} : ses heures par mois sont nulles ; le taux horaire de ses heures en plus ne se calcule pas.", qui(ctx, e)));
     };
     let idcc = ctx.entreprise.idcc.dite();

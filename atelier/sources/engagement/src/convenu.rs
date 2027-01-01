@@ -296,7 +296,7 @@ impl AuMinimum<'_> {
     /// Le salaire du mois `salaire`, tel que la paie de `mois` le paie.
     fn du_salaire(&mut self, mois: Mois, salaire: Par<Brut, NombreDeMois>) -> R<bool> {
         let regles = self.ctx.lu.regles()?;
-        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire)))
+        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire.montant())))
     }
 
     fn de(&mut self, mois: Mois, laquelle: impl Fn(&Paie) -> Option<usize>) -> R<bool> {

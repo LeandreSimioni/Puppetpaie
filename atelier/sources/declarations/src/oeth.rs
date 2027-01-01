@@ -14,7 +14,7 @@ use socle::mois::Annee;
 use socle::fichiers::repr;
 use socle::texte::{euros, virgule};
 use socle::grandeurs::ecrit::sans_zero;
-use socle::grandeurs::{Coefficient, Effectif, Heures, Montant, Par};
+use socle::grandeurs::{Coefficient, Effectif, Heures, Montant, Par, Smic};
 use std::collections::BTreeMap;
 
 /// Le fichier des chiffres OETH de la compagnie, un par millesime.
@@ -326,9 +326,9 @@ pour le dire. Rien n'est écrit.",
     };
     let fois = r.fois_le_smic(eff, sans_action);
     d.coefficient = fois.nombre();
-    d.brute = fois.le_prix(smic).pour_chacune_des_personnes(d.manquants).au_centime();
+    d.brute = fois.le_prix(smic).montant().pour_chacune_des_personnes(d.manquants).au_centime();
 
-    let ecap = r.aptitude_particuliere.fois.le_prix(smic).pour_chacune_des_personnes(positif(ecap, "ecap", millesime)?).au_centime();
+    let ecap = r.aptitude_particuliere.fois.le_prix(smic).montant().pour_chacune_des_personnes(positif(ecap, "ecap", millesime)?).au_centime();
     d.deductions.insert(CotisationDEtablissement::DeductionEcap, ecap);
     if let Some(s) = sous_traitance {
         d.deductions.insert(CotisationDEtablissement::DeductionSousTraitance, s);

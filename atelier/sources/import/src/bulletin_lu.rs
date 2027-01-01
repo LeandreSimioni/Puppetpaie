@@ -3,7 +3,7 @@ use declarations::identite::{EmployeurLu, IdentiteDeclaree, NaissanceDeclaree};
 use socle::date::{Jour, Periode};
 use socle::echec::{Echec, R};
 use socle::forme::Nombre as Imprime;
-use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Heures, HeuresParUnite, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, Taux, sans_zero};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Heures, HeuresParUnite, ImpotPreleve, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, Taux, sans_zero};
 use fabrique_pdf::mesure;
 use crate::releve::Mesure;
 use droit::catalogue::{Catalogues, CodeDeRubrique};
@@ -1047,9 +1047,9 @@ pub struct Pas {
     pub base: Option<Montant>,
     pub taux: Option<droit::pas::TauxDePas>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub montant: Option<Montant>,
+    pub montant: Option<ImpotPreleve>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pub cumul: Option<Montant>,
+    pub cumul: Option<ImpotPreleve>,
 }
 
 /// LE TAUX DE PAS QU'UN BULLETIN IMPRIME (« 5,500 », « 5,5 ») : le taux de la norme qu'il dit, ses deux decimales ecrites
@@ -2662,7 +2662,7 @@ impl<'a> Lecteur<'a> {
                 } else if pas.is_none() && t.resumes.pas.contains(libelle) {
                     let euros = |g: Genre| col(g).map(en_euros);
                     let taux = col(Genre::Taux).map(en_taux).and_then(|lu| taux_de_pas(lu, &mut self.avertissements));
-                    *pas = Some(Pas { base: euros(Genre::Base), taux, montant: euros(Genre::Montant), cumul: euros(Genre::Cumul) });
+                    *pas = Some(Pas { base: euros(Genre::Base), taux, montant: euros(Genre::Montant).map(ImpotPreleve::dit), cumul: euros(Genre::Cumul).map(ImpotPreleve::dit) });
                 } else if net_imposable.is_none() && t.resumes.net_imposable.contains(libelle) {
                     *net_imposable = col(Genre::Montant).map(en_euros).map(NetImposable::dit);
                 }
@@ -2699,7 +2699,7 @@ impl Lecteur<'_> {
                     .and_then(|k| rang.get(k + 1))
                     .and_then(|m| lire_nombre(m.texte.trim_end_matches([')', '%'])))
                     .and_then(|lu| taux_de_pas(en_taux(lu), &mut self.avertissements));
-                *pas = Some(Pas { base: None, taux, montant: Some(en_euros(dernier.valeur)), cumul: None });
+                *pas = Some(Pas { base: None, taux, montant: Some(ImpotPreleve::dit(en_euros(dernier.valeur))), cumul: None });
             }
         }
         Ok(())

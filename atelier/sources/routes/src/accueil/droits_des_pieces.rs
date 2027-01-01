@@ -18,7 +18,7 @@ use socle::ecran::{ColonneRendue, RangeeRendue, SaisieDuTableau, SorteDeRangee, 
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
 use socle::grandeurs::ecrit::sans_zero::dit;
-use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, NombreDeMois, NonNul, Par, PlafondDeLaSecuriteSociale, SalaireDeReferenceDuChomage, Taux};
 use socle::valeur_de_texte::Fois;
 use socle::mois::Annee;
 use socle::texte::euros;
@@ -3539,7 +3539,7 @@ impl SalaireEstime {
     /// Le salaire de reference des paies, chacune multipliee par `k` et sous sa limite (art. 11 §3), et celui que prend
     /// la partie A : le salaire annuel de reference quand il s'applique (art. 11 §2), sinon le meme.
     fn de_reference(&self, k: Coefficient) -> (SalaireDeReferenceDuChomage, SalaireDeReferenceDuChomage) {
-        let sr = droit::allocation::salaire_limite(&self.bruts, k);
+        let sr = SalaireDeReferenceDuChomage::dit(droit::allocation::salaire_limite(&self.bruts, k));
         let de_la_partie_a = match &self.annuel {
             Some(a) => a.du_salaire(sr),
             None => sr,
@@ -5418,7 +5418,7 @@ fn estimer(
         Some(BorneDeLAllocation::Plafond) => format!(" ; le calcul donne {}, le plafond est de {}", euros(e.calculee), euros(e.plafond)),
         None => String::new(),
     };
-    let limitee = if sr < total { format!(" ; les paies d'un mois chez un employeur ne comptent qu'à {} plafonds de la Sécurité sociale, par jour si le mois est incomplet : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
+    let limitee = if sr.montant() < total { format!(" ; les paies d'un mois chez un employeur ne comptent qu'à {} plafonds de la Sécurité sociale, par jour si le mois est incomplet : {} de salaire, {} retenus", fois, euros(total), euros(sr)) } else { String::new() };
     precisions.push(format!(
         "{} : A {} pour {} de salaire {}de référence, B {} pour {} h, C {}{}{}.",
         annexe_dite(annexe),
@@ -5434,7 +5434,7 @@ fn estimer(
     // EN BREF (Léandre, 28/11/2026 : « C'est beaucoup trop bavard ») : le salaire de reference, l'allocation par jour,
     // et ce qui la rend approchee.
     let n = a_viser.len();
-    let mut resume = vec![match (n, sr < total) {
+    let mut resume = vec![match (n, sr.montant() < total) {
         (0, _) => format!("Salaire de référence : {}, aucune paie ne dit son brut.", euros(sr)),
         (1, true) => format!("Salaire de référence : {}, votre paie ({}), limitée à {} plafonds de la Sécurité sociale, par jour si le mois est incomplet.", euros(sr), euros(total), fois),
         (1, false) => format!("Salaire de référence : {}, votre paie.", euros(sr)),
@@ -5473,7 +5473,7 @@ fn estimer(
         resume.push(format!("Vos paies de {} comptent entières : le logiciel n'a pas le plafond de la Sécurité sociale de cette année.", annee));
     }
     let visee = match visee {
-        Some(v) => Some(viser(t, &applique, v, sr, refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues)?),
+        Some(v) => Some(viser(t, &applique, v, sr.montant(), refaire.annuel, nht, heures_du_salaire_journalier(t, aff), plafond, &refaire.bruts, &a_viser, &inconnues)?),
         None => None,
     };
     let estimation = EstimationDite {
@@ -5514,13 +5514,16 @@ fn viser(
     let au_plus = droit::allocation::salaire_au_plus(bruts);
     // Les salaires se disent en salaire de reference, celui des paies ; la partie A prend le salaire annuel de reference
     // quand il s'applique (art. 11 §2) : l'un se ramene a l'autre.
-    let vers_a = |s: Montant| match &annuel {
-        Some(a) => a.du_salaire(s),
-        None => s,
+    let vers_a = |s: Montant| {
+        let sr = SalaireDeReferenceDuChomage::dit(s);
+        match &annuel {
+            Some(a) => a.du_salaire(sr),
+            None => sr,
+        }
     };
-    let depuis_a = |s: Montant| match &annuel {
-        Some(a) => a.salaire_pour(s),
-        None => s,
+    let depuis_a = |s: SalaireDeReferenceDuChomage| match &annuel {
+        Some(a) => a.salaire_pour(s).montant(),
+        None => s.montant(),
     };
     let aj_de = |s: Montant| t.estimer(applique, vers_a(s), nht, plafond).retenue;
     // L'allocation d'un jour telle qu'elle se dit partout, apres la participation retraite (`par_jour_dit`) : c'est
@@ -6332,8 +6335,8 @@ fn cout_du_travail(
     ks.dedup();
     let ici = ks.iter().position(|k| *k == Coefficient::UN).ok_or_else(|| socle::fichiers::absent("le point de vos bulletins"))?;
     // Le plafond de la Securite sociale de chaque annee, lu une fois.
-    let lus: std::cell::RefCell<BTreeMap<Annee, Option<Montant>>> = std::cell::RefCell::new(BTreeMap::new());
-    let pmss = |an: Annee| -> R<Option<Montant>> {
+    let lus: std::cell::RefCell<BTreeMap<Annee, Option<PlafondDeLaSecuriteSociale>>> = std::cell::RefCell::new(BTreeMap::new());
+    let pmss = |an: Annee| -> R<Option<PlafondDeLaSecuriteSociale>> {
         if let Some(x) = lus.borrow().get(&an) {
             return Ok(*x);
         }

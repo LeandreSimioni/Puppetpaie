@@ -216,7 +216,7 @@ impl DeclareParLaDsn {
             Err(" Son salaire mensuel ne s'y lit pas : le contrat déclaré ne couvre pas tout le mois de sa dernière paie déclarée.")
         } else {
             match p.paie.mesures.salaire_habituel_du_mois(mois) {
-                Some(m) => Ok(m.par(socle::grandeurs::NonNul::une())),
+                Some(m) => Ok(Brut::dit(m).par(socle::grandeurs::NonNul::une())),
                 None => Err(" Son salaire mensuel ne s'y lit pas : sa dernière paie déclarée ne le paie pas sur un mois entier, d'une seule ligne de salaire de base."),
             }
         };
@@ -600,7 +600,7 @@ charge! {
         pub(crate) fin: Option<Jour> = dit("Fin prévue", "son terme, s'il en a un"),
         pub(crate) numero: Option<engagement::numeros::NumeroContrat> = dit("Numéro du contrat", "son numéro, tel que la DSN de l'ancien logiciel l'a déclaré"),
         /// Le salaire, un nombre, ou tel que la personne l'a tape (« 1 850,00 »), converti a la porte (`Charge::lire`).
-        pub(crate) salaire: Option<Par<Brut, NombreDeMois>> = dit("Salaire mensuel brut", "son salaire mensuel"),
+        pub(crate) salaire: Option<Par<Montant, NombreDeMois>> = dit("Salaire mensuel brut", "son salaire mensuel"),
         pub(crate) quotite: Option<socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::NombreDeMois>> = dit("Heures par mois", "sa durée du travail, en heures par mois"),
         pub(crate) motif: Option<droit::natures::MotifDeRecours> = dit("Motif du CDD", "pourquoi ce CDD a été conclu, que la DSN déclare"),
     }
@@ -703,7 +703,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         debut: charge.debut.or(d.map(DeclareParLaDsn::debut)),
         fin: charge.fin.or(d.and_then(DeclareParLaDsn::fin)),
         numero: charge.numero.clone().or(d.and_then(|d| d.numero().cloned())),
-        salaire: charge.salaire.or(d.and_then(DeclareParLaDsn::salaire)),
+        salaire: charge.salaire.or(d.and_then(|d| d.salaire().map(Par::montant))),
         quotite: charge.quotite.or(d.and_then(DeclareParLaDsn::quotite)),
         motif: charge.motif.or(d.and_then(|d| d.contrat.motif_recours)),
     };
@@ -748,7 +748,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                 if salaire <= Par::zero() {
                     return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::texte::virgule(salaire))));
                 }
-                contrat.salaire_mensuel = Some(socle::grandeurs::courte(salaire));
+                contrat.salaire_mensuel = Some(Par::<Brut, NombreDeMois>::dit(socle::grandeurs::courte(salaire)));
             }
             Demande::Quotite => {
                 let h = charge.quotite.ok_or_else(manque)?;

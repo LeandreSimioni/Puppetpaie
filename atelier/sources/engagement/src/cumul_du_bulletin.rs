@@ -8,7 +8,7 @@ use droit::contexte::{Contexte, IdSalarie};
 use droit::pas::Versement;
 use socle::date::Jour;
 use socle::echec::{de_cote, R};
-use socle::grandeurs::{Montant, NetImposable};
+use socle::grandeurs::{ImpotPreleve, Montant, NetImposable};
 use socle::mois::Mois;
 use std::collections::BTreeMap;
 
@@ -30,7 +30,7 @@ impl DitALImpot {
         match t {
             TotalDuBulletin::NetImposable => self.impose.net_imposable.map(NetImposable::montant),
             TotalDuBulletin::NetDesHeuresExonerees => self.heures_exonerees,
-            TotalDuBulletin::Impot => self.impose.impot,
+            TotalDuBulletin::Impot => self.impose.impot.map(ImpotPreleve::montant),
             TotalDuBulletin::CotisationsSalariales | TotalDuBulletin::CotisationsPatronales | TotalDuBulletin::Brut | TotalDuBulletin::NetSocial => None,
             TotalDuBulletin::NetAvantImpot | TotalDuBulletin::NetAPayer | TotalDuBulletin::CoutEmployeur => None,
         }

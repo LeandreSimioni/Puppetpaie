@@ -8,7 +8,7 @@ use droit::fiche::Lue;
 use droit::grammaire::mesures::{ActivitePartielle, ValeurDatee};
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Brut, Coefficient, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Coefficient, Heures, Montant, NombreDeMois, Par, Smic};
 use socle::texte::{euros_du_taux, virgule};
 
 use droit::avis::{textes, Avis};
@@ -31,7 +31,7 @@ pub(crate) struct TermesDeLHeure {
 
 impl TermesDeLHeure {
     /// Le salaire horaire brut, sur la duree que le contrat paie.
-    fn salaire_horaire(&self) -> Option<Par<Montant, Heures>> {
+    fn salaire_horaire(&self) -> Option<Par<Brut, Heures>> {
         self.salaire.sur(self.quotite)
     }
 }
@@ -69,14 +69,14 @@ pub(crate) struct HeureChomee {
 
 pub(crate) fn heure_chomee(du_jour: &RegleDuJour, smic: Par<Smic, Heures>, t: &TermesDeLHeure) -> Option<HeureChomee> {
     let regle = &du_jour.regle;
-    let salaire = t.salaire_horaire()?;
-    let compte = salaire.min(regle.indemnite.plafond.le_prix_de(smic));
+    let salaire = t.salaire_horaire()?.montant();
+    let compte = salaire.min(regle.indemnite.plafond.le_prix_de(smic.montant()));
     let au_taux = |taux: socle::grandeurs::Taux| compte.fois_taux(taux).au_centime();
-    let sous_le_smic = salaire.au_centime() < smic;
+    let sous_le_smic = salaire.au_centime() < smic.montant();
     let au_smic = t.partiel || t.alternance;
     let indemnite = match (au_smic, sous_le_smic) {
         (true, true) => salaire.au_centime(),
-        (true, false) => au_taux(regle.indemnite.taux).max(smic),
+        (true, false) => au_taux(regle.indemnite.taux).max(smic.montant()),
         (false, _) => du_jour.minimum.iter().map(|m| m.valeur).fold(au_taux(regle.indemnite.taux), Ord::max),
     };
     let allocation = match (t.alternance, sous_le_smic) {

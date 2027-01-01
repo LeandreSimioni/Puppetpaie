@@ -865,7 +865,7 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Pa
         },
         (Some(_), _) => return Err(socle::refus!("le bulletin imprime « {} » dans une autre unité que des heures ou le mois : le salaire mensuel du contrat ne s'y lit pas", libelle)),
     };
-    Ok((montant.par(NonNul::une()), heures))
+    Ok((Brut::dit(montant).par(NonNul::une()), heures))
 }
 
 /// Les dates `o` couvrent-elles le mois `mois` entier ? Le mois paye entier se juge ainsi, sur le contrat et sur la

@@ -15,7 +15,7 @@ use droit::forme_bareme::Rubrique;
 use droit::plafond::Regularisees;
 use droit::reduction::ReductionGenerale;
 use socle::echec::{refus_avec, Echec, Lieu, R};
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, Smic, Taux};
 
 pub mod apprenti;
 pub mod assiettes;
@@ -90,7 +90,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
     let assiettes = Assiettes::de(e, brut, qui_s_abat, regularisees.abattue_csg, garanties.contributions)?;
     // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
-    let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
+    let au_dela_du_du = AssietteDeLaCsg::dit(e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant));
     let base_csg = assiettes.csg + au_dela_du_du;
 
     let faites = e.heures();
@@ -98,7 +98,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let smic_des_heures = (heures * e.smic).au_centime();
     let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();
 
-    let mut abattue = deduction::abattre(e, brut, assiette_minimale)?;
+    let mut abattue = deduction::abattre(e, brut, assiette_minimale.montant())?;
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &assiettes, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, reintegree.cotise, abattue.as_ref())?;
     let apres_deduction = abattue.as_ref().map(|a| a.assiette);

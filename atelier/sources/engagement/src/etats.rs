@@ -68,7 +68,7 @@ use droit::contexte::Contexte;
 use socle::date::{Duree, EnMois, Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, ImpotPreleve, Montant, NetAvantImpot, NetImposable, PlafondDeLaSecuriteSociale};
 use socle::echec::{refus, Echec, R};
 
 // ------------------------------------------------------------------ ce qui est parti
@@ -1754,7 +1754,7 @@ impl PaieDuMois {
     pub fn base_csg(&self) -> R<Option<AssietteDeLaCsg>> {
         match self {
             PaieDuMois::Validee(p) => Ok(Some(p.base_csg)),
-            PaieDuMois::Importee(p) => p.bases.get(&droit::assiette::Assiette::Csg).map(|b| b.en_euros(droit::assiette::Assiette::Csg)).transpose(),
+            PaieDuMois::Importee(p) => p.bases.get(&droit::assiette::Assiette::Csg).map(|b| b.en_euros(droit::assiette::Assiette::Csg).map(AssietteDeLaCsg::dit)).transpose(),
             PaieDuMois::Ecart(e) => Ok(Some(e.apres.base_csg - e.avant.base_csg)),
         }
     }
@@ -2698,7 +2698,7 @@ fn assiette_du_pas(p: &Paie) -> R<Montant> {
 /// LE PRELEVEMENT SUR LA PAIE `p` AU TAUX `taux` qu'un bulletin imprime (une paie importee, que ce moteur refait :
 /// `ecarts::calculee` ; le taux que le simulateur recoit) : le montant soumis et l'impot preleve, le taux s'appliquant tel
 /// quel a l'assiette de la paie (`droit::pas::au_taux_transmis`), comme celui d'une paie validee.
-pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant, Montant)> {
+pub fn pas_au_taux_imprime(p: &Paie, taux: droit::pas::TauxDePas) -> R<(Montant, ImpotPreleve)> {
     Ok(droit::pas::au_taux_transmis(taux, assiette_du_pas(p)?))
 }
 
@@ -2743,7 +2743,7 @@ pub struct PrelevementDeLaCorrection {
     pub versement: droit::pas::Versement,
     /// Le taux applique et ce que la correction preleve (positif) ou rend (negatif) : celui du versement, ou pour un
     /// trop-verse le taux d'origine (S21.G00.56.006, .007) ; `None` : un trop-verse sans taux d'origine.
-    pub prelevement: Option<(droit::pas::TauxDePas, Montant)>,
+    pub prelevement: Option<(droit::pas::TauxDePas, ImpotPreleve)>,
 }
 
 impl PrelevementDeLaCorrection {
@@ -2805,7 +2805,7 @@ impl EcartDeNet {
     /// CE QUE L'ECART VERSE AU SALARIE : la difference de net, moins l'impot que la difference retient ; negatif, un
     /// trop-verse a recuperer sur le salarie. `None` : le prelevement ne se calcule pas (`pas`).
     pub fn a_verser(&self) -> Option<Montant> {
-        self.pas.as_ref().map(|v| self.difference_net() - v.impot_retenu())
+        self.pas.as_ref().map(|v| self.difference_net() - v.impot_retenu().montant())
     }
 }
 

@@ -53,6 +53,9 @@ relit n'en est qu'une autre écriture.
   compilateur comment il doit traduire les textes ») : un nom qui entre dans un calcul se traduit en un type de la liste, ou la règle se
   refuse en le nommant. « Salaire brut » et « rémunération brute » sont le même brut ; « salaire brut mensuel » dit un mot de plus, et se
   refuse tant que rien ne dit ce que ce mot change.
+- **Le mot porte son type, au même endroit** (Léandre, 01/01/2027 : « c'est bien une seule liste, et comme ça, c'est plus facile pour le
+  compilateur de sortir les types ») : `type`, dans `langue/mots.json`. Un mot sans type sert à lire ; un type sans mot n'est nommé par aucun
+  texte.
 - **Un type qui manque s'ajoute au logiciel**, jamais au compilateur ; une phrase mal dite se réécrit.
 - **Le même type va de la phrase à la fiche de paye** : le brut qu'une règle reçoit est celui que le calcul a fait et que le bulletin
   imprime ; une ligne montrée tire son nom de la notion, jamais d'un mot écrit à côté.

@@ -15,7 +15,7 @@ use engagement::etats::RemunerationDuMois;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::Mois;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::{Brut, CotisationsDuSalarie, Montant, NetAvantImpot};
+use socle::grandeurs::{Brut, CotisationsDuSalarie, ImpotPreleve, Montant, NetAvantImpot};
 
 use crate::plan_comptable::{compte_du_salarie, Plan, Refus};
 use crate::tableaux_export::AvertissementSitue;
@@ -222,7 +222,7 @@ fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal
     }
     // Au credit, une ligne pour le mois : la dette envers la DGFiP, qui la preleve sur la declaration du mois.
     if !pas_du_mois.est_nul() {
-        ligne(&plan.pas.compte, &plan.pas.libelle, zero, pas_du_mois, None, None);
+        ligne(&plan.pas.compte, &plan.pas.libelle, zero, pas_du_mois.montant(), None, None);
     }
     // Une retenue est negative sur le bulletin : elle passe au credit (un acompte retenu solde l'avance).
     for ((c, lib, qui), m) in &retenues {
@@ -333,7 +333,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
     let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
     let mut tiers: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
-    let mut pas_du_mois = zero;
+    let mut pas_du_mois = ImpotPreleve::ZERO;
     // Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     let mut indus: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
@@ -443,16 +443,16 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 if e.indu() {
                     indus.insert(qui.clone());
                 }
-                (net + prelevement, net)
+                (net + prelevement.montant(), net)
             }
             None => {
                 let net_a_payer = dit(p.net_a_payer().map(NetAvantImpot::montant), "le net à payer")?;
                 let prelevement = match pas {
                     Some(v) => v.impot_retenu().au_centime(),
-                    None => zero,
+                    None => ImpotPreleve::ZERO,
                 };
                 pas_du_mois += prelevement;
-                (net_a_payer, net_a_payer - prelevement)
+                (net_a_payer, net_a_payer - prelevement.montant())
             }
         };
         let hors_brut = net_a_payer - (brut - dit(p.total_sal().map(CotisationsDuSalarie::montant), "les cotisations salariales")?) - retenu + en_nature - gratification;

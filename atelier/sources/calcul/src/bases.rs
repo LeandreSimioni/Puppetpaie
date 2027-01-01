@@ -2,7 +2,7 @@ use alloc::collections::BTreeMap;
 use droit::assiette::Assiette;
 use droit::plafond::Regularisees;
 use socle::echec::{refus, R};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{AssietteDeLaCsg, Montant};
 
 use crate::assiettes::{majoree, Assiettes, Reintegree};
 use crate::entrees::Entrees;
@@ -43,7 +43,7 @@ pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: AssietteDeLaCsg, r: &R
         }
     }
     if nat.mensuelle() {
-        bases.insert(Assiette::PssPeriode, e.plafond_sante.ok_or_else(|| refus(socle::du_logiciel!("Le plafond de la santé d'un contrat payé au mois manque.")))?);
+        bases.insert(Assiette::PssPeriode, (e.plafond_sante.ok_or_else(|| refus(socle::du_logiciel!("Le plafond de la santé d'un contrat payé au mois manque.")))?).montant());
         bases.insert(Assiette::T1Mensuelle, regularisees.t1);
         bases.insert(Assiette::T1MensuelleX115, majoree(regularisees.t1, maj115)?);
         bases.insert(Assiette::T2Mensuelle, regularisees.t2);

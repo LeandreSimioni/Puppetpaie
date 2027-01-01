@@ -21,7 +21,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, NombreDeMois, NonNul, Par, courte};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, ImpotPreleve, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, NombreDeMois, NonNul, Par, PlafondDeLaSecuriteSociale, Smic, courte};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -527,7 +527,7 @@ impl Paie {
             TotalDuBulletin::NetAvantImpot => self.net_a_payer_verse().montant(),
             TotalDuBulletin::NetImposable => self.net_imposable_verse().montant(),
             TotalDuBulletin::NetDesHeuresExonerees => crate::annee::heures_exonerees(&self.bases, &self.rappels)?,
-            TotalDuBulletin::Impot => retenu()?,
+            TotalDuBulletin::Impot => retenu()?.montant(),
             TotalDuBulletin::NetAPayer => self.apres_l_impot(retenu()?).montant(),
             TotalDuBulletin::CoutEmployeur => self.cout_employeur_verse().montant(),
         })
@@ -1602,23 +1602,23 @@ pub(crate) fn plafond_de_la_sante(ctx: &Contexte, e: &Engagement, sal: &SalarieD
     let payee = e.periode_payee()?;
     let entier = mois_commence(ctx, e)?.is_some_and(|dit| dit == droit::fiche::MutuelleDUnMoisCommence::MoisEntier);
     if !entier {
-        let mut total = Montant::ZERO;
+        let mut total = PlafondDeLaSecuriteSociale::ZERO;
         for p in affilie_a_la_sante(e, sal, &payee)? {
             total += des_jours(&p)?;
         }
         return Ok(total);
     }
     // Ce qu'un contrat precedent du meme mois a deja compte du mois entier : un stage, ou une dispense, n'en paie rien.
-    let mut deja = Montant::ZERO;
+    let mut deja = PlafondDeLaSecuriteSociale::ZERO;
     let avec_mutuelle = |p: &&Paie| p.lignes.iter().any(|l| l.est(&droit::forme_bareme::MUTUELLE));
     for p in v.du_mois().iter().filter(avec_mutuelle).filter(|p| p.engagement.salarie == e.salarie && p.engagement.contrat().debut() != e.contrat().debut()) {
-        deja += p.bases.get(&Assiette::PssPeriode).map(|b| b.en_euros(Assiette::PssPeriode)).transpose()?.into_iter().sum::<Montant>();
+        deja += p.bases.get(&Assiette::PssPeriode).map(|b| b.en_euros(Assiette::PssPeriode)).transpose()?.into_iter().map(PlafondDeLaSecuriteSociale::dit).sum::<PlafondDeLaSecuriteSociale>();
     }
-    let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(Montant::ZERO);
+    let reste = (des_jours(&Periode::du_mois(e.mois))? - deja).max(PlafondDeLaSecuriteSociale::ZERO);
     let jours = |p: &Periode| -> R<socle::grandeurs::Jours> { Ok(jours_affilies(e, sal, p)?) };
     Ok(match NonNul::de(jours(&e.contrat_du_mois()?)?) {
         Some(tous) => droit::grammaire::calculs()?.mesures.proratas.plafond_d_un_mois_commence.prorata.de(reste, jours(&payee)?, tous).au_centime(),
-        None => Montant::ZERO,
+        None => PlafondDeLaSecuriteSociale::ZERO,
     })
 }
 
@@ -1677,9 +1677,9 @@ pub(crate) fn mois_hors_du_plafond_de_l_annee(ctx: &Contexte, p: &Paie, v: &Vari
     }
     let muets = crate::conges::masse_des_reprises(ctx, v, p.engagement.mois)?.muets;
     let mensuel = plafond_de_la_periode(&Periode::du_mois(p.engagement.mois), &droit::plafond::JoursSansRemuneration::aucun(), None, &pss_du_contexte(ctx))?;
-    let mut au_dela = p.base_des_cotisations()? > p.plafond_urssaf;
+    let mut au_dela = p.base_des_cotisations()? > p.plafond_urssaf.montant();
     for m in &muets {
-        au_dela |= v.reprises(*m)?.iter().any(|r| r.paie.brut_lu().is_none_or(|b| b.montant() > mensuel));
+        au_dela |= v.reprises(*m)?.iter().any(|r| r.paie.brut_lu().is_none_or(|b| b.montant() > mensuel.montant()));
     }
     if muets.is_empty() || !au_dela {
         return Ok(None);

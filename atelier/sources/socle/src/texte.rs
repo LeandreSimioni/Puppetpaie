@@ -377,7 +377,7 @@ mod scelle {
         }
     }
 
-    impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {
+    impl<N: crate::grandeurs::EnCentimes, B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<N, B> {
         fn decimal_ecrit(self, _: Jeton) -> rust_decimal::Decimal {
             crate::grandeurs::decimal(self)
         }
@@ -397,7 +397,7 @@ mod scelle {
 }
 
 impl EnEuros for crate::grandeurs::Montant {}
-impl<B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<crate::grandeurs::Montant, B> {}
+impl<N: crate::grandeurs::EnCentimes, B: crate::grandeurs::Grandeur> EnEuros for crate::grandeurs::Par<N, B> {}
 impl<N: crate::grandeurs::DeLaPaie> EnEuros for N {}
 impl EnEuros for crate::grandeurs::MontantUnitaire {}
 

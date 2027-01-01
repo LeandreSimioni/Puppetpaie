@@ -11,7 +11,7 @@ use droit::contexte::{Contexte, IdSalarie};
 use droit::dit;
 use socle::date::Jour;
 use socle::echec::{Classe, R};
-use socle::grandeurs::{Montant, NetApresImpot};
+use socle::grandeurs::{ImpotPreleve, Montant, NetApresImpot};
 use socle::mois::Mois;
 
 use crate::calcul::{LigneBrut, Paie};
@@ -40,10 +40,10 @@ pub fn retenu_par(ctx: &Contexte, p: &Paie) -> R<Montant> {
 pub fn plafond(p: &Paie, pas: Option<&droit::pas::Versement>, a_charge: socle::compte::Compte) -> R<Montant> {
     let preleve = match pas {
         Some(v) => v.impot_retenu(),
-        None => Montant::ZERO,
+        None => ImpotPreleve::ZERO,
     };
     let des_rappels = (p.net_a_payer_verse() - p.net_a_payer).montant();
-    let net = p.brut.montant() - p.total_sal.montant() + des_rappels - preleve;
+    let net = p.brut.montant() - p.total_sal.montant() + des_rappels - preleve.montant();
     droit::trop_percu::plafond(net, p.engagement.date_du_versement()?, a_charge)
 }
 
@@ -168,7 +168,7 @@ fn net_paye_ecrit(p: &PaieEcrite) -> NetApresImpot {
     let net = p.paie.net_a_payer + crate::rappel::RappelCotise::net_a_payer_de(&p.paie.rappels);
     match &p.pas {
         Some(v) => net.apres(v.impot_retenu()),
-        None => net.apres(Montant::ZERO),
+        None => net.apres(ImpotPreleve::ZERO),
     }
 }
 
@@ -360,7 +360,7 @@ fn trop_de(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, stock: &Stock, de
     let paye = match ailleurs {
         true => crate::etats::paies_declarees(ctx, compagnie, o, departs, d.mois, None)?.iter().find(|x| x.par.is_none()).map(|x| match &x.paie.pas {
             Some(v) => x.paie.net_paye(v),
-            None => x.paie.net_a_payer_verse().apres(Montant::ZERO),
+            None => x.paie.net_a_payer_verse().apres(ImpotPreleve::ZERO),
         }),
         false if o.est_non_actif() => None,
         false => match crate::paies::chapitre(&ctx.racine, o, d.mois)? {

@@ -16,7 +16,7 @@ use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Catalogues;
 use droit::contexte::Contexte;
 use socle::echec::Echec;
-use socle::grandeurs::{Coefficient, Montant, MontantUnitaire, ParUnite};
+use socle::grandeurs::{NombreDeMois, Par, Brut, Coefficient, Montant, MontantUnitaire, ParUnite};
 use socle::mois::Mois;
 
 /// CE QUI SE VISE : les trois montants de la carte, le brut, le net a payer (`Paie::net_a_payer`, indemnites de frais
@@ -397,7 +397,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
-        e.salaire_mensuel = mis_a_l_echelle(ParUnite::Mois(s), facteur, fin).par_mois();
+        e.salaire_mensuel = mis_a_l_echelle(ParUnite::Mois(s.montant()), facteur, fin).par_mois().map(Par::<Brut, NombreDeMois>::dit);
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {

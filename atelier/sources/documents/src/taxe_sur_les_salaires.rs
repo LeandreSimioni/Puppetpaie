@@ -9,7 +9,7 @@ use socle::echec::R;
 use droit::avis::{Avis, Detail, Selon};
 use droit::{detail, dit};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Brut, Montant, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, Montant, Taux};
 
 /// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
 pub const CHAMP_TAXE_SUR_LES_SALAIRES: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::TaxeSurLesSalaires;
@@ -34,7 +34,7 @@ pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie) -> R<Montant
     Ok(p.elementaires()
         .into_iter()
         .filter(|p| !p.bases.contains_key(&droit::assiette::Assiette::ApprentiSansTaxes))
-        .map(|p| (p.base_csg + abattement.de_la_part(p.part_abattue_csg)).au_centime())
+        .map(|p| (p.base_csg.montant() + abattement.de_la_part(p.part_abattue_csg)).au_centime())
         .sum())
 }
 
@@ -47,7 +47,7 @@ pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie) -> R<Montant
 /// les salaires » (`assiette_d_une_paie_du_mois`) et le bloc 44 de decembre (`declarations::assujettissement`).
 pub fn assiette_avec_les_rappels(p: &engagement::calcul::Paie) -> R<Montant> {
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
-    Ok(p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p)?, |a, r| a + (r.base_csg + abattement.de_la_part(r.part_abattue_csg)).au_centime()))
+    Ok(p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p)?, |a, r| a + (r.base_csg.montant() + abattement.de_la_part(r.part_abattue_csg)).au_centime()))
 }
 
 pub fn base_au_taux_normal(p: &engagement::calcul::Paie, part: Taux) -> R<Montant> {
@@ -70,7 +70,7 @@ pub fn assiette_d_une_reprise(brut: Option<Brut>, base_csg: Option<AssietteDeLaC
     let Some(base) = base_csg else { return Ok(Some(brut.montant())) };
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
     let abattue = abattement.assiette.sous(brut.montant(), bar.plafond_securite_sociale.mensuel());
-    Ok(Some((base + abattement.de_la_part(abattue)).au_centime()))
+    Ok(Some((base.montant() + abattement.de_la_part(abattue)).au_centime()))
 }
 
 #[derive(Debug, Clone, PartialEq)]

@@ -48,7 +48,7 @@ use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, NetDeclareEnDsn, Taux, sans_zero};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, ImpotPreleve, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, PlafondDeLaSecuriteSociale, Taux, sans_zero};
 
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
@@ -791,8 +791,8 @@ impl PaieVersee {
             self.cotisations.iter().flatten().filter(|l| l.cotisation == Some(droit::bulletins::RegroupementDeComparaison::Cotisation(id.clone()))).find_map(|l| l.base.filter(|b| !b.est_nulle()))
         };
         match imprimee(&CSG_DED).or_else(|| imprimee(&CSG_CRDS_ND)) {
-            Some(b) => Ok(Some(b.en_euros(Assiette::Csg)?)),
-            None => Ok(self.bases.get(&BaseAssujettie::Csg).copied()),
+            Some(b) => Ok(Some(AssietteDeLaCsg::dit(b.en_euros(Assiette::Csg)?))),
+            None => Ok(self.bases.get(&BaseAssujettie::Csg).copied().map(AssietteDeLaCsg::dit)),
         }
     }
 
@@ -1185,7 +1185,7 @@ impl Importe {
             (None, None, None) => return Ok(None),
         };
         let minimum = (heures * droit::contexte::smic(&jour)?).au_centime();
-        Ok(Some(::calcul::deduction::retenue(taux, limite, brut.montant(), deja, minimum).retenue))
+        Ok(Some(::calcul::deduction::retenue(taux, limite, brut.montant(), deja, minimum.montant()).retenue))
     }
 
     /// La nature dite (l'engagement) ou attestee (la piece), sinon le contrat d'usage que la derniere DSN deposee qui
@@ -1543,14 +1543,14 @@ impl Importe {
             }
         }
         if let Some(b) = p.base_csg_lue()? {
-            bases.entry(Assiette::Csg).or_insert(crate::calcul::BaseDeCotisation::Montant(b));
+            bases.entry(Assiette::Csg).or_insert(crate::calcul::BaseDeCotisation::Montant(b.montant()));
         }
         // Le plafond applique : la base plafonnee, quand elle est sous le brut.
         let plafonnee = [Assiette::BrutPlafonne, Assiette::T1Mensuelle].into_iter().find_map(|k| bases.get(&k).map(|t| t.en_euros(k))).transpose()?;
         let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b.montant()).then_some(PlafondDeLaSecuriteSociale::dit(t)));
         // Le net avant impot : celui que le bulletin imprime, sinon le net paye ou le net verse plus l'impot preleve.
         let n = &p.nets;
-        let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.map(NetApresImpot::montant).or(n.net_verse.map(NetDeclareEnDsn::montant)).zip(n.pas).map(|(net, pas)| NetAvantImpot::dit(net + pas)));
+        let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.map(NetApresImpot::montant).or(n.net_verse.map(NetDeclareEnDsn::montant)).zip(n.pas).map(|(net, pas)| NetAvantImpot::dit(net + pas.montant())));
         // Les cotisations de la paie : le total que le bulletin imprime, et celles qu'il imprime apres lui (`hors_total` : les
         // facultatives, la prevoyance), dont le net est ote comme des autres.
         let apres_le_total = |part: fn(&CotisationImprimee) -> Option<Montant>| cotisations.iter().filter(|c| c.hors_total).filter_map(part).sum::<Montant>();
@@ -2052,7 +2052,7 @@ pub struct ChiffresDits {
 
 pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, dits: ChiffresDits) -> R<SortDuBrut> {
     let racine = &lu.racine;
-    for m in [dits.brut.map(Brut::montant), dits.base_csg.flatten(), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
+    for m in [dits.brut.map(Brut::montant), dits.base_csg.flatten().map(AssietteDeLaCsg::montant), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
         return Err(socle::refus!("« {} » n'est pas un salaire : rien n'est écrit.", socle::texte::virgule(m)));
     }
     let i = la_reprise(lu, salarie, mois, cle)?;
