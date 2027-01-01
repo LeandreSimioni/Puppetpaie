@@ -4439,5 +4439,7 @@
   {"mot":"limite","nature":"qualité"},
   {"mot":"personne à charge","nature":"nom","genre":"f","aussi":["personne à la charge"],"est":"personne"},
   {"mot":"et","nature":"synonyme","aussi":["ainsi que","de même que"]},
-  {"mot":"selon","nature":"synonyme","aussi":["d'après"]}
+  {"mot":"selon","nature":"synonyme","aussi":["d'après"]},
+  {"mot":"lorsque","nature":"synonyme","aussi":["tant que","aussi longtemps que","dans l'hypothèse où","chaque fois que"]},
+  {"mot":"contrat initiative-emploi","nature":"nom","genre":"m"}
 ]

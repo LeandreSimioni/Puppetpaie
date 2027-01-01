@@ -147,8 +147,12 @@ impl Langue {
                 chaque(x, &|s| format!("{}, au plus tôt {}", s, q))?
             }
             (O::Egal, [x, v]) => vec![self.vaut(x, v)?],
+            // « X est limite a Y », « X est releve a Y » : ce que devient X quand il passe la borne.
+            (O::Ajuste, [x, Arbre::Fait(O::PlusPetit, v)]) if v[0] == *x => vec![format!("{} ne dépasse pas {} : au-delà, on retient cette limite", self.nom_dit(x)?.dit, self.valeur(&v[1])?)],
+            (O::Ajuste, [x, Arbre::Fait(O::PlusGrand, v)]) if v[0] == *x => vec![format!("{} ne descend pas sous {} : en dessous, on retient ce minimum", self.nom_dit(x)?.dit, self.valeur(&v[1])?)],
             (O::Ajuste, [x, v]) => vec![format!("{} devient alors {}", self.nom_dit(x)?.dit, self.valeur(v)?)],
             (O::Affirme, [f]) => vec![self.fait(f)?],
+            (O::Permis, [x]) => chaque(x, &|s| format!("il est permis de faire ceci : {}", s))?,
             (O::Intitule, [x]) => vec![format!("titre : {}", self.nom_dit(x)?.dit)],
             (O::Tarif, [x, v]) => vec![format!("{} : {}", self.nom_dit(x)?.dit, self.valeur(v)?)],
             (O::DemiMonte, _) => vec!["une moitié compte pour un".to_string()],
@@ -203,6 +207,7 @@ impl Langue {
             }
             (O::Permis, [x]) => format!("il est permis {}", que(&self.fait(x)?)),
             (O::Doit, [x]) => format!("il faut {}", que(&self.fait(x)?)),
+            (O::Durant, [x, d]) => format!("{} pendant {}", self.fait(x)?, self.valeur(d)?),
             (O::Conditions, [t]) => format!("les conditions {} sont remplies", de(&self.nom_dit(t)?.dit)),
             (O::Pour, [x]) => format!("il s'agit {}", de(&self.nom_dit(x)?.dit)),
             (O::Depuis, _) => format!("l'on est {}", self.cadre(f)?),
@@ -227,11 +232,13 @@ impl Langue {
             _ => (mot.to_string(), complements),
         };
         let suite = qualites.iter().map(|c| self.complement(c)).collect::<Result<Vec<_>, _>>()?;
+        let complements_vides = suite.is_empty();
         let parenthese = if suite.is_empty() { String::new() } else { format!(" ({})", suite.join(", ")) };
         Ok(match self.verbe(mot) {
+            _ if base == "charge" && !complements_vides => format!("{} {} à la charge {}", n.dit, verbe("est", "sont"), de(&suite.join(", "))),
             _ if base == "droit" => format!("{} {} droit à{}", n.dit, verbe("a", "ont"), parenthese),
             Some(present) => format!("{} {}{}", n.dit, verbe(&present, &present), parenthese),
-            None if self.nom(&base).is_some() => format!("{} : {}{}{}", n.dit, if non { "pas de " } else { "" }, base, parenthese),
+            None if self.nom(&base).is_some() => format!("{} {} dans ce cas : {}{}", n.dit, verbe("est", "sont"), base, parenthese),
             None => format!("{} {} {}{}", n.dit, verbe("est", "sont"), self.accorde(&base, &n), parenthese),
         })
     }
@@ -251,7 +258,13 @@ impl Langue {
     /// Le participe, accorde avec son sujet.
     fn accorde(&self, mot: &str, n: &Nom) -> String {
         let accord = |m: &str| {
-            let m = if n.feminin && m.ends_with(['é', 'u', 'û', 'i', 's', 't', 'l']) && !m.ends_with("iel") { format!("{}e", m.replace("dû", "du")) } else { m.to_string() };
+            let accorde = self.mots.iter().any(|(_, v)| v.mot == m && matches!(v.nature.as_str(), "qualité" | "participe" | "état" | "rang"));
+            let m = match m {
+                _ if !n.feminin || !accorde || m.ends_with('e') => m.to_string(),
+                _ if m.ends_with("er") => format!("{}ère", &m[..m.len() - 2]),
+                _ if m.ends_with("el") || m.ends_with("en") || m == "net" => format!("{}{}e", m, &m[m.len() - 1..]),
+                _ => format!("{}e", m.replace("dû", "du")),
+            };
             if n.pluriel { pluriel(&m) } else { m }
         };
         match mot.split_once(' ') {
@@ -320,6 +333,7 @@ impl Langue {
             (O::Chaque, [n]) => simple(format!("chaque {}", n)),
             (O::Chaque, [_, n]) => self.nom_dit(n)?,
             (O::Article, [t]) => simple(format!("l'article {}", t)),
+            (O::Suite, [x, y]) => simple(format!("{} à {}", x, y)),
             (O::Liste | O::Et | O::Ou, [x, y]) => {
                 let (x, y) = (self.nom_dit(x)?, self.nom_dit(y)?);
                 Nom { dit: format!("{} {} {}", x.dit, if *o == O::Ou { "ou" } else { "et" }, y.dit), feminin: x.feminin && y.feminin, pluriel: *o != O::Ou }
@@ -340,7 +354,7 @@ impl Langue {
             Ok(if matches!(x, Arbre::Fait(O::Plus | O::Moins | O::Fois | O::Divise | O::Selon | O::Sinon | O::PlusPetit | O::PlusGrand | O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, _)) && pour_cent(x).is_none() { format!("({})", d) } else { d })
         };
         // A gauche d'un plus ou d'un moins, une multiplication se lit deja seule.
-        let gauche = |x: &Arbre| if matches!(x, Arbre::Fait(O::Plus | O::Moins | O::Fois | O::Divise, _)) { self.valeur(x) } else { bord(x) };
+        let gauche = |x: &Arbre| if matches!(x, Arbre::Fait(O::Plus | O::Moins | O::Fois, _)) { self.valeur(x) } else { bord(x) };
         Ok(match (o, &p[..]) {
             (O::Fois, [x, y]) => match (pour_cent(x), pour_cent(y)) {
                 (Some(t), None) => format!("{} {}", t, de(&bord(y)?)),
@@ -350,8 +364,8 @@ impl Langue {
             (O::Divise, [x, y]) => format!("{} divisé par {}", bord(x)?, bord(y)?),
             (O::Plus, [x, y]) => format!("{} plus {}", gauche(x)?, bord(y)?),
             (O::Moins, [x, y]) => format!("{} moins {}", gauche(x)?, bord(y)?),
-            (O::PlusPetit, [x, y]) => format!("{}, sans dépasser {}", self.valeur(x)?, bord(y)?),
-            (O::PlusGrand, [x, y]) => format!("{}, et au moins {}", self.valeur(x)?, bord(y)?),
+            (O::PlusPetit, [x, y]) => format!("le plus petit {} et {}", de(&bord(x)?), de(&bord(y)?)),
+            (O::PlusGrand, [x, y]) => format!("le plus élevé {} et {}", de(&bord(x)?), de(&bord(y)?)),
             (O::Arrondi, [x, y]) => format!("{}, arrondi au plus proche ({})", self.valeur(x)?, self.valeur(y)?),
             (O::ArrondiAuDessus, [x, y]) => format!("{}, arrondi au-dessus ({})", self.valeur(x)?, self.valeur(y)?),
             (O::ArrondiEnDessous, [x, y]) => format!("{}, arrondi en dessous ({})", self.valeur(x)?, self.valeur(y)?),
@@ -391,7 +405,7 @@ impl Langue {
             (O::Apres, [x, y]) => format!("{} après {}", self.valeur(y)?, self.nom_dit(x)?.dit),
             (O::Avant, [x, y]) => format!("{} avant {}", self.valeur(y)?, self.nom_dit(x)?.dit),
             (O::Prochain, [x, y]) => format!("le premier {} à partir {}", x, de(&self.nom_dit(y)?.dit)),
-            (O::Liste | O::Et | O::Ou | O::De | O::Avec | O::Ce | O::Tel | O::Parmi | O::Chaque | O::Article, _) => self.nom_dit(v)?.dit,
+            (O::Liste | O::Et | O::Ou | O::De | O::Avec | O::Ce | O::Tel | O::Parmi | O::Chaque | O::Article | O::Suite, _) => self.nom_dit(v)?.dit,
             _ => return Err(format!("« {} » ne se redit pas encore", v)),
         })
     }

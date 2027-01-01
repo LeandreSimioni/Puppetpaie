@@ -477,7 +477,7 @@ impl Marche<'_> {
             (O::Ou, [x, y]) => Ok(self.vrai(x, en_cours)? || self.vrai(y, en_cours)?),
             (O::Non, [x]) => Ok(!self.vrai(x, en_cours)?),
             (O::Conditions, [a]) => self.remplies(a).map_err(Faute::dite),
-            (O::Est | O::Pour, _) => self.connu.fait(&a.to_string()).ok_or_else(|| manque(a)),
+            (O::Est | O::Pour | O::Durant, _) => self.connu.fait(&a.to_string()).ok_or_else(|| manque(a)),
             (O::Depuis | O::Jusque, [d]) => {
                 let (le, d) = (Fraction(self.connu.valeur(LE_JOUR).ok_or_else(|| format!("il manque « {} »", LE_JOUR))?, Decimal::ONE, None), self.valeur(d, en_cours).map_err(Faute::dite)?);
                 if *o == O::Depuis { self.au_plus(d, le, &trop) } else { self.au_plus(le, d, &trop) }

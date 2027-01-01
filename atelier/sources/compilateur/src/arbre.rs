@@ -33,8 +33,12 @@ pub enum Operation {
     Chaque,
     /// Ceux d'une serie qui remplissent une condition : « les mois pour lesquels ».
     Parmi,
+    /// Tous les textes de l'un a l'autre : « les articles 14 a 17 ».
+    Suite,
     /// Un autre texte, par son numero.
     Article,
+    /// Un fait qui tient tout ce temps : « inferieur au seuil pendant douze mois ».
+    Durant,
     /// Les conditions qu'un autre texte pose.
     Conditions,
     /// Une regle qui passe avant celle d'un autre texte : « par derogation a l'article ».
@@ -238,8 +242,9 @@ impl Arbre {
             (O::Moyenne | O::Maximum | O::Minimum, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Maximum | O::Minimum, [Chose]) => Some(Chose),
             (O::Chaque, [n @ (Valeur(_) | Chose)]) | (O::Chaque, [n @ (Valeur(_) | Chose), _]) | (O::Parmi, [n @ (Valeur(_) | Chose), Fait]) => Some(n.clone()),
-            (O::Article, [_]) => Some(Chose),
+            (O::Article, [_]) | (O::Suite, [_, _]) => Some(Chose),
             (O::Conditions, [Chose]) => Some(Fait),
+            (O::Durant, [Fait, Valeur(a)]) => a.est_une_duree().then_some(Fait),
             (O::Deroge, [Chose, Regle]) => Some(Regle),
             // « la somme de 6 % du plafond et de 1,5 % du salaire » s'additionne ; un total se dit d'un seul nom.
             (O::Total, [Valeur(a)]) => pieces[0].coeur().is_some().then(|| Valeur(a.clone())),
@@ -276,7 +281,8 @@ impl Arbre {
             (O::JourEtMois, [Valeur(_), Valeur(_) | Chose]) | (O::FinDeMois, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("date"))),
             (O::Si, [Fait, Regle]) => Some(Regle),
             (O::Egal | O::Ajuste, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Regle),
-            (O::Affirme, [Fait]) => Some(Regle),
+            // « il peut etre arrondi » : un calcul permis.
+            (O::Permis, [Regle]) | (O::Affirme, [Fait]) => Some(Regle),
             (O::Mesure, [Valeur(a), Valeur(b)]) if *a == Unite::AUCUNE && *b == Unite::lue("€") && !["€", "centime"].contains(&pieces[1].coeur()?) => Some(Valeur(Unite::AUCUNE)),
             (O::Mesure, [Valeur(a), Valeur(b)]) => (*a == Unite::AUCUNE && *b != Unite::AUCUNE).then(|| Valeur(b.clone())),
             (O::Mesure, [Valeur(a), Chose]) if *a == Unite::AUCUNE => Some(Valeur(Unite::lue(pieces[1].coeur()?))),
@@ -587,6 +593,12 @@ impl Arbre {
         match (o, &p[..]) {
             // « ce montant », « son montant » : la somme dont on vient de parler.
             (O::Ce, [Arbre::Mot(m, _)]) | (O::Avec, [Arbre::Mot(m, _), Arbre::Mot(_, _)]) if m == MONTANT && (o == O::Ce || p[1].to_string() == SON) && connus.iter().any(|s| s.sorte() == self.sorte() && s.coeur().is_some()) => {
+                let dit = |s: &Arbre| s.sorte() == self.sorte() && s.coeur().is_some_and(|c| c.starts_with(MONTANT));
+                let mut noms = Vec::new();
+                connus.iter().for_each(|s| s.nommes(&mut noms));
+                if let Some(s) = noms.iter().find(|s| dit(s)) {
+                    return Ok((*s).clone());
+                }
                 Ok(connus.iter().find(|s| s.sorte() == self.sorte() && s.coeur().is_some()).map_or_else(|| self.clone(), |s| (*s).clone()))
             }
             (O::Ce, [nom]) => {
@@ -665,6 +677,8 @@ impl Arbre {
                 }
                 // « n'est pas assujetti a la TVA, ou si… cette taxe » : celle que la phrase vient de nommer.
                 lus.push(&a);
+                // Une autre condition change de mois : « ce mois » n'y est plus le premier.
+                let ecrit = ecrit.filter(|e| !(matches!(b, Arbre::Fait(O::Si, _)) && e.contient(O::Ce)));
                 let b = b.partout(&|x| (Some(x) == ecrit).then(|| garde.clone()));
                 let b = match &b {
                     // Le cas contraire garde la condition deja lue, et parle encore de ce que la regle fixe.
@@ -730,6 +744,33 @@ impl Arbre {
         }
     }
 
+    /// « entre dix et quinze ans…, d'au moins quinze ans » : a quinze ans, c'est le palier qui commence qui vaut.
+    pub(crate) fn paliers(&self) -> Arbre {
+        use Operation as O;
+        fn cas<'a>(a: &'a Arbre, out: &mut Vec<&'a Arbre>) {
+            match a {
+                Arbre::Fait(O::Selon | O::Si, p) => {
+                    out.push(&p[0]);
+                    cas(&p[1], out);
+                }
+                Arbre::Fait(_, p) => p.iter().for_each(|x| cas(x, out)),
+                _ => {}
+            }
+        }
+        let mut conditions = Vec::new();
+        cas(self, &mut conditions);
+        let commence = |x: &Arbre, suivant: &Arbre| matches!(x, Arbre::Fait(O::AuPlus, p) if suivant.cherche(&|y| matches!(y, Arbre::Fait(O::AuMoins, q) if q == p)));
+        let touchent: Vec<(Arbre, Arbre)> = conditions.windows(2).map(|w| (w[0].clone(), w[0].partout(&|x| match x {
+            Arbre::Fait(_, p) if commence(x, w[1]) => Some(Arbre::Fait(O::Inferieur, p.clone())),
+            _ => None,
+        }))).filter(|(a, b)| a != b).collect();
+        self.partout(&|x| touchent.iter().find(|(a, _)| a == x).map(|(_, b)| b.clone()))
+    }
+
+    fn cherche(&self, est: &dyn Fn(&Arbre) -> bool) -> bool {
+        est(self) || matches!(self, Arbre::Fait(_, p) if p.iter().any(|a| a.cherche(est)))
+    }
+
     pub fn contient(&self, cherchee: Operation) -> bool {
         matches!(self, Arbre::Fait(o, p) if *o == cherchee || p.iter().any(|x| x.contient(cherchee)))
     }
@@ -742,7 +783,7 @@ impl Arbre {
                 Arbre::Fait(Operation::Affirme | Operation::DemiMonte, _) => {}
                 Arbre::Fait(Operation::Depuis | Operation::Jusque, _) => drop(out.insert(crate::calcul::LE_JOUR.to_string(), "une date")),
                 Arbre::Fait(Operation::Mesure, p) => va(&p[0], out),
-                Arbre::Fait(Operation::Est | Operation::Pour | Operation::Permis | Operation::Doit | Operation::Conditions, _) => drop(out.insert(a.to_string(), "oui ou non")),
+                Arbre::Fait(Operation::Est | Operation::Durant | Operation::Pour | Operation::Permis | Operation::Doit | Operation::Conditions, _) => drop(out.insert(a.to_string(), "oui ou non")),
                 Arbre::Mot(..) | Arbre::Fait(Operation::Chaque | Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste | Operation::Moyenne | Operation::Total | Operation::Maximum | Operation::Minimum, _) => drop(out.insert(a.to_string(), "une valeur")),
                 Arbre::Fait(Operation::Egal | Operation::Deroge, p) => va(&p[1], out),
                 Arbre::Fait(_, p) => p.iter().for_each(|x| va(x, out)),
@@ -798,6 +839,7 @@ impl std::fmt::Display for Arbre {
             (O::Chaque, [a]) => write!(f, "chaque {}", a),
             (O::Chaque | O::Article, [.., a]) => write!(f, "{}", a),
             (O::Parmi, [a, c]) => write!(f, "{} où {}", a, c),
+            (O::Durant, [a, d]) => write!(f, "{} PENDANT {}", a, d),
             (O::Conditions, [a]) => write!(f, "les conditions de {} sont remplies", a),
             (O::Deroge, [a, r]) => write!(f, "PAR DÉROGATION À {}\n  {}", a, r.to_string().replace('\n', "\n  ")),
             (O::Sinon, [a, b]) => write!(f, "({} ; à défaut {})", a, b),
@@ -837,6 +879,7 @@ impl std::fmt::Display for Arbre {
             (O::Tel, [a, c]) => write!(f, "{} (tel que {})", a, c),
             (O::Intitule, [a]) => write!(f, "INTITULÉ : {}", a),
             (O::Tarif, [a, v]) => write!(f, "montant pour {} = {}", a, v),
+            (O::Suite, [a, b]) => write!(f, "{} à {}", a, b),
             (O::Liste, [a, b]) => write!(f, "{} et {}", a, b),
             _ => Err(std::fmt::Error),
         }

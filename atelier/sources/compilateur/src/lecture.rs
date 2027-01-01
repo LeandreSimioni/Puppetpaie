@@ -400,7 +400,7 @@ impl Langue {
         for (l, poids) in meilleures {
             match l.regle.resolu().reprises(avant, self) {
                 Ok(regle) => {
-                    let regle = regle.conditions_sorties().resolu();
+                    let regle = regle.conditions_sorties().resolu().paliers();
                     // « elle est comprise entre 50 % et… » : une fois « elle » nommee, des euros ne se comparent pas a un pourcentage.
                     match regle.sorte() {
                         Some(Sorte::Regle) => lues.push((Lecture { regle, sans_effet: l.sans_effet.clone(), autres_sens: Vec::new() }, poids.pres)),
@@ -453,7 +453,7 @@ impl Langue {
         }
         let mut lues: Vec<Lecture> = Vec::new();
         for p in morceaux.split(|m| m.mot == ".").filter(|p| !p.is_empty()) {
-            let avant: Vec<&Arbre> = lues.iter().rev().filter_map(|l| l.regle.sujet()).collect();
+            let avant: Vec<&Arbre> = lues.iter().rev().flat_map(|l| l.regle.sujet().into_iter().chain([&l.regle])).collect();
             let lue = self.lit_une_phrase(texte, p, &avant)?;
             lues.push(lue);
         }
