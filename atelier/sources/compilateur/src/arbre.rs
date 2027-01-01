@@ -1,5 +1,6 @@
 //! CE QUI SORT D'UNE PHRASE : des engrenages, et leurs unites.
 
+use crate::langue::Langue;
 use rust_decimal::Decimal;
 use std::collections::BTreeMap;
 
@@ -540,10 +541,10 @@ impl Arbre {
 
     /// « il », « son », « ce », « celui » : chacun devient ce dont le texte vient de parler, qui s'accorde avec lui. Ce que rien
     /// ne nomme reste tel quel, et se voit.
-    pub fn reprises(&self, connus: &[&Arbre], feminin: &dyn Fn(&str) -> Option<bool>) -> Result<Arbre, String> {
+    pub(crate) fn reprises(&self, connus: &[&Arbre], langue: &Langue) -> Result<Arbre, String> {
         use Operation as O;
-        let de = |x: &Arbre, plus: &[&Arbre]| x.reprises(&[plus, connus].concat(), feminin);
-        let convient = |s: &Arbre, genre: Option<bool>| match (s.coeur().and_then(feminin), genre) {
+        let de = |x: &Arbre, plus: &[&Arbre]| x.reprises(&[plus, connus].concat(), langue);
+        let convient = |s: &Arbre, genre: Option<bool>| match (s.coeur().and_then(|m| langue.genre(m)), genre) {
             (Some(a), Some(b)) => a == b,
             _ => true,
         };
@@ -586,6 +587,16 @@ impl Arbre {
                     }
                 }
                 Ok(Arbre::Fait(o, vec![de(nom, &[])?]))
+            }
+            // « la prime est versee au salarie si son anciennete… » : celle de la personne que la phrase nomme, et non de la prime.
+            (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON && nom.coeur().and_then(|n| langue.nom(n)).is_some_and(|n| n.chez.is_some()) => {
+                let mut noms = Vec::new();
+                connus.iter().for_each(|s| s.nommes(&mut noms));
+                let va = |s: &&&Arbre| matches!((nom.coeur(), s.coeur()), (Some(n), Some(de)) if langue.se_dit_de(n, de) == Some(true));
+                match noms.iter().find(va) {
+                    Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()])),
+                    None => Ok(self.clone()),
+                }
             }
             (O::Avec, [nom, Arbre::Mot(m, _)]) if m == SON => match connus.iter().find(|s| s.coeur().is_some()) {
                 // « le montant du salaire… son montant » : celui du salaire.
@@ -632,7 +643,20 @@ impl Arbre {
                 let garde = Arbre::Mot(format!("={}", a), None);
                 let mut lus = Vec::new();
                 a.sujets(&mut lus);
-                let b = de(&b.partout(&|x| (Some(x) == ecrit).then(|| garde.clone())), &lus)?;
+                // « si A, X vaut 5 %, sinon il est nul » : la suite parle de X, pas de ce que dit la condition.
+                if !matches!(b, Arbre::Fait(O::Si, _)) && a.sorte() == Some(Sorte::Regle) {
+                    lus.splice(0..0, a.sujet());
+                }
+                let b = b.partout(&|x| (Some(x) == ecrit).then(|| garde.clone()));
+                let b = match &b {
+                    // Le cas contraire garde la condition deja lue, et parle encore de ce que la regle fixe.
+                    Arbre::Fait(O::Si, q) if matches!(&q[0], Arbre::Fait(O::Non, _)) && a.sorte() == Some(Sorte::Regle) => {
+                        let condition = de(&q[0], &lus)?;
+                        lus.splice(0..0, a.sujet());
+                        Arbre::Fait(O::Si, vec![condition, de(&q[1], &lus)?])
+                    }
+                    _ => de(&b, &lus)?,
+                };
                 let b = match a.sujet() {
                     Some(dit) => b.partout(&|x| (*x == garde).then(|| dit.clone())),
                     None => b,

@@ -1,6 +1,6 @@
 //! LA LANGUE : le vocabulaire et la grammaire, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
 
-use crate::lecture::{LIAISON, NOM};
+use crate::lecture::{LIAISON, NOM, SYNONYME};
 use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};
 use crate::mots;
 use rust_decimal::Decimal;
@@ -21,6 +21,10 @@ pub struct Mot {
     pub genre: Option<String>,
     /// Ce que mesure « de moins de deux ans » dit de lui : l'age d'une personne. Sans rien, c'est sa duree.
     pub dure: Option<String>,
+    /// La sorte de ce qu'il nomme : un salarie est une « personne ».
+    pub est: Option<String>,
+    /// De quelle sorte il se dit : l'anciennete, d'une « personne ».
+    pub chez: Option<String>,
     /// Sa valeur, quand il est un nombre ecrit en lettres.
     pub valeur: Option<Decimal>,
 }
@@ -184,6 +188,17 @@ impl Modele {
 }
 
 impl Langue {
+    /// Ce nom, tel que le vocabulaire le dit.
+    pub(crate) fn nom(&self, mot: &str) -> Option<&Mot> {
+        self.mots.iter().map(|(_, m)| m).find(|m| m.mot == mot && m.nature == NOM)
+    }
+
+    /// « son anciennete » est celle d'une personne, « son effectif » celui d'un employeur ; rien, quand le mot se dit de tout.
+    pub(crate) fn se_dit_de(&self, possede: &str, de: &str) -> Option<bool> {
+        let chez = self.nom(possede)?.chez.as_deref()?;
+        Some(self.nom(de).and_then(|m| m.est.as_deref()) == Some(chez))
+    }
+
     /// « un enfant de moins de six mois », « un contrat de moins de six mois » : l'age de l'un, la duree de l'autre.
     pub fn etendue(&self, regle: Arbre) -> Arbre {
         if !regle.nommee(ETENDUE) {
@@ -195,7 +210,7 @@ impl Langue {
                 if matches!(p[1].sorte(), Some(Sorte::Valeur(u)) if u.est_une_duree()) {
                     return Some(p[1].clone());
                 }
-                let Some(dure) = self.mots.iter().find(|(_, m)| m.mot == nom && m.nature == NOM && m.dure.is_some()).and_then(|(_, m)| m.dure.clone()) else {
+                let Some(dure) = self.nom(nom).and_then(|m| m.est.as_deref()).and_then(|e| self.nom(e)).and_then(|m| m.dure.clone()) else {
                     return Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(DUREE.to_string(), Some(Unite::lue(DUREE))), p[1].clone()]));
                 };
                 Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(dure, Some(Unite::lue(DUREE))), p[1].clone()]))
@@ -231,6 +246,11 @@ impl Langue {
                         }
                         _ => {}
                     }
+                }
+                // Un synonyme se remplace avant la lecture : le lien ne dit que le mot qu'il remplace.
+                let dit_ici = |f: &Vec<String>| places.windows(f.len()).any(|w| w.iter().zip(f).all(|(p, m)| p.mot() == Some(m.as_str())));
+                if let Some((_, m)) = mots.iter().find(|(facons, m)| m.nature == SYNONYME && facons.iter().skip(1).any(dit_ici)) {
+                    return Err(format!("« {} » : un synonyme de « {} » se dit par lui", dit, m.mot));
                 }
                 // Un mot de liaison s'ote avant la lecture : un lien qui le dit ne se lirait jamais, et son sens se perdrait.
                 let ote = |f: &Vec<String>| places.windows(f.len()).any(|w| w.iter().zip(f).all(|(p, m)| p.mot() == Some(m.as_str())));

@@ -340,6 +340,9 @@ const PARTICIPE: &str = "participe";
 /// La nature des mots qui relient sans rien changer.
 pub(crate) const LIAISON: &str = "liaison";
 
+/// La nature d'un mot dont les autres facons se lisent comme lui, partout : « ainsi que » pour « et ».
+pub(crate) const SYNONYME: &str = "synonyme";
+
 /// La nature que la phrase entiere doit avoir.
 pub const REGLE: &str = "règle";
 
@@ -362,7 +365,7 @@ impl Langue {
         // Chaque lecture retrouve de quoi parlent « il », « son », « celui » ; celles qui n'y arrivent pas cedent aux autres.
         let (mut lues, mut fautes) = (Vec::new(), Vec::new());
         for (l, poids) in meilleures {
-            match l.regle.resolu().reprises(avant, &|m| self.genre(m)) {
+            match l.regle.resolu().reprises(avant, self) {
                 Ok(regle) => {
                     let regle = regle.conditions_sorties().resolu();
                     // « elle est comprise entre 50 % et… » : une fois « elle » nommee, des euros ne se comparent pas a un pourcentage.
@@ -410,7 +413,7 @@ impl Langue {
 
     /// Un texte, phrase par phrase : chaque phrase rend sa regle, ou le texte entier se refuse.
     pub fn lit(&self, texte: &str) -> Result<Vec<Lecture>, Refus> {
-        let (morceaux, ecartes) = self.sans_les_mots_de_liaison(decoupe(texte));
+        let (morceaux, ecartes) = self.sans_les_mots_de_liaison(self.sans_synonyme(decoupe(texte)));
         let inconnus: Vec<String> = morceaux.iter().filter(|m| m.mot.chars().any(char::is_alphabetic) && !m.mot.contains('.') && !self.connait(&m.mot)).map(|m| m.mot.clone()).collect();
         if !inconnus.is_empty() {
             return Err(Refus::MotsInconnus(inconnus));
@@ -425,6 +428,28 @@ impl Langue {
             premiere.sans_effet.extend(ecartes);
         }
         Ok(lues)
+    }
+
+    /// Chaque synonyme, dit par le mot qu'il remplace ; le plus long d'abord.
+    fn sans_synonyme(&self, morceaux: Vec<Morceau>) -> Vec<Morceau> {
+        let synonymes: Vec<(&Vec<String>, &Vec<String>)> = self.mots.iter().filter(|(_, m)| m.nature == SYNONYME).flat_map(|(f, _)| f[1..].iter().map(move |x| (x, &f[0]))).collect();
+        let (mut i, mut out) = (0, Vec::new());
+        while i < morceaux.len() {
+            let la = &morceaux[i..];
+            let dit = synonymes.iter().filter(|(x, _)| x.len() <= la.len() && x.iter().zip(la).all(|(a, b)| s_ecrit(SYNONYME, a, &b.mot))).max_by_key(|(x, _)| x.len());
+            match dit {
+                Some((x, mots)) => {
+                    let (debut, fin) = (la[0].debut, la[x.len() - 1].fin);
+                    out.extend(mots.iter().map(|m| Morceau { mot: m.clone(), debut, fin }));
+                    i += x.len();
+                }
+                None => {
+                    out.push(la[0].clone());
+                    i += 1;
+                }
+            }
+        }
+        out
     }
 
     /// Le texte sans son reperage (« III. - », « 2° ») ni les mots qui relient sans rien changer (« toutefois ») : ils se disent.
@@ -473,7 +498,7 @@ impl Langue {
     }
 
     /// Un nom est feminin, masculin, ou le vocabulaire ne le dit pas.
-    fn genre(&self, mot: &str) -> Option<bool> {
+    pub(crate) fn genre(&self, mot: &str) -> Option<bool> {
         self.mots.iter().find(|(_, m)| m.mot == mot).and_then(|(_, m)| m.genre.as_deref()).map(|g| g == "f")
     }
 

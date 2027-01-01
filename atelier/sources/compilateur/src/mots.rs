@@ -157,6 +157,10 @@ pub fn s_accorde(mot: &str, ecrit: &str) -> bool {
     if mot == ecrit {
         return true;
     }
+    // « de » n'est pas « d » au feminin : une lettre ne s'accorde pas.
+    if mot.chars().nth(1).is_none() {
+        return false;
+    }
     let sur = |fin: &str, autres: &[&str]| mot.strip_suffix(fin).is_some_and(|r| autres.iter().any(|a| ecrit.strip_prefix(r) == Some(a)));
     ecrit.strip_prefix(mot).is_some_and(|r| ["s", "e", "es", "x"].contains(&r))
         || sur("al", &["aux"])
