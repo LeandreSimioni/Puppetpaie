@@ -12,23 +12,41 @@ doit tout faire. Il n'y a pas de code écrit à la main. » ; « C'est la phrase
 sauf quand, à qui, à partir de quand, et le calcul. Aucune règle de paie ne s'écrit en Rust : ni un nombre, ni une formule,
 ni une condition, ni une exception, ni le nom d'une convention ou d'un métier.
 
-## Le chemin, et il n'y en a pas d'autre
+## Trois formats, et il n'y en a pas d'autre
+
+Léandre, 01/01/2027 : « Ya que trois formats. Français vulgaire, français typé, code Rust. »
+
+1. **Le français vulgaire** : le texte de loi, tel qu'il est publié.
+2. **Le français typé** : la même règle, entière, dite avec les mots et les types du logiciel.
+3. **Le code Rust** : l'équivalent exact du français typé. On passe de l'un à l'autre dans les deux sens, sans rien perdre ni deviner.
 
 ```
-citation  →  réécriture, si la citation n'est pas claire  →  compilateur  →  règle  →  paie
+français vulgaire  →  français typé  =  code Rust  →  paie
 ```
+
+**Ce sont deux étapes, et on ne fait jamais les deux en même temps.**
+
+- **Du français vulgaire au français typé** : on comprend le texte. C'est la seule étape où l'on interprète, et elle se relit, l'article en
+  face. Elle ne s'occupe pas du Rust.
+- **Du français typé au Rust** : on ne comprend plus rien, on transcrit. Elle ne regarde jamais l'article, n'interprète pas, et réussit à
+  tous les coups, ou nomme le mot qui n'a pas de type. Ce qui manque au français typé se corrige dans le français typé, jamais ici.
+
+**Chaque règle a son français typé, pour de bon.** Qu'il soit écrit par nous ou par le compilateur ne change rien : c'est le même objet, il
+vaut autant, et le logiciel n'a pas à le savoir. La différence ne compte que quand on travaille sur le compilateur, dont le but est
+d'écrire lui-même, petit à petit, le français typé de tous les articles.
+
 
 Un exemple entier, le mois incomplet d'un artiste (convention 1285) :
 
-**La citation.** « Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en
+**Le français vulgaire.** « Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en
 multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti)
 par le nombre de jours ouvrés figurant au contrat. »
 
-**La réécriture.** « Si le premier ou le dernier mois du contrat est incomplet, alors le salaire de ce mois est égal au
+**Le français typé**, d'abord en phrases. « Si le premier ou le dernier mois du contrat est incomplet, alors le salaire de ce mois est égal au
 salaire mensuel du contrat, divisé par 21, multiplié par le nombre de jours ouvrés du contrat dans ce mois. Le salaire
 mensuel du contrat est au moins égal au minimum mensuel garanti. »
 
-**La règle.**
+**Le même, tel que le compilateur le redit** : chaque condition et chaque calcul à sa place, prêt à se transcrire en Rust.
 
 ```
 SI    (le mois est le premier du contrat OU le dernier du contrat)
@@ -90,7 +108,7 @@ que la paie donne.
 | Pièce | Ce qu'elle contient | Où |
 |---|---|---|
 | **Les textes officiels** | la citation, sa date, son lien | un fichier, lisible par tous |
-| **Les réécritures** | la phrase claire, en face de sa citation | un fichier, lisible par tous |
+| **Le français typé** | la règle de chaque article, en face de sa citation | un fichier, lisible par tous |
 | **Les décisions de l'éditeur** | ce qu'aucun texte ne dit, et le sens choisi quand une phrase en a deux | la page des décisions |
 | **Le vocabulaire** | les mots : noms, verbes, articles, noms propres | un fichier, lisible par tous |
 | **Les liens** | la façon de les agencer : les liens logiques | un fichier, lisible par tous |
@@ -144,7 +162,9 @@ jamais ensemble.
 **La règle comprise se redit en français**, à partir de la formule seule et sans regarder la phrase. Les deux se relisent côte à côte :
 c'est ainsi qu'on voit une phrase lue de travers, et qu'une personne qui ne code pas peut la juger.
 
-### Les réécritures : ce qui n'est pas clair
+### Le français typé que nous écrivons : ce que le compilateur ne lit pas encore
+
+On l'appelle ici une réécriture.
 
 Le but n'est pas un lecteur qui comprenne toutes les phrases de la loi. Devant une phrase qui ne passe pas :
 
@@ -153,7 +173,8 @@ Le but n'est pas un lecteur qui comprenne toutes les phrases de la loi. Devant u
 3. la phrase a deux sens : on le dit à Léandre, et la réécriture porte le sens choisi.
 
 Une réécriture dit toute la règle et rien de plus : ni une valeur, ni une condition, ni une assiette que la citation ne dit pas. Chaque
-réécriture dit son **motif**. Dès que le compilateur lit la citation telle quelle, et juste, la réécriture s'efface.
+réécriture dit son **motif**. Dès que le compilateur tire de la citation le même français typé, c'est le sien qui sert : la règle, elle, n'a
+pas changé.
 
 On n'ajoute jamais au compilateur ni aux liens une exception pour une seule phrase. Il y a le moins de réécritures
 possible, et il y en aura.
