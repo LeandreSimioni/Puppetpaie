@@ -117,6 +117,7 @@ crate::grammaire::mesures::mesures! {
     }
     pub struct RapportReduit {
         pub tableau: TableauDuRapport,
+        pub arrondi: socle::arrondi::Arrondi,
     }
     pub struct ListeDEtats {
         pub etats: Vec<CodePays>,
@@ -183,11 +184,18 @@ impl TableauDuRapport {
         (!lignes.is_empty() && hors_tva.len() == retenue.len()).then_some(TableauDuRapport(lignes))
     }
 
-    pub fn retenue(&self, rapport: Taux) -> Taux {
+    fn retenue(&self, rapport: Taux) -> Taux {
         match (self.0.iter().rfind(|l| l.hors_tva <= rapport), self.0.last()) {
             (Some(l), Some(derniere)) if rapport <= derniere.hors_tva => l.retenue,
             _ => rapport,
         }
+    }
+}
+
+impl RapportReduit {
+    /// La part des salaires que la taxe frappe.
+    pub fn part_taxee(&self, hors_tva: Taux) -> Taux {
+        self.tableau.retenue(self.arrondi.de(hors_tva))
     }
 }
 

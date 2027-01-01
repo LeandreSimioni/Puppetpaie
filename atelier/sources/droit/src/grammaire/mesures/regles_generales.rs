@@ -243,6 +243,7 @@ impl<'a> Lecteur<'a> {
         let sujets = [LORSQUE, n("substituer"), n("chiffre_d_affaires")];
         let (de, a): (Borne<Taux>, Borne<Taux>) = self.selon(&seul(quand), &sujets, formules, |x| Ok((x.borne()?, x.borne()?)))?;
         self.selon(&seul(arrondi), &[LORSQUE, n("pouvoir"), r(Regle::DesArrondis(MotDesArrondis::Arrondi)), r(Regle::DesArrondis(MotDesArrondis::A(Unite::Entier))), r(Regle::DesArrondis(MotDesArrondis::Vers(Vers::LeBas)))], formules, |_| Ok(()))?;
+        let arrondi = self.arrondi_dit(arrondi)?;
         let faute = || self.faute(tableau, "son tableau ne se lit pas");
         let lus = self.lire(tableau)?;
         let nombres = |lus: &[Lu]| lus.iter().map(|l| if let Lu::Nombre(n) = l { Some(Taux::UN_POUR_CENT * *n) } else { None }).collect::<Option<Vec<_>>>().ok_or_else(faute);
@@ -260,7 +261,7 @@ impl<'a> Lecteur<'a> {
             return Err(self.faute(tableau, "son tableau réduit encore au-delà de sa limite"));
         }
         let tableau = TableauDuRapport::des_rangees(&hors_tva, &retenue).ok_or_else(faute)?;
-        Ok(RapportReduit { tableau, source: textes.clone() })
+        Ok(RapportReduit { tableau, arrondi, source: textes.clone() })
     }
 
     /// Les Etats que le traite nomme, moins celui qui s'est retire.
