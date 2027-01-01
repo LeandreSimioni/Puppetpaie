@@ -11,7 +11,7 @@ use droit::natures::{AuMois, Nature};
 use droit::fiche::{AccordDfs, ChampsEntreprise, Lue, ChampsSalarie, FicheSalarie, OptionDfs, SalarieDuContrat, Statut};
 use droit::catalogue::{code_54, HorsAssiette, Unite};
 use droit::contexte::Contexte;
-use socle::conditions::{ArretDeTravail, CaisseDesConges, CongesPris, CongesSpectacles, ContributionDeRupture, CotiserSurLesFrais, CpfCdd, CsgSansAbattement, EnApprentissage, EnNature, Gratification, Imposable, MajorationChomage, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, SalaireDeBase, Soumis};
+use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CaisseDesConges, CongesPris, CongesSpectacles, ContributionDeRupture, CotiserSurLesFrais, CpfCdd, CsgSansAbattement, EnApprentissage, EnNature, Gratification, Imposable, MajorationChomage, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, Soumis};
 use socle::date::{Jour, Periode};
 use socle::texte::euros;
 use droit::emplois::emploi_de;
@@ -22,7 +22,7 @@ use crate::variables::VariablesDUnePaie;
 use crate::paie_ecrite::{Cle, FormeDePaie};
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, ImpotPreleve, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, NombreDeMois, NonNul, Par, PlafondDeLaSecuriteSociale, Smic, courte};
+use socle::grandeurs::{AssietteDeLaCsg, AssietteDuChomage, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, ImpotPreleve, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, NombreDeMois, NonNul, Par, PlafondDeLaSecuriteSociale, SalaireDeBase, SalaireRetabli, Smic, courte};
 use crate::ligne::{PaiementDeLigne, QuantiteDeLigne};
 pub use droit::reduction::ReductionGenerale;
 pub use ::calcul::cotisation::{BaseDeCotisation, LigneCotisation, ALLEGEMENTS};
@@ -68,7 +68,7 @@ pub struct LigneBrut<P = PaiementDeLigne> {
     pub soumis: Soumis,
     pub imposable: Imposable,
     pub conges_spectacles: CongesSpectacles,
-    pub salaire_de_base: SalaireDeBase,
+    pub salaire_de_base: AuSalaireDeBase,
     pub retabli: Retabli,
     pub conges_pris: CongesPris,
     pub dsn_bloc52: Option<droit::type_de_prime::TypeDePrime>,
@@ -351,7 +351,7 @@ pub struct Contenu {
     pub prevoyance_reintegree: Montant,
     /// Le SMIC horaire de la periode, dans sa forme la plus courte (`Contexte::smic`).
     pub smic: Par<Smic, Heures>,
-    pub heures: Heures,
+    pub heures: HeuresRemunerees,
     pub lignes: Vec<LigneCotisation>,
     pub total_pat: CotisationsDeLEmployeur,
     pub total_sal: CotisationsDuSalarie,
@@ -375,14 +375,14 @@ pub struct Contenu {
     pub reduction_generale: Option<ReductionGenerale>,
     pub deduction_forfaitaire: Option<DeductionForfaitaire>,
     pub avertissements: Vec<Avis>,
-    pub salaire_de_base: Montant,
-    pub salaire_retabli: Montant,
-    pub assiette_chomage: Montant,
-    pub heures_travaillees: Heures,
+    pub salaire_de_base: SalaireDeBase,
+    pub salaire_retabli: SalaireRetabli,
+    pub assiette_chomage: AssietteDuChomage,
+    pub heures_travaillees: HeuresTravaillees,
     /// Les heures du SMIC de sa reduction generale (`calcul::Chiffres::heures_de_la_reduction`), que l'assemblage d'un mois
     /// decoupe lit de chaque periode ; zero pour une paie relue, qui ne se refait pas.
-    pub heures_de_la_reduction: Heures,
-    pub heures_absence: Heures,
+    pub heures_de_la_reduction: HeuresRemunerees,
+    pub heures_absence: HeuresDAbsence,
     /// LES RAPPELS DE SALAIRE VERSES AVEC CETTE PAIE (`rappel::RappelCotise`), chacun cotise au contexte du mois qu'il
     /// corrige ; vide sans rappel. Ce qu'ils paient n'est dans aucun autre champ de la paie : ses montants, ses lignes et
     /// ses assiettes sont ceux du seul mois (`rappel::RappelCotise::net_imposable_de` et les autres en font la somme).
@@ -413,7 +413,7 @@ impl Paie {
     /// Les champs sans valeur par defaut ; les autres partent a zero ou vides.
     pub(crate) fn nouveau(
         engagement: Engagement, salarie: SalarieDuContrat, spectacle: Option<droit::fiche::Spectacle>, brut: Brut,
-        base_csg: AssietteDeLaCsg, smic_des_heures: Smic, plafond_urssaf: PlafondDeLaSecuriteSociale, part_abattue_csg: Montant, smic: Par<Smic, Heures>, heures: Heures,
+        base_csg: AssietteDeLaCsg, smic_des_heures: Smic, plafond_urssaf: PlafondDeLaSecuriteSociale, part_abattue_csg: Montant, smic: Par<Smic, Heures>, heures: HeuresRemunerees,
         plafond_temps_partiel: PlafondTempsPartiel,
     ) -> Paie {
         Paie(Contenu {
@@ -422,9 +422,9 @@ impl Paie {
             lignes: Vec::new(), total_pat: CotisationsDeLEmployeur::ZERO, total_sal: CotisationsDuSalarie::ZERO, net_a_payer: NetAvantImpot::ZERO, net_social: NetSocial::ZERO,
             net_imposable: NetImposable::ZERO, cout_employeur: CoutEmployeur::ZERO, numero_bulletin: None,
             bases: BTreeMap::new(), remuneration: Vec::new(), reduction_generale: None,
-            deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: Montant::ZERO,
-            salaire_retabli: Montant::ZERO, assiette_chomage: Montant::ZERO, heures_travaillees: Heures::ZERO, heures_de_la_reduction: Heures::ZERO,
-            heures_absence: Heures::ZERO, periodes: Vec::new(), pas: None, conges: None, conges_avant: None, plafond_temps_partiel,
+            deduction_forfaitaire: None, avertissements: Vec::new(), salaire_de_base: SalaireDeBase::ZERO,
+            salaire_retabli: SalaireRetabli::ZERO, assiette_chomage: AssietteDuChomage::ZERO, heures_travaillees: HeuresTravaillees::ZERO, heures_de_la_reduction: HeuresRemunerees::ZERO,
+            heures_absence: HeuresDAbsence::ZERO, periodes: Vec::new(), pas: None, conges: None, conges_avant: None, plafond_temps_partiel,
             rappels: Vec::new(), prevoyance_reintegree: Montant::ZERO,
         })
     }
@@ -441,7 +441,7 @@ impl Paie {
         let mut engagement = self.engagement.clone();
         engagement.lignes.clear();
         (engagement.jours, engagement.cachets, engagement.heures) = (socle::grandeurs::Jours::ZERO, socle::grandeurs::Cachets::ZERO, None);
-        let mut p = Paie::nouveau(engagement, self.salarie.clone(), self.spectacle.clone(), Brut::ZERO, AssietteDeLaCsg::ZERO, Smic::ZERO, self.plafond_urssaf, Montant::ZERO, self.smic, Heures::ZERO, self.plafond_temps_partiel);
+        let mut p = Paie::nouveau(engagement, self.salarie.clone(), self.spectacle.clone(), Brut::ZERO, AssietteDeLaCsg::ZERO, Smic::ZERO, self.plafond_urssaf, Montant::ZERO, self.smic, HeuresRemunerees::ZERO, self.plafond_temps_partiel);
         p.0.bases = self.bases.keys().map(|k| (*k, BaseDeCotisation::nulle(*k))).collect();
         p
     }

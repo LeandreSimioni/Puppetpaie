@@ -13,7 +13,7 @@ use crate::ligne::PaiementDeLigne;
 use crate::LignePaie;
 use droit::contexte::Contexte;
 use droit::natures::{AuMois, MotifDeRupture, Nature};
-use socle::conditions::{PrecariteDue, SuiteDuCdd};
+use socle::conditions::{InaptitudeProfessionnelle, PrecariteDue, SuiteDuCdd};
 use socle::mois::Mois;
 use crate::Avis;
 use socle::texte::euros;
@@ -24,7 +24,7 @@ use droit::avis::{textes, Detail, Raison, Selon};
 use droit::grammaire::mesures::{LimitesDeLImpot, Regime};
 use droit::permanents::{self, jours_acquis, IndemniteDePreavis};
 use droit::{detail, dit};
-use socle::date::{Anciennete, Jour, Periode};
+use socle::date::{Age, Anciennete, Jour, Periode};
 
 /// Les lignes et les avertissements du solde.
 #[derive(Default)]
@@ -165,7 +165,7 @@ pub(crate) fn dit_par(lu: &droit::contexte::LuDeLaCompagnie, e: &Carte, emploi: 
 
 /// L'age du salarie de `e` au dernier jour ecrit du contrat (ou aujourd'hui), en annees revolues ; `None` quand sa
 /// fiche ne dit pas sa naissance.
-pub(crate) fn age(ctx: &Contexte, e: &Carte) -> R<Option<Anciennete>> {
+pub(crate) fn age(ctx: &Contexte, e: &Carte) -> R<Option<Age>> {
     let fiche = e.salarie.as_ref().map(|s| crate::fiche_du_salarie(ctx, s)).transpose()?;
     let Some(naissance) = fiche.and_then(|f| f.date_naissance.dite().copied()) else {
         return Ok(None);
@@ -174,7 +174,7 @@ pub(crate) fn age(ctx: &Contexte, e: &Carte) -> R<Option<Anciennete>> {
         Some(f) => f,
         None => ctx.aujourdhui_lu(),
     };
-    Ok(Some(Anciennete::age(&naissance, &jour)))
+    Ok(Some(Age::au(&naissance, &jour)))
 }
 
 // ------------------------------------------------------------ le preavis
@@ -229,7 +229,7 @@ fn terme_du_preavis(fin: &socle::date::Jour, temps: TempsDePreavis) -> R<Option<
 
 /// `age` : celui du salarie au dernier jour ecrit du contrat (`age`).
 /// `emploi` : celui que l'engagement resout (`emploi_de_la_carte`).
-pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisCompte> {
+pub(crate) fn duree_du_preavis(ctx: &Contexte, e: &Carte, emploi: &EmploiEngagement, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Age>) -> R<PreavisCompte> {
     let anciennete = contrat.anciennete();
     let idcc = idcc(ctx);
     let duree_indeterminee = e.nature_lue()?.duree_indeterminee;
@@ -869,7 +869,7 @@ fn textes_de_la_fin(fin: permanents::FinDeCdi) -> R<Selon> {
     let regles = permanents::regles()?;
     Ok(match fin {
         permanents::FinDeCdi::RuptureConventionnelle => Selon::from(&regles.rupture_conventionnelle.indemnite.source).avec(permanents::fin_de_contrat()?.licenciement.selon()).avec(&regles.rupture_conventionnelle.avant_une_annee.source),
-        permanents::FinDeCdi::MiseALaRetraite => Selon::from(&regles.mise_a_la_retraite.indemnite.source).avec(textes_du_licenciement(false)?),
+        permanents::FinDeCdi::MiseALaRetraite => Selon::from(&regles.mise_a_la_retraite.indemnite.source).avec(textes_du_licenciement(InaptitudeProfessionnelle::si(false))?),
         permanents::FinDeCdi::DepartALaRetraite => {
             let depart = &regles.depart_a_la_retraite;
             let selon = Selon::from(&depart.indemnite.source).avec(&depart.salaire_de_reference.source);
@@ -886,10 +886,10 @@ fn avec_l_absence(selon: &Selon, absence: &dyn Fn() -> R<Option<socle::date::Jou
 }
 
 /// Les textes de l'indemnite de licenciement que la loi donne, ou de l'indemnite speciale de l'inaptitude (`speciale`).
-fn textes_du_licenciement(speciale: bool) -> R<Selon> {
+fn textes_du_licenciement(speciale: InaptitudeProfessionnelle) -> R<Selon> {
     let licenciement = &permanents::fin_de_contrat()?.licenciement;
     let selon = licenciement.selon();
-    Ok(match speciale {
+    Ok(match speciale.vraie() {
         true => Selon::from(&textes()?.indemnite_speciale_d_inaptitude).avec(selon),
         false => selon.avec(&licenciement.salaire_de_reference.source),
     })
@@ -1521,9 +1521,9 @@ fn indemnite_de_licenciement(
     if saisi.is_none() && motif.is_some_and(|m| nat.rompt_l_apprentissage(m)) {
         return Ok(());
     }
-    let speciale = motif == Some(MotifDeRupture::InaptitudeProfessionnelle);
+    let speciale = InaptitudeProfessionnelle::si(motif == Some(MotifDeRupture::InaptitudeProfessionnelle));
     let mut lue = None;
-    let legale = if speciale {
+    let legale = if speciale.vraie() {
         permanents::indemnite_speciale_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence))?
     } else {
         permanents::indemnite_licenciement(anciennete, &mut || reference_de_l_indemnite(speciale, &mut lue, ctx, compagnie, e, mois, absence), motif)?
@@ -1572,7 +1572,7 @@ fn indemnite_de_licenciement(
     let du = plus_petit(montant, haut);
     // L'indemnite speciale se declare sous son code (S21.G00.52.001 « 009 - Indemnité légale spéciale de licenciement »),
     // l'indemnite simple sous le sien ; ce que la convention donne de plus, en 021.
-    let rubrique_legale = if speciale {
+    let rubrique_legale = if speciale.vraie() {
         const { droit::catalogue::CodeDeRubrique::du_moteur("indemnite_speciale_licenciement") }
     } else {
         permanents::regles()?.indemnite_licenciement.droit.rubrique.clone()
@@ -1603,7 +1603,7 @@ fn indemnite_de_licenciement(
     if du <= Montant::ZERO {
         return Ok(());
     }
-    let (phrase, base, selon) = match speciale {
+    let (phrase, base, selon) = match speciale.vraie() {
         true => (
             dit!("Indemnité spéciale de licenciement : {}.", euros(montant)),
             format!("salaire reconstitué {}. La loi donne le double de l'indemnité légale", euros(salaire_reconstitue(ctx, e)? * NombreDeMois::UN)),
@@ -1631,8 +1631,8 @@ fn indemnite_de_licenciement(
     Ok(())
 }
 
-fn comptee_ou_de_cote(speciale: bool, conv: R<clauses::Indemnite>) -> R<(clauses::Indemnite, bool)> {
-    if !speciale {
+fn comptee_ou_de_cote(speciale: InaptitudeProfessionnelle, conv: R<clauses::Indemnite>) -> R<(clauses::Indemnite, bool)> {
+    if !speciale.vraie() {
         return Ok((conv?, true));
     }
     match socle::echec::ou_son_refus(conv)? {
@@ -1685,7 +1685,7 @@ fn salaire_reconstitue(ctx: &Contexte, e: &Carte) -> R<Par<Brut, NombreDeMois>> 
 /// Le salaire sur lequel l'indemnite de licenciement se compte : le salaire reconstitue de l'indemnite speciale
 /// (`speciale`), sinon le salaire de reference. Chacun ne se lit que quand l'indemnite le demande.
 fn reference_de_l_indemnite(
-    speciale: bool,
+    speciale: InaptitudeProfessionnelle,
     lue: &mut Option<permanents::SalaireDeReference>,
     ctx: &Contexte,
     compagnie: &VariablesDeLaCompagnie,
@@ -1693,7 +1693,7 @@ fn reference_de_l_indemnite(
     mois: Mois,
     absence: &dyn Fn() -> R<Option<socle::date::Jour>>,
 ) -> R<SalaireDeReferenceDeLaRupture> {
-    match speciale {
+    match speciale.vraie() {
         true => Ok(SalaireDeReferenceDeLaRupture::dit((salaire_reconstitue(ctx, e)? * NombreDeMois::UN).montant())),
         false => Ok(salaire_de_reference(lue, ctx, compagnie, e, mois, absence)?.retenu),
     }

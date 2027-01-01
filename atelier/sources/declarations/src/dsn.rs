@@ -5,6 +5,8 @@
 //! ecrites en latin-1 par l'appelant. Le moteur refuse plutot que d'ecrire une
 //! valeur qu'il ne sait pas.
 
+use socle::conditions::{CaisseDesConges, ContratCourt};
+use socle::grandeurs::SorteDHeures as _;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::fmt::Display;
 use std::path::Path;
@@ -26,7 +28,6 @@ use engagement::calcul::Paie;
 use engagement::etats::PrelevementDeLaCorrection;
 use droit::contexte::{aujourdhui, Contexte};
 use droit::natures::{contrat_court, Fraction, IdentifiantDeDeclaration, ListeDeLaNorme, Mesure, MotifDeRupture, Nature, NumeroDOrdre, RemunerationDeChaquePaie, RubriqueDeLaNorme, TypeDActivite, TypeDeRemuneration, UniteDeMesure};
-use socle::conditions::{CaisseDesConges, ContratCourt};
 use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::mode::Mode;
 use socle::mois::{Annee, Mois};
@@ -2304,7 +2305,7 @@ impl FinDeclaree {
 fn affiliation_continue(compagnie: &VariablesDeLaCompagnie, p: &Paie) -> R<bool> {
     let e = &p.engagement;
     let Some(fin) = e.contrat().fin().filter(|f| *f == f.mois_civil().dernier_jour()) else { return Ok(false) };
-    if !droit::caisse_conges::affilie_comme_permanent(&*e.nat()?).vraie() {
+    if !droit::caisse_conges::affilie_comme_permanent(&*e.nat()?) {
         return Ok(false);
     }
     compagnie.une_affiliation_de_permanent_commence(&p.salarie.id, fin.lendemain()?)
@@ -2784,9 +2785,9 @@ pub fn remunerations(f: &mut Fichier, p: &Paie, periode: &Periode, signe: Signe)
     for &r in nat.types_remuneration() {
         let montant = match r {
             RemunerationDeChaquePaie::Brute => brut_du_51(p)?,
-            RemunerationDeChaquePaie::AssietteChomage => p.assiette_chomage,
-            RemunerationDeChaquePaie::SalaireRetabli => p.salaire_retabli,
-            RemunerationDeChaquePaie::SalaireDeBase => p.salaire_de_base,
+            RemunerationDeChaquePaie::AssietteChomage => p.assiette_chomage.montant(),
+            RemunerationDeChaquePaie::SalaireRetabli => p.salaire_retabli.montant(),
+            RemunerationDeChaquePaie::SalaireDeBase => p.salaire_de_base.montant(),
         };
         let t = r.type_de_remuneration();
         f.add(droit::rubrique!("S21.G00.51.001"), debut.jjmmaaaa());
@@ -2926,7 +2927,7 @@ pub fn mesures_d_activite(p: &Paie) -> R<Vec<(TypeDActivite, MesureDActivite, Un
     }
     if let Some(a) = nat.unite_absence() {
         if !p.heures_absence.est_nul() {
-            out.push((a.type_activite, MesureDActivite::Heures(p.heures_absence), a.code));
+            out.push((a.type_activite, MesureDActivite::Heures(p.heures_absence.en_heures()), a.code));
         }
     }
     Ok(out)
@@ -3562,8 +3563,8 @@ fn rappels_du_versement(f: &mut Fichier, p: &Paie, bar_de: &mut dyn FnMut(Mois) 
         for &t in e.nat()?.types_remuneration() {
             let montant = match t {
                 RemunerationDeChaquePaie::Brute => r.brut.montant(),
-                RemunerationDeChaquePaie::AssietteChomage => r.assiette_chomage,
-                RemunerationDeChaquePaie::SalaireRetabli => r.salaire_retabli,
+                RemunerationDeChaquePaie::AssietteChomage => r.assiette_chomage.montant(),
+                RemunerationDeChaquePaie::SalaireRetabli => r.salaire_retabli.montant(),
                 RemunerationDeChaquePaie::SalaireDeBase => Montant::ZERO,
             };
             if montant.est_nul() {
@@ -6046,7 +6047,7 @@ fn ordre_salaries(paies: &[Paie]) -> Vec<IdSalarie> {
 /// CE QUE LA DSN EXIGE DES FICHES (`exige_par` de `champs-base.json`, la liste que « Pour demarrer » lit) : tout ce qui
 /// manque, d'un coup, avant d'ecrire ; le numero d'adherent Conges Spectacles, seulement quand un contrat est declare a la
 /// caisse (`caisse_conges`). La DSN mensuelle et l'amorcage (`amorcage::generer`) declarent le meme individu.
-pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a droit::fiche::SalarieDuContrat>, caisse_conges: bool) -> R<()> {
+pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a droit::fiche::SalarieDuContrat>, caisse_conges: CaisseDesConges) -> R<()> {
     let mut vues: Vec<&droit::fiche::SalarieDuContrat> = Vec::new();
     for s in salaries {
         if !vues.iter().any(|v| v.id == s.id) {
@@ -6061,7 +6062,7 @@ pub fn exiges<'a>(ent: &ChampsEntreprise, salaries: impl Iterator<Item = &'a dro
     for s in &vues {
         fiches.push((droit::cases_des_fiches::FicheAJuger::Salarie(&s.champs), droit::fiche::OuRemplir::Salarie { cle: s.id.clone(), nom: nomme(s) }));
     }
-    let sauf: Vec<droit::fiche::CaseDeFiche> = if caisse_conges { Vec::new() } else { vec![documents::conges_spectacles::CLE_ADHERENT.into()] };
+    let sauf: Vec<droit::fiche::CaseDeFiche> = if caisse_conges.vraie() { Vec::new() } else { vec![documents::conges_spectacles::CLE_ADHERENT.into()] };
     match droit::cases_des_fiches::refus_des_manques(droit::cases_des_fiches::ActeExigeant::Dsn, &fiches, &sauf)? {
         Some(m) => Err(m),
         None => Ok(()),
@@ -6237,7 +6238,7 @@ pub fn fabriquer(
             if n > 1 { "nent" } else { "t" }
         ), "etablissement"));
     }
-    let caisse = paies.iter().map(Paie::declaree_a_la_caisse_des_conges).collect::<socle::echec::R<Vec<CaisseDesConges>>>()?.contains(&CaisseDesConges::si(true));
+    let caisse = CaisseDesConges::si(paies.iter().map(Paie::declaree_a_la_caisse_des_conges).collect::<socle::echec::R<Vec<CaisseDesConges>>>()?.iter().any(|c| c.vraie()));
     exiges(ent0, paies.iter().map(|p| &p.salarie).chain(regs.iter().map(|r| &r.apres.salarie)), caisse)?;
     // Les etablissements, celui de cette DSN d'abord : un contrat declare ailleurs a change d'etablissement (bloc 41).
     let nics_courant_d_abord: Vec<Nic> = std::iter::once(nic.clone()).chain(ent0.nics()?.into_iter().filter(|n| *n != nic)).collect();

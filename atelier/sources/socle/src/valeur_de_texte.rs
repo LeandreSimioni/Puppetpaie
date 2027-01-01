@@ -1,4 +1,4 @@
-use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, UniteDeDuree};
+use crate::date::{Age, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, UniteDeDuree};
 use crate::echec::R;
 use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
@@ -1759,11 +1759,11 @@ impl Ages {
         Some((Ages::De(de, a), mots.get(mots.len().checked_sub(restent)?..)?))
     }
 
-    pub fn comprennent(self, age: Anciennete) -> bool {
+    pub fn comprennent(self, age: Age) -> bool {
         match self {
-            Ages::De(de, a) => age >= Anciennete::from(Duree::annees(de)) && age < Anciennete::from(Duree::annees(a + 1)),
+            Ages::De(de, a) => age >= Age::from(Duree::annees(de)) && age < Age::from(Duree::annees(a + 1)),
             Ages::Borne(b) => {
-                let b = b.reportee(Anciennete::from);
+                let b = b.reportee(Age::from);
                 b.retient(age) || b.accomplie(age)
             }
         }

@@ -19,7 +19,7 @@ use serde::{Deserialize, Serialize};
 
 use droit::assiette::Assiette;
 use socle::echec::R;
-use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, PlafondDeLaSecuriteSociale, Smic, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, AssietteDuChomage, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, PlafondDeLaSecuriteSociale, SalaireDeBase, SalaireRetabli, Smic, Taux};
 use socle::mois::Mois;
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation, Paie};
@@ -57,9 +57,9 @@ pub struct RappelCotise {
     #[serde(default, skip_serializing_if = "Option::is_none", with = "nombre::option")]
     pub prevoyance_reintegree: Option<Montant>,
     #[serde(with = "nombre")]
-    pub assiette_chomage: Montant,
+    pub assiette_chomage: AssietteDuChomage,
     #[serde(with = "nombre")]
-    pub salaire_retabli: Montant,
+    pub salaire_retabli: SalaireRetabli,
     /// Ce qu'il ajoute a chaque assiette du mois qu'il corrige.
     #[serde(with = "bases")]
     pub bases: BTreeMap<Assiette, BaseDeCotisation>,
@@ -166,7 +166,7 @@ impl RappelCotise {
         c.base_csg = self.base_csg;
         c.assiette_chomage = self.assiette_chomage;
         c.salaire_retabli = self.salaire_retabli;
-        c.salaire_de_base = Montant::ZERO;
+        c.salaire_de_base = SalaireDeBase::ZERO;
         c.bases = de.bases.keys().filter(|a| !self.bases.contains_key(a)).map(|a| (*a, BaseDeCotisation::nulle(*a))).chain(self.bases.iter().map(|(a, b)| (*a, *b))).collect();
         c.lignes = self.lignes.clone();
         c.remuneration = self.remuneration.clone();
@@ -354,7 +354,7 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
     c.plafond_urssaf = PlafondDeLaSecuriteSociale::ZERO;
     c.part_abattue_csg = Montant::ZERO;
     c.prevoyance_reintegree = Montant::ZERO;
-    c.heures = socle::grandeurs::Heures::ZERO;
+    c.heures = HeuresRemunerees::ZERO;
     c.lignes = Vec::new();
     c.total_pat = CotisationsDeLEmployeur::ZERO;
     c.total_sal = CotisationsDuSalarie::ZERO;
@@ -368,11 +368,11 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
     c.reduction_generale = None;
     c.deduction_forfaitaire = None;
     c.avertissements = Vec::new();
-    c.salaire_de_base = Montant::ZERO;
-    c.salaire_retabli = Montant::ZERO;
-    c.assiette_chomage = Montant::ZERO;
-    c.heures_travaillees = socle::grandeurs::Heures::ZERO;
-    c.heures_absence = socle::grandeurs::Heures::ZERO;
+    c.salaire_de_base = SalaireDeBase::ZERO;
+    c.salaire_retabli = SalaireRetabli::ZERO;
+    c.assiette_chomage = AssietteDuChomage::ZERO;
+    c.heures_travaillees = HeuresTravaillees::ZERO;
+    c.heures_absence = HeuresDAbsence::ZERO;
     c.rappels = Vec::new();
     c.periodes = Vec::new();
     c.pas = None;

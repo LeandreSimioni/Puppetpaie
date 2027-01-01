@@ -44,6 +44,7 @@ use crate::numeros::NumeroContrat;
 use crate::saisie::Carte;
 use crate::stock::{self, Objet};
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
+use socle::conditions::Soumis;
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
@@ -368,7 +369,7 @@ pub struct LigneImprimee {
     pub libelle: String,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
     pub montant: Option<Montant>,
-    pub soumis: bool,
+    pub soumis: Soumis,
     pub rubrique: Option<droit::catalogue::CodeDeRubrique>,
     pub paiement: Option<crate::ligne::PaiementDeLigne>,
     /// Les heures d'une unite que son libelle dit (« Journée(s) de 7 Heures »), d'apres la table de lecture.
@@ -532,7 +533,7 @@ struct GraineDUneLigne {
     libelle: String,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     montant: Option<Montant>,
-    soumis: bool,
+    soumis: Soumis,
     rubrique: Option<droit::catalogue::CodeDeRubrique>,
     paiement: Option<crate::ligne::PaiementDeLigne>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
@@ -1423,7 +1424,7 @@ impl Importe {
         let mut lignes_lues = p.lignes.clone();
         if lignes_lues.is_empty() {
             let libelle = if p.brut.is_some() { "brut déclaré" } else { "brut dit par la compagnie" };
-            lignes_lues.push(LigneImprimee { libelle: libelle.into(), montant: brut.map(Brut::montant), soumis: true, rubrique: None, paiement: None, heures: None, heures_imprimees: None });
+            lignes_lues.push(LigneImprimee { libelle: libelle.into(), montant: brut.map(Brut::montant), soumis: Soumis::si(true), rubrique: None, paiement: None, heures: None, heures_imprimees: None });
         }
         // La quotite que la DSN declare (40.013) est, pour un salarie au mois, ses heures par mois (`quotite_contrat`) ; pour
         // un contrat d'usage, ses jours, que les jours du contrat disent (`Engagement::quotite`).

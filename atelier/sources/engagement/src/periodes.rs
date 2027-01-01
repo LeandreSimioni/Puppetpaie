@@ -18,7 +18,7 @@ use socle::conditions::CaisseDesConges;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
-use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CoutEmployeur, Heures, Montant, NombreDeMois, Par, PlafondDeLaSecuriteSociale, Smic, courte};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NombreDeMois, Par, PlafondDeLaSecuriteSociale, Smic, courte};
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
 /// avec ses termes d'avant (`droit::periodes::jour_de_l_avenant`), et la fin de l'apprentissage par lequel commence un CDI.
@@ -298,11 +298,11 @@ n'est calculé.",
     }
     // La reduction generale du mois, puis sa part dans chaque periode.
     let brut_mois: Brut = parts.iter().map(|p| p.brut).sum();
-    let heures_mois = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_travaillees);
+    let heures_mois = parts.iter().fold(HeuresTravaillees::ZERO, |a, p| a + p.heures_travaillees);
     let brut_cs = parts.iter().filter_map(|p| p.bases.get(&Assiette::BrutCs)).map(|b| b.en_euros(Assiette::BrutCs)).collect::<R<Vec<Montant>>>()?;
     // Les heures du SMIC de reference : ce qu'une absence en laisse dans sa periode (`Contenu::heures_de_la_reduction`).
-    let heures_de_la_reduction = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_de_la_reduction);
-    let caisse = brut_cs.iter().any(|b| *b > Montant::ZERO);
+    let heures_de_la_reduction = parts.iter().fold(HeuresRemunerees::ZERO, |a, p| a + p.heures_de_la_reduction);
+    let caisse = CaisseDesConges::si(brut_cs.iter().any(|b| *b > Montant::ZERO));
     // La remuneration de la reduction est la base de calcul des cotisations de chaque periode, comme celle d'une paie
     // d'un seul tenant (`calcul`, 7.9 ; `Paie::base_des_cotisations`) : ce qu'elle reintegre de la prevoyance compris.
     let mut base_mois = Montant::ZERO;
@@ -310,7 +310,7 @@ n'est calculé.",
         base_mois += p.base_des_cotisations()?;
     }
     let pile = pile_de_la_paie(ctx, derniere)?;
-    let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, CaisseDesConges::si(caisse))?;
+    let du_mois = reduction_generale(&pile, base_mois, heures_de_la_reduction, caisse)?;
     for p in parts.iter_mut() {
         let base = p.base_des_cotisations()?;
         let rg = match &du_mois {
@@ -344,7 +344,7 @@ n'est calculé.",
         parts.iter().fold(PlafondDeLaSecuriteSociale::ZERO, |a, p| a + p.plafond_urssaf),
         parts.iter().fold(Montant::ZERO, |a, p| a + p.part_abattue_csg),
         derniere.smic,
-        parts.iter().fold(Heures::ZERO, |a, p| a + p.heures),
+        parts.iter().fold(HeuresRemunerees::ZERO, |a, p| a + p.heures),
         derniere.plafond_temps_partiel,
     );
     let m = paie.ecrire();
@@ -403,7 +403,7 @@ n'est calculé.",
             coefficient: d.coefficient,
             montant: somme(&|r| r.montant),
             smic_reference: rgs.iter().fold(Smic::ZERO, |a, r| a + r.smic_reference),
-            heures: rgs.iter().fold(Heures::ZERO, |a, r| a + r.heures),
+            heures: rgs.iter().fold(HeuresRemunerees::ZERO, |a, r| a + r.heures),
             urssaf: somme(&|r| r.urssaf),
             chomage: somme(&|r| r.chomage),
             agirc_arrco: somme(&|r| r.agirc_arrco),
@@ -411,13 +411,13 @@ n'est calculé.",
     });
     m.deduction_forfaitaire = derniere.deduction_forfaitaire.clone();
     let montants = |f: &dyn Fn(&Paie) -> Montant| parts.iter().fold(Montant::ZERO, |a, p| a + f(p));
-    m.salaire_de_base = montants(&|p| p.salaire_de_base);
-    m.salaire_retabli = montants(&|p| p.salaire_retabli);
-    m.assiette_chomage = montants(&|p| p.assiette_chomage);
+    m.salaire_de_base = parts.iter().map(|p| p.salaire_de_base).sum();
+    m.salaire_retabli = parts.iter().map(|p| p.salaire_retabli).sum();
+    m.assiette_chomage = parts.iter().map(|p| p.assiette_chomage).sum();
     m.prevoyance_reintegree = montants(&|p| p.prevoyance_reintegree);
     m.heures_travaillees = heures_mois;
     m.heures_de_la_reduction = heures_de_la_reduction;
-    m.heures_absence = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_absence);
+    m.heures_absence = parts.iter().fold(HeuresDAbsence::ZERO, |a, p| a + p.heures_absence);
     m.periodes = parts;
     Ok(paie)
 }

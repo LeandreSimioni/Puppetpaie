@@ -364,10 +364,10 @@ section par_nature['{}'].cpf_cdd qui dise son taux et sa cotisation. Rien n'est 
 /// Le bareme la porte sur le corps (`majoration_chomage_cddu` : la ligne du bulletin, son taux, sa cotisation 041) ; un
 /// contrat qui ne la doit pas paie la ligne sans elle et ne declare pas la cotisation. Une pile qui ne la porte pas (un
 /// permanent) n'a rien a retirer.
-pub fn bareme_majoration_chomage(mut bar: Pile, due: bool) -> R<Pile> {
+pub fn bareme_majoration_chomage(mut bar: Pile, due: MajorationChomage) -> R<Pile> {
     let sec = bar.majoration_chomage_cddu.clone();
     let porte = bar.cotisations_dsn.iter().any(|c| c.code81 == Some(sec.code81));
-    if due || !porte {
+    if due.vraie() || !porte {
         return Ok(bar);
     }
     let r = bar.rubriques_bulletin.iter_mut().find(|r| r.id == sec.rubrique).ok_or_else(|| {
@@ -1288,7 +1288,7 @@ pub fn bareme_applique(
         return Ok(bareme_taux_appliques(bar, &ent.taux_appliques));
     }
     bar = bareme_cpf_cdd(bar, nat, cpf_cdd)?;
-    bar = bareme_majoration_chomage(bar, majoration_chomage.vraie())?;
+    bar = bareme_majoration_chomage(bar, majoration_chomage)?;
     // Une paie importee a ete payee et declaree par l'ancien logiciel : ses taux se lisent sur ses pieces
     // (`EntrepriseLue::taux_lus`), son chomage ne se rejoue pas.
     bar = bareme_chomage_hors_des_annexes(bar, HorsDesAnnexes::si(!ent.taux_lus && crate::caisse_conges::cddu_hors_des_annexes(nat, sal, fin_periode)?))?;

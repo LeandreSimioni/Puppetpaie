@@ -62,7 +62,8 @@ lisent au-dessus du type, dans le code.
 | les échéances de l'année et leur dernier jour | `droit::echeancier::Echeancier`, `droit::echeancier::TextesDeLEcheancier`, `droit::echeancier::Annuelle`, `droit::echeancier::Limite` | `droit/src/echeancier.rs` |
 | la somme que la loi laisse toujours à la personne | `droit::trop_percu::SommeLaissee` | `droit/src/trop_percu.rs` |
 | ce qui ouvre les indemnités de maternité : un salaire, des heures ou des cachets | `droit::maternite::SeuilsDOuverture` | `droit/src/maternite.rs` |
-| ancienneté, âge | `Anciennete` | `socle/src/date.rs` |
+| ancienneté dans l'entreprise | `Anciennete` | `socle/src/date.rs` |
+| âge d'une personne, en années révolues | `Age` | `socle/src/date.rs` |
 | durée mesurée | `std::time::Duration` | la bibliothèque standard |
 | ce qu'un geste compte | `socle::compteurs::Compteur`, `socle::compteurs::Etape`, `socle::compteurs::Compteurs`, `socle::compteurs::CalculDUnePaie`, `socle::compteurs::GesteEntier` | `socle/src/compteurs.rs` |
 | décalage d'un fuseau sur l'UTC | `DecalageSurUtc` | `socle/src/paris.rs` |
@@ -76,7 +77,7 @@ lisent au-dessus du type, dans le code.
 | les notions de la paie (brut, nets, SMIC, plafond…) : leurs mots et leur type se lisent dans `compilateur/langue/mots.json` ; leur liste fermée, leur nom et leur clé, et ce qui en est une | `Notion`, `DeLaPaie`, `EnCentimes` | `socle/src/grandeurs/notions.rs` |
 | les conditions de la paie (cadre, faute grave, contrat à durée indéterminée, ligne soumise…) : ce qu'une règle demande avant de valoir, quand aucune liste ne le dit ; leur liste fermée est au fichier | `Cadre`, `FauteGrave`, `DureeIndeterminee` | `socle/src/conditions.rs` |
 | règle qu'un texte dit, lue à la fabrication, avec ce qu'elle reçoit et ce qu'elle rend | `Branchee` | `compilateur/src/branche.rs` |
-| ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantité (heures supplémentaires, complémentaires, jours ouvrables, cachets, effectif) | `TypeDUnMot`, `Quantite`, `Nommee` | `socle/src/grandeurs/notions.rs` |
+| ce qu'un mot des textes peut nommer : une notion de la paie, ou une quantité (heures travaillées, rémunérées, d'absence, supplémentaires, complémentaires, jours ouvrables, cachets, effectif) | `TypeDUnMot`, `Quantite`, `Nommee` | `socle/src/grandeurs/notions.rs` |
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
 | taux | `Taux` | `socle/src/grandeurs.rs` |
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |

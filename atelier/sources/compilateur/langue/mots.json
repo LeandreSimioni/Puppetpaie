@@ -2225,6 +2225,7 @@
   {"mot":"agencer","nature":"verbe"},
   {"mot":"répertorier","nature":"verbe"},
   {"mot":"répertorié","nature":"participe"},
+  {"mot":"rétabli","nature":"participe"},
   {"mot":"résumer","nature":"verbe"},
   {"mot":"transcrire","nature":"verbe","aussi":["transcrit","transcrivant","transcrivent","transcrivait","transcrivaient","transcrivit","transcrira","transcriront","transcrirait","transcriraient","transcrive","transcrivissent"]},
   {"mot":"capturer","nature":"verbe"},
@@ -4462,5 +4463,11 @@
   {"mot":"impôt prélevé","nature":"expression","type":"ImpotPreleve","aussi":["prélèvement à la source"]},
   {"mot":"assiette de la contribution sociale généralisée","nature":"expression","type":"AssietteDeLaCsg"},
   {"mot":"salaire de référence du chômage","nature":"expression","type":"SalaireDeReferenceDuChomage"},
-  {"mot":"salaire de référence de la rupture","nature":"expression","type":"SalaireDeReferenceDeLaRupture","aussi":["salaire à prendre en considération"]}
+  {"mot":"salaire de référence de la rupture","nature":"expression","type":"SalaireDeReferenceDeLaRupture","aussi":["salaire à prendre en considération"]},
+  {"mot":"heures travaillées","nature":"expression","type":"HeuresTravaillees","aussi":["heures de travail"]},
+  {"mot":"heures rémunérées","nature":"expression","type":"HeuresRemunerees"},
+  {"mot":"heures d'absence","nature":"expression","type":"HeuresDAbsence"},
+  {"mot":"assiette de l'assurance chômage","nature":"expression","type":"AssietteDuChomage"},
+  {"mot":"salaire de base","nature":"expression","type":"SalaireDeBase"},
+  {"mot":"salaire rétabli","nature":"expression","type":"SalaireRetabli"}
 ]

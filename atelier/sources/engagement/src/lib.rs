@@ -4050,7 +4050,7 @@ pub fn embauche(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, eng: &Engage
         Some(fiche_du_spectacle(ctx, eng.spectacle.as_ref().ok_or_else(|| crate::carte::manque(crate::saisie::Champ::Spectacle))?)?)
     };
     let tp = calcul::plafond_temps_partiel(&ctx.entreprise, eng, &sal)?;
-    Ok(calcul::Paie::nouveau(eng.clone(), sal, spec, socle::grandeurs::Brut::ZERO, socle::grandeurs::AssietteDeLaCsg::ZERO, socle::grandeurs::Smic::ZERO, socle::grandeurs::PlafondDeLaSecuriteSociale::ZERO, Montant::ZERO, Par::zero(), Heures::ZERO, tp))
+    Ok(calcul::Paie::nouveau(eng.clone(), sal, spec, socle::grandeurs::Brut::ZERO, socle::grandeurs::AssietteDeLaCsg::ZERO, socle::grandeurs::Smic::ZERO, socle::grandeurs::PlafondDeLaSecuriteSociale::ZERO, Montant::ZERO, Par::zero(), socle::grandeurs::HeuresRemunerees::ZERO, tp))
 }
 
 /// LA SAISIE LUE SANS PAIE (l'ecran, le panneau, les DPAE a faire) : l'embauche de chaque engagement de la saisie `data`

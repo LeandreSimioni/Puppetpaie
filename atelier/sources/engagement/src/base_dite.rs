@@ -20,11 +20,11 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
         return Ok(Some(p.engagement.retenues_du_remplacement()?.source));
     }
     if id == reduction_generale {
-        let caisse = match p.bases.get(&Assiette::BrutCs) {
+        let caisse = CaisseDesConges::si(match p.bases.get(&Assiette::BrutCs) {
             Some(b) => b.en_euros(Assiette::BrutCs)? > Montant::ZERO,
             None => false,
-        };
-        return pile.reduction_generale.textes(pile.fnal, CaisseDesConges::si(caisse));
+        });
+        return pile.reduction_generale.textes(pile.fnal, caisse);
     }
     let heures = droit::grammaire::calculs()?.mesures.heures_en_plus.clone();
     if id == reduction {

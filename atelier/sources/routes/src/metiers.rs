@@ -643,7 +643,7 @@ charge! {
     struct MetierAModifier {
         code: emplois::CodeEmploi = dit("Métier", "le code du métier créé (CIE-1…), ou d'un métier du catalogue dont le code Insee change"),
         libelle: Option<socle::forme::TexteDit> = LIBELLE,
-        cadre: Option<bool> = dit("Cadre", "vrai : cadre ; faux : non cadre ; absent : inchangé"),
+        cadre: Option<Cadre> = dit("Cadre", "vrai : cadre ; faux : non cadre ; absent : inchangé"),
         feminin: Option<socle::forme::TexteDit> = dit("Au féminin", "son nom au féminin"),
         emploi: Option<socle::forme::TexteDit> = dit("Emploi déclaré", "le libellé de l'emploi que la DSN déclare (S21.G00.40.006)"),
         #[serde(default, deserialize_with = "crate::declaration::ou_videe")]
@@ -718,7 +718,7 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
         m.classer(v);
     }
     if let Some(v) = c.cadre {
-        m.tenir_pour_cadre(Cadre::si(v));
+        m.tenir_pour_cadre(v);
     }
     if let Some(v) = c.code_declare {
         m.declarer(v)?;

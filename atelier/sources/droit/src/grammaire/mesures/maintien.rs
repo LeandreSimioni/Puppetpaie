@@ -45,7 +45,7 @@ pub struct MaintienDeLaLoi {
 
 impl CarenceDeLaLoi {
     pub fn jours(&self, origine: crate::maintien::Origine) -> Duree<EnJours> {
-        if origine.professionnelle() && origine != crate::maintien::Origine::Trajet { self.accident.duree().avant_ce_rang() } else { self.autres_cas }
+        if origine.professionnelle() { self.accident.duree().avant_ce_rang() } else { self.autres_cas }
     }
 }
 

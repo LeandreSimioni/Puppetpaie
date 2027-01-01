@@ -10,7 +10,7 @@ use crate::dit;
 use crate::grammaire::mesures::{ApprentissageDeLaLoi, PartDuMinimum};
 use crate::source::{regles as groupe, Fondement};
 use socle::conditions::DejaCeNiveau;
-use socle::date::{Anciennete, Jour, Periode};
+use socle::date::{Age, Anciennete, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Brut, Heures, Jours, Montant, NonNul, Par, Smic, Taux};
 use socle::valeur_de_texte::{Ages, AuProrata};
@@ -192,7 +192,7 @@ pub fn texte_de_l_exoneration(debut: Jour) -> R<Fondement> {
 /// la derniere annee).
 pub fn annee_au(au_debut: AnneeDApprentissage, debut: &Jour, jour: &Jour) -> R<AnneeDApprentissage> {
     use AnneeDApprentissage::*;
-    let revolues = Anciennete::age(debut, jour);
+    let revolues = Anciennete::revolue(debut, jour);
     let suivante = |a| match a {
         Premiere => Deuxieme,
         Deuxieme | Troisieme => Troisieme,
@@ -210,7 +210,7 @@ pub(crate) fn textes_des_minimums() -> R<Selon> {
     Ok(selon.avec(&regles.plus_ages.source))
 }
 
-pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, deja_ce_niveau: DejaCeNiveau) -> R<Minimum> {
+pub(crate) fn minimum(age: Age, annee: AnneeDApprentissage, deja_ce_niveau: DejaCeNiveau) -> R<Minimum> {
     let m = sans_majoration(age, annee)?;
     if !deja_ce_niveau.vraie() {
         return Ok(m);
@@ -226,7 +226,7 @@ pub(crate) fn minimum(age: Anciennete, annee: AnneeDApprentissage, deja_ce_nivea
     })
 }
 
-fn sans_majoration(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
+fn sans_majoration(age: Age, annee: AnneeDApprentissage) -> R<Minimum> {
     let regles = de_la_loi()?;
     let de = |part: PartDuMinimum, selon: Selon| Minimum {
         part_du_smic: part.du_smic,
@@ -234,10 +234,10 @@ fn sans_majoration(age: Anciennete, annee: AnneeDApprentissage) -> R<Minimum> {
         majoree: None,
         pourquoi: Raison::de(dit!("à son âge et dans son année d'apprentissage"), selon),
     };
-    if regles.plus_ages.age.reportee(Anciennete::from).retient(age) {
+    if regles.plus_ages.age.reportee(Age::from).retient(age) {
         return Ok(de(regles.plus_ages.part, Selon::from(&regles.plus_ages.source)));
     }
-    let jeunes = Some(&regles.plus_jeunes).filter(|j| j.age.reportee(Anciennete::from).retient(age));
+    let jeunes = Some(&regles.plus_jeunes).filter(|j| j.age.reportee(Age::from).retient(age));
     let de_cet_age = |ages: Ages| match jeunes {
         Some(j) => ages == j.comme,
         None => ages.comprennent(age),

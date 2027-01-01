@@ -405,7 +405,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 mois,
                 statut: statut.or(emploi.and_then(|e| e.statut)),
                 au_mois: nature.proprietes().ok().map(|n| n.mensuelle()),
-                remunerations: socle::compte::Compte::de(p.lignes.iter().filter(|l| l.soumis)),
+                remunerations: socle::compte::Compte::de(p.lignes.iter().filter(|l| l.soumis.vraie())),
             };
             let cotisations = p.cotisations.as_deref()?;
             let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(cotisations, situation, t.as_ref()));
@@ -414,7 +414,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 Err(e) => (LignesLues::default(), Err(e)),
             };
             let mut non_rattachees = lignes.non_rattachees;
-            for l in p.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()) {
+            for l in p.lignes.iter().filter(|l| l.soumis.vraie() && l.rubrique.is_none()) {
                 if !non_rattachees.contains(&l.libelle) {
                     non_rattachees.push(l.libelle.clone());
                 }
@@ -686,7 +686,7 @@ fn refaire<'a>(
     for l in &p.lignes {
         let libelle = &l.libelle;
         let Some(r) = &l.rubrique else {
-            if !l.soumis {
+            if !l.soumis.vraie() {
                 continue;
             }
             return Err(socle::refus!("la ligne de rémunération « {} » ne se rattache à aucune rubrique du catalogue", libelle));

@@ -292,6 +292,9 @@ grandeurs! {
     JoursOuvrables, [], "un nombre de jours", "DES JOURS OUVRABLES : les jours de la semaine qu'on peut travailler, du lundi au samedi, moins les fériés chômés ; un congé se compte en eux (`2.5`).", fractionnable;
     HeuresSupplementaires, ["h"], "un nombre d'heures", "DES HEURES SUPPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
     HeuresComplementaires, ["h"], "un nombre d'heures", "DES HEURES COMPLEMENTAIRES (`2.5`), le mot de la loi, que `droit::mots` definit ; elles sont aussi des heures.", fractionnable;
+    HeuresTravaillees, ["h"], "un nombre d'heures", "LES HEURES TRAVAILLEES : celles que les lignes d'une paie comptent pour les annexes 8 et 10, un cachet pour les siennes.", fractionnable;
+    HeuresRemunerees, ["h"], "un nombre d'heures", "LES HEURES REMUNEREES : celles dont le SMIC se compare à la rémunération (la réduction générale, un seuil).", fractionnable;
+    HeuresDAbsence, ["h"], "un nombre d'heures", "LES HEURES D'ABSENCE : celles qu'une paie retire.", fractionnable;
     NombreDeMois, [], "un nombre de mois", "UN NOMBRE DE MOIS : ce que compte une règle dite par mois (`0.5` : la moitié d'un mois).", fractionnable;
     Coefficient, [], "un nombre", "UN COEFFICIENT : tant de fois, sans unité (l'abattement de la CSG `0.9825`). Il vient toujours d'ailleurs : du nombre de fois qu'un texte dit (`valeur_de_texte::Fois`), d'un pourcentage, d'une fraction, ou d'une part rapportée à son tout ; ce qu'il multiplie garde son mot.", fractionnable;
     MontantUnitaire, ["€"], "un montant en euros", "UN MONTANT UNITAIRE : des euros par unité (par heure, par cachet, par jour : `1.50`) ; le « taux » d'une ligne de paie, le plafond ou le SMIC horaire.", par_unite;
@@ -322,6 +325,9 @@ grandeurs! {
     ImpotPreleve, ["€"], "un montant en euros", "L'IMPOT PRELEVE : ce que la paie retient au salarié pour l'impôt, prélèvement à la source ou retenue d'un non-résident.", fractionnable;
     IndemniteDeFinDeContrat, ["€"], "un montant en euros", "L'INDEMNITE DE FIN DE CONTRAT : celle qu'un contrat à durée déterminée ouvre à son terme.", fractionnable;
     AssietteDeLaCsg, ["€"], "un montant en euros", "L'ASSIETTE DE LA CSG : ce sur quoi la CSG et la CRDS se calculent.", fractionnable;
+    AssietteDuChomage, ["€"], "un montant en euros", "L'ASSIETTE DU CHOMAGE : le salaire brut soumis à l'assurance chômage.", fractionnable;
+    SalaireDeBase, ["€"], "un montant en euros", "LE SALAIRE DE BASE : celui du mois, avant les primes et les absences.", fractionnable;
+    SalaireRetabli, ["€"], "un montant en euros", "LE SALAIRE RETABLI : le brut, sans ce que les absences en ont retiré.", fractionnable;
     Smic, ["€"], "un montant en euros", "LE SMIC : celui d'une heure (`Par<Smic, Heures>`), et ce qu'il fait sur un mois, une année, des heures.", fractionnable;
     PlafondDeLaSecuriteSociale, ["€"], "un montant en euros", "LE PLAFOND DE LA SECURITE SOCIALE : celui d'une année, d'un mois, d'un jour, d'une heure, et ce qu'une paie en prend.", fractionnable;
     SalaireDeReferenceDuChomage, ["€"], "un montant en euros", "LE SALAIRE DE REFERENCE DU CHOMAGE : celui dont l'allocation se calcule.", fractionnable;
@@ -684,6 +690,31 @@ impl SorteDHeures for HeuresComplementaires {
         Heures(self.0)
     }
 }
+
+macro_rules! sortes_d_heures {
+    ($($nom:ident),*) => {$(
+        impl SorteDHeures for $nom {
+            fn en_heures(self) -> Heures {
+                Heures(self.0)
+            }
+        }
+
+        impl $nom {
+            pub const ZERO: $nom = $nom(Decimal::ZERO);
+
+            /// Ces heures, que le calcul qui les compte dit etre celles-la.
+            pub fn dites(heures: Heures) -> $nom {
+                $nom(heures.0)
+            }
+
+            pub fn a_deux_decimales(self) -> $nom {
+                $nom(self.en_heures().a_deux_decimales().0)
+            }
+        }
+    )*};
+}
+
+sortes_d_heures!(HeuresTravaillees, HeuresRemunerees, HeuresDAbsence);
 
 impl HeuresSupplementaires {
     pub const ZERO: HeuresSupplementaires = HeuresSupplementaires(Decimal::ZERO);

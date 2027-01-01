@@ -393,7 +393,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 RemunerationDuMois::Rattachee(l) if !l.soumis.vraie() => (&l.code, &l.libelle, l.montant),
                 RemunerationDuMois::Calculee(_) | RemunerationDuMois::Rattachee(_) => continue,
                 // Une ligne que l'import n'a pas rattachee : sans rubrique, ou sans montant.
-                RemunerationDuMois::Imprimee(i) if !i.soumis => {
+                RemunerationDuMois::Imprimee(i) if !i.soumis.vraie() => {
                     let manque = match i.rubrique {
                         Some(_) => "son montant : rien ne dit ce qu'elle retient",
                         None => "sa rubrique : rien ne dit si c'est une retenue",

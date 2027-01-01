@@ -78,7 +78,7 @@ charge! {
         vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie) ou coût (ce que la compagnie paie)"),
         convention: Option<Idcc> = legende("Convention", "la convention collective de la compagnie, parmi les choix de la case ; vide : celle que la route suppose").rendue(),
         metier: Option<CodeEmploi> = legende("Métier", "le métier de la personne, parmi ceux de la convention ; vide : celui que la route suppose, s'il est de la convention").rendue(),
-        cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit"),
+        cadre: Option<Cadre> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit"),
         mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours"),
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "vide : le taux collectif des intermittents du spectacle"),
@@ -705,7 +705,7 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         spectacle: Some(spectacle),
         nature: Some(droit::natures::NatureDeContrat::CdduSpectacle),
         metier: Some(metier.clone()),
-        cadre: c.cadre.map(Cadre::si),
+        cadre: c.cadre,
         lignes: Some(lignes),
         ..Carte::default()
     };

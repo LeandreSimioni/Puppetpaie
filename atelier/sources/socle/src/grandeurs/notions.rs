@@ -3,8 +3,8 @@
 //! qu'une ligne montree tire son nom (`Notion::nom`).
 
 use super::{
-    AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresSupplementaires, ImpotPreleve, IndemniteDeFinDeContrat, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
-    PlafondDeLaSecuriteSociale, SalaireDeReferenceDeLaRupture, SalaireDeReferenceDuChomage, Smic,
+    AssietteDeLaCsg, AssietteDuChomage, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Fractionnable, Grandeur, HeuresComplementaires, HeuresDAbsence, HeuresRemunerees, HeuresSupplementaires, HeuresTravaillees, ImpotPreleve, IndemniteDeFinDeContrat, JoursOuvrables, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
+    PlafondDeLaSecuriteSociale, SalaireDeBase, SalaireRetabli, SalaireDeReferenceDeLaRupture, SalaireDeReferenceDuChomage, Smic,
 };
 
 /// Une grandeur qui est une notion de la paie.
@@ -54,7 +54,7 @@ macro_rules! quantites {
     };
 }
 
-quantites!(HeuresSupplementaires, HeuresComplementaires, JoursOuvrables, Cachets, Effectif);
+quantites!(HeuresTravaillees, HeuresRemunerees, HeuresDAbsence, HeuresSupplementaires, HeuresComplementaires, JoursOuvrables, Cachets, Effectif);
 
 /// Une somme en euros, notion de la paie ou non.
 pub trait EnCentimes: Fractionnable {
@@ -146,6 +146,9 @@ notions! {
     ImpotPreleve = "pas", "Prélèvement à la source";
     IndemniteDeFinDeContrat = "indemnite_de_fin_de_contrat", "Indemnité de fin de contrat";
     AssietteDeLaCsg = "base_csg", "Base de la CSG";
+    AssietteDuChomage = "assiette_du_chomage", "Assiette du chômage";
+    SalaireDeBase = "salaire_de_base", "Salaire de base";
+    SalaireRetabli = "salaire_retabli", "Salaire rétabli";
     Smic = "smic", "SMIC";
     PlafondDeLaSecuriteSociale = "plafond", "Plafond de la Sécurité sociale";
     SalaireDeReferenceDuChomage = "salaire_de_reference_du_chomage", "Salaire de référence du chômage";

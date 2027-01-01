@@ -6,7 +6,7 @@
 use droit::contexte::Contexte;
 use droit::fiche::Lue;
 use droit::grammaire::mesures::{ActivitePartielle, ValeurDatee};
-use socle::conditions::{EnAlternance, TempsPartiel};
+use socle::conditions::{AlsaceMoselle, EnAlternance, TempsPartiel};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::grandeurs::{Brut, Coefficient, Heures, Montant, NombreDeMois, Par, Smic};
@@ -139,12 +139,12 @@ pub(crate) fn avis(du_jour: &RegleDuJour, h: &HeureChomee, saisi: Option<Par<Mon
 /// CE QUE LE LOGICIEL NE COMPTE PAS sur l'indemnite : la cotisation du regime local d'Alsace-Moselle (CSS L242-13) et la
 /// cotisation maladie d'un salarie domicilie hors de France (CSS L131-9), qui se prennent aussi sur un revenu de
 /// remplacement.
-pub(crate) fn avis_des_cotisations(alsace_moselle: bool, hors_de_france: bool) -> R<Option<Avis>> {
+pub(crate) fn avis_des_cotisations(alsace_moselle: AlsaceMoselle, domicile: droit::fiche::DomicileFiscal) -> R<Option<Avis>> {
     let textes = textes()?;
-    let (quoi, texte) = match (hors_de_france, alsace_moselle) {
-        (true, _) => ("la cotisation maladie d'un salarié qui habite hors de France", &textes.maladie_hors_de_france),
-        (false, true) => ("la cotisation du régime local d'Alsace-Moselle", &textes.regime_local_et_remplacement),
-        (false, false) => return Ok(None),
+    let (quoi, texte) = match (domicile.assujetti_a_la_csg(), alsace_moselle.vraie()) {
+        (false, _) => ("la cotisation maladie d'un salarié qui habite hors de France", &textes.maladie_hors_de_france),
+        (true, true) => ("la cotisation du régime local d'Alsace-Moselle", &textes.regime_local_et_remplacement),
+        (true, false) => return Ok(None),
     };
     Ok(Some(Avis::avertir(dit!("Demandez à l'Urssaf {} : le logiciel ne la calcule pas sur l'activité partielle.", quoi), texte)))
 }

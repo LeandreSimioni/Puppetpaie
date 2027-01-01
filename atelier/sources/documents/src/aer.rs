@@ -41,6 +41,7 @@
 //! Le jour de la signature vient de l'appelant (le jour du logiciel, celui de
 //! Paris) : ce module ne lit jamais l'horloge.
 
+use socle::grandeurs::SorteDHeures as _;
 use droit::fiche::Lue as _;
 use std::path::Path;
 
@@ -342,7 +343,7 @@ fn comparee(p: &Paie) -> socle::echec::R<(&engagement::numeros::NumeroContrat, P
     if e.contrat().fin().is_none() {
         return Err(socle::refus!("contrat {} sans fin", numero));
     }
-    let heures = if e.nat()?.mensuelle() { Some(p.heures_travaillees) } else { e.heures };
+    let heures = if e.nat()?.mensuelle() { Some(p.heures_travaillees.en_heures()) } else { e.heures };
     Ok((numero, e.periode_payee()?, e.cachets, heures.map(socle::grandeurs::sans_zero)))
 }
 

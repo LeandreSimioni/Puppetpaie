@@ -6,7 +6,7 @@ use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
 use socle::conditions::DroitOuvert;
-use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
+use socle::date::{Age, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::{Brut, Cachets, Heures, Jours, NonNul, Par};
 use socle::mois::Mois;
@@ -20,7 +20,7 @@ pub struct Constantes {
     pub plafond_formation: Heures,
     pub plafond_enseignement: Heures,
     pub plafond_enseignement_des_plus_ages: Heures,
-    pub age_du_plafond_haut: Borne<Anciennete>,
+    pub age_du_plafond_haut: Borne<Age>,
     pub fenetre_jours: Duree<EnJours>,
     pub limite_heures: Heures,
     pub limite_heures_plusieurs_employeurs: Heures,
@@ -40,7 +40,7 @@ impl Constantes {
             plafond_formation: t.formation.part.de(t.affiliation.heures.nombre()),
             plafond_enseignement: t.enseignement.limite,
             plafond_enseignement_des_plus_ages: t.enseignement.limite_des_plus_ages,
-            age_du_plafond_haut: t.enseignement.age.reportee(Anciennete::from),
+            age_du_plafond_haut: t.enseignement.age.reportee(Age::from),
             fenetre_jours: t.periode_de_reference.duree,
             limite_heures: l.heures,
             limite_heures_plusieurs_employeurs: l.heures_plusieurs_employeurs,
@@ -52,7 +52,7 @@ impl Constantes {
 
     pub fn plafond_enseignement(&self, date_naissance: Option<Jour>, a_la_date: Jour) -> Heures {
         match date_naissance {
-            Some(n) if self.age_du_plafond_haut.retient(Anciennete::age(&n, &a_la_date)) => self.plafond_enseignement_des_plus_ages,
+            Some(n) if self.age_du_plafond_haut.retient(Age::au(&n, &a_la_date)) => self.plafond_enseignement_des_plus_ages,
             _ => self.plafond_enseignement,
         }
     }

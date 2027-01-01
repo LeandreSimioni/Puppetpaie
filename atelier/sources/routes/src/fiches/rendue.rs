@@ -1312,7 +1312,7 @@ pub(crate) fn pays_de_nationalite() -> R<Vec<Choix>> {
 pub(crate) fn metiers_d_une_fiche(ctx: &Contexte) -> R<Vec<Choix>> {
     Ok(crate::metiers::metiers_d_une_fiche(&crate::metiers::metiers(ctx)?)
         .into_iter()
-        .map(|m| Choix::de(&m.code, format!("{}{}", m.libelle, if m.cadre_par_defaut { " (cadre)" } else { "" })).sous(Some(m.famille.to_string())))
+        .map(|m| Choix::de(&m.code, format!("{}{}", m.libelle, if m.cadre_par_defaut.vraie() { " (cadre)" } else { "" })).sous(Some(m.famille.to_string())))
         .collect())
 }
 

@@ -218,7 +218,7 @@ impl VariablesDeLaCompagnie {
     pub fn une_affiliation_de_permanent_commence(&self, salarie: &IdSalarie, jour: socle::date::Jour) -> R<bool> {
         let stock = crate::stock::Stock::du_dossier(&self.lu.racine, &self.lu.catalogues)?;
         for c in crate::solde::contrats_du_salarie(stock.objets_des_fichiers_lus(), salarie) {
-            if c.carte.debut_lu() == Some(jour) && c.nature()?.is_some_and(|n| droit::caisse_conges::affilie_comme_permanent(&n).vraie()) {
+            if c.carte.debut_lu() == Some(jour) && c.nature()?.is_some_and(|n| droit::caisse_conges::affilie_comme_permanent(&n)) {
                 return Ok(true);
             }
         }

@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, Par, PlafondDeLaSecuriteSociale, Smic};
+use socle::grandeurs::{AssietteDeLaCsg, AssietteDuChomage, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, Par, PlafondDeLaSecuriteSociale, SalaireDeBase, SalaireRetabli, Smic};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};
@@ -219,7 +219,7 @@ impl FormeDEngagement {
 #[serde(deny_unknown_fields)]
 pub struct FormeDePaie<A> {
     #[serde(with = "nombre")]
-    pub assiette_chomage: Montant,
+    pub assiette_chomage: AssietteDuChomage,
     pub avertissements: Vec<A>,
     #[serde(with = "nombre")]
     pub base_csg: AssietteDeLaCsg,
@@ -232,11 +232,11 @@ pub struct FormeDePaie<A> {
     pub deduction_forfaitaire: Option<crate::calcul::DeductionForfaitaire>,
     pub engagement: FormeDEngagement,
     #[serde(with = "nombre")]
-    pub heures: Heures,
+    pub heures: HeuresRemunerees,
     #[serde(with = "nombre")]
-    pub heures_absence: Heures,
+    pub heures_absence: HeuresDAbsence,
     #[serde(with = "nombre")]
-    pub heures_travaillees: Heures,
+    pub heures_travaillees: HeuresTravaillees,
     #[serde(deserialize_with = "lignes_relues")]
     pub lignes: Vec<LigneCotisation>,
     #[serde(with = "nombre")]
@@ -249,9 +249,9 @@ pub struct FormeDePaie<A> {
     pub reduction_generale: Option<droit::reduction::ReductionGenerale>,
     pub remuneration: Vec<LigneBrut>,
     #[serde(with = "nombre")]
-    pub salaire_de_base: Montant,
+    pub salaire_de_base: SalaireDeBase,
     #[serde(with = "nombre")]
-    pub salaire_retabli: Montant,
+    pub salaire_retabli: SalaireRetabli,
     pub salarie: Cle<droit::contexte::IdSalarie>,
     /// Le SMIC horaire de la periode.
     #[serde(with = "nombre")]

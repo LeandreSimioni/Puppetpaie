@@ -15,7 +15,7 @@ use indexmap::IndexMap;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
-use socle::conditions::{ArretDeTravail, Association1679a, CascSvpExemptee, CinquanteSalaries3241, CinquanteSalariesEtPlus, CongesPris, CongesSpectacles, CotiserSurLesFrais, DerogationAnnexeIii3097, DomicileFiscalEnFrance, EmissionTv1734, EnNature, ExempteParLaLoi, ExonereParUneConvention, Experimente3241, ForfaitJours, Imposable, MoinsDeOnzeSalaries, PlafondArtisteJoursPayes, PlafondCongesSpectacles, Retabli, SalaireDeBase, Soumis, SousFranchise, Suspension, VehiculeElectrique, VersementMobiliteExonere};
+use socle::conditions::{ArretDeTravail, Association1679a, AuSalaireDeBase, CascSvpExemptee, CinquanteSalaries3241, CinquanteSalariesEtPlus, CongesPris, CongesSpectacles, CotiserSurLesFrais, DerogationAnnexeIii3097, DomicileFiscalEnFrance, EmissionTv1734, EnNature, ExempteParLaLoi, ExonereParUneConvention, Experimente3241, ForfaitJours, Imposable, MoinsDeOnzeDansLaZone, PlafondArtisteJoursPayes, PlafondCongesSpectacles, Retabli, Soumis, SousFranchise, Suspension, VehiculeElectrique, VersementMobiliteExonere};
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::echec::R;
@@ -4376,7 +4376,7 @@ cases! {
         TauxAtmp(TauxAtmp) = "taux_atmp" => taux_atmp,
         /// Moins de onze salaries dans la zone de sa commune : il n'y paie pas le versement mobilite (CGCT, L. 2333-64, I :
         /// « l'effectif salarie employe dans chacune des zones »).
-        MoinsDeOnzeSalaries(MoinsDeOnzeSalaries) = "moins_de_onze_salaries" => moins_de_onze_salaries,
+        MoinsDeOnzeSalaries(MoinsDeOnzeDansLaZone) = "moins_de_onze_salaries" => moins_de_onze_salaries,
         /// L'autorite de la mobilite de sa zone l'a exonere.
         VersementMobiliteExonere(VersementMobiliteExonere) = "versement_mobilite_exonere" => versement_mobilite_exonere,
         VersementMobilite(VersementMobilite) = "versement_mobilite" => versement_mobilite,
@@ -4394,16 +4394,16 @@ impl Etablissement {
     /// IL EMPLOIE MOINS DE ONZE SALARIES DANS LA ZONE DE SA COMMUNE, au jour `jour` : la coche. L'ancien zero
     /// (`ancien_zero`) ne le disait que si sa commune avait un versement mobilite ce jour-la ; sans elle, ou sans commune
     /// connue, il ne dit rien de l'effectif.
-    pub fn moins_de_onze_au(&self, jour: &Jour) -> R<MoinsDeOnzeSalaries> {
+    pub fn moins_de_onze_au(&self, jour: &Jour) -> R<MoinsDeOnzeDansLaZone> {
         if cochee(self.moins_de_onze_salaries) {
-            return Ok(MoinsDeOnzeSalaries::si(true));
+            return Ok(MoinsDeOnzeDansLaZone::si(true));
         }
         if !self.ancien_zero() {
-            return Ok(MoinsDeOnzeSalaries::si(false));
+            return Ok(MoinsDeOnzeDansLaZone::si(false));
         }
         match self.commune_du_versement_mobilite()? {
-            Some(c) => Ok(MoinsDeOnzeSalaries::si(crate::mobilite::de_la_commune(&c, jour)?.vm.is_some())),
-            None => Ok(MoinsDeOnzeSalaries::si(false)),
+            Some(c) => Ok(MoinsDeOnzeDansLaZone::si(crate::mobilite::de_la_commune(&c, jour)?.vm.is_some())),
+            None => Ok(MoinsDeOnzeDansLaZone::si(false)),
         }
     }
 
@@ -4749,7 +4749,7 @@ fiche! {
         DsnAutresBruts(crate::autre_revenu_brut::AutreElementDeRevenuBrut) = "dsn_autres_bruts" => dsn_autres_bruts,
         Annexe(crate::emplois::AnnexeChomage) = "annexe" => annexe,
         ComptePour(crate::catalogue::ComptePour) = "compte_pour" => compte_pour,
-        SalaireDeBase(SalaireDeBase) = "salaire_de_base" => salaire_de_base,
+        SalaireDeBase(AuSalaireDeBase) = "salaire_de_base" => salaire_de_base,
         Retabli(Retabli) = "retabli" => retabli,
         Suspension(Suspension) = "suspension" => suspension,
         ArretDeTravail(ArretDeTravail) = "arret_de_travail" => arret_de_travail,

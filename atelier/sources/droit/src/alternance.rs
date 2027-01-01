@@ -10,7 +10,7 @@ use crate::dit;
 use crate::natures::DispositifDePolitiquePublique;
 use crate::source::{regles as groupe, Fondement};
 use socle::conditions::{BacPro, DejaCeNiveau};
-use socle::date::{Anciennete, Jour};
+use socle::date::{Age, Jour};
 use socle::echec::R;
 use socle::grandeurs::Taux;
 
@@ -73,7 +73,7 @@ impl ContratDAlternance {
     /// age est celui qu'il avait la veille du premier jour du mois (D. 6222-31, D. 6325-16 : « à partir du premier jour du
     /// mois suivant le jour où le titulaire du contrat a atteint l'âge indiqué »).
     pub fn minimum(&self, naissance: &Jour, debut: &Jour, jour: &Jour) -> R<Minimum> {
-        let age = Anciennete::age(naissance, &jour.mois_civil().precedent().dernier_jour());
+        let age = Age::au(naissance, &jour.mois_civil().precedent().dernier_jour());
         match self {
             ContratDAlternance::Apprentissage(f) => {
                 let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour)?;
@@ -83,11 +83,11 @@ impl ContratDAlternance {
                 let regles = &crate::grammaire::calculs()?.mesures.professionnalisation;
                 let pourquoi = dit!("à son âge et avec son diplôme");
                 let adultes = &regles.adultes;
-                if adultes.age.reportee(Anciennete::from).retient(age) {
+                if adultes.age.reportee(Age::from).retient(age) {
                     return Ok(Minimum { part_du_smic: Taux::CENT_POUR_CENT, part_du_conventionnel: Some(adultes.part_du_conventionnel), majoree: None, pourquoi: Raison::de(pourquoi, &adultes.source) });
                 }
                 let jeunes = &regles.jeunes;
-                let part = match jeunes.avant.reportee(Anciennete::from).retient(age) {
+                let part = match jeunes.avant.reportee(Age::from).retient(age) {
                     true => jeunes.part_avant,
                     false => jeunes.part_ensuite,
                 };

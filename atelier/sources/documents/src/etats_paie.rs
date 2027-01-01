@@ -9,6 +9,7 @@
 //! mois que des engagements touchent, et ceux dont la DSN porte des ecarts. Le PAS se lit par `prelevement::des_paies` ; aucun numero
 //! n'est consomme. Un montant que la paie ne dit pas (`PaieDuMois`) est VIDE, pas zero, et le total ne le compte pas.
 
+use socle::grandeurs::SorteDHeures as _;
 use droit::assiette::Assiette;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -1771,7 +1772,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let mut l = Ligne::nouvelle();
             l.m(C::Mois, m).t(C::Salarie, qui(&paie.salarie)?).ot(C::Contrat, paie.engagement.numero.clone());
             // Les cases du tableau : leur porte.
-            l.de_la_paie(paie.brut.au_centime()).grandeur(C::Heures, ou_zero(rg.heures)).de_la_paie(rg.smic_reference.au_centime()).grandeur(C::Coefficient, ou_zero(rg.coefficient));
+            l.de_la_paie(paie.brut.au_centime()).grandeur(C::Heures, ou_zero(rg.heures.en_heures())).de_la_paie(rg.smic_reference.au_centime()).grandeur(C::Coefficient, ou_zero(rg.coefficient));
             l.montant(C::Montant, rg.montant.au_centime()).montant(C::Urssaf, rg.urssaf.au_centime()).montant(C::Chomage, rg.chomage.au_centime()).montant(C::Retraite, rg.agirc_arrco.au_centime());
             lignes.push(l);
         }

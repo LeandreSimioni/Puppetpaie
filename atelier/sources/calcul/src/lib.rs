@@ -6,6 +6,7 @@
 
 extern crate alloc;
 
+use socle::grandeurs::SorteDHeures as _;
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -15,7 +16,7 @@ use droit::forme_bareme::Rubrique;
 use droit::plafond::Regularisees;
 use droit::reduction::ReductionGenerale;
 use socle::echec::{refus_avec, Echec, Lieu, R};
-use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, Smic, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, AssietteDuChomage, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NetAvantImpot, NetImposable, NetSocial, SalaireDeBase, SalaireRetabli, Smic, Taux};
 
 pub mod apprenti;
 pub mod assiettes;
@@ -45,13 +46,13 @@ pub struct Chiffres {
     /// Le SMIC de ses heures, que la DSN retient.
     pub smic_des_heures: Smic,
     pub part_abattue_csg: Montant,
-    pub heures: Heures,
-    pub heures_absence: Heures,
-    pub heures_travaillees: Heures,
+    pub heures: HeuresRemunerees,
+    pub heures_absence: HeuresDAbsence,
+    pub heures_travaillees: HeuresTravaillees,
     /// Les heures du SMIC de reference de la reduction generale : celles de la paie, ou, quand une absence retire du salaire,
     /// ce que le rapport des remunerations en laisse (`reduction::smic_d_une_absence`). La reduction d'un mois decoupe se
     /// fait sur leur somme (`engagement::periodes::assembler`).
-    pub heures_de_la_reduction: Heures,
+    pub heures_de_la_reduction: HeuresRemunerees,
     pub bases: BTreeMap<Assiette, BaseDeCotisation>,
     pub lignes: Vec<LigneCotisation>,
     pub total_pat: CotisationsDeLEmployeur,
@@ -62,9 +63,9 @@ pub struct Chiffres {
     pub cout_employeur: CoutEmployeur,
     pub reduction_generale: Option<ReductionGenerale>,
     pub deduction_forfaitaire: Option<DeductionForfaitaire>,
-    pub salaire_de_base: Montant,
-    pub salaire_retabli: Montant,
-    pub assiette_chomage: Montant,
+    pub salaire_de_base: SalaireDeBase,
+    pub salaire_retabli: SalaireRetabli,
+    pub assiette_chomage: AssietteDuChomage,
     pub prevoyance_reintegree: Montant,
     /// Ce que la deduction forfaitaire specifique a a dire de cette paie, puis ce qu'en disent ses heures en plus.
     pub avis_de_la_deduction: Vec<droit::avis::Avis>,
@@ -95,7 +96,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
 
     let faites = e.heures();
     let heures = e.heures_du_smic();
-    let smic_des_heures = (heures * e.smic).au_centime();
+    let smic_des_heures = (heures.en_heures() * e.smic).au_centime();
     let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();
 
     let mut abattue = deduction::abattre(e, brut, assiette_minimale.montant())?;
@@ -185,8 +186,8 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
         smic_des_heures,
         part_abattue_csg: assiettes.abattue,
         heures,
-        heures_absence: -e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes),
-        heures_travaillees: Heures::ZERO.max(faites),
+        heures_absence: HeuresDAbsence::dites(-e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes)),
+        heures_travaillees: HeuresTravaillees::ZERO.max(faites),
         heures_de_la_reduction,
         bases: bases
             .into_iter()

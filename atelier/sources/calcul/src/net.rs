@@ -1,7 +1,7 @@
 //! LES NETS D'UNE PAIE (7.10) : ce qui se verse, ce qui se declare et ce qui s'impose.
 
 use socle::echec::R;
-use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable, NetSocial};
+use socle::grandeurs::{AssietteDuChomage, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable, NetSocial, SalaireDeBase, SalaireRetabli};
 
 use crate::cotisation::{csg_non_admise_en_deduction, reintegrations, LigneCotisation};
 use crate::entrees::{Entrees, Remuneration};
@@ -74,9 +74,9 @@ pub(crate) fn nets(e: &Entrees, lignes: &[LigneCotisation], brut: Brut, tot_sal:
 
 /// Ce que le bloc 51 de la DSN declare du salaire.
 pub(crate) struct Remunerations51 {
-    pub base: Montant,
-    pub retabli: Montant,
-    pub chomage: Montant,
+    pub base: SalaireDeBase,
+    pub retabli: SalaireRetabli,
+    pub chomage: AssietteDuChomage,
 }
 
 /// Le 51 de type 002 (« Salaire brut soumis à contributions d'Assurance chômage ») : sous deduction forfaitaire
@@ -85,7 +85,7 @@ pub(crate) fn remunerations_51(e: &Entrees, brut: Brut, cotise: Montant) -> Remu
     let (nat, brut) = (e.nature, brut.montant());
     let soumis_au_chomage = cotise + e.frais_reintegres();
     if nat.remunerations_au_brut() {
-        return Remunerations51 { base: brut, retabli: brut, chomage: soumis_au_chomage };
+        return Remunerations51 { base: SalaireDeBase::dit(brut), retabli: SalaireRetabli::dit(brut), chomage: AssietteDuChomage::dit(soumis_au_chomage) };
     }
     // S21.G00.51.011 = 003, « Salaire rétabli – reconstitué », qui « doit toujours être déclaré pour la période de paie
     // courante dans la DSN mensuelle » (cahier technique 2026.1, bloc S21.G00.51, Type :
@@ -96,5 +96,9 @@ pub(crate) fn remunerations_51(e: &Entrees, brut: Brut, cotise: Montant) -> Remu
     let chomage = soumis_au_chomage - somme(e, |l| l.prime_declaree.vraie() && l.soumis.vraie());
     // Un stagiaire ne cotise pas au chomage : 002 a « 0.00 » (fiche net-entreprises 1332,
     // `atelier/reference/sources/apprentissage-et-stages/net-entreprises-fiche1332-declarer-un-stagiaire-20250322.txt`).
-    Remunerations51 { base: somme(e, |l| l.salaire_de_base.vraie()), retabli, chomage: if nat.stage() { Montant::ZERO } else { chomage } }
+    Remunerations51 {
+        base: SalaireDeBase::dit(somme(e, |l| l.salaire_de_base.vraie())),
+        retabli: SalaireRetabli::dit(retabli),
+        chomage: if nat.stage() { AssietteDuChomage::ZERO } else { AssietteDuChomage::dit(chomage) },
+    }
 }

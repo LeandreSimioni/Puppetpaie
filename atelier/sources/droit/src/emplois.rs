@@ -1695,7 +1695,7 @@ pub struct MetierDuDeroulant {
     #[serde(with = "annexe_en_nombre::option", skip_serializing_if = "Option::is_none")]
     pub annexe: Option<AnnexeChomage>,
     pub pcs_ese: CodePcsEse,
-    pub cadre_par_defaut: bool,
+    pub cadre_par_defaut: Cadre,
     pub niveau_3090: Option<CleDeGrille>,
     /// Les conventions dont le deroulant le montre ; aucune pour un metier cree : celui de la compagnie se montre
     /// quelle que soit sa convention.
@@ -1715,7 +1715,7 @@ pub fn catalogue(idcc: Option<&Idcc>, crees: &[MetierCree]) -> R<Vec<MetierDuDer
     let du_deroulant = |code: &CodeEmploi, f: &FicheDuCatalogue, cree: Option<&MetierCree>| -> R<MetierDuDeroulant> {
         let m = Metier::du_catalogue(code, f);
         Ok(MetierDuDeroulant {
-            cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Métier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?.vraie(),
+            cadre_par_defaut: m.cadre_par_defaut(idcc, None)?.ok_or_else(|| socle::refus!("Métier {} : le catalogue ne dit pas s'il est cadre.", repr(code.as_str())))?,
             code: code.clone(),
             libelle: f.libelle.clone(),
             feminin: f.feminin.clone(),

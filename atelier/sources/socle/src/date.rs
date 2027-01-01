@@ -721,6 +721,24 @@ impl<'de> serde::Deserialize<'de> for PeriodeOuverte {
     }
 }
 
+/// L'age d'une personne, en annees revolues.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub struct Age(Anciennete);
+
+impl Age {
+    /// L'age au `jour` de qui est ne le `naissance`.
+    pub fn au(naissance: &Jour, jour: &Jour) -> Age {
+        Age(Anciennete::revolue(naissance, jour).ans_revolus())
+    }
+}
+
+impl From<Duree<EnMois>> for Age {
+    fn from(d: Duree<EnMois>) -> Age {
+        Age(Anciennete::from(d))
+    }
+}
+
+/// L'anciennete d'un salarie dans l'entreprise, en mois.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Anciennete(Fraction);
 
@@ -798,11 +816,6 @@ impl Anciennete {
             Some(n) => Ok(crate::compte::Compte::d_unites(n)),
             None => Err(refus(crate::forme::illisible(&self.mois_ecrits()))),
         }
-    }
-
-    /// L'AGE au `au` de qui est ne le `naissance` : ses annees revolues.
-    pub fn age(naissance: &Jour, au: &Jour) -> Anciennete {
-        Anciennete::revolue(naissance, au).ans_revolus()
     }
 
     pub fn annees_entieres(self) -> R<crate::compte::Compte> {

@@ -45,7 +45,7 @@
 //! la phrase peut partir chez l'editeur) ; un PDF a aussi le sort de chacune de ses pages. Les sorts : `reponse::Sort`.
 
 use droit::fiche::Lue as _;
-use socle::conditions::Cadre;
+use socle::conditions::{Cadre, Soumis};
 use socle::echec::Classe;
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -2727,7 +2727,7 @@ fn lignes_imprimees(b: &BulletinLu, catalogues: R<&Catalogues>) -> R<Result<Vec<
             },
             _ => None,
         };
-        out.push(LigneImprimee { libelle: l.libelle.clone(), montant: l.montant, soumis: l.soumis, rubrique: l.rubrique.clone(), paiement, heures: l.heures, heures_imprimees: l.heures_imprimees });
+        out.push(LigneImprimee { libelle: l.libelle.clone(), montant: l.montant, soumis: Soumis::si(l.soumis), rubrique: l.rubrique.clone(), paiement, heures: l.heures, heures_imprimees: l.heures_imprimees });
     }
     Ok(Ok(out))
 }

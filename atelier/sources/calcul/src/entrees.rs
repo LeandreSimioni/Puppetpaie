@@ -1,14 +1,15 @@
 //! CE QUI ENTRE DANS LE CALCUL D'UNE PAIE, et rien d'autre : une variable typee par fait. Ce qui n'est pas ici, le calcul ne
 //! le sait pas ; `engagement::calcul` les rassemble.
 
+use socle::conditions::{AuMoinsVingtSalaries, AuSalaireDeBase, Cadre, CaisseDesConges, ContributionDeRupture, CsgSansAbattement, EnNature, Gratification, Imposable, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, Soumis};
+use socle::grandeurs::SorteDHeures as _;
 use alloc::string::String;
 use droit::fiche::{DomicileFiscal, Statut};
 use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
-use socle::conditions::{AuMoinsVingtSalaries, Cadre, CaisseDesConges, ContributionDeRupture, CsgSansAbattement, EnNature, Gratification, Imposable, MoinsDeOnzeSalaries, PrimeDeclaree, Retabli, RevenuDeRemplacement, RevenuHorsDuBrut, SalaireDeBase, Soumis};
 use socle::echec::R;
-use socle::grandeurs::{Brut, Heures, HeuresSupplementaires, Jours, Montant, Par, PlafondDeLaSecuriteSociale, Smic};
+use socle::grandeurs::{Brut, Heures, HeuresRemunerees, HeuresSupplementaires, HeuresTravaillees, Jours, Montant, Par, PlafondDeLaSecuriteSociale, Smic};
 
 use crate::deduction::DfsDuSalarie;
 
@@ -76,13 +77,13 @@ impl<'a> Entrees<'a> {
     }
 
     /// Les heures des annexes 8 et 10 que ses lignes comptent.
-    pub(crate) fn heures(&self) -> Heures {
-        self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
+    pub(crate) fn heures(&self) -> HeuresTravaillees {
+        HeuresTravaillees::dites(self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes))
     }
 
-    pub(crate) fn heures_du_smic(&self) -> Heures {
+    pub(crate) fn heures_du_smic(&self) -> HeuresRemunerees {
         let hors_cachets = self.heures_hors_cachets();
-        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.heures_d_un_jour_sans_horaire * self.jours))
+        HeuresRemunerees::dites(Heures::ZERO.max(hors_cachets + (self.heures().en_heures() - hors_cachets).min(self.heures_d_un_jour_sans_horaire * self.jours)))
     }
 
     pub(crate) fn heures_hors_cachets(&self) -> Heures {
@@ -117,7 +118,7 @@ pub struct Remuneration {
     pub soumis: Soumis,
     pub imposable: Imposable,
     pub aux_conges_spectacles: Montant,
-    pub salaire_de_base: SalaireDeBase,
+    pub salaire_de_base: AuSalaireDeBase,
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.
     pub retabli: Retabli,
     /// Une prime que la DSN declare a part (bloc 52).

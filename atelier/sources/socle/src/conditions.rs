@@ -98,6 +98,7 @@ conditions! {
     // Sa fin.
     FauteGrave;
     MotifEconomique;
+    InaptitudeProfessionnelle;
     EnDroitALaRetraite;
     PreavisNonEffectue;
     /// La compagnie verse l'indemnite de fin de contrat.
@@ -109,7 +110,10 @@ conditions! {
     SousFranchise;
     ExempteParLaLoi;
     Association1679a;
+    /// Dans toute la compagnie.
     MoinsDeOnzeSalaries;
+    /// Dans la zone ou se compte le versement mobilite.
+    MoinsDeOnzeDansLaZone;
     AuMoinsVingtSalaries;
     CinquanteSalariesEtPlus;
     CinquanteSalaries3241;
@@ -130,7 +134,7 @@ conditions! {
     Imposable;
     /// Les Conges Spectacles la comptent.
     CongesSpectacles;
-    SalaireDeBase;
+    AuSalaireDeBase;
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.
     Retabli;
     Suspension;

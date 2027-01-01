@@ -214,6 +214,7 @@ pub fn affilie(nat: &Nature, sal: &SalarieDuContrat, contrat: &PeriodeOuverte) -
     Ok(CaisseDesConges::si(!emploi_continu(&signe)?))
 }
 
-pub fn affilie_comme_permanent(nat: &Nature) -> CaisseDesConges {
-    CaisseDesConges::si(!nat.stage() && nat.section_des_organismes() == crate::natures::Paie::Mensuelle)
+/// Ses garanties sont celles des salaries payes au mois.
+pub fn affilie_comme_permanent(nat: &Nature) -> bool {
+    !nat.stage() && nat.section_des_organismes() == crate::natures::Paie::Mensuelle
 }

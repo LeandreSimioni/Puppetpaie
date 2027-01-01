@@ -1266,8 +1266,7 @@ fn indemnite_d_activite_partielle(ctx: &Contexte, e: &crate::saisie::Carte, s: &
     let paiement = crate::ligne::PaiementDeLigne::Heures(socle::grandeurs::courte(heures), socle::grandeurs::courte(taux));
     let mut avis = ap::avis(&regle, &h, s.taux, heures)?;
     let fiche = fiche_du_salarie(ctx, s)?;
-    let hors_de_france = !fiche.domicile_fiscal().assujetti_a_la_csg();
-    avis.extend(ap::avis_des_cotisations(droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()).vraie(), hors_de_france)?);
+    avis.extend(ap::avis_des_cotisations(droit::bareme::etablissement_en_alsace_moselle(&ctx.entreprise, e.etablissement.as_ref()), fiche.domicile_fiscal())?);
     Ok((Some(crate::LignePaie::composee(ap::INDEMNITE.code(), paiement)), avis))
 }
 

@@ -49,6 +49,8 @@
 //! (`chapitres_touches`), garde les autres tels qu'ils sont ecrits, et fait une version si quelque chose est parti sur
 //! elle. Il ne reste jamais rouvert.
 
+use socle::conditions::CaisseDesConges;
+use socle::grandeurs::SorteDHeures as _;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -65,7 +67,6 @@ use crate::stock::{self, Objet, VersionDeLEngagement};
 use crate::relire;
 use crate::variables::VariablesDeLaCompagnie;
 use droit::contexte::Contexte;
-use socle::conditions::CaisseDesConges;
 use socle::date::{Duree, EnMois, Jour, PeriodeOuverte};
 use socle::mois::{Graphie, Mois};
 use socle::paris::{InstantOuJour, Moment};
@@ -1815,9 +1816,9 @@ impl PaieDuMois {
     /// Ce ne sont pas les heures de son engagement (`Engagement::heures`, celles que la DSN declare : sans les cachets).
     pub fn heures_annexes(&self) -> Option<socle::grandeurs::Heures> {
         match self {
-            PaieDuMois::Validee(p) => Some(p.heures_travaillees),
+            PaieDuMois::Validee(p) => Some(p.heures_travaillees.en_heures()),
             PaieDuMois::Importee(p) => p.heures_annexes,
-            PaieDuMois::Ecart(e) => Some(e.apres.heures_travaillees - e.avant.heures_travaillees),
+            PaieDuMois::Ecart(e) => Some((e.apres.heures_travaillees - e.avant.heures_travaillees).en_heures()),
         }
     }
 

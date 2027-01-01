@@ -8,7 +8,7 @@
 
 use serde::Deserialize;
 use crate::autre_revenu_brut::AutreElementDeRevenuBrut;
-use socle::conditions::{ArretDeTravail, CongesSpectacles, CsgSansAbattement, Imposable, PerdueEnPartieAuxConges, Retabli, SalaireDeBase, Soumis, Suspension};
+use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CongesSpectacles, CsgSansAbattement, Imposable, PerdueEnPartieAuxConges, Retabli, Soumis, Suspension};
 use socle::echec::Lieu;
 use socle::fichiers::repr;
 use socle::echec::R;
@@ -393,7 +393,7 @@ pub struct Rubrique {
     pub dsn_autres_bruts: Option<crate::autre_revenu_brut::AutreElementDeRevenuBrut>,
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     pub compte_pour: ComptePour,
-    pub salaire_de_base: SalaireDeBase,
+    pub salaire_de_base: AuSalaireDeBase,
     pub retabli: Retabli,
     pub suspension: Suspension,
     pub arret_de_travail: ArretDeTravail,
