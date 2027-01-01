@@ -533,7 +533,7 @@ impl Langue {
 
     /// Un nom est feminin, masculin, ou le vocabulaire ne le dit pas.
     pub(crate) fn genre(&self, mot: &str) -> Option<bool> {
-        self.mots.iter().find(|(_, m)| m.mot == mot).and_then(|(_, m)| m.genre.as_deref()).map(|g| g == "f")
+        self.nom(mot).and_then(|m| m.genre.as_deref()).map(|g| g == "f")
     }
 
     fn connait(&self, morceau: &str) -> bool {

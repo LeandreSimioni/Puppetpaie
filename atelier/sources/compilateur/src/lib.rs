@@ -9,6 +9,7 @@ pub mod calcul;
 pub mod langue;
 pub mod lecture;
 pub mod mots;
+mod redite;
 mod series;
 pub mod tableau;
 
