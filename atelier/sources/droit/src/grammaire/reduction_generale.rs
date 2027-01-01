@@ -9,7 +9,7 @@ use crate::mots::{NomDeCotisation, NomDeNotion, RedactionDeLaReduction};
 use crate::source::{Fondement, Source};
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant, NonNul, Taux};
+use socle::grandeurs::{Coefficient, Montant, NonNul, Smic, Taux};
 
 /// LES VALEURS QUI FONT LE PLUS HAUT COEFFICIENT (T, ou Tmin et Tdelta), et la phrase qui les dit.
 #[derive(Debug, Clone)]
@@ -66,12 +66,12 @@ impl ReductionDeLaLoi {
     }
 
     /// Ce que sa formule donne, et le plus qu'elle peut donner.
-    fn de_la_formule(&self, valeurs: &ValeursDeLaReduction, smic: Montant, remuneration: NonNul<Montant>, caisse: bool) -> R<(Coefficient, Coefficient)> {
+    fn de_la_formule(&self, valeurs: &ValeursDeLaReduction, smic: Smic, remuneration: NonNul<Montant>, caisse: bool) -> R<(Coefficient, Coefficient)> {
         let des_lettres = |lettre: char| self.caisse.lettres.iter().find(|(l, _)| caisse && *l == lettre).map(|(_, v)| *v);
         let valeur = |nom: &NomDeValeur| match nom {
             NomDeValeur::Lettre(l) => des_lettres(*l).map(ValeurDeFormule::Nombre),
             NomDeValeur::Dite(dite) if *dite == [Lu::Mot(MotDeLaPaie::Remuneration), Lu::Regle(Regle::Annuel), notion("brut")] => Some(ValeurDeFormule::Argent(remuneration.grandeur())),
-            NomDeValeur::Dite(dite) if *dite == [notion("smic_d_un_an")] => Some(ValeurDeFormule::Argent(smic)),
+            NomDeValeur::Dite(dite) if *dite == [notion("smic_d_un_an")] => Some(ValeurDeFormule::Argent(smic.montant())),
             NomDeValeur::Dite(dite) if *dite == [notion("valeur_p")] => self.puissance.map(ValeurDeFormule::Nombre),
             NomDeValeur::Dite(dite) => match &dite[..] {
                 [Lu::Notion(n)] => valeurs.nommees.iter().find(|(nomme, _)| nomme == n).map(|(_, v)| ValeurDeFormule::Nombre(*v)),
@@ -86,8 +86,8 @@ impl ReductionDeLaLoi {
     }
 
     /// Le coefficient d'une remuneration, pour le SMIC des memes heures ; l'arrondi reste a faire.
-    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Montant, remuneration: NonNul<Montant>, caisse: bool) -> R<Coefficient> {
-        if self.plafond.is_some_and(|fois| remuneration.grandeur() >= smic * fois) {
+    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: bool) -> R<Coefficient> {
+        if self.plafond.is_some_and(|fois| remuneration.grandeur() >= smic.montant() * fois) {
             return Ok(Coefficient::ZERO);
         }
         let (dit, plus_haut) = self.de_la_formule(self.valeurs(fnal)?, smic, remuneration, caisse)?;
@@ -188,7 +188,7 @@ impl Lecteur<'_> {
         // Au SMIC, la formule donne le plus haut coefficient.
         let egales = |(a, b): (Coefficient, Coefficient)| a.a_decimales(10) == b.a_decimales(10);
         for (_, v) in &lue.valeurs {
-            let un_euro = Montant::UN_EURO;
+            let un_euro = Smic::dit(Montant::UN_EURO);
             for caisse in [false, true] {
                 if !lue.de_la_formule(v, un_euro, NonNul::une(), caisse).map(egales)? {
                     return Err(self.faute(formule, "au SMIC, elle ne donne pas la valeur maximale du coefficient"));

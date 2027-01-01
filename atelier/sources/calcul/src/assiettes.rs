@@ -10,7 +10,7 @@ use crate::plafonds::plafonnees;
 pub(crate) struct Assiettes {
     pub brut: Brut,
     pub qui_s_abat: Montant,
-    pub csg: Montant,
+    pub csg: AssietteDeLaCsg,
     pub abattue: Montant,
     pub des_conges: Montant,
 }
@@ -22,8 +22,8 @@ impl Assiettes {
     }
 }
 
-fn assiette_de_la_csg(e: &Entrees, brut: Brut, qui_s_abat: Montant, abattue: Montant, contributions: Montant) -> R<(Montant, Montant)> {
-    let aucune = (Montant::ZERO, Montant::ZERO);
+fn assiette_de_la_csg(e: &Entrees, brut: Brut, qui_s_abat: Montant, abattue: Montant, contributions: Montant) -> R<(AssietteDeLaCsg, Montant)> {
+    let aucune = (AssietteDeLaCsg::ZERO, Montant::ZERO);
     if e.soumises().next().is_none() {
         return Ok(aucune);
     }
@@ -33,7 +33,7 @@ fn assiette_de_la_csg(e: &Entrees, brut: Brut, qui_s_abat: Montant, abattue: Mon
         None => brut.montant() - qui_s_abat,
     };
     let abattement = droit::grammaire::calculs()?.abattement_de_la_csg.de_la_part(abattue);
-    Ok(((qui_s_abat - abattement + sans_abattement + contributions).au_centime(), abattue))
+    Ok((AssietteDeLaCsg::dit(qui_s_abat - abattement + sans_abattement + contributions).au_centime(), abattue))
 }
 
 fn assiette_des_conges(e: &Entrees) -> Montant {

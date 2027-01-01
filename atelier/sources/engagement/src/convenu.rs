@@ -36,7 +36,7 @@ use droit::catalogue::{RegleDeRubrique, Unite};
 use droit::contexte::Contexte;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Montant, NombreDeMois, Par};
 use socle::mois::Mois;
 
 /// Ce que dit une version d'un engagement : sa saisie, et la version dont les paies ecrites la paient.
@@ -294,7 +294,7 @@ impl AuMinimum<'_> {
     }
 
     /// Le salaire du mois `salaire`, tel que la paie de `mois` le paie.
-    fn du_salaire(&mut self, mois: Mois, salaire: Par<Montant, NombreDeMois>) -> R<bool> {
+    fn du_salaire(&mut self, mois: Mois, salaire: Par<Brut, NombreDeMois>) -> R<bool> {
         let regles = self.ctx.lu.regles()?;
         self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire)))
     }

@@ -46,7 +46,8 @@ relit n'en est qu'une autre écriture.
 - **On part du logiciel** : chaque endroit où une formule est écrite à la main, ce qu'elle reçoit, ce qu'elle rend. C'est la liste de ce
   qui doit sortir.
 - **Les types se font dans le logiciel, et la liste est fermée** : le brut, chacun des nets, les cotisations du salarié, celles de
-  l'employeur, le coût employeur. Une notion que les textes nomment, ou qui revient souvent, a le sien ; un intermédiaire du calcul n'en a
+  l'employeur, le coût employeur, l'impôt prélevé, l'assiette de la CSG, le SMIC, le plafond de la Sécurité sociale, les deux salaires de
+  référence. Une notion que les textes nomment, ou qui revient souvent, a le sien ; un intermédiaire du calcul n'en a
   pas besoin.
 - **C'est cette liste qui dit au compilateur comment traduire** (Léandre, 01/01/2027 : « c'est ceux-là qui vont après expliquer au
   compilateur comment il doit traduire les textes ») : un nom qui entre dans un calcul se traduit en un type de la liste, ou la règle se
@@ -54,7 +55,7 @@ relit n'en est qu'une autre écriture.
   refuse tant que rien ne dit ce que ce mot change.
 - **Un type qui manque s'ajoute au logiciel**, jamais au compilateur ; une phrase mal dite se réécrit.
 - **Le même type va de la phrase à la fiche de paye** : le brut qu'une règle reçoit est celui que le calcul a fait et que le bulletin
-  imprime.
+  imprime ; une ligne montrée tire son nom de la notion, jamais d'un mot écrit à côté.
 - **Ce que cela montre de trous se règle** : une formule qu'aucun texte ne remplit, un mot sans valeur, une valeur sans mot, deux valeurs
   pour une même notion.
 

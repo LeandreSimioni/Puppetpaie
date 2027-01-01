@@ -222,7 +222,7 @@ pub struct FormeDePaie<A> {
     pub assiette_chomage: Montant,
     pub avertissements: Vec<A>,
     #[serde(with = "nombre")]
-    pub base_csg: Montant,
+    pub base_csg: AssietteDeLaCsg,
     #[serde(with = "bases")]
     pub bases: BTreeMap<droit::assiette::Assiette, BaseDeCotisation>,
     #[serde(with = "nombre")]
@@ -255,16 +255,17 @@ pub struct FormeDePaie<A> {
     pub salarie: Cle<droit::contexte::IdSalarie>,
     /// Le SMIC horaire de la periode.
     #[serde(with = "nombre")]
-    pub smic: Par<Montant, Heures>,
+    pub smic: Par<Smic, Heures>,
     pub spectacle: Option<Cle<droit::contexte::IdSpectacle>>,
     #[serde(with = "nombre")]
     pub total_pat: CotisationsDeLEmployeur,
     #[serde(with = "nombre")]
     pub total_sal: CotisationsDuSalarie,
+    /// Le SMIC de ses heures.
+    #[serde(rename = "plafond", with = "nombre")]
+    pub smic_des_heures: Smic,
     #[serde(with = "nombre")]
-    pub plafond: Montant,
-    #[serde(with = "nombre")]
-    pub plafond_urssaf: Montant,
+    pub plafond_urssaf: PlafondDeLaSecuriteSociale,
     /// La part du brut que l'abattement de la CSG a abattue (`calcul::Contenu::part_abattue_csg`), toujours ecrite par le
     /// calcul ; absente, la paie a abattu tout son brut soumis. Elle se lit par `part_abattue_csg()`, nulle part ailleurs.
     #[serde(default, with = "nombre::option")]

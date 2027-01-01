@@ -913,7 +913,7 @@ const MONTANT_TU: &str = "—";
 /// colonne.
 fn ecran_du_livre(l: &documents::etats_paie::LivreDePaie) -> TableauRendu {
     let mut colonnes = vec![ColonneRendue::de_texte("Mois"), ColonneRendue::de_texte("Salarié"), ColonneRendue::discrete("Spectacle")];
-    colonnes.extend(["Brut", "Part salariale", "Part patronale", "Net imposable", "Net à payer avant impôt", "PAS", "Coût employeur"].map(ColonneRendue::de_nombres));
+    colonnes.extend(documents::etats_paie::montants_du_livre().map(ColonneRendue::de_nombres));
     let total = |sorte, titre: &str, t: &documents::etats_paie::Totaux| {
         // Un total n'a pas de mois.
         let mut cellules = vec![None, Some(titre.to_string()), Some(t.bulletins_dit())];
@@ -1051,9 +1051,9 @@ fn exporter(ctx: &Contexte, c: &ChargeExporter, ecrire: bool) -> R<EtatExporte> 
                 .totaux
                 .inconnus()
                 .iter()
-                .map(|(colonne, n)| {
+                .map(|(notion, n)| {
                     let sur = bulletins.saturating_sub(*n);
-                    format!("{} sur {} bulletin{} sur {}", colonne.cle().replace('_', " "), sur, if sur == 1 { "" } else { "s" }, bulletins)
+                    format!("{} sur {} bulletin{} sur {}", notion.nom(), sur, if sur == 1 { "" } else { "s" }, bulletins)
                 })
                 .collect();
             let mut dit = l.avertissements.clone();

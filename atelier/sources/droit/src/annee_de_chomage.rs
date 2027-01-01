@@ -2,7 +2,7 @@ use crate::allocation::{ActiviteReprise, Allocation};
 use crate::emplois::AnnexeChomage;
 use socle::date::{Duree, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, NonNul, Par, PlafondDeLaSecuriteSociale, SalaireDeReferenceDuChomage, Smic, Taux};
 use socle::mois::{Annee, Mois};
 
 /// CE QUE LA PERSONNE PAIE DE CSG ET DE CRDS sur son allocation, selon son revenu fiscal de reference.
@@ -60,13 +60,13 @@ impl socle::liste::ListeFermee for TauxDeCsg {
 pub struct OuvertureDesDroits {
     pub annexe: AnnexeChomage,
     pub allocation: Montant,
-    pub salaire_de_reference: Montant,
+    pub salaire_de_reference: SalaireDeReferenceDuChomage,
     pub heures: Heures,
     pub fin: Jour,
     pub anniversaire: Option<Jour>,
     pub salaires_de_la_periode: Option<Montant>,
     pub jours_travailles: Option<Jours>,
-    pub smic_horaire: Option<Par<Montant, Heures>>,
+    pub smic_horaire: Option<Par<Smic, Heures>>,
     pub csg: Option<TauxDeCsg>,
 }
 
@@ -109,8 +109,8 @@ pub struct FranchiseComptee {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FranchiseDeSalairesComptee {
     pub franchise: FranchiseComptee,
-    pub smic_mensuel: Montant,
-    pub smic_journalier: Montant,
+    pub smic_mensuel: Smic,
+    pub smic_journalier: Smic,
 }
 
 /// CE QUI MANQUE A L'ANNEE pour se compter entiere.
@@ -211,16 +211,16 @@ fn chaque_jour(allocation: Montant) -> Par<Montant, Jours> {
 }
 
 /// LE PLAFOND MENSUEL DE LA SECURITE SOCIALE QUE L'ANNEE `an` PREND.
-pub fn plafond_mensuel_livre(an: Annee) -> R<Option<Montant>> {
+pub fn plafond_mensuel_livre(an: Annee) -> R<Option<PlafondDeLaSecuriteSociale>> {
     Ok(crate::contexte::socle_livre_au(&an.premier_jour())?.ok().map(|s| s.plafond_securite_sociale.mensuel()))
 }
 
 /// LA PARTICIPATION RETRAITE D'UN JOUR sur l'allocation brute `allocation` de l'annexe `annexe`.
-pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: Montant, heures: Heures, allocation: Montant) -> R<(Par<Montant, Jours>, Montant, Montant)> {
+pub fn participation_retraite(t: &Allocation, annexe: AnnexeChomage, salaire: SalaireDeReferenceDuChomage, heures: Heures, allocation: Montant) -> R<(Par<Montant, Jours>, Montant, Montant)> {
     let a = t.activite(annexe);
     let jours = a.heures_par_jour.combien_font(heures).ok_or_else(|| socle::fichiers::absent("heures_par_jour"))?;
     let sjm = match NonNul::de(jours) {
-        Some(jours) => salaire.par(jours),
+        Some(jours) => salaire.montant().par(jours),
         None => return Err(socle::refus!("le salaire journalier moyen ne se calcule pas : aucune heure travaillée")),
     };
     let due = sjm.fois_taux(t.participation.taux) * Jours::UN;
@@ -289,14 +289,14 @@ fn franchise_de_conges(t: &Allocation, jours_travailles: Jours) -> R<FranchiseCo
 }
 
 /// LA FRANCHISE DE SALAIRES.
-fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: Par<Montant, Jours>, smic: Par<Montant, Heures>, mois: Duree<EnMois>) -> R<FranchiseDeSalairesComptee> {
+fn franchise_de_salaires(t: &Allocation, salaires: Montant, sjm: Par<Montant, Jours>, smic: Par<Smic, Heures>, mois: Duree<EnMois>) -> R<FranchiseDeSalairesComptee> {
     let f = &t.franchise_salaires;
     let par_semaine = f.heures_par_semaine;
     let smic_mensuel = crate::contrat_d_apprentissage::smic_mensuel(smic)?;
     let smic_journalier = (smic * par_semaine * Par::d_une_semaine()).au_centime();
     let absent = || socle::fichiers::absent("le SMIC de la franchise de salaires");
-    let des_salaires = salaires.rapportee_a(smic_mensuel).ok_or_else(absent)?.en_coefficient();
-    let du_sjm = sjm.sur(smic_journalier.fois_part(f.smic_journaliers.nombre())).ok_or_else(absent)?.en_coefficient();
+    let des_salaires = salaires.rapportee_a(smic_mensuel.montant()).ok_or_else(absent)?.en_coefficient();
+    let du_sjm = sjm.sur(smic_journalier.montant().fois_part(f.smic_journaliers.nombre())).ok_or_else(absent)?.en_coefficient();
     let jours = f.arrondi.de((Jours::UN * (des_salaires * du_sjm) - f.jours_deduits).max(Jours::ZERO));
     let sur = NonNul::de(mois.min(f.mois_de_repartition).en_nombre()).ok_or_else(|| socle::fichiers::absent("les mois civils de l'indemnisation"))?;
     let par_mois = f.arrondi_du_mois.de(jours.par(sur) * NombreDeMois::UN);
@@ -328,7 +328,7 @@ fn debut_et_delai(t: &Allocation, o: &OuvertureDesDroits) -> R<(Jour, Option<Jou
 }
 
 /// L'ANNEE D'INDEMNISATION de l'ouverture `o`.
-pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], pmss: &dyn Fn(Annee) -> R<Option<Montant>>) -> R<Option<AnneeDeChomage>> {
+pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], pmss: &dyn Fn(Annee) -> R<Option<PlafondDeLaSecuriteSociale>>) -> R<Option<AnneeDeChomage>> {
     let (debut, delai_total) = debut_et_delai(t, o)?;
     let fin = date_anniversaire(o.fin)?;
     if debut > fin {
@@ -391,7 +391,7 @@ pub fn annee(t: &Allocation, o: &OuvertureDesDroits, travail: &[TravailDuMois], 
                     PlafondDuCumul::Inconnu
                 }
                 Some(p) => {
-                    let plafond = t.activite_reprise.cumul.plafonds_mensuels.le_montant(p).au_centime();
+                    let plafond = t.activite_reprise.cumul.plafonds_mensuels.le_montant(p.montant()).au_centime();
                     match s + a_verser > plafond {
                         false => PlafondDuCumul::SousLePlafond(plafond),
                         true => {

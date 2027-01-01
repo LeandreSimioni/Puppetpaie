@@ -815,7 +815,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 }
 
 /// L'indemnite brute d'un jour de maladie, des paies `bruts`, au SMIC horaire du plafond.
-fn montant_de_principe(bruts: &[Montant], smic: Par<Montant, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
+fn montant_de_principe(bruts: &[Montant], smic: Par<Smic, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
     let plafond = p.plafond_du_mois(smic)?;
     Ok(p.indemnite_d_un_jour(au_plafond(bruts, plafond, p), plafond))
 }
@@ -825,7 +825,7 @@ fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant,
     total.par(p.salaire_journalier.diviseur.nombre())
 }
 
-fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesDeLaCaisse) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
+fn montants_d_accident(brut: Montant, pass: PlafondDeLaSecuriteSociale, ij: &IndemnitesDeLaCaisse) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
     let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
     let base = journalier.dans(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
@@ -1085,7 +1085,7 @@ mod tests {
         let p = &ij.principe;
         let m = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Par<Montant, Jours>>(t).unwrap();
-        let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
+        let smic = socle::grandeurs::lu::en_texte::<Par<Smic, Heures>>("12.02").unwrap();
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
         assert_eq!((sous, calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::Accident, ij.principe_accident.plafond.depuis).unwrap().nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.

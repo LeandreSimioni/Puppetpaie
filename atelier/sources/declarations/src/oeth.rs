@@ -36,7 +36,7 @@ pub struct Declaration {
     pub beneficiaires: Effectif,
     pub manquants: Effectif,
     pub coefficient: Coefficient,
-    pub smic: Par<Montant, Heures>,
+    pub smic: Par<Smic, Heures>,
     pub brute: Montant,
     pub nette: Montant,
     /// Les deductions non plafonnees, telles qu'elles se declarent (code -> montant).
@@ -203,7 +203,7 @@ fn montant(v: Option<Montant>, nom: &str, millesime: Annee) -> R<Option<Montant>
 
 /// La declaration d'un millesime, depuis son entree de `config/oeth.json` et le
 /// SMIC horaire brut au 31/12 de ce millesime.
-pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Montant, Heures>) -> R<Declaration> {
+pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Smic, Heures>) -> R<Declaration> {
     let ou = format!("La déclaration OETH de {}", millesime);
     let calculs = droit::grammaire::calculs()?;
     let r = &calculs.mesures.travailleurs_handicapes;
@@ -408,7 +408,7 @@ d'une entreprise créée à ce seuil, L5212-4 ; seuil pas encore franchi, L. 130
 
 /// Le SMIC horaire brut au 31/12 du millesime (D5212-20, dernier alinea) : national,
 /// lu dans le bareme livre ; un bareme sans valeur ce jour-la refuse (`SansValeur`).
-pub fn smic_au_31_decembre(millesime: Annee) -> R<Par<Montant, Heures>> {
+pub fn smic_au_31_decembre(millesime: Annee) -> R<Par<Smic, Heures>> {
     droit::contexte::smic(&millesime.dernier_jour())
 }
 

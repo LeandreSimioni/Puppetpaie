@@ -10,7 +10,7 @@ use crate::plafonds::{plafonnees, Journalier};
 
 pub(crate) type Bases = BTreeMap<Assiette, Montant>;
 
-pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegree, retraite: Option<&Regularisees>, apres_deduction: Option<Montant>, journalier: &Journalier) -> R<Bases> {
+pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: AssietteDeLaCsg, r: &Reintegree, retraite: Option<&Regularisees>, apres_deduction: Option<Montant>, journalier: &Journalier) -> R<Bases> {
     let (nat, bar) = (e.nature, e.bareme);
     let (brut, qui_s_abat, cotise, plafond_urssaf) = (a.brut.montant(), a.qui_s_abat, r.cotise, e.plafond_urssaf);
     let regularisees = r.plafonnees.regularisees;
@@ -20,7 +20,7 @@ pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegre
     let mut bases = Bases::new();
     bases.insert(Assiette::Brut, cotise);
     bases.insert(Assiette::BrutCs, a.des_conges);
-    bases.insert(Assiette::Csg, base_csg);
+    bases.insert(Assiette::Csg, base_csg.montant());
     bases.insert(Assiette::BrutX115, majoree(cotise, maj115)?);
     bases.insert(Assiette::BrutX110, majoree(cotise, maj110)?);
     if bar.forfait_social_est_du()? {
@@ -55,7 +55,7 @@ pub(crate) fn bases(e: &Entrees, a: &Assiettes, base_csg: Montant, r: &Reintegre
         bases.insert(Assiette::CetMensuelle, regularisees.cet);
         bases.insert(Assiette::T1T2Mensuelle, regularisees.t1_t2);
     } else {
-        let t1 = if apres_deduction.is_some() { brut.min(plafond_urssaf) } else { regularisees.t1 };
+        let t1 = if apres_deduction.is_some() { brut.min(plafond_urssaf.montant()) } else { regularisees.t1 };
         bases.insert(Assiette::BrutPlafonne, t1);
         bases.insert(Assiette::BrutX115Plafonne, majoree(t1, maj115)?);
         bases.insert(Assiette::BrutChomage, brut_chomage);

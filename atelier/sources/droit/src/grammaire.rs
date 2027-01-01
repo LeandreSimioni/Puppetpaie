@@ -680,8 +680,8 @@ impl Calcul {
     }
 
     /// Ce qu'il donne sous ce plafond.
-    pub fn sous(&self, remuneration: Montant, plafond: Montant) -> Montant {
-        self.de(remuneration, &|n| plafond * n)
+    pub fn sous(&self, remuneration: Montant, plafond: socle::grandeurs::PlafondDeLaSecuriteSociale) -> Montant {
+        self.de(remuneration, &|n| plafond.montant() * n)
     }
 
     fn tranche(&self) -> Tranche {

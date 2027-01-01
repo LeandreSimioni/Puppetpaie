@@ -285,7 +285,7 @@ fn aide_de_l_annexe(
     fiche: Option<FicheLue>,
     salarie: Option<droit::minima::SalarieLu>,
     jour: &Jour,
-    smic: Option<socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Heures>>,
+    smic: Option<socle::grandeurs::Par<socle::grandeurs::Smic, socle::grandeurs::Heures>>,
 ) -> R<AideDeLAnnexe> {
     let idcc = &f.idcc;
     let titre = titre_de(f.convention()?, &a.annexe)?;

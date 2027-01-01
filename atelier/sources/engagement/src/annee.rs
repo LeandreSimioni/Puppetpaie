@@ -69,7 +69,7 @@ pub struct Impose {
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
     pub net_imposable: Option<NetImposable>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
-    pub impot: Option<Montant>,
+    pub impot: Option<ImpotPreleve>,
 }
 
 impl Impose {

@@ -27,13 +27,13 @@ pub struct Entrees<'a> {
     // Le droit du jour.
     pub bareme: &'a Pile,
     pub heures_d_un_jour_sans_horaire: Par<Heures, Jours>,
-    pub smic: Par<Montant, Heures>,
+    pub smic: Par<Smic, Heures>,
     // Les plafonds.
     /// Le plafond de la paie, corrige a la quotite d'un temps partiel.
-    pub plafond_urssaf: Montant,
+    pub plafond_urssaf: PlafondDeLaSecuriteSociale,
     /// Le plafond que la sante d'un salarie paye au mois prend, sans la correction du temps partiel ; `None` : il n'est pas
     /// paye au mois.
-    pub plafond_sante: Option<Montant>,
+    pub plafond_sante: Option<PlafondDeLaSecuriteSociale>,
     /// Le plafond journalier de l'assiette des Conges Spectacles, quand un accord lie la compagnie.
     pub plafond_des_conges: Option<Par<Montant, Jours>>,
     pub perdu_aux_conges: Option<Montant>,

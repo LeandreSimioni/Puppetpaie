@@ -7,7 +7,7 @@ use crate::mots::TextesDesValeursDatees;
 use crate::source::Fondement;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, PlafondDeLaSecuriteSociale, Smic};
 use socle::mois::Annee;
 use socle::valeur_de_texte::Fois;
 
@@ -53,9 +53,9 @@ impl<V> ValeursDatees<V> {
 /// LE SMIC HORAIRE ET LES DEUX PLAFONDS, tels que leurs textes les relevent.
 #[derive(Debug, Clone)]
 pub struct Relevements {
-    pub smic: ValeursDatees<Par<Montant, Heures>>,
-    pub plafond_mensuel: ValeursDatees<Montant>,
-    pub plafond_journalier: ValeursDatees<Par<Montant, Jours>>,
+    pub smic: ValeursDatees<Par<Smic, Heures>>,
+    pub plafond_mensuel: ValeursDatees<PlafondDeLaSecuriteSociale>,
+    pub plafond_journalier: ValeursDatees<Par<PlafondDeLaSecuriteSociale, Jours>>,
 }
 
 const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);
@@ -97,7 +97,7 @@ impl Lecteur<'_> {
         }
     }
 
-    fn smic(&self, t: &TextesDesValeursDatees, formules: &mut Vec<String>) -> R<ValeursDatees<Par<Montant, Heures>>> {
+    fn smic(&self, t: &TextesDesValeursDatees, formules: &mut Vec<String>) -> R<ValeursDatees<Par<Smic, Heures>>> {
         let sujets = [Lu::Regle(Regle::LeSmic), notion("releve"), Lu::DesFrais(MotDesFrais::Fait(Fait::EnMetropole)), notion("departement_d_outre_mer"), notion("heure")];
         let releves = t.smic.iter().map(|textes| {
             self.selon(textes, &sujets, formules, |x| {
@@ -108,7 +108,7 @@ impl Lecteur<'_> {
         let releves = releves.collect::<R<Vec<_>>>()?;
         let (premiere, fin) = self.ligne_du_boss(&t.smic_du_boss, &[Lu::Regle(Regle::LeSmicHoraire)], formules)?;
         self.jusqu_au_suivant(&t.smic_du_boss, fin, &releves)?;
-        let par_heure = |v: ValeurDatee<Montant>| ValeurDatee { a_compter_du: v.a_compter_du, valeur: v.valeur.par(NonNul::une()), source: v.source };
+        let par_heure = |v: ValeurDatee<Montant>| ValeurDatee { a_compter_du: v.a_compter_du, valeur: Smic::dit(v.valeur).par(NonNul::une()), source: v.source };
         self.suite(std::iter::once(premiere).chain(releves).map(par_heure).collect())
     }
 
@@ -137,10 +137,11 @@ impl Lecteur<'_> {
         if let Some(s) = orphelin.and_then(|f| f.sources().first().copied()) {
             return Err(self.faute(s, "le plafond du jour et celui du mois ne commencent pas ensemble"));
         }
-        let d_un_jour = |v: ValeurDatee<Montant>| ValeurDatee { a_compter_du: v.a_compter_du, valeur: v.valeur.par(NonNul::une()), source: v.source };
+        let d_un_jour = |v: ValeurDatee<Montant>| ValeurDatee { a_compter_du: v.a_compter_du, valeur: PlafondDeLaSecuriteSociale::dit(v.valeur).par(NonNul::une()), source: v.source };
+        let d_un_mois = |v: ValeurDatee<Montant>| ValeurDatee { a_compter_du: v.a_compter_du, valeur: PlafondDeLaSecuriteSociale::dit(v.valeur), source: v.source };
         Ok(Relevements {
             smic,
-            plafond_mensuel: self.suite(std::iter::once(mensuel).chain(par_mois).collect())?,
+            plafond_mensuel: self.suite(std::iter::once(mensuel).chain(par_mois).map(d_un_mois).collect())?,
             plafond_journalier: self.suite(std::iter::once(journalier).chain(par_jour).map(d_un_jour).collect())?,
         })
     }

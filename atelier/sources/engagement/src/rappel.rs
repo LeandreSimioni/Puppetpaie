@@ -46,7 +46,7 @@ pub struct RappelCotise {
     #[serde(with = "nombre")]
     pub brut: Brut,
     #[serde(with = "nombre")]
-    pub base_csg: Montant,
+    pub base_csg: AssietteDeLaCsg,
     /// Ce qu'il ajoute a la part du brut que l'abattement de la CSG abat (`calcul::Contenu::part_abattue_csg`), que la
     /// masse de l'annee compte (`calcul::ajouter_a_l_annee`).
     #[serde(with = "nombre")]
@@ -159,8 +159,8 @@ impl RappelCotise {
         c.deduction_forfaitaire = self.deduction_forfaitaire.clone();
         c.brut = self.brut;
         // Il n'ouvre aucun plafond (BOSS, assiette generale, § 920, l. 1229-1231 : « aucun plafond n'est applicable »).
-        c.plafond = Montant::ZERO;
-        c.plafond_urssaf = Montant::ZERO;
+        c.smic_des_heures = Smic::ZERO;
+        c.plafond_urssaf = PlafondDeLaSecuriteSociale::ZERO;
         c.part_abattue_csg = self.part_abattue_csg;
         c.prevoyance_reintegree = crate::paie_ecrite::reintegree_ecrite(self.prevoyance_reintegree);
         c.base_csg = self.base_csg;
@@ -349,9 +349,9 @@ pub fn contrat_fini_au_mois(contrat: &Paie, mois: Mois) -> Paie {
     c.engagement.jours = socle::grandeurs::Jours::ZERO;
     c.engagement.heures = None;
     c.brut = Brut::ZERO;
-    c.base_csg = Montant::ZERO;
-    c.plafond = Montant::ZERO;
-    c.plafond_urssaf = Montant::ZERO;
+    c.base_csg = AssietteDeLaCsg::ZERO;
+    c.smic_des_heures = Smic::ZERO;
+    c.plafond_urssaf = PlafondDeLaSecuriteSociale::ZERO;
     c.part_abattue_csg = Montant::ZERO;
     c.prevoyance_reintegree = Montant::ZERO;
     c.heures = socle::grandeurs::Heures::ZERO;

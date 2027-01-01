@@ -13,7 +13,7 @@ use socle::date::Jour;
 use socle::mois::Mois;
 use socle::fichiers::repr;
 use socle::echec::R;
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::{ImpotPreleve, Montant, Taux};
 
 /// UN TAUX DE PAS, dans la forme de la norme (S21.G00.50.006 : un ou deux chiffres, un point, deux chiffres,
 /// `[0-9]{1,2}\.[0-9]{2}`, `formats-dsn-*-base.json` ; `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`). Il se lit
@@ -49,8 +49,8 @@ impl TauxDePas {
     }
 
     /// Le prelevement que ce taux prend sur le montant soumis `soumis`, exact (`Montant::au_centime` le fixe).
-    pub fn prelevement(self, soumis: Montant) -> Montant {
-        soumis.fois_taux(self.0)
+    pub fn prelevement(self, soumis: Montant) -> ImpotPreleve {
+        ImpotPreleve::dit(soumis.fois_taux(self.0))
     }
 }
 
@@ -297,18 +297,18 @@ pub struct Versement {
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub montant_soumis: Montant,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub prelevement: Montant,
+    pub prelevement: ImpotPreleve,
     /// LA RETENUE A LA SOURCE d'un salarie domicilie hors de France (CGI 182 A et 182 A bis), a la place du
     /// prelevement (`non_resident`) : retenue sur la paie, elle se declare en cotisation 077 (S21.G00.81) et se verse au
     /// Tresor, pas a la DGFiP du prelevement. Vide pour un salarie domicilie en France, et pour celui dont une convention
     /// reserve l'impot a son pays.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
-    pub retenue_non_resident: Option<Montant>,
+    pub retenue_non_resident: Option<ImpotPreleve>,
 }
 
 impl Versement {
     /// L'impot que la paie retient au salarie : le prelevement, ou la retenue d'un salarie domicilie hors de France.
-    pub fn impot_retenu(&self) -> Montant {
+    pub fn impot_retenu(&self) -> ImpotPreleve {
         match self.retenue_non_resident {
             Some(r) => self.prelevement + r,
             None => self.prelevement,
@@ -396,7 +396,7 @@ pub fn du_versement(
 /// LE PRELEVEMENT D'UN VERSEMENT AU TAUX QUE LA DGFiP A TRANSMIS `taux` : le montant soumis (la remuneration nette fiscale
 /// au centime, sans abattement) et l'impot preleve au centime. Le chemin d'un taux recu (`du_versement`), et celui d'un
 /// taux qu'une paie importee imprime (`engagement::etats::pas_au_taux_imprime`).
-pub fn au_taux_transmis(taux: TauxDePas, remuneration_nette_fiscale: Montant) -> (Montant, Montant) {
+pub fn au_taux_transmis(taux: TauxDePas, remuneration_nette_fiscale: Montant) -> (Montant, ImpotPreleve) {
     // UNE REMUNERATION NETTE FISCALE NEGATIVE N'EST PAS UNE ASSIETTE NEGATIVE. Fiche DSN 1810 « Remuneration nette fiscale
     // negative » (`atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche1810-rnf-negative-pas-20250322.txt`) :
     // « La rubrique « Montant soumis au PAS - S21.G00.50.013 » ne peut pas etre renseignee avec une valeur negative. Il
@@ -442,7 +442,7 @@ impl std::ops::Add for BaseDeLaRetenue {
 }
 
 /// La retenue d'un mois de `base`, au tarif du jour ou la paie se verse (`verse_le`).
-pub fn retenue_du_mois(verse_le: Jour, base: BaseDeLaRetenue) -> R<Montant> {
+pub fn retenue_du_mois(verse_le: Jour, base: BaseDeLaRetenue) -> R<ImpotPreleve> {
     let calculs = crate::grammaire::calculs()?;
     let dite = &calculs.retenue_des_non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
@@ -469,20 +469,20 @@ pub fn retenue_du_mois(verse_le: Jour, base: BaseDeLaRetenue) -> R<Montant> {
     let artistes = abattu(base.artistes, dite.des_artistes.abattement).au_centime();
     retenue += artistes * dite.des_artistes.taux.en_coefficient();
     let retenue = retenue.au_centime();
-    Ok(if retenue <= dite.sans_retenue_jusqu_a { Montant::ZERO } else { retenue })
+    Ok(ImpotPreleve::dit(if retenue <= dite.sans_retenue_jusqu_a { Montant::ZERO } else { retenue }))
 }
 
 /// LE VERSEMENT D'UNE PAIE D'UN SALARIE DOMICILIE HORS DE FRANCE : ni taux ni prelevement (CGI 204 D ; fiche
 /// net-entreprises 2981, l. 82-96 : 50.006, 50.009 et 50.013 a 0.00, 50.007 « 13 - Barème mensuel métropole ») ; sa
 /// retenue (`retenue_du_mois`), sauf si une convention reserve l'impot a son pays (`retenue` vide).
-pub fn non_resident(retenue: Option<Montant>) -> Versement {
+pub fn non_resident(retenue: Option<ImpotPreleve>) -> Versement {
     Versement {
         taux: TauxDePas::ZERO,
         type_taux: Some(TypeDeTauxPas::BaremeMensuelMetropole),
         identifiant: None,
         abattement: Montant::ZERO,
         montant_soumis: Montant::ZERO,
-        prelevement: Montant::ZERO,
+        prelevement: ImpotPreleve::ZERO,
         retenue_non_resident: retenue,
     }
 }

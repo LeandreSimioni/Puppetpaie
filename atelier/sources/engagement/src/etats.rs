@@ -619,7 +619,7 @@ pub struct ChiffresDUneReprise {
     /// Le salaire brut (`PaieVersee::brut_lu`).
     pub brut: Option<Brut>,
     pub(crate) cotisee: Option<Montant>,
-    pub base_csg: Option<Montant>,
+    pub base_csg: Option<AssietteDeLaCsg>,
     pub base_brute_deplafonnee: Option<Montant>,
     /// L'assiette de la taxe d'apprentissage que sa DSN deposee declare (bloc 81, cotisation 130).
     pub assiette_taxe_apprentissage: Option<Montant>,
@@ -1746,12 +1746,12 @@ impl PaieDuMois {
         self.montant(Paie::cout_employeur_verse, |p| p.cout_employeur)
     }
 
-    pub fn plafond(&self) -> Option<Montant> {
-        self.montant(|p| p.plafond, |p| p.plafond)
+    pub fn plafond(&self) -> Option<PlafondDeLaSecuriteSociale> {
+        self.montant(|p| p.plafond_urssaf, |p| p.plafond)
     }
 
     /// L'assiette de la CSG : celle du calcul, ou celle que les pieces disent ; une assiette en heures se refuse.
-    pub fn base_csg(&self) -> R<Option<Montant>> {
+    pub fn base_csg(&self) -> R<Option<AssietteDeLaCsg>> {
         match self {
             PaieDuMois::Validee(p) => Ok(Some(p.base_csg)),
             PaieDuMois::Importee(p) => p.bases.get(&droit::assiette::Assiette::Csg).map(|b| b.en_euros(droit::assiette::Assiette::Csg)).transpose(),

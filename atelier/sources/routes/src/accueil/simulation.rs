@@ -31,7 +31,7 @@ use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
 use socle::forme::Nombre;
-use socle::grandeurs::{Cachets, Effectif, Jours, Montant, NonNul, ParUnite, Services, StrictementPositif, Taux, Unites};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Grandeur, ImpotPreleve, Jours, NetApresImpot, NetAvantImpot, Montant, NonNul, ParUnite, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
@@ -163,19 +163,19 @@ impl Dite for PaieSimulee {
 
 /// UN MONTANT DE LA SIMULATION, tel qu'il se compte et tel qu'il se lit (« 249,16 € »).
 #[derive(Debug, Clone, Serialize)]
-pub struct MontantDit {
+pub struct MontantDit<N: Grandeur> {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    pub montant: Montant,
+    pub montant: N,
     pub dit: String,
 }
 
-impl MontantDit {
-    fn de(m: Montant) -> MontantDit {
+impl<N: Grandeur + socle::texte::EnEuros> MontantDit<N> {
+    fn de(m: N) -> MontantDit<N> {
         MontantDit { montant: m, dit: socle::texte::euros(m) }
     }
 
     /// Le montant, s'il n'est pas nul.
-    fn non_nul(m: Montant) -> Option<MontantDit> {
+    fn non_nul(m: N) -> Option<MontantDit<N>> {
         (!m.est_nul()).then(|| MontantDit::de(m))
     }
 }
@@ -184,22 +184,22 @@ impl MontantDit {
 /// et le net apres impot quand le taux est dit.
 #[derive(Debug, Serialize)]
 pub struct ChiffresDeLaPaie {
-    pub net: MontantDit,
-    pub brut: MontantDit,
-    pub cout: MontantDit,
+    pub net: MontantDit<NetAvantImpot>,
+    pub brut: MontantDit<Brut>,
+    pub cout: MontantDit<CoutEmployeur>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub impot: Option<MontantDit>,
+    pub impot: Option<MontantDit<ImpotPreleve>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub net_apres_impot: Option<MontantDit>,
+    pub net_apres_impot: Option<MontantDit<NetApresImpot>>,
 }
 
 /// LES DEUX BARRES : le cout, complet, au-dessus ; dessous, ses trois parts, le net, les cotisations
 /// salariales et les cotisations patronales (le net et les salariales font le brut).
 #[derive(Debug, Serialize)]
 pub struct BarresDeLaPaie {
-    pub net: MontantDit,
-    pub salariales: MontantDit,
-    pub patronales: MontantDit,
+    pub net: MontantDit<NetAvantImpot>,
+    pub salariales: MontantDit<CotisationsDuSalarie>,
+    pub patronales: MontantDit<CotisationsDeLEmployeur>,
 }
 
 /// LE DETAIL DES COTISATIONS, famille par famille du bareme (`LigneCotisation::famille`), par total decroissant ; le
@@ -207,7 +207,7 @@ pub struct BarresDeLaPaie {
 #[derive(Debug, Serialize)]
 pub struct DetailDeLaPaie {
     pub familles: Vec<PartDUneFamille>,
-    pub net: MontantDit,
+    pub net: MontantDit<NetAvantImpot>,
     pub en_tout: EnTout,
 }
 
@@ -217,19 +217,19 @@ pub struct DetailDeLaPaie {
 pub struct PartDUneFamille {
     pub famille: droit::forme_bareme::FamilleDeCotisation,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub salariale: Option<MontantDit>,
+    pub salariale: Option<MontantDit<CotisationsDuSalarie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub patronale: Option<MontantDit>,
-    pub total: MontantDit,
+    pub patronale: Option<MontantDit<CotisationsDeLEmployeur>>,
+    pub total: MontantDit<Montant>,
 }
 
 /// LA LIGNE « EN TOUT » DU DETAIL : les cotisations salariales, les cotisations patronales, et le cout (le net, et les
 /// deux).
 #[derive(Debug, Serialize)]
 pub struct EnTout {
-    pub salariale: MontantDit,
-    pub patronale: MontantDit,
-    pub total: MontantDit,
+    pub salariale: MontantDit<CotisationsDuSalarie>,
+    pub patronale: MontantDit<CotisationsDeLEmployeur>,
+    pub total: MontantDit<CoutEmployeur>,
 }
 
 /// CE QUE LA PAIE COMPTE POUR LES DROITS D'UN INTERMITTENT (`engagement::cumul::ce_que_compte_la_paie`) : ses cachets,
@@ -759,17 +759,17 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         None => None,
     };
     let (impot, net_apres_impot) = match &impot_du_bulletin {
-        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer_verse().apres(i.montant).montant()))),
+        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer_verse().apres(i.montant)))),
         None => (None, None),
     };
     let chiffres = ChiffresDeLaPaie {
-        net: MontantDit::de(p.net_a_payer_verse().montant()),
-        brut: MontantDit::de(p.brut_verse().montant()),
-        cout: MontantDit::de(p.cout_employeur_verse().montant()),
+        net: MontantDit::de(p.net_a_payer_verse()),
+        brut: MontantDit::de(p.brut_verse()),
+        cout: MontantDit::de(p.cout_employeur_verse()),
         impot,
         net_apres_impot,
     };
-    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer_verse().montant()), salariales: MontantDit::de(p.cotisations_salariales_versees().montant()), patronales: MontantDit::de(p.cotisations_patronales_versees().montant()) };
+    let barres = BarresDeLaPaie { net: MontantDit::de(p.net_a_payer_verse()), salariales: MontantDit::de(p.cotisations_salariales_versees()), patronales: MontantDit::de(p.cotisations_patronales_versees()) };
 
     // Les familles du bareme : les lignes d'une meme famille n'en font qu'une.
     let mut parts: Vec<(droit::forme_bareme::FamilleDeCotisation, Montant, Montant)> = Vec::new();
@@ -786,12 +786,12 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
     parts.sort_by(|a, b| (b.1 + b.2).cmp(&(a.1 + a.2)));
     let familles = parts
         .into_iter()
-        .map(|(famille, s, q)| PartDUneFamille { famille, salariale: MontantDit::non_nul(s), patronale: MontantDit::non_nul(q), total: MontantDit::de(s + q) })
+        .map(|(famille, s, q)| PartDUneFamille { famille, salariale: MontantDit::non_nul(CotisationsDuSalarie::dit(s)), patronale: MontantDit::non_nul(CotisationsDeLEmployeur::dit(q)), total: MontantDit::de(s + q) })
         .collect();
     let detail = DetailDeLaPaie {
         familles,
-        net: MontantDit::de(p.net_a_payer_verse().montant()),
-        en_tout: EnTout { salariale: MontantDit::de(p.cotisations_salariales_versees().montant()), patronale: MontantDit::de(p.cotisations_patronales_versees().montant()), total: MontantDit::de(p.cout_employeur_verse().montant()) },
+        net: MontantDit::de(p.net_a_payer_verse()),
+        en_tout: EnTout { salariale: MontantDit::de(p.cotisations_salariales_versees()), patronale: MontantDit::de(p.cotisations_patronales_versees()), total: MontantDit::de(p.cout_employeur_verse()) },
     };
 
     let droits = engagement::cumul::ce_que_compte_la_paie(ctx, p)?.map(|d| {

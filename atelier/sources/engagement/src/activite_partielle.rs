@@ -8,7 +8,7 @@ use droit::fiche::Lue;
 use droit::grammaire::mesures::{ActivitePartielle, ValeurDatee};
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Coefficient, Heures, Montant, NombreDeMois, Par};
 use socle::texte::{euros_du_taux, virgule};
 
 use droit::avis::{textes, Avis};
@@ -22,7 +22,7 @@ pub const INDEMNITE: droit::catalogue::RubriqueDuMois = droit::catalogue::Rubriq
 pub(crate) struct TermesDeLHeure {
     /// Le salaire mensuel, sa prime d'anciennete comprise, et la duree mensuelle qu'il paie : ce qu'il aurait touche en
     /// travaillant.
-    pub salaire: Par<Montant, NombreDeMois>,
+    pub salaire: Par<Brut, NombreDeMois>,
     pub quotite: Par<Heures, NombreDeMois>,
     pub partiel: bool,
     /// Un contrat d'apprentissage ou de professionnalisation en cours.
@@ -67,7 +67,7 @@ pub(crate) struct HeureChomee {
     pub minimum_a_verifier: bool,
 }
 
-pub(crate) fn heure_chomee(du_jour: &RegleDuJour, smic: Par<Montant, Heures>, t: &TermesDeLHeure) -> Option<HeureChomee> {
+pub(crate) fn heure_chomee(du_jour: &RegleDuJour, smic: Par<Smic, Heures>, t: &TermesDeLHeure) -> Option<HeureChomee> {
     let regle = &du_jour.regle;
     let salaire = t.salaire_horaire()?;
     let compte = salaire.min(regle.indemnite.plafond.le_prix_de(smic));

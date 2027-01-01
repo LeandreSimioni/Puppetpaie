@@ -16,7 +16,7 @@ use socle::fichiers::CheminRelatif;
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
 use socle::valeur_de_texte::{MajorationDeSalaire, Mots};
-use socle::grandeurs::{HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul};
+use socle::grandeurs::{HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul, SalaireDeReferenceDeLaRupture};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -659,9 +659,9 @@ pub fn delai_de_prevenance(debut: &Jour, notification: &Jour) -> R<DelaiDePreven
 /// Le salaire de reference de l'indemnite de licenciement : ses deux formules, et celle qui est retenue.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SalaireDeReference {
-    pub moyenne_12_mois: Montant,
-    pub tiers_3_mois: Montant,
-    pub retenu: Montant,
+    pub moyenne_12_mois: SalaireDeReferenceDeLaRupture,
+    pub tiers_3_mois: SalaireDeReferenceDeLaRupture,
+    pub retenu: SalaireDeReferenceDeLaRupture,
     /// Laquelle des deux, telle que la phrase la dit.
     pub regle: String,
 }
@@ -761,9 +761,9 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
     let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
     let tiers = regle.part.de(ordinaire + licenciement.prime_annuelle.de(primes, regle.mois_proches)).au_centime();
     Ok(SalaireDeReference {
-        moyenne_12_mois: moyenne,
-        tiers_3_mois: tiers,
-        retenu: regle.formule.de(moyenne, tiers),
+        moyenne_12_mois: SalaireDeReferenceDeLaRupture::dit(moyenne),
+        tiers_3_mois: SalaireDeReferenceDeLaRupture::dit(tiers),
+        retenu: SalaireDeReferenceDeLaRupture::dit(regle.formule.de(moyenne, tiers)),
         regle: match moyenne >= tiers {
             true => format!("la moyenne des {} derniers mois", regle.derniers_mois.compte()),
             false => format!("{} des {} derniers mois", regle.part, regle.mois_proches.compte()),
@@ -775,7 +775,7 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
 /// l'indemnite sue due, car sans paies precedentes il refuse. De meme pour chaque indemnite de fin de CDI.
 pub fn indemnite_licenciement(
     anciennete: Anciennete,
-    reference: &mut dyn FnMut() -> R<Montant>,
+    reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>,
     motif_rupture: Option<MotifDeRupture>,
 ) -> R<IndemniteLegale> {
     let r = &fin_de_contrat()?.licenciement;
@@ -794,7 +794,7 @@ pub fn indemnite_licenciement(
 
 /// CE QUE LA CSG LAISSE D'UNE INDEMNITE DE LICENCIEMENT QUE LA LOI NE DOIT PAS. `mensuel` : le salaire de son contrat ;
 /// `reference` ne se lit que quand l'anciennete y est, car sans paies precedentes il refuse.
-pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<Montant>) -> R<Montant> {
+pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<Montant> {
     let fin = fin_de_contrat()?;
     if !fin.licenciement.droit.ouvert(anciennete) {
         return Ok(fin.regime.csg_sans_l_anciennete.de(mensuel));
@@ -803,17 +803,17 @@ pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, ref
 }
 
 /// L'INDEMNITE SPECIALE DE LICENCIEMENT de l'inaptitude d'origine professionnelle ; `reference` est son salaire a elle.
-pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
+pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<IndemniteLegale> {
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
     let montant = fin_de_contrat()?.licenciement.inaptitude_professionnelle.de(montant);
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
 /// Le bareme de la loi, sans condition ni exclusion, et l'anciennete qu'il compte.
-fn bareme_licenciement(anciennete: Anciennete, reference: Montant) -> R<(Montant, Anciennete)> {
+fn bareme_licenciement(anciennete: Anciennete, reference: SalaireDeReferenceDeLaRupture) -> R<(Montant, Anciennete)> {
     let licenciement = &fin_de_contrat()?.licenciement;
     let comptee = licenciement.annee_incomplete.de(anciennete);
-    Ok(((reference * par_tranches(&licenciement.tranches, comptee))?, comptee))
+    Ok(((reference.montant() * par_tranches(&licenciement.tranches, comptee))?, comptee))
 }
 
 // ------------------------------------- les trois autres fins d'un CDI
@@ -876,7 +876,7 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
 
 /// L'indemnite de mise a la retraite : le bareme du licenciement, sans ses
 /// exclusions de motif.
-pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
+pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<IndemniteLegale> {
     let fin = fin_de_contrat()?;
     let droit = &fin.licenciement.droit;
     if !droit.ouvert(anciennete) {
@@ -890,7 +890,7 @@ pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn 
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
-pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<PlancherDeLaRupture> {
+pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<PlancherDeLaRupture> {
     let fin = fin_de_contrat()?;
     let licenciement = &fin.licenciement;
     if !licenciement.droit.ouvert(anciennete) {
@@ -922,7 +922,7 @@ pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut
 
 /// L'indemnite de depart volontaire a la retraite : un PALIER, pas un cumul,
 /// et rien sous le premier.
-pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteDuDepart> {
+pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<IndemniteDuDepart> {
     let paliers = &fin_de_contrat()?.depart_a_la_retraite.paliers;
     let Some(premier) = paliers.first() else {
         return Err(socle::echec::livree(&BASE, "depart_a_la_retraite.paliers"));
@@ -933,7 +933,7 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
     };
     let mois = palier.mois_de_salaire;
     Ok(IndemniteDuDepart {
-        montant: (reference()? * mois)?,
+        montant: (reference()?.montant() * mois)?,
         du: true,
         mois,
         palier: Some(palier.debut()),

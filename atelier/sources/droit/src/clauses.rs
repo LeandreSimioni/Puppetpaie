@@ -12,7 +12,7 @@ use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
 use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots, Rang};
 use socle::forme::AuMoinsUn;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, NombreDeMois, Par, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, NombreDeMois, Par, SalaireDeReferenceDeLaRupture, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -996,8 +996,8 @@ impl MoisLus {
         MoisLus { lectures: vec![(Lecture::Convention, mois)], pourquoi: None, selon }
     }
 
-    fn en_montants(&self, reference: &mut dyn FnMut() -> R<Montant>) -> R<Vec<(Lecture, Montant)>> {
-        self.lectures.iter().map(|(l, mois)| Ok((*l, if *mois > MoisDeSalaire::ZERO { (reference()? * *mois)? } else { Montant::ZERO }))).collect()
+    fn en_montants(&self, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<Vec<(Lecture, Montant)>> {
+        self.lectures.iter().map(|(l, mois)| Ok((*l, if *mois > MoisDeSalaire::ZERO { (reference()?.montant() * *mois)? } else { Montant::ZERO }))).collect()
     }
 }
 
@@ -1082,7 +1082,7 @@ pub fn indemnite_licenciement(
     annexe: Option<AnnexeConvention>,
     prof: &Profil,
     anciennete: Anciennete,
-    reference: &mut dyn FnMut() -> R<Montant>,
+    reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>,
     motif: Option<MotifDeRupture>,
     age: Option<Anciennete>,
 ) -> R<Indemnite> {
@@ -1144,7 +1144,7 @@ impl Retraite {
     }
 }
 
-pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: Anciennete, age: Option<Anciennete>, reference: &mut dyn FnMut() -> R<Montant>) -> R<Retraite> {
+pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: Anciennete, age: Option<Anciennete>, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<Retraite> {
     let t = table()?;
     let Some(conv) = t.convention(idcc) else {
         return Ok(Retraite::sans_montant(false, non_relevees(idcc), par_la_loi()?));

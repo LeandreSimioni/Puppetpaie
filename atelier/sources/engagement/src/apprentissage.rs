@@ -17,7 +17,7 @@ use crate::saisie::Carte;
 use crate::Engagement;
 
 /// L'EXONERATION DE LA PAIE `eng`, au SMIC horaire `smic` ; `None` : ce n'est pas la paie d'un apprenti.
-pub(crate) fn exoneration(eng: &Engagement, smic: Par<Montant, Heures>) -> R<Option<regles::Exoneration>> {
+pub(crate) fn exoneration(eng: &Engagement, smic: Par<Smic, Heures>) -> R<Option<regles::Exoneration>> {
     match eng.formation_en_cours()? {
         Some(_) => regles::exoneration(eng.contrat().debut(), &eng.periode_payee()?, smic).map(Some),
         None => Ok(None),

@@ -1,15 +1,33 @@
 //! LES NOTIONS DE LA PAIE : ce qu'un texte nomme et que la paie calcule. Chacune a son type, et la liste est fermee
-//! (`Notion`) : c'est en elles que le compilateur des textes traduit un mot qui entre dans un calcul.
+//! (`Notion`) : c'est en elles que le compilateur des textes traduit un mot qui entre dans un calcul, et c'est d'elles
+//! qu'une ligne montree tire son nom (`Notion::nom`).
 
-use super::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Montant, NetAvantImpot, NetApresImpot, NetDeclareEnDsn, NetImposable, NetSocial};
+use super::{
+    AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Fractionnable, Grandeur, ImpotPreleve, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, Par,
+    PlafondDeLaSecuriteSociale, SalaireDeReferenceDeLaRupture, SalaireDeReferenceDuChomage, Smic,
+};
 
 /// Une grandeur qui est une notion de la paie.
-pub trait DeLaPaie: Grandeur {
+pub trait DeLaPaie: EnCentimes {
     const NOTION: Notion;
+
+    /// Les euros qu'elle vaut.
+    fn en_montant(self) -> Montant;
+}
+
+/// Une somme en euros, notion de la paie ou non.
+pub trait EnCentimes: Fractionnable {
+    fn arrondie_au_centime(self) -> Self;
+}
+
+impl EnCentimes for Montant {
+    fn arrondie_au_centime(self) -> Montant {
+        self.au_centime()
+    }
 }
 
 macro_rules! notions {
-    ($($nom:ident),*) => {
+    ($($nom:ident = $cle:literal, $dit:literal;)*) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
         pub enum Notion {
             $($nom,)*
@@ -17,11 +35,35 @@ macro_rules! notions {
 
         impl Notion {
             pub const TOUTES: &'static [Notion] = &[$(Notion::$nom),*];
+
+            /// Sa cle dans une reponse, et dans un fichier exporte.
+            pub const fn cle(self) -> &'static str {
+                match self {
+                    $(Notion::$nom => $cle,)*
+                }
+            }
+
+            /// Son nom a l'ecran et dans un tableau.
+            pub const fn nom(self) -> &'static str {
+                match self {
+                    $(Notion::$nom => $dit,)*
+                }
+            }
         }
 
         $(
+        impl EnCentimes for $nom {
+            fn arrondie_au_centime(self) -> $nom {
+                self.au_centime()
+            }
+        }
+
         impl DeLaPaie for $nom {
             const NOTION: Notion = Notion::$nom;
+
+            fn en_montant(self) -> Montant {
+                self.montant()
+            }
         }
 
         impl $nom {
@@ -46,10 +88,48 @@ macro_rules! notions {
     };
 }
 
-notions!(Brut, NetImposable, NetSocial, NetAvantImpot, NetApresImpot, NetDeclareEnDsn, CotisationsDuSalarie, CotisationsDeLEmployeur, CoutEmployeur);
+notions! {
+    Brut = "brut", "Brut";
+    NetImposable = "net_imposable", "Net imposable";
+    NetSocial = "net_social", "Net social";
+    NetAvantImpot = "net_a_payer", "Net à payer avant impôt";
+    NetApresImpot = "net_paye", "Net à payer";
+    NetDeclareEnDsn = "net_verse", "Net versé (DSN)";
+    CotisationsDuSalarie = "cotisations_salariales", "Cotisations salariales";
+    CotisationsDeLEmployeur = "cotisations_patronales", "Cotisations patronales";
+    CoutEmployeur = "cout_employeur", "Coût employeur";
+    ImpotPreleve = "pas", "Prélèvement à la source";
+    AssietteDeLaCsg = "base_csg", "Base de la CSG";
+    Smic = "smic", "SMIC";
+    PlafondDeLaSecuriteSociale = "plafond", "Plafond de la Sécurité sociale";
+    SalaireDeReferenceDuChomage = "salaire_de_reference_du_chomage", "Salaire de référence du chômage";
+    SalaireDeReferenceDeLaRupture = "salaire_de_reference_de_la_rupture", "Salaire de référence de la rupture";
+}
+
+impl Notion {
+    /// Son nom la ou la place manque : sous une carte.
+    pub const fn en_bref(self) -> &'static str {
+        match self {
+            Notion::NetAvantImpot => "Net",
+            _ => self.nom(),
+        }
+    }
+}
 
 impl NetAvantImpot {
-    pub fn apres(self, impot: Montant) -> NetApresImpot {
-        NetApresImpot::dit(self.montant() - impot)
+    pub fn apres(self, impot: ImpotPreleve) -> NetApresImpot {
+        NetApresImpot::dit(self.montant() - impot.montant())
+    }
+}
+
+impl<N: DeLaPaie, B: Grandeur> Par<N, B> {
+    /// Ce prix, que le texte ou la case qui le porte dit etre celui de cette notion.
+    pub fn dit(p: Par<Montant, B>) -> Par<N, B> {
+        Par { haut: p.haut, bas: p.bas, mots: std::marker::PhantomData }
+    }
+
+    /// Les euros qu'elle vaut, pour une unite.
+    pub fn montant(self) -> Par<Montant, B> {
+        Par { haut: self.haut, bas: self.bas, mots: std::marker::PhantomData }
     }
 }

@@ -18,7 +18,7 @@ use rust_decimal::{MathematicalOps, RoundingStrategy};
 
 mod par;
 mod notions;
-pub use notions::{DeLaPaie, Notion};
+pub use notions::{DeLaPaie, EnCentimes, Notion};
 pub use par::{aux_heures_de_sa_case, au_prix_de_sa_case, moyenne, Par, ParUnite, Unite};
 
 /// Ce que toute grandeur porte : un decimal. Il n'en sort qu'au socle (`decimal`, interne) ; ce trait ne sert
@@ -319,6 +319,12 @@ grandeurs! {
     CotisationsDuSalarie, ["€"], "un montant en euros", "LES COTISATIONS DU SALARIE : le total de ses parts.", fractionnable;
     CotisationsDeLEmployeur, ["€"], "un montant en euros", "LES COTISATIONS DE L'EMPLOYEUR : le total de ses parts, allègements déduits.", fractionnable;
     CoutEmployeur, ["€"], "un montant en euros", "LE COUT EMPLOYEUR : le brut et les cotisations de l'employeur.", fractionnable;
+    ImpotPreleve, ["€"], "un montant en euros", "L'IMPOT PRELEVE : ce que la paie retient au salarié pour l'impôt, prélèvement à la source ou retenue d'un non-résident.", fractionnable;
+    AssietteDeLaCsg, ["€"], "un montant en euros", "L'ASSIETTE DE LA CSG : ce sur quoi la CSG et la CRDS se calculent.", fractionnable;
+    Smic, ["€"], "un montant en euros", "LE SMIC : celui d'une heure (`Par<Smic, Heures>`), et ce qu'il fait sur un mois, une année, des heures.", fractionnable;
+    PlafondDeLaSecuriteSociale, ["€"], "un montant en euros", "LE PLAFOND DE LA SECURITE SOCIALE : celui d'une année, d'un mois, d'un jour, d'une heure, et ce qu'une paie en prend.", fractionnable;
+    SalaireDeReferenceDuChomage, ["€"], "un montant en euros", "LE SALAIRE DE REFERENCE DU CHOMAGE : celui dont l'allocation se calcule.", fractionnable;
+    SalaireDeReferenceDeLaRupture, ["€"], "un montant en euros", "LE SALAIRE DE REFERENCE DE LA RUPTURE : celui dont l'indemnité de fin de contrat se calcule.", fractionnable;
     Points, [], "un nombre de points", "DES POINTS : l'indice d'une fonction dans la grille de sa convention (`124`), et ce qui s'y ajoute ; points x la valeur du point = montant.", fractionnable;
 }
 

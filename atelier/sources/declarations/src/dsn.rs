@@ -3247,7 +3247,7 @@ fn affiliation_citee(
 #[allow(clippy::too_many_arguments)]
 pub fn bases_et_cotisations(
     f: &mut Fichier, contrat: &Paie, p: &Paie, bar: &BaremeDuMois, orgs: &Organismes, periode: &Periode, signe: Signe, nature_dsn: NatureDeLaDeclaration,
-    bases_exclues: &[BaseAssujettie], retenue: Option<Montant>,
+    bases_exclues: &[BaseAssujettie], retenue: Option<ImpotPreleve>,
 ) -> R<()> {
     let mut retenue = retenue.filter(|r| !r.est_nul());
     let base_03 = |courant: &Option<(BaseAssujettie, Option<IdentifiantDAffiliation>, Montant)>| {
@@ -3308,7 +3308,7 @@ pub fn bases_et_cotisations(
                     // Le SMIC de reference de la reduction generale, sinon le plafond de la periode.
                     let v = match p.reduction_generale.as_ref() {
                         Some(rg) => rg.smic_reference,
-                        None => p.plafond,
+                        None => p.smic_des_heures,
                     };
                     f.add(droit::rubrique!("S21.G00.79.004"), ms(v, signe));
                 }
@@ -3396,7 +3396,7 @@ n'a pas où s'écrire. Rien n'est écrit."),
 }
 
 /// La cotisation 077 d'un salarie domicilie hors de France : son code et son montant (`bases_et_cotisations`).
-fn retenue_non_resident(f: &mut Fichier, retenue: Montant, signe: Signe) -> R<()> {
+fn retenue_non_resident(f: &mut Fichier, retenue: ImpotPreleve, signe: Signe) -> R<()> {
     f.ecrire_code(droit::code_cotisation::CodeCotisation81::RetenueALaSourceNonResidents)?;
     f.add(droit::rubrique!("S21.G00.81.004"), ms(retenue, signe));
     Ok(())

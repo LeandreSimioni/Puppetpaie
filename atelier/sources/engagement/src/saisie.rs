@@ -9,7 +9,7 @@
 use serde::{Deserialize, Serialize};
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Cachets, Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, NombreDeMois, Par};
 
 use crate::ligne::{DateDeLigne, LignePaie};
 
@@ -238,7 +238,7 @@ carte! {
         pub modalite_temps_travail: Option<droit::natures::ModaliteDuTempsDeTravail>,
         #[champ(Terme, SalaireMensuel)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub salaire_mensuel: Option<Par<Montant, NombreDeMois>>,
+        pub salaire_mensuel: Option<Par<Brut, NombreDeMois>>,
         #[champ(Terme, GratificationHoraire)]
         /// La gratification d'un stagiaire par heure de presence (C. educ. L. 124-6).
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
@@ -353,7 +353,7 @@ carte! {
         pub precarite_pourquoi: Option<String>,
         #[champ(Fin, SalaireReconstitue)]
         #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-        pub salaire_reconstitue: Option<Par<Montant, NombreDeMois>>,
+        pub salaire_reconstitue: Option<Par<Brut, NombreDeMois>>,
         #[champ(Fin, CongeParentalPartiel)]
         pub conge_parental_partiel: Option<Jour>,
         #[champ(Deduit, JoursContrat)]
@@ -397,7 +397,7 @@ pub enum Valeur {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     Montant(Montant),
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    ParMois(Par<Montant, NombreDeMois>),
+    ParMois(Par<Brut, NombreDeMois>),
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
     ParHeure(Par<Montant, Heures>),
     /// Des jours (les jours du mois).
@@ -526,7 +526,7 @@ impl Simple for Par<Montant, Heures> {
     }
 }
 
-impl Simple for Par<Montant, NombreDeMois> {
+impl Simple for Par<Brut, NombreDeMois> {
     fn simple(&self) -> Option<Valeur> {
         Some(Valeur::ParMois(*self))
     }
@@ -797,7 +797,7 @@ pub struct Preavis {
 #[serde(deny_unknown_fields)]
 pub struct Avant {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
-    pub salaire_mensuel: Option<Par<Montant, NombreDeMois>>,
+    pub salaire_mensuel: Option<Par<Brut, NombreDeMois>>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub quotite_contrat: Option<Par<Heures, NombreDeMois>>,
 }

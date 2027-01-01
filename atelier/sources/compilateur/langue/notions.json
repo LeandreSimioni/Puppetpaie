@@ -7,5 +7,11 @@
   {"notion":"NetDeclareEnDsn","dit":["net versé","montant net versé"]},
   {"notion":"CotisationsDuSalarie","dit":["cotisations du salarié","cotisations salariales"]},
   {"notion":"CotisationsDeLEmployeur","dit":["cotisations de l'employeur","cotisations patronales"]},
-  {"notion":"CoutEmployeur","dit":["coût employeur"]}
+  {"notion":"CoutEmployeur","dit":["coût employeur"]},
+  {"notion":"ImpotPreleve","dit":["impôt prélevé","prélèvement à la source"]},
+  {"notion":"AssietteDeLaCsg","dit":["assiette de la contribution sociale généralisée"]},
+  {"notion":"Smic","dit":["salaire minimum de croissance"]},
+  {"notion":"PlafondDeLaSecuriteSociale","dit":["plafond de la sécurité sociale","plafond annuel de la sécurité sociale","plafond mensuel de la sécurité sociale"]},
+  {"notion":"SalaireDeReferenceDuChomage","dit":["salaire de référence"]},
+  {"notion":"SalaireDeReferenceDeLaRupture","dit":["salaire à prendre en considération"]}
 ]

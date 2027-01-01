@@ -705,7 +705,7 @@ pub(crate) fn solde_de_tout_compte(
 /// (`droit::periodes::part_du_mois`) ; DSN 52 « 017 ». Les conges que ces jours acquierent (`conges_du_delai`) s'ajoutent
 /// a l'indemnite compensatrice de conges payes du solde.
 fn delai_de_prevenance(
-    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, deja: &[LignePaie], fin: &socle::date::Jour, salaire: Par<Montant, NombreDeMois>, motif: Option<MotifDeRupture>, nat: &Nature,
+    ctx: &Contexte, au: &AuMois, e: &Carte, emploi: &EmploiEngagement, deja: &[LignePaie], fin: &socle::date::Jour, salaire: Par<Brut, NombreDeMois>, motif: Option<MotifDeRupture>, nat: &Nature,
     qui: &str, premier: R<Option<socle::date::Jour>>, stc: &mut Solde,
 ) -> R<()> {
     let Some(indemnite) = permanents::indemnite_du_delai_de_prevenance(motif)? else {
@@ -801,7 +801,7 @@ fn salaire_apres_la_fin(ctx: &Contexte, au: &AuMois, e: &Carte, periode: &Period
 /// LE SALAIRE D'UN JOUR OUVRABLE au maintien (L3141-24, II) : le salaire mensuel `salaire` reparti sur les jours
 /// ouvrables du mois entier `mois` (`droit::conges::jours_ouvrables`). Un mois en compte toujours (six jours par semaine,
 /// hors les feries chomes) : aucun est un defaut du calendrier, qui remonte.
-pub(crate) fn salaire_d_un_jour_ouvrable(salaire: Par<Montant, NombreDeMois>, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Par<Montant, JoursOuvrables>> {
+pub(crate) fn salaire_d_un_jour_ouvrable(salaire: Par<Brut, NombreDeMois>, mois: Mois, chomes: Option<droit::fiche::JoursFeriesChomes>) -> R<Par<Montant, JoursOuvrables>> {
     let jours = NonNul::de(jours_ouvrables(&Periode::du_mois(mois), chomes)?).ok_or_else(|| socle::refus!(socle::du_logiciel!("Le mois {} n'a aucun jour ouvrable."), mois))?;
     Ok(salaire * NombreDeMois::du_mois(mois).par(jours))
 }
@@ -1646,7 +1646,7 @@ fn indemnite_conventionnelle(
     e: &Carte,
     emploi: &EmploiEngagement,
     anciennete: Anciennete,
-    reference: &mut dyn FnMut() -> R<Montant>,
+    reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>,
     motif: Option<MotifDeRupture>,
 ) -> R<clauses::Indemnite> {
     let prof = profil(ctx, e, emploi)?;
@@ -1668,13 +1668,13 @@ fn indemnite_conventionnelle(
 /// avantages qu'il aurait recus ; elle les ajoute dans la case « Salaire reconstitué » (choix de l'editeur, Leandre,
 /// 21/12/2026 : « Proposé, puis validé »). La case le montre vide (`prerempli`) ; le calcul le prend tant qu'elle ne dit
 /// rien d'autre (`salaire_reconstitue`).
-pub fn salaire_reconstitue_propose(e: &Carte) -> Option<Par<Montant, NombreDeMois>> {
+pub fn salaire_reconstitue_propose(e: &Carte) -> Option<Par<Brut, NombreDeMois>> {
     e.salaire_mensuel
 }
 
 /// Le salaire reconstitue de la carte `e` : celui que sa case dit, sinon celui que le moteur propose
 /// (`salaire_reconstitue_propose`), que le calcul demande quand le contrat ne dit pas son salaire.
-fn salaire_reconstitue(ctx: &Contexte, e: &Carte) -> R<Par<Montant, NombreDeMois>> {
+fn salaire_reconstitue(ctx: &Contexte, e: &Carte) -> R<Par<Brut, NombreDeMois>> {
     match e.salaire_reconstitue {
         Some(s) => Ok(s),
         None => crate::conges::salaire_mensuel(ctx, e),

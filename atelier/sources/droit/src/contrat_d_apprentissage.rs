@@ -11,7 +11,7 @@ use crate::grammaire::mesures::{ApprentissageDeLaLoi, PartDuMinimum};
 use crate::source::{regles as groupe, Fondement};
 use socle::date::{Anciennete, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Brut, Heures, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Heures, Jours, Montant, NonNul, Par, Smic, Taux};
 use socle::valeur_de_texte::{Ages, AuProrata};
 
 socle::noms_fermes! {
@@ -104,7 +104,7 @@ fn de_la_loi() -> R<Arc<ApprentissageDeLaLoi>> {
     Ok(crate::grammaire::calculs()?.mesures.apprentissage.clone())
 }
 
-pub fn smic_mensuel(horaire: Par<Montant, Heures>) -> R<Montant> {
+pub fn smic_mensuel(horaire: Par<Smic, Heures>) -> R<Smic> {
     let du_mois = horaire * crate::mots::duree_legale()? * crate::grammaire::calculs()?.mesures.mensualisation.semaines_par_mois.par();
     Ok((du_mois * socle::grandeurs::NombreDeMois::UN).au_centime())
 }
@@ -125,8 +125,8 @@ pub struct PartMajoree {
 }
 
 impl PartMajoree {
-    pub fn du_conventionnel(&self, sans: Taux, minimum: Par<Montant, Heures>, smic: Par<Montant, Heures>) -> Par<Montant, Heures> {
-        minimum.fois_taux(self.part).min(smic.fois_taux(self.plafond)).max(minimum.fois_taux(sans)).au_centime()
+    pub fn du_conventionnel(&self, sans: Taux, minimum: Par<Montant, Heures>, smic: Par<Smic, Heures>) -> Par<Montant, Heures> {
+        minimum.fois_taux(self.part).min(smic.montant().fois_taux(self.plafond)).max(minimum.fois_taux(sans)).au_centime()
     }
 }
 
@@ -166,14 +166,14 @@ impl Exoneration {
 }
 
 /// L'EXONERATION D'UNE PAIE qui paie `periode`, pour un contrat commence le `debut`, au SMIC horaire `smic`.
-pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Montant, Heures>) -> R<Exoneration> {
+pub fn exoneration(debut: Jour, periode: &Periode, smic: Par<Smic, Heures>) -> R<Exoneration> {
     let regles = de_la_loi()?;
     let (part_du_smic, csg_au_dela) = match regles.d_avant(debut) {
         true => (regles.exoneration_ancienne.part_du_smic, false),
         false => (regles.exoneration.part_du_smic, true),
     };
     let mois = periode.fin().mois_civil();
-    let entier = smic_mensuel(smic)?.fois_taux(part_du_smic);
+    let entier = smic_mensuel(smic)?.montant().fois_taux(part_du_smic);
     let plafond = regles.plafond_d_un_mois_commence.prorata.de(entier, Jours::du_compte(socle::compte::Compte::de(periode.jours())), Jours::d_un_mois(mois)).au_centime();
     Ok(Exoneration { plafond, csg_au_dela, de_ses_heures_en_plus: regles.heures_en_plus.prorata })
 }

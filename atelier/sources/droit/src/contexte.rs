@@ -15,7 +15,7 @@ use crate::fiche::{ChampsEntreprise, Idcc, Lue, ChampsSpectacle, Datee, Etabliss
 use crate::forme_bareme::{CotisationDsn, CotisationModifiee, CoucheConvention, CoucheNature, IdDeCotisation, NatureModifiee, Pile, Rubrique, RubriqueModifiee, Surcouche};
 use crate::bareme::VersementMobiliteDit;
 use socle::echec::Lieu;
-use socle::grandeurs::{Heures, Montant, Par};
+use socle::grandeurs::{Heures, Par, Smic};
 use socle::valeur_de_texte::Borne;
 
 use socle::date::{repr_texte, Duree, Jour, Periode};
@@ -408,12 +408,12 @@ pub fn tarifs_conventionnels_livres(idcc: &Idcc, jour: &Jour) -> R<Result<Option
 }
 
 /// LE SMIC HORAIRE DE CE JOUR ; `None` : avant le premier que le logiciel dit.
-pub fn smic_au(jour: &Jour) -> R<Option<Par<Montant, Heures>>> {
+pub fn smic_au(jour: &Jour) -> R<Option<Par<Smic, Heures>>> {
     Ok(crate::grammaire::calculs()?.mesures.relevements.smic.au(jour).map(|v| v.valeur))
 }
 
 /// Le meme, pour un calcul qui ne s'en passe pas.
-pub fn smic(jour: &Jour) -> R<Par<Montant, Heures>> {
+pub fn smic(jour: &Jour) -> R<Par<Smic, Heures>> {
     smic_au(jour)?.ok_or_else(|| SansValeur { case: CaseDuBareme("mesures.valeurs_datees.smic".to_string()), jour: *jour }.into())
 }
 

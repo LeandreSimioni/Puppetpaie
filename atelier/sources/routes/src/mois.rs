@@ -25,7 +25,7 @@ use engagement::{self, LignePaie, PlaceDuMois};
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, Heures, Jours, Montant, MontantUnitaire, NetApresImpot, NetAvantImpot, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, DeLaPaie, Heures, Jours, Montant, MontantUnitaire, NetApresImpot, NetAvantImpot, NombreDeMois, Notion, Par};
 
 use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
@@ -612,7 +612,7 @@ struct TauxQuiChange {
 struct CeQuiChange {
     index: RangDansLeMois,
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "salaire_qui_change")]
-    salaire_mensuel: Option<Option<Par<Montant, NombreDeMois>>>,
+    salaire_mensuel: Option<Option<Par<Brut, NombreDeMois>>>,
     lignes: Vec<TauxQuiChange>,
 }
 
@@ -2255,7 +2255,7 @@ fn ce_qui_a_change(avant: &SaisieCarte, depart: &SaisieCarte, apres: &SaisieCart
 }
 
 /// Le salaire du mois qui change, ecrit en nombre (`null` : il n'en dit plus).
-fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<Par<Montant, NombreDeMois>>>, ser: S) -> Result<S::Ok, S::Error> {
+fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<Par<Brut, NombreDeMois>>>, ser: S) -> Result<S::Ok, S::Error> {
     match s {
         Some(x) => socle::grandeurs::ecrit::nombre_json::option::serialize(x, ser),
         None => ser.serialize_none(),
@@ -4415,7 +4415,7 @@ pub(crate) struct Prerempli {
     /// (`avec_le_salaire_reconstitue`) : celui que le moteur propose et prend pour elle vide
     /// (`engagement::solde::salaire_reconstitue_propose`, le salaire mensuel du contrat).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    salaire_reconstitue: Option<Par<Montant, NombreDeMois>>,
+    salaire_reconstitue: Option<Par<Brut, NombreDeMois>>,
 }
 
 impl Prerempli {
@@ -5121,15 +5121,18 @@ pub(crate) struct VuePaie {
 /// pas. Le premier, son net, se lit en tete ; puis le net paye quand il se connait, le brut, le cout employeur.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MontantDeLaCarte {
+    /// Le nom de sa notion.
     libelle: &'static str,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     montant: Montant,
     se_vise: Option<Cible>,
 }
 
-/// Le nom du net paye : sous la carte ouverte, et au survol du net de la carte fermee. Le mot du bulletin (« MONTANT NET
-/// À PAYER », `documents::bulletin`) et des exports.
-pub(crate) const NET_PAYE: &str = "Net à payer";
+impl MontantDeLaCarte {
+    fn de<N: DeLaPaie>(montant: N, se_vise: Option<Cible>) -> MontantDeLaCarte {
+        MontantDeLaCarte { libelle: N::NOTION.en_bref(), montant: montant.en_montant(), se_vise }
+    }
+}
 
 /// LES MONTANTS D'UNE CARTE : son net, son net paye quand le prelevement a la source est connu (a la validation), son
 /// brut et son cout employeur. Se visent ceux que la carte offre (`engagement::viser::DE_LA_CARTE`), quand elle a de
@@ -5137,12 +5140,12 @@ pub(crate) const NET_PAYE: &str = "Net à payer";
 /// prelevement a la source du salarie.
 fn montants_de_la_carte(net: NetAvantImpot, net_paye: Option<NetApresImpot>, brut: Brut, cout: CoutEmployeur, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
     let si = |c: Cible| (la_carte_se_vise && engagement::viser::DE_LA_CARTE.contains(&c)).then_some(c);
-    let mut out = vec![MontantDeLaCarte { libelle: "Net", montant: net.montant(), se_vise: si(Cible::Net) }];
+    let mut out = vec![MontantDeLaCarte::de(net, si(Cible::Net))];
     if let Some(m) = net_paye {
-        out.push(MontantDeLaCarte { libelle: NET_PAYE, montant: m.montant(), se_vise: None });
+        out.push(MontantDeLaCarte::de(m, None));
     }
-    out.push(MontantDeLaCarte { libelle: "Brut", montant: brut.montant(), se_vise: si(Cible::Brut) });
-    out.push(MontantDeLaCarte { libelle: "Coût employeur", montant: cout.montant(), se_vise: si(Cible::Cout) });
+    out.push(MontantDeLaCarte::de(brut, si(Cible::Brut)));
+    out.push(MontantDeLaCarte::de(cout, si(Cible::Cout)));
     out
 }
 
@@ -5867,8 +5870,8 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         fermees,
         total_cout: r.total_cout,
         total_net: r.total_net,
-        total_net_dit: "Net à payer",
-        total_cout_dit: "Coût employeur",
+        total_net_dit: Notion::NetApresImpot.nom(),
+        total_cout_dit: Notion::CoutEmployeur.nom(),
         par_salarie: r.par_salarie,
         gestes,
     })

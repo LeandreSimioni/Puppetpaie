@@ -83,7 +83,7 @@ fn en_jours_de_ligne(jours: JoursOuvrables, prix: Par<Montant, JoursOuvrables>) 
 
 /// LE SALAIRE MENSUEL BRUT d'un contrat paye au mois, son echelle gardee : la carte le dit (il se lit sur le contrat
 /// signe), ou le calcul refuse en nommant la case.
-pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<Par<Montant, NombreDeMois>> {
+pub(crate) fn salaire_mensuel(ctx: &Contexte, e: &Carte) -> R<Par<Brut, NombreDeMois>> {
     match &e.salaire_mensuel {
         Some(s) => Ok(*s),
         None => Err(socle::refus!(
@@ -1020,18 +1020,19 @@ struct RepriseComptee {
     portees: droit::plafond::PorteesParLaPaie,
     remunerations: droit::plafond::RemunerationsRegularisees,
     t1: Montant,
-    plafond: Montant,
-    plafond_entier: Montant,
+    plafond: PlafondDeLaSecuriteSociale,
+    plafond_entier: PlafondDeLaSecuriteSociale,
 }
 
 fn somme_des_reprises(portees: droit::plafond::PorteesParLaPaie, paies: &[&RepriseComptee], toutes: bool) -> droit::plafond::AnneeAnterieure {
     let somme = |de: fn(&RepriseComptee) -> Montant| paies.iter().map(|c| de(c)).sum::<Montant>();
     let remunerations = droit::plafond::RemunerationsRegularisees { cotisations: somme(|c| c.remunerations.cotisations), qui_s_abat: somme(|c| c.remunerations.qui_s_abat) };
-    let (t1, corriges) = (somme(|c| c.t1), somme(|c| c.plafond));
+    let des_plafonds = |de: fn(&RepriseComptee) -> PlafondDeLaSecuriteSociale| paies.iter().map(|c| de(c)).sum::<PlafondDeLaSecuriteSociale>();
+    let (t1, corriges) = (somme(|c| c.t1), des_plafonds(|c| c.plafond));
     let plafond = if toutes && t1 < remunerations.cotisations {
-        t1
-    } else if t1 > corriges {
-        somme(|c| c.plafond_entier).max(t1)
+        PlafondDeLaSecuriteSociale::dit(t1)
+    } else if t1 > corriges.montant() {
+        des_plafonds(|c| c.plafond_entier).max(PlafondDeLaSecuriteSociale::dit(t1))
     } else {
         corriges
     };
@@ -1089,7 +1090,7 @@ fn dans_la_masse(ctx: &Contexte, m: Mois, r: &crate::importe::PaieReprise) -> R<
 
 pub(crate) fn prevoyance_des_mois_anterieurs(
     ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, garanties: &[droit::forme_bareme::IdDeCotisation],
-    plafond_annuel: Montant,
+    plafond_annuel: PlafondDeLaSecuriteSociale,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     let textes = droit::avis::textes()?;
     let mut cumul = prevoyance_de_la_reprise(ctx, v, mois, plafond_annuel)?;
@@ -1110,7 +1111,7 @@ pub(crate) fn prevoyance_des_mois_anterieurs(
 }
 
 fn prevoyance_de_la_reprise(
-    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: Montant,
+    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: PlafondDeLaSecuriteSociale,
 ) -> R<droit::plafond::CumulDeLaPrevoyance> {
     use droit::plafond::CumulDeLaPrevoyance;
     if v.refait_une_reprise() {
@@ -1178,7 +1179,7 @@ pub(crate) fn cumuls_repris_sans_effet(ctx: &Contexte, v: &VariablesDUnePaie, mo
 }
 
 pub(crate) fn retraite_des_mois_anterieurs(
-    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: Montant,
+    ctx: &Contexte, v: &VariablesDUnePaie, mois: Mois, plafond_annuel: PlafondDeLaSecuriteSociale,
 ) -> R<droit::plafond::AnneeAnterieure> {
     use droit::plafond::{PorteesParLaPaie, RemunerationsRegularisees};
     let mut annee = droit::plafond::AnneeAnterieure::sous_le_plafond_annuel(plafond_annuel);
@@ -1544,7 +1545,7 @@ fn conge_dans_la_periode(c: &CongePris, mois: Mois, bornes: &[Periode], rang: us
 pub(crate) struct MoisAuContrat {
     pub salarie: IdSalarie,
     pub debut_saisi: Jour,
-    pub salaire: Par<Montant, NombreDeMois>,
+    pub salaire: Par<Brut, NombreDeMois>,
     pub quotite: Par<Heures, NombreDeMois>,
     pub presence: Periode,
     pub horaire: droit::periodes::Horaire,
@@ -1924,7 +1925,7 @@ pub struct Provision {
     pub indemnite: Option<droit::conges::IndemniteDesJours>,
 }
 
-pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Montant, salaire_mensuel: Option<&Par<Montant, NombreDeMois>>) -> R<Option<Provision>> {
+pub fn provision_conges_de(paie: &Paie, mois: Mois, brut_du_mois: Brut, salaire_mensuel: Option<&Par<Brut, NombreDeMois>>) -> R<Option<Provision>> {
     let Some(ecrit) = paie.conges.as_ref() else {
         if paie.engagement.nat()?.stage() || paie.declaree_a_la_caisse_des_conges()? {
             return Ok(None);
@@ -1952,7 +1953,7 @@ pub fn conges_encore_dus(compagnie: &crate::variables::VariablesDeLaCompagnie, e
 /// LA PROVISION D'UN COMPTEUR a la fin de `mois` : son solde, et l'indemnite de ce solde quand il est positif, le
 /// dixieme ou le maintien (C. trav. L3141-24, `droit::permanents::indemnite_des_jours`), le maintien au salaire
 /// mensuel `salaire` reparti sur les jours ouvrables du mois.
-pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: Par<Montant, NombreDeMois>) -> R<Provision> {
+pub fn provision_du_compteur(cpt: CompteurConges, mois: Mois, salaire: Par<Brut, NombreDeMois>) -> R<Provision> {
     let solde = cpt.solde();
     let indemnite = if solde > JoursOuvrables::ZERO {
         Some(cpt.indemnite_des_jours(solde, (crate::solde::salaire_d_un_jour_ouvrable(salaire, mois, None)? * solde).au_centime())?)

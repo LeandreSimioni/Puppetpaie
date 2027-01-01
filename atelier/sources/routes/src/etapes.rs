@@ -1930,7 +1930,7 @@ impl<'a> LigneLue<'a> {
                 repris_dit: repris_dit(v),
                 numero_dit: numero_dit(v),
                 validee_dit: v.valide.map(|q| format!("validée le {}", q.dit())),
-                net_paye_dit: super::mois::NET_PAYE,
+                net_paye_dit: socle::grandeurs::Notion::NetApresImpot.nom(),
                 voir: GesteDUneLigne { route: Route::Apercu, charge, libelle: "Voir l'engagement" },
                 copier: GesteDUneLigne { route: Route::CopierEngagement, charge, libelle: "Copier l'engagement" },
             };

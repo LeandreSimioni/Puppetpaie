@@ -1514,7 +1514,7 @@ pub fn provision_conges(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     }
                 }
                 let cle = cle_de(pa);
-                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, pa.brut.montant(), e.salaire_mensuel.as_ref())? else { continue };
+                let Some(cpt) = engagement::conges::provision_conges_de(pa, m, pa.brut, e.salaire_mensuel.as_ref())? else { continue };
                 a_provisionner.push((cle, e.numero.clone(), nat.libelle.clone(), cpt));
             }
             m
@@ -1648,7 +1648,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let zero = Montant::ZERO;
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
-    let mut par: BTreeMap<String, (String, Montant, Montant, BTreeSet<Mois>)> = BTreeMap::new();
+    let mut par: BTreeMap<String, (String, Brut, Montant, BTreeSet<Mois>)> = BTreeMap::new();
     // Un mois qui ne se charge pas, une paie importee que l'etat ne compte pas (ni ses pieces ni la compagnie ne disent son
     // brut) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
     // conclusion le redisent.
@@ -1656,7 +1656,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
-        let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();
+        let mut comptees: Vec<(String, String, Brut, Montant)> = Vec::new();
         let paies = match engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs) {
             Ok(engagement::etats::VersesDuMois { paies, de_cote }) => {
                 for dc in de_cote {
@@ -1666,7 +1666,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                         match (c.brut, crate::taxe_sur_les_salaires::assiette_d_une_reprise(c.brut, c.base_csg, &bar)?) {
                             (Some(brut), Some(base)) => {
                                 let nom = crate::tableaux_export::qui_souple(&ctx.fiche_de(salarie)?.champs);
-                                comptees.push((salarie.to_string(), nom, brut.montant(), base));
+                                comptees.push((salarie.to_string(), nom, brut, base));
                             }
                             _ => {
                                 ecartees = true;
@@ -1717,12 +1717,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 ));
                 continue;
             };
-            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()), brut.montant(), base));
+            comptees.push((pa.salarie().id.to_string(), crate::tableaux_export::qui_souple(pa.salarie()), brut, base));
         }
         for (cle, nom, brut, base) in comptees {
             if !par.contains_key(&cle) {
                 ordre.push(cle.clone());
-                par.insert(cle.clone(), (nom, zero, zero, BTreeSet::new()));
+                par.insert(cle.clone(), (nom, Brut::ZERO, zero, BTreeSet::new()));
             }
             let x = par.get_mut(&cle).expect("insere");
             x.1 += brut;
@@ -1743,7 +1743,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let m2 = droit::regles::cotisation(au_dela_2, majores.second.taux)?;
         let taxe = normal + m1 + m2;
         let mut l = Ligne::nouvelle();
-        l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).montant(C::Brut, *brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
+        l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).de_la_paie(*brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
         brute += taxe;
         lignes.push(l);
     }
@@ -1816,7 +1816,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.colonnes = vec![
         C::Salarie.colonne(),
         C::NombreDeMois.colonne(),
-        C::Brut.colonne(),
+        C::DeLaNotion(socle::grandeurs::Notion::Brut).colonne(),
         C::BaseDeLaTaxe.colonne(),
         C::TauxNormal.titree(format!("{} %", socle::texte::virgule(taxe_lue.taux))),
         C::MajorationUn.titree(titre(majores.premier)),

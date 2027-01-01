@@ -6,7 +6,7 @@ use crate::forme_bareme::reduction::SeuilDeSmic;
 use crate::forme_bareme::Pile;
 use crate::grammaire::reduction_generale::RecouvrementDuChomage;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Taux};
+use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Smic, Taux};
 
 #[derive(Debug, Clone, PartialEq, Serialize, serde::Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -16,7 +16,7 @@ pub struct ReductionGenerale {
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub montant: Montant,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub smic_reference: Montant,
+    pub smic_reference: Smic,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub heures: Heures,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
@@ -44,7 +44,7 @@ pub fn reduction_au_coefficient(pile: &Pile, coefficient: Coefficient, brut: Mon
     repartir_la_reduction(pile, coefficient, produit.de(brut, coefficient), smic_ref, heures)
 }
 
-fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant, smic_ref: Montant, heures: Heures) -> R<ReductionGenerale> {
+fn repartir_la_reduction(pile: &Pile, coefficient: Coefficient, montant: Montant, smic_ref: Smic, heures: Heures) -> R<ReductionGenerale> {
     let dsn = pile.dsn_de_la_reduction()?;
     let recouvre = match dsn.cle_total_chomage == dsn.cle_total_urssaf {
         true => RecouvrementDuChomage::ParLUrssaf,
@@ -82,5 +82,5 @@ pub fn au_dela_du_seuil(
         Some(d) => remuneration - d,
         None => remuneration,
     };
-    Ok(revenus > (heures * smic).au_centime() * pile.seuil_de_smic(seuil)?)
+    Ok(revenus > (heures * smic).au_centime().montant() * pile.seuil_de_smic(seuil)?)
 }

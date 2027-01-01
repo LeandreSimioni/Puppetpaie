@@ -140,7 +140,7 @@ pub(crate) fn passe_de(nom: &str, avant: socle::grandeurs::Taux, apres: socle::g
 struct Lecture {
     jour: socle::date::Jour,
     plafond: crate::plafond::Pss,
-    plafond_journalier: Par<Montant, Jours>,
+    plafond_journalier: Par<socle::grandeurs::PlafondDeLaSecuriteSociale, Jours>,
     debut: Option<socle::date::Jour>,
     taux: Option<std::sync::Arc<taux::TableDesTaux>>,
     seuils: Option<reduction::SeuilsDeSmic>,
@@ -299,7 +299,7 @@ pub(crate) mod datee {
         posee(|l| l.plafond)
     }
 
-    pub fn plafond_journalier_lu() -> super::Par<super::Montant, super::Jours> {
+    pub fn plafond_journalier_lu() -> super::Par<socle::grandeurs::PlafondDeLaSecuriteSociale, super::Jours> {
         posee(|l| l.plafond_journalier)
     }
 
@@ -424,7 +424,7 @@ ligne! {
         #[serde(default = "datee::plafond_lu")]
         pub plafond_securite_sociale: crate::plafond::Pss,
         #[serde(default = "datee::plafond_journalier_lu")]
-        pub plafond_journalier: Par<Montant, Jours>,
+        pub plafond_journalier: Par<socle::grandeurs::PlafondDeLaSecuriteSociale, Jours>,
         pub declaration_de_la_reduction: Option<CodesDeLaReductionEnDsn>,
         #[serde(default = "reduction::AssietteDuFnal::sous_le_seuil")]
         pub fnal: reduction::AssietteDuFnal,

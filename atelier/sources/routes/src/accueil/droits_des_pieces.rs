@@ -3515,7 +3515,7 @@ struct EstimationDite {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     calculee: Montant,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    salaire_de_reference: Montant,
+    salaire_de_reference: SalaireDeReferenceDuChomage,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     retenue: Montant,
     /// En bref : le salaire de reference, l'allocation par jour (A + B + C), et ce qui la rend approchee.
@@ -3538,7 +3538,7 @@ struct SalaireEstime {
 impl SalaireEstime {
     /// Le salaire de reference des paies, chacune multipliee par `k` et sous sa limite (art. 11 §3), et celui que prend
     /// la partie A : le salaire annuel de reference quand il s'applique (art. 11 §2), sinon le meme.
-    fn de_reference(&self, k: Coefficient) -> (Montant, Montant) {
+    fn de_reference(&self, k: Coefficient) -> (SalaireDeReferenceDuChomage, SalaireDeReferenceDuChomage) {
         let sr = droit::allocation::salaire_limite(&self.bruts, k);
         let de_la_partie_a = match &self.annuel {
             Some(a) => a.du_salaire(sr),

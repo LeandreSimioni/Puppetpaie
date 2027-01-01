@@ -255,7 +255,7 @@ struct PartsDuJournal {
     charge: BTreeMap<(NumeroDeCompte, String), Montant>,
     /// Ce que doit chaque compte de tiers, avec son nom (`Plan::nom_du_tiers`).
     tiers: BTreeMap<(NumeroDeCompte, String), Montant>,
-    pas_du_mois: Montant,
+    pas_du_mois: ImpotPreleve,
     /// Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     indus: std::collections::BTreeSet<String>,
     retenues: BTreeMap<(NumeroDeCompte, String, String), Montant>,
@@ -276,7 +276,7 @@ impl PartsDuJournal {
             avantages_par_spectacle: BTreeMap::new(),
             charge: BTreeMap::new(),
             tiers: BTreeMap::new(),
-            pas_du_mois: Montant::ZERO,
+            pas_du_mois: ImpotPreleve::ZERO,
             indus: std::collections::BTreeSet::new(),
             retenues: BTreeMap::new(),
             sans_compte_de_tiers: std::collections::BTreeSet::new(),

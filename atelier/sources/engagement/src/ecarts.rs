@@ -17,7 +17,7 @@ use std::sync::Arc;
 use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
-use socle::grandeurs::{Coefficient, CotisationsDeLEmployeur, CotisationsDuSalarie, Heures, Montant, NetImposable, NetSocial, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Coefficient, CotisationsDeLEmployeur, CotisationsDuSalarie, Heures, Montant, NetImposable, NetSocial, NombreDeMois, NonNul, Par, Taux};
 
 /// Ce que l'on compare d'une ligne, et qui differe (`MesureDeLEcart::ce_qui_differe`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -833,7 +833,7 @@ fn refaire<'a>(
     Ok(Refaite { paie, garanties, atmp_lu, cotisations })
 }
 
-fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
+fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Brut, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     use crate::ligne::PaiementDeLigne;
     let libelle = &l.libelle;
     let montant = l.montant.ok_or_else(|| socle::refus!("le bulletin imprime « {} » sans son montant : le salaire mensuel du contrat ne s'y lit pas", libelle))?;
@@ -884,7 +884,7 @@ pub(crate) fn couvre_le_mois(o: Option<socle::date::PeriodeOuverte>, mois: Mois)
 /// de ce bulletin (`routes::importation::bulletins`) : elle couvre le mois entier. Une paie que la DSN declare a les dates
 /// du contrat, que la DSN porte, et non celles du bulletin : le mois qu'elle paie se lit sur sa ligne de salaire, des
 /// heures que la DSN declare pour le contrat, ou le mois (`salaire_et_heures`).
-fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
+fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Brut, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     let Some(l) = ligne else {
         return Err(socle::refus!("le bulletin d'un contrat payé au mois n'imprime pas la ligne de son salaire mensuel"));
     };

@@ -11,7 +11,7 @@ use crate::permanents::TextesDesIndemnitesJournalieres;
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, Smic, Taux};
 use socle::valeur_de_texte::{DernieresPaies, Diviseur, FractionDeTexte, Rang};
 
 mesures! {
@@ -94,8 +94,8 @@ impl PartAuPas {
 }
 
 impl Principe {
-    pub fn plafond_du_mois(&self, smic: Par<Montant, Heures>) -> R<Montant> {
-        Ok(self.plafond.fois.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?).au_centime())
+    pub fn plafond_du_mois(&self, smic: Par<Smic, Heures>) -> R<Montant> {
+        Ok(self.plafond.fois.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?.montant()).au_centime())
     }
 
     /// L'indemnite d'un jour, d'un salaire journalier et du plafond d'un mois.

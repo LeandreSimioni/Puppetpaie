@@ -36,7 +36,7 @@ pub struct SmicDUneAbsence {
 /// denominateur le salaire de base. Le SMIC du mois du salaire de base (`smic_horaire` x ses heures, au centime) prend le
 /// rapport, comme la fiche l'ecrit ; les autres heures payees (en plus du mois) restent entieres. `heures` est ce SMIC
 /// rapporte au SMIC horaire : la reduction le retrouve (`droit::reduction`). Sans ligne `retabli` non nulle : aucun rapport.
-pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Montant, Heures>) -> R<Option<SmicDUneAbsence>> {
+pub fn smic_d_une_absence(lb: &[Remuneration], smic_horaire: Par<Smic, Heures>) -> R<Option<SmicDUneAbsence>> {
     let rien: Montant = socle::grandeurs::nulle();
     let montants = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(rien, |a, l| a + l.montant);
     let heures = |f: &dyn Fn(&Remuneration) -> bool| lb.iter().filter(|l| f(l)).fold(Heures::ZERO, |a, l| a + l.heures_annexes);

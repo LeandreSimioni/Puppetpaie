@@ -1644,7 +1644,7 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis)
 }
 
-pub fn smic_par_dessus(montant: ParUnite, smic: Par<Montant, Heures>) -> Option<Par<Montant, Heures>> {
+pub fn smic_par_dessus(montant: ParUnite, smic: Par<Smic, Heures>) -> Option<Par<Smic, Heures>> {
     montant.par_heure().filter(|m| *m < smic).map(|_| smic)
 }
 

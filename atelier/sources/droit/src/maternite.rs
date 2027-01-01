@@ -4,7 +4,7 @@ use crate::cumul::{Declare, NatureDeLaPeriode, PeriodeIndemnisee};
 use crate::source::{regles, Fondement};
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{PlafondDeLaSecuriteSociale, Brut, Cachets, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
 use socle::mois::{Annee, Mois};
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, JourDUneAnnee, Rang};
 
@@ -132,7 +132,7 @@ pub struct PaieDuGain {
 #[derive(Debug, Clone)]
 pub struct GainJournalier {
     pub reference: Periode,
-    pub plafond: Montant,
+    pub plafond: PlafondDeLaSecuriteSociale,
     pub paies: Vec<PaieDuGain>,
     pub sans_brut: usize,
     pub total: Montant,
@@ -243,7 +243,7 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
     };
     let s = crate::contexte::smic_au(&jour_du_smic)?.map(|smic| {
         let fait = dans(paies, &ps).filter_map(|d| d.brut).sum::<Brut>().montant();
-        ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.salaire.fois_le_smic.reportee(|n| n.le_prix(smic)) }, sur: ps, en_mois_civils: true }
+        ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.salaire.fois_le_smic.reportee(|n| n.le_prix(smic.montant())) }, sur: ps, en_mois_civils: true }
     });
     Ok([Some(c), Some(h), s])
 }
@@ -297,7 +297,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let mut sans_brut = 0;
     for d in dans(paies, &reference) {
         match d.brut {
-            Some(brut) => retenues.push(PaieDuGain { fin: d.fin, brut, retenu: brut.montant().min(plafond) }),
+            Some(brut) => retenues.push(PaieDuGain { fin: d.fin, brut, retenu: brut.montant().min(plafond.montant()) }),
             None => sans_brut += 1,
         }
     }
@@ -308,7 +308,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let jours = jours_du_gain(t, periodes, &reference, jft);
     let par_jour = NonNul::de(jours.diviseur).filter(|_| jours.diviseur > Jours::ZERO).map(|n| diminue.par(n));
     let plafonds = t.mois_du_gain.compte();
-    let douze = plafond.par(NonNul::<NombreDeMois>::une()) * t.mois_du_gain.en_nombre();
+    let douze = plafond.montant().par(NonNul::<NombreDeMois>::une()) * t.mois_du_gain.en_nombre();
     let maximum = (douze - douze.fois_taux(abattement)).par(t.diviseur.nombre());
     let indemnite = par_jour.map(|g| g.min(maximum).au_centime());
     Ok(Ok(GainJournalier {

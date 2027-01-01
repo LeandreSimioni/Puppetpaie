@@ -81,7 +81,7 @@ pub fn liste_des_contrats(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut l = Ligne::nouvelle();
         l.m(C::Mois, c.mois).t(C::Cle, c.cle.to_string()).t(C::Salarie, c.salarie.clone()).ot(C::Contrat, c.contrat.clone()).t(C::Nature, c.libelle_nature.clone());
         l.ot(C::Emploi, c.emploi.clone()).ot(C::Spectacle, c.spectacle.clone()).ot(C::Objet, c.objet.as_ref().map(|o| o.to_string())).t(C::Debut, c.debut.jj_mm_aaaa()).ot(C::Fin, c.fin.map(|j| j.jj_mm_aaaa()));
-        l.om(C::Brut, c.brut.map(Brut::montant));
+        l.de_la_paie_ou_rien(c.brut);
         lignes.push(l);
     }
     if contrats.iter().any(|c| c.contrat.is_none()) {
@@ -102,7 +102,7 @@ pub fn liste_des_contrats(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Objet.colonne(),
         C::Debut.colonne(),
         C::Fin.colonne(),
-        C::Brut.titree("Brut du mois"),
+        C::DeLaNotion(socle::grandeurs::Notion::Brut).titree("Brut du mois"),
     ];
     t.sources = SourcesDeLEtat::de(detail!("Les paies des engagements validés ; celles des engagements importés, telles que l'import les a lues."));
     finir(ctx, &mut t, Some(&p), "contrats", d.format,d.ecrire)?;

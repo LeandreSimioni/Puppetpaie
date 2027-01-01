@@ -41,9 +41,9 @@ use entrees::Entrees;
 /// LES CHIFFRES D'UNE PAIE, tels que son calcul les rend.
 pub struct Chiffres {
     pub brut: Brut,
-    pub base_csg: Montant,
+    pub base_csg: AssietteDeLaCsg,
     /// Le SMIC de ses heures, que la DSN retient.
-    pub plafond: Montant,
+    pub smic_des_heures: Smic,
     pub part_abattue_csg: Montant,
     pub heures: Heures,
     pub heures_absence: Heures,
@@ -95,7 +95,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
 
     let faites = e.heures();
     let heures = e.heures_du_smic();
-    let plafond = (heures * e.smic).au_centime();
+    let smic_des_heures = (heures * e.smic).au_centime();
     let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();
 
     let mut abattue = deduction::abattre(e, brut, assiette_minimale)?;
@@ -182,7 +182,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     Ok(Chiffres {
         brut,
         base_csg,
-        plafond,
+        smic_des_heures,
         part_abattue_csg: assiettes.abattue,
         heures,
         heures_absence: -e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes),

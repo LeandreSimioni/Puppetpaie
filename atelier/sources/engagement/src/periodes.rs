@@ -92,7 +92,7 @@ pub(crate) fn jours_de_la_fiche(ctx: &Contexte, salarie: &droit::contexte::IdSal
 /// la part du mois de ses heures (`droit::periodes::part_du_mois`). Un mois d'un seul tenant en a une.
 pub(crate) struct TermesDUnePeriode {
     pub periode: Periode,
-    pub salaire: Par<Montant, NombreDeMois>,
+    pub salaire: Par<Brut, NombreDeMois>,
     pub quotite: Par<Heures, NombreDeMois>,
     pub part: droit::periodes::DecompteDuMois,
     pub heures_par_jour: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Jours>,
@@ -125,14 +125,14 @@ impl TermesDUnePeriode {
 /// jours calendaires (FAQ Agirc-Arrco, exemples 1 et 2 ; CSS R. 242-2, I).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn termes_des_periodes(
-    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Montant, NombreDeMois>, quotite: Par<Heures, NombreDeMois>, mois: socle::mois::Mois,
+    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Brut, NombreDeMois>, quotite: Par<Heures, NombreDeMois>, mois: socle::mois::Mois,
     regle: droit::periodes::RegleDuMoisIncomplet, horaire: &droit::periodes::Horaire,
 ) -> R<Vec<TermesDUnePeriode>> {
     fn terme<G: Copy>(x: &Option<G>, cle: &str) -> R<G> {
         x.ok_or_else(|| socle::fichiers::absent(cle))
     }
     // Les termes d'avant l'avenant : le salaire ; la duree, en heures.
-    let d_avant: Option<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
+    let d_avant: Option<(Par<Brut, NombreDeMois>, Par<Heures, NombreDeMois>)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
     bornes
         .iter()
         .map(|p| {
@@ -336,11 +336,11 @@ n'est calculé.",
         derniere.salarie.clone(),
         derniere.spectacle.clone(),
         brut_mois,
-        parts.iter().fold(Montant::ZERO, |a, p| a + p.base_csg),
-        parts.iter().fold(Montant::ZERO, |a, p| a + p.plafond),
+        parts.iter().fold(AssietteDeLaCsg::ZERO, |a, p| a + p.base_csg),
+        parts.iter().fold(Smic::ZERO, |a, p| a + p.smic_des_heures),
         // Un mois decoupe : la somme des plafonds de ses periodes (BOSS, assiette generale, § 730 : « les differentes
         // regles d'ajustement du plafond sont cumulables »).
-        parts.iter().fold(Montant::ZERO, |a, p| a + p.plafond_urssaf),
+        parts.iter().fold(PlafondDeLaSecuriteSociale::ZERO, |a, p| a + p.plafond_urssaf),
         parts.iter().fold(Montant::ZERO, |a, p| a + p.part_abattue_csg),
         derniere.smic,
         parts.iter().fold(Heures::ZERO, |a, p| a + p.heures),

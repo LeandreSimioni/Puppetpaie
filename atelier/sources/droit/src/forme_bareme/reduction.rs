@@ -4,7 +4,7 @@ use crate::grammaire::reduction_generale::{RecouvrementDuChomage, ReductionDeLaL
 use crate::mots::{NomDeCotisation, NomDeDefinition};
 use crate::source::{regles, Fondement};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Par};
+use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Par, Smic};
 
 socle::noms_fermes! {
     AssietteDuFnal, "assiette du FNAL" {
@@ -100,7 +100,7 @@ impl<'de> serde::Deserialize<'de> for ReductionDuBareme {
 }
 
 impl ReductionDuBareme {
-    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Montant, remuneration: NonNul<Montant>, caisse: bool) -> R<Coefficient> {
+    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: bool) -> R<Coefficient> {
         self.loi.coefficient(fnal, smic, remuneration, caisse)
     }
 
@@ -115,7 +115,7 @@ impl ReductionDuBareme {
 }
 
 impl Pile {
-    pub fn smic_de_la_reduction(&self) -> R<Par<Montant, Heures>> {
+    pub fn smic_de_la_reduction(&self) -> R<Par<Smic, Heures>> {
         crate::contexte::smic(&self.reduction_generale.loi.smic_au)
     }
 

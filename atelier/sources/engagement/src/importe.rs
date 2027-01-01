@@ -271,7 +271,7 @@ pub struct PaieVersee {
         serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
-    pub base_csg_dite: Option<Montant>,
+    pub base_csg_dite: Option<AssietteDeLaCsg>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -356,7 +356,7 @@ pub struct Nets {
     pub type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     pub identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub pas: Option<Montant>,
+    pub pas: Option<ImpotPreleve>,
 }
 
 /// Une ligne de remuneration que le bulletin imprime ; `rubrique` : celle du catalogue a laquelle l'import l'a rattachee,
@@ -522,7 +522,7 @@ struct GraineDesNets {
     type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pas: Option<Montant>,
+    pas: Option<ImpotPreleve>,
 }
 
 /// Une ligne de remuneration, dans la graine de sa paie (`GraineDUnePaie`) : sans les heures qu'elle imprime, que
@@ -769,7 +769,7 @@ impl PaieVersee {
         }
     }
 
-    pub fn base_csg_lue(&self) -> R<Option<Montant>> {
+    pub fn base_csg_lue(&self) -> R<Option<AssietteDeLaCsg>> {
         Ok(self.base_csg()?.or(self.base_csg_dite))
     }
 
@@ -785,7 +785,7 @@ impl PaieVersee {
     /// la base que son bulletin imprime sur la ligne de la CSG (`CSG_DED`, puis `CSG_CRDS_ND`, les lignes du bareme sur
     /// l'assiette de la CSG), sinon celle que sa DSN deposee declare (bloc 78, code 04). Vide : ni l'un ni l'autre ne la
     /// dit.
-    fn base_csg(&self) -> R<Option<Montant>> {
+    fn base_csg(&self) -> R<Option<AssietteDeLaCsg>> {
         use droit::forme_bareme::{CSG_CRDS_ND, CSG_DED};
         let imprimee = |id: &droit::forme_bareme::IdDeCotisation| {
             self.cotisations.iter().flatten().filter(|l| l.cotisation == Some(droit::bulletins::RegroupementDeComparaison::Cotisation(id.clone()))).find_map(|l| l.base.filter(|b| !b.est_nulle()))
@@ -1345,7 +1345,7 @@ pub struct PaieImportee {
     pub assiette_taxe_apprentissage: Option<Montant>,
     pub brut: Option<Brut>,
     /// Le plafond applique : la base plafonnee que les pieces disent, quand elle est sous le brut.
-    pub plafond: Option<Montant>,
+    pub plafond: Option<PlafondDeLaSecuriteSociale>,
     pub total_sal: Option<CotisationsDuSalarie>,
     pub total_pat: Option<CotisationsDeLEmployeur>,
     /// Le net avant impot : celui que le bulletin imprime, sinon le net paye ou verse plus l'impot preleve.
@@ -1368,7 +1368,7 @@ pub struct PasImporte {
     pub taux: Option<droit::pas::TauxDePas>,
     pub type_taux: Option<droit::type_taux_pas::TypeDeTauxPas>,
     pub identifiant: Option<droit::pas::IdentifiantDuTauxPas>,
-    pub prelevement: Montant,
+    pub prelevement: ImpotPreleve,
 }
 
 impl Importe {
@@ -1547,7 +1547,7 @@ impl Importe {
         }
         // Le plafond applique : la base plafonnee, quand elle est sous le brut.
         let plafonnee = [Assiette::BrutPlafonne, Assiette::T1Mensuelle].into_iter().find_map(|k| bases.get(&k).map(|t| t.en_euros(k))).transpose()?;
-        let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b.montant()).then_some(t));
+        let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b.montant()).then_some(PlafondDeLaSecuriteSociale::dit(t)));
         // Le net avant impot : celui que le bulletin imprime, sinon le net paye ou le net verse plus l'impot preleve.
         let n = &p.nets;
         let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.map(NetApresImpot::montant).or(n.net_verse.map(NetDeclareEnDsn::montant)).zip(n.pas).map(|(net, pas)| NetAvantImpot::dit(net + pas)));
@@ -2046,7 +2046,7 @@ pub enum SortDuBrut {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChiffresDits {
     pub brut: Option<Brut>,
-    pub base_csg: Option<Option<Montant>>,
+    pub base_csg: Option<Option<AssietteDeLaCsg>>,
     pub base_cotisations: Option<Option<Montant>>,
 }
 

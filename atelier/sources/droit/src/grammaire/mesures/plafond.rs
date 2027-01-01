@@ -8,7 +8,7 @@ use crate::mots::{TextesDeLaPrevoyance, TextesDesAutresPlafonds};
 use crate::source::Fondement;
 use socle::arrondi::{Arrondi, Unite};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Heures, Montant, NonNul, Par, PlafondDeLaSecuriteSociale, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::Fois;
 
@@ -33,17 +33,18 @@ mesures! {
 }
 
 impl AutresPlafonds {
-    pub fn d_une_annee(&self, mensuel: Montant) -> Montant {
-        self.annuel.le_montant(mensuel)
+    pub fn d_une_annee(&self, mensuel: PlafondDeLaSecuriteSociale) -> PlafondDeLaSecuriteSociale {
+        PlafondDeLaSecuriteSociale::dit(self.annuel.le_montant(mensuel.montant()))
     }
 
-    pub fn d_une_heure(&self, mensuel: Montant) -> Par<Montant, Heures> {
-        self.arrondi.de(self.fois_le_mois.le_montant(mensuel).par(self.heures_de_l_annee))
+    pub fn d_une_heure(&self, mensuel: PlafondDeLaSecuriteSociale) -> Par<PlafondDeLaSecuriteSociale, Heures> {
+        Par::<PlafondDeLaSecuriteSociale, Heures>::dit(self.arrondi.de(self.fois_le_mois.le_montant(mensuel.montant()).par(self.heures_de_l_annee)))
     }
 }
 
 impl LimiteDeLaPrevoyance {
-    pub fn de(&self, plafond_annuel: Montant, remunerations: Montant) -> Montant {
+    pub fn de(&self, plafond_annuel: PlafondDeLaSecuriteSociale, remunerations: Montant) -> Montant {
+        let plafond_annuel = plafond_annuel.montant();
         let somme = plafond_annuel.fois_taux(self.du_plafond) + remunerations.fois_taux(self.de_la_remuneration);
         self.arrondi.de(somme.min(plafond_annuel.fois_taux(self.au_plus_du_plafond)))
     }

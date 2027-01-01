@@ -30,7 +30,7 @@ use droit::avis::{Detail, Selon};
 use droit::contexte::Contexte;
 use droit::source::TexteALire;
 use socle::echec::{erreur, Classe};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, JoursOuvrables, Montant, Taux};
+use socle::grandeurs::{Brut, Cachets, Coefficient, DeLaPaie, Heures, Jours, JoursOuvrables, Montant, Notion, Taux};
 use engagement::ligne::{QuantiteDeLigne, TauxDeLigne};
 use socle::echec::Echec;
 use socle::mois::{Mois, MoisDeLAnnee};
@@ -166,6 +166,12 @@ impl From<Montant> for Val {
     }
 }
 
+impl From<Brut> for Val {
+    fn from(g: Brut) -> Val {
+        Val::Montant(g.montant())
+    }
+}
+
 impl From<Taux> for Val {
     fn from(g: Taux) -> Val {
         Val::Taux(g)
@@ -249,7 +255,7 @@ macro_rules! colonnes_des_etats {
         /// pas a sa sorte sans total — les jours d'un compteur de congés, un compte, un montant —, jamais un total
         /// effacé après coup ; ses sortes : `ColonneDeTexte`, `ColonneADroite`, `ColonneDeMontant`, `ColonneDHeures`,
         /// `ColonneDeCachets`, `ColonneDeJoursTravailles`, `ColonneDeJours`, `ColonneDeCompte`,
-        /// `ColonneDeCompteSansTotal`, `ColonneDeMontantSansTotal`, `DuMois`, `DeLAssiette` ; une colonne d'un tableau
+        /// `ColonneDeCompteSansTotal`, `ColonneDeMontantSansTotal`, `DuMois`, `DeLAssiette`, `DeLaNotion` ; une colonne d'un tableau
         /// exporté, la case d'une de ses lignes, et ce sous quoi le livre de paie nomme ses totaux et compte ce qu'un
         /// bulletin ne déclare pas. Déclarées une fois (`colonnes_des_etats!`) : sa clé écrite, ce qu'elle porte
         /// (`tableaux_export::Genre`), son en-tête, qu'un état peut titrer autrement. Une clé écrite peut porter deux
@@ -263,6 +269,8 @@ macro_rules! colonnes_des_etats {
             DuMois(MoisDeLAnnee),
             /// Une assiette du calcul, a l'etat des assiettes : `b_` et son nom, sous son nom.
             DeLAssiette(Assiette),
+            /// Un montant de la paie, sous la cle et le nom de sa notion.
+            DeLaNotion(Notion),
         }
 
         impl ColonneDEtat {
@@ -272,6 +280,7 @@ macro_rules! colonnes_des_etats {
                     $( $( ColonneDEtat::$var => Cow::Borrowed($cle), )* )*
                     ColonneDEtat::DuMois(m) => Cow::Owned(format!("m{:02}", m.numero())),
                     ColonneDEtat::DeLAssiette(a) => Cow::Owned(format!("b_{}", a)),
+                    ColonneDEtat::DeLaNotion(n) => Cow::Borrowed(n.cle()),
                 }
             }
 
@@ -279,7 +288,7 @@ macro_rules! colonnes_des_etats {
             pub fn genre(self) -> Genre {
                 match self {
                     $( $( ColonneDEtat::$var => Genre::$genre, )* )*
-                    ColonneDEtat::DuMois(_) | ColonneDEtat::DeLAssiette(_) => Genre::Montant,
+                    ColonneDEtat::DuMois(_) | ColonneDEtat::DeLAssiette(_) | ColonneDEtat::DeLaNotion(_) => Genre::Montant,
                 }
             }
 
@@ -287,7 +296,8 @@ macro_rules! colonnes_des_etats {
             fn total(self) -> Option<Total> {
                 match self {
                     $( $( ColonneDEtat::$var => $total, )* )*
-                    ColonneDEtat::DuMois(_) => Some(Total::Montant),
+                    ColonneDEtat::DeLaNotion(Notion::PlafondDeLaSecuriteSociale) => None,
+                    ColonneDEtat::DuMois(_) | ColonneDEtat::DeLaNotion(_) => Some(Total::Montant),
                     ColonneDEtat::DeLAssiette(a) => Some(Total::Assiette(a)),
                 }
             }
@@ -303,6 +313,7 @@ macro_rules! colonnes_des_etats {
                         Cow::Owned(lettres.next().into_iter().flat_map(char::to_uppercase).chain(lettres).collect())
                     }
                     ColonneDEtat::DeLAssiette(a) => Cow::Borrowed(a.nom()),
+                    ColonneDEtat::DeLaNotion(n) => Cow::Borrowed(n.nom()),
                 }
             }
         }
@@ -346,7 +357,7 @@ macro_rules! colonnes_des_etats {
         /// Les colonnes des etats sous leur nom, quelle que soit leur sorte : `colonne::Brut`, `colonne::DuMois(m)`.
         pub mod colonne {
             $( pub use super::$sorte::*; )*
-            pub use super::{DeLAssiette, DuMois};
+            pub use super::{DeLAssiette, DeLaNotion, DuMois};
         }
     };
 }
@@ -361,7 +372,7 @@ impl From<DuMois> for ColonneDEtat {
     }
 }
 
-impl Recoit<Montant> for DuMois {}
+impl Recoit<Brut> for DuMois {}
 
 impl DuMois {
     /// La colonne d'un tableau, sous son en-tete.
@@ -383,6 +394,29 @@ impl From<DeLAssiette> for ColonneDEtat {
 
 impl DeLAssiette {
     /// La colonne d'un tableau, sous son en-tete.
+    pub fn colonne(self) -> Colonne {
+        ColonneDEtat::from(self).colonne()
+    }
+
+    /// La colonne d'un tableau, sous l'en-tete que l'etat lui donne.
+    pub fn titree(self, libelle: impl Into<String>) -> Colonne {
+        ColonneDEtat::from(self).titree(libelle)
+    }
+}
+
+/// UN MONTANT DE LA PAIE, la colonne qui porte une notion (`socle::grandeurs::Notion`) : sa cle et son en-tete sont ceux de
+/// la notion, et `Ligne::de_la_paie` la choisit par le type du montant.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeLaNotion(pub Notion);
+
+impl From<DeLaNotion> for ColonneDEtat {
+    fn from(c: DeLaNotion) -> ColonneDEtat {
+        ColonneDEtat::DeLaNotion(c.0)
+    }
+}
+
+impl DeLaNotion {
+    /// La colonne d'un tableau, sous le nom de sa notion.
     pub fn colonne(self) -> Colonne {
         ColonneDEtat::from(self).colonne()
     }
@@ -474,7 +508,6 @@ colonnes_des_etats! {
         /// La base ou la quantite d'une ligne de bulletin, d'une cotisation : a droite, sans total.
         Base = "base", "Base";
         Coefficient = "coefficient", "Coefficient";
-        Plafond = "plafond", "Plafond appliqué";
         Taux = "taux", "Taux %";
         TauxAt = "taux_at", "Taux AT";
         TauxPat = "taux_pat", "Taux patronal";
@@ -488,14 +521,10 @@ colonnes_des_etats! {
         AssiettePas = "assiette", "Assiette PAS";
         /// La base de la taxe sur les salaires d'un salarie : la meme cle que `Base`, un montant qui se totalise.
         BaseDeLaTaxe = "base", "Base (assiette CSG sans réduction)";
-        Brut = "brut", "Brut";
         Calcule = "calcule", "Part de la tranche A";
         Chomage = "chomage", "dont chômage";
         /// La contribution due d'une annee : la meme cle que `Du`, un montant.
         ContributionDue = "du", "Contribution due";
-        CotisationsPatronales = "cotisations_patronales", "Cot. patronales";
-        CotisationsSalariales = "cotisations_salariales", "Cot. salariales";
-        CoutEmployeur = "cout_employeur", "Coût employeur";
         Cpnef = "cpnef", "CPNEF (dialogue social)";
         Credit = "credit", "Crédit";
         Debit = "debit", "Débit";
@@ -508,18 +537,13 @@ colonnes_des_etats! {
         Masse = "masse", "Masse salariale";
         MassePermanents = "masse_permanents", "Masse hors intermittents";
         Montant = "montant", "Montant";
-        /// Le net avant l'impot (`Paie::net_a_payer`), sous le nom que le bulletin lui donne.
-        NetAPayer = "net_a_payer", "Net à payer avant impôt";
-        /// Le net verse, l'impot preleve a la source deduit : le « MONTANT NET À PAYER » du bulletin.
-        NetPaye = "net_paye", "Net à payer";
-        NetImposable = "net_imposable", "Net imposable";
+        /// Ce qui se vire : le net a payer, ce qui en reste a verser, ou l'indemnite d'un service civique.
+        NetAVirer = "net_paye", "Net à payer";
         PartPat = "part_pat", "Part patronale";
         PartSal = "part_sal", "Part salariale";
-        Pas = "pas", "PAS";
         Permanents = "permanents", "Contribution conventionnelle";
         Prelevement = "prelevement", "Prélevé";
         Retraite = "retraite", "dont retraite";
-        Smic = "smic", "SMIC de référence";
         SoldeCrediteur = "solde_crediteur", "Solde créditeur";
         SoldeDebiteur = "solde_debiteur", "Solde débiteur";
         Taxe = "taxe", "Taxe brute";
@@ -671,6 +695,16 @@ impl Ligne {
     /// Un montant, ou rien.
     pub fn om(&mut self, k: impl Recoit<Montant>, v: Option<Montant>) -> &mut Ligne {
         self.grandeur_ou_rien(k, v)
+    }
+
+    /// Un montant de la paie, dans la colonne de sa notion.
+    pub fn de_la_paie<N: DeLaPaie>(&mut self, v: N) -> &mut Ligne {
+        self.de_la_paie_ou_rien(Some(v))
+    }
+
+    /// Un montant de la paie, ou rien, dans la colonne de sa notion.
+    pub fn de_la_paie_ou_rien<N: DeLaPaie>(&mut self, v: Option<N>) -> &mut Ligne {
+        self.poser(DeLaNotion(N::NOTION), v.map(|m| Val::Montant(m.en_montant())))
     }
 
     /// Un taux, ou rien (le taux d'une ligne de cotisation).

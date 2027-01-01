@@ -441,6 +441,11 @@ pub enum LigneChangee {
 }
 
 impl LigneChangee {
+    /// Un montant de la paie qui change, sous le nom de sa notion.
+    fn d_une_notion<N: socle::grandeurs::DeLaPaie>(avant: N, apres: N) -> LigneChangee {
+        LigneChangee::Change { libelle: N::NOTION.nom().to_string(), avant: avant.en_montant(), apres: apres.en_montant() }
+    }
+
     /// « 3 cachets de représentation à 150,000 : 420,00 € → 450,00 € », « Repas : en plus (17,85 €) »,
     /// « Nuitée : en moins (70,28 €) », « Net à verser : 22,69 € ».
     pub fn dit(&self) -> String {
@@ -493,7 +498,7 @@ pub fn lignes_changees(ctx: &Contexte, avant: Option<&Paie>, apres: Option<&Paie
 /// C'est le net d'un bulletin refait qui remplace en entier celui qui est parti (`Rectificatif::ecart` vide).
 pub fn net_paye_change(avant: &Paie, pas_avant: &Versement, apres: &Paie, pas_apres: &Versement) -> Option<LigneChangee> {
     let (a, b) = (avant.net_paye(pas_avant), apres.net_paye(pas_apres));
-    (a != b).then(|| LigneChangee::Change { libelle: "Net à payer".to_string(), avant: a.montant(), apres: b.montant() })
+    (a != b).then(|| LigneChangee::d_une_notion(a, b))
 }
 
 /// LES NETS D'UN BULLETIN RECTIFICATIF qui porte l'ecart (`rectificatif_lignes`, le meme `EcartDeNet`) : le net a payer
@@ -502,7 +507,7 @@ pub fn net_paye_change(avant: &Paie, pas_avant: &Versement, apres: &Paie, pas_ap
 pub fn nets_du_rectificatif(r: &engagement::etats::EcartDeNet) -> Vec<LigneChangee> {
     let mut out = Vec::new();
     if r.net_avant != r.net_apres {
-        out.push(LigneChangee::Change { libelle: "Net à payer avant impôt".to_string(), avant: r.net_avant.montant(), apres: r.net_apres.montant() });
+        out.push(LigneChangee::d_une_notion(r.net_avant, r.net_apres));
     }
     match r.a_verser() {
         Some(a) if a > Montant::ZERO => out.push(LigneChangee::Seul { libelle: "Net à verser", montant: a }),
@@ -1079,7 +1084,7 @@ pub struct ImpotDuBulletin {
     pub libelle: String,
     pub base: Option<Montant>,
     pub taux: Option<droit::pas::TauxDePas>,
-    pub montant: Montant,
+    pub montant: socle::grandeurs::ImpotPreleve,
 }
 
 impl ImpotDuBulletin {
@@ -1092,7 +1097,7 @@ impl ImpotDuBulletin {
     }
 
     /// Le prelevement au taux `taux` sur le montant soumis `base` (`engagement::etats::pas_au_taux_imprime`).
-    pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, Montant)) -> R<ImpotDuBulletin> {
+    pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, socle::grandeurs::ImpotPreleve)) -> R<ImpotDuBulletin> {
         let regles = droit::regles::regles()?;
         Ok(ImpotDuBulletin { libelle: regles.lignes_du_bulletin.modele.libelles.du_total(TotalDuBulletin::Impot)?.to_string(), base: Some(base), taux: Some(taux), montant })
     }
