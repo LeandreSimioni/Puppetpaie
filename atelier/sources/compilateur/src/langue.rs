@@ -1,7 +1,7 @@
 //! LA LANGUE : le vocabulaire et la grammaire, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
 
-use crate::lecture::LIAISON;
-use crate::arbre::{Arbre, Operation, Unite, SUJET};
+use crate::lecture::{LIAISON, NOM};
+use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};
 use crate::mots;
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -19,6 +19,8 @@ pub struct Mot {
     pub unite: Option<String>,
     /// « f » : un nom feminin ; l'accord choisit alors a quoi un participe se rapporte.
     pub genre: Option<String>,
+    /// Ce que mesure « de moins de deux ans » dit de lui : l'age d'une personne. Sans rien, c'est sa duree.
+    pub dure: Option<String>,
     /// Sa valeur, quand il est un nombre ecrit en lettres.
     pub valeur: Option<Decimal>,
 }
@@ -33,6 +35,10 @@ struct LienEcrit {
     #[serde(default)]
     penche: isize,
 }
+
+/// Ce qu'une duree dit d'un nom, avant de savoir lequel : son age, ou sa duree.
+const ETENDUE: &str = "étendue";
+const DUREE: &str = "durée";
 
 /// La piece qu'un lien declare sans effet, l'article.
 pub const SANS_EFFET: &str = "-";
@@ -178,6 +184,26 @@ impl Modele {
 }
 
 impl Langue {
+    /// « un enfant de moins de six mois », « un contrat de moins de six mois » : l'age de l'un, la duree de l'autre.
+    pub fn etendue(&self, regle: Arbre) -> Arbre {
+        if !regle.nommee(ETENDUE) {
+            return regle;
+        }
+        regle.partout(&|a| match a {
+            Arbre::Fait(Operation::De, p) if matches!(&p[0], Arbre::Mot(m, _) if m == ETENDUE) => {
+                let nom = p[1].coeur().filter(|m| *m != SUJET)?;
+                if matches!(p[1].sorte(), Some(Sorte::Valeur(u)) if u.est_une_duree()) {
+                    return Some(p[1].clone());
+                }
+                let Some(dure) = self.mots.iter().find(|(_, m)| m.mot == nom && m.nature == NOM && m.dure.is_some()).and_then(|(_, m)| m.dure.clone()) else {
+                    return Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(DUREE.to_string(), Some(Unite::lue(DUREE))), p[1].clone()]));
+                };
+                Some(Arbre::Fait(Operation::De, vec![Arbre::Mot(dure, Some(Unite::lue(DUREE))), p[1].clone()]))
+            }
+            _ => None,
+        })
+    }
+
     pub fn lue(mots_json: &str, liens_json: &str) -> Result<Langue, String> {
         let dits: Vec<Mot> = serde_json::from_str(mots_json).map_err(|e| format!("mots.json : {}", e))?;
         let ecrits: Vec<LienEcrit> = serde_json::from_str(liens_json).map_err(|e| format!("liens.json : {}", e))?;

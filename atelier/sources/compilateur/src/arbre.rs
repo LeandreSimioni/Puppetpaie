@@ -263,6 +263,8 @@ impl Arbre {
             (O::Est, [Valeur(a), _]) if pieces[1].chiffre().is_some_and(|u| a.se_compare(&u)) => None,
             // « est superieur a 46 heures » : une comparaison qui ne tient pas ne devient pas un simple mot.
             (O::Est, [_, _]) if matches!(&pieces[1], Arbre::Fait(O::De | O::Avec, p) if ["supérieur", "inférieur", "égal"].contains(&p[0].to_string().as_str()) && p[1].chiffre().is_some()) => None,
+            // « majore de 10 % » : un pourcentage dit d'un nom se calcule, ou ne se lit pas.
+            (O::Est, [_, _]) if pieces[1].contient(O::Divise) => None,
             (O::Est, [Valeur(_) | Chose, _]) => Some(Fait),
             (O::Et | O::Ou, [Fait, Fait]) => Some(Fait),
             (O::Et, [Regle, Regle]) => Some(Regle),
@@ -289,6 +291,8 @@ impl Arbre {
             (O::Tel, [n @ (Valeur(_) | Chose), Fait]) => Some(n.clone()),
             // Deux calculs l'un a cote de l'autre ne se citent pas : ils s'additionnent, ou l'un des deux vaut.
             (O::Liste, _) if pieces.iter().any(|p| matches!(p, Arbre::Fait(O::Fois | O::Divise | O::Plus | O::Moins, _))) => None,
+            // « les salaries de moins de 26 ans et les stagiaires » : la condition de l'un n'est pas celle de l'autre.
+            (O::Liste, _) if pieces.iter().any(|p| p.contient(O::Tel)) && !pieces.iter().all(|p| p.contient(O::Tel)) => None,
             (O::Liste, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
             (O::Liste, [Chose, Chose]) => Some(Chose),
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
@@ -362,6 +366,15 @@ impl Arbre {
             Arbre::Mot(m, _) => Some(m),
             Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Tel | Operation::Chaque | Operation::Parmi, p) => p.first().and_then(Arbre::coeur),
             _ => None,
+        }
+    }
+
+    /// Ce nom est-il ecrit quelque part dans la regle ?
+    pub fn nommee(&self, nom: &str) -> bool {
+        match self {
+            Arbre::Mot(m, _) => m == nom,
+            Arbre::Nombre(_) => false,
+            Arbre::Fait(_, p) => p.iter().any(|a| a.nommee(nom)),
         }
     }
 

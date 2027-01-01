@@ -250,7 +250,7 @@ impl<'a> Table<'a> {
 
     fn monte(&self, lien: &Lien, pieces: &[Posee<'_>]) -> Option<(Lecture, Poids)> {
         let noms: Vec<(&str, &Arbre)> = pieces.iter().map(|(n, l, ..)| (*n, &l.regle)).collect();
-        let regle = lien.donne.monte(&noms)?;
+        let regle = self.langue.etendue(lien.donne.monte(&noms)?);
         regle.sorte()?;
         let mut sans_effet: Vec<String> = pieces.iter().flat_map(|(_, l, ..)| l.sans_effet.clone()).collect();
         sans_effet.extend(pieces.iter().filter(|(n, ..)| *n != SANS_EFFET && !lien.donne.emploie(n)).map(|(_, _, _, i, k)| self.texte(*i, *k).to_string()));
@@ -334,7 +334,7 @@ fn suite_de_mots(regle: &Arbre) -> String {
 }
 
 /// La nature des noms, et celle des participes qui s'accordent avec eux.
-const NOM: &str = "nom";
+pub(crate) const NOM: &str = "nom";
 const PARTICIPE: &str = "participe";
 
 /// La nature des mots qui relient sans rien changer.
