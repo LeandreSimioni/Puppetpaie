@@ -2,7 +2,7 @@
 
 use crate::arbre::{Arbre, Operation};
 use crate::lecture::Lecture;
-use rust_decimal::{Decimal, RoundingStrategy};
+use rust_decimal::{Decimal, MathematicalOps, RoundingStrategy};
 
 /// Le jour ou la regle se pose, donne par la paie : l'annee, le mois, le jour (20260131).
 pub const LE_JOUR: &str = "le jour";
@@ -18,6 +18,30 @@ pub enum Reponse {
 pub trait Connu {
     fn valeur(&self, nom: &str) -> Option<Decimal>;
     fn fait(&self, nom: &str) -> Option<bool>;
+}
+
+/// Pourquoi une valeur ne sort pas.
+enum Faute {
+    /// La paie ne donne pas ce nom-la : « a defaut » prend alors la valeur suivante.
+    Manque(String),
+    /// Ce cas n'est pas celui de la paie : le suivant se regarde.
+    AutreCas(String),
+    /// Rien d'autre ne se regarde.
+    Refus(String),
+}
+
+impl Faute {
+    fn dite(self) -> String {
+        match self {
+            Faute::Manque(m) | Faute::AutreCas(m) | Faute::Refus(m) => m,
+        }
+    }
+}
+
+impl From<String> for Faute {
+    fn from(m: String) -> Faute {
+        Faute::Refus(m)
+    }
 }
 
 /// Une fraction : « divise par 21, multiplie par 21 » rend le nombre de depart.
@@ -63,7 +87,7 @@ fn manque(a: &Arbre) -> String {
 impl Marche<'_> {
     /// La valeur d'un nom : ce que la derniere phrase qui s'applique en dit, sinon ce que la paie donne. L'ordre des phrases
     /// ne compte qu'entre celles du meme nom : « X est reduit de » part de ce que les precedentes ont dit de X.
-    fn nom(&self, nom: &Arbre, en_cours: EnCours<'_>) -> Result<Fraction, String> {
+    fn nom(&self, nom: &Arbre, en_cours: EnCours<'_>) -> Result<Fraction, Faute> {
         let fin = match en_cours.iter().rev().find(|(n, _)| *n == nom) {
             Some((_, i)) => *i,
             None => self.dites.len(),
@@ -74,12 +98,13 @@ impl Marche<'_> {
                 return self.valeur(d.vaut, &dedans);
             }
         }
-        Ok(Fraction(self.connu.valeur(&nom.to_string()).ok_or_else(|| manque(nom))?, Decimal::ONE))
+        Ok(Fraction(self.connu.valeur(&nom.to_string()).ok_or_else(|| Faute::Manque(manque(nom)))?, Decimal::ONE))
     }
 
-    fn valeur(&self, a: &Arbre, en_cours: EnCours<'_>) -> Result<Fraction, String> {
+    fn valeur(&self, a: &Arbre, en_cours: EnCours<'_>) -> Result<Fraction, Faute> {
         use Operation as O;
-        let trop = || format!("« {} » ne se calcule pas", a);
+        let non = || format!("« {} » ne se calcule pas", a);
+        let trop = || Faute::Refus(non());
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE)),
             Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne) => (*o, p),
@@ -94,7 +119,13 @@ impl Marche<'_> {
         }
         let [x, y] = &p[..] else { return Err(trop()) };
         if o == O::Sinon {
-            return self.valeur(x, en_cours).or_else(|_| self.valeur(y, en_cours));
+            return match self.valeur(x, en_cours) {
+                Err(Faute::Manque(_) | Faute::AutreCas(_)) => self.valeur(y, en_cours),
+                sue => sue,
+            };
+        }
+        if o == O::Selon {
+            return if self.vrai(x, en_cours)? { self.valeur(y, en_cours) } else { Err(Faute::AutreCas(format!("aucun cas n'est celui de la paie : « {} »", a))) };
         }
         let (Fraction(a1, b1), Fraction(a2, b2)) = (self.valeur(x, en_cours)?, self.valeur(y, en_cours)?);
         let fois = |a: Decimal, b: Decimal| a.checked_mul(b).ok_or_else(trop);
@@ -104,14 +135,15 @@ impl Marche<'_> {
             O::Plus => Fraction(fois(a1, b2)? + fois(a2, b1)?, fois(b1, b2)?),
             O::Moins => Fraction(fois(a1, b2)? - fois(a2, b1)?, fois(b1, b2)?),
             O::PlusPetit | O::PlusGrand => {
-                let premier = self.au_plus(Fraction(a1, b1), Fraction(a2, b2), &trop)?;
+                let premier = self.au_plus(Fraction(a1, b1), Fraction(a2, b2), &non)?;
                 if premier == (o == O::PlusPetit) { Fraction(a1, b1) } else { Fraction(a2, b2) }
             }
+            O::Puissance if !b1.is_zero() && !b2.is_zero() => Fraction((a1 / b1).checked_powd(a2 / b2).ok_or_else(trop)?, Decimal::ONE),
             O::Arrondi if !a2.is_zero() => {
                 let pas = a2 / b2;
                 let compte = a1 / fois(b1, pas)?;
                 if !self.demi_monte && (compte * Decimal::TWO).fract().is_zero() && !compte.fract().is_zero() {
-                    return Err(format!("« {} » tombe sur une moitié, et le texte ne dit pas où elle va", a));
+                    return Err(Faute::Refus(format!("« {} » tombe sur une moitié, et le texte ne dit pas où elle va", a)));
                 }
                 Fraction(compte.round_dp_with_strategy(0, RoundingStrategy::MidpointAwayFromZero) * pas, Decimal::ONE)
             }
@@ -143,11 +175,11 @@ impl Marche<'_> {
             (O::Non, [x]) => Ok(!self.vrai(x, en_cours)?),
             (O::Est | O::Pour, _) => self.connu.fait(&a.to_string()).ok_or_else(|| manque(a)),
             (O::Depuis | O::Jusque, [d]) => {
-                let (le, d) = (Fraction(self.connu.valeur(LE_JOUR).ok_or_else(|| format!("il manque « {} »", LE_JOUR))?, Decimal::ONE), self.valeur(d, en_cours)?);
+                let (le, d) = (Fraction(self.connu.valeur(LE_JOUR).ok_or_else(|| format!("il manque « {} »", LE_JOUR))?, Decimal::ONE), self.valeur(d, en_cours).map_err(Faute::dite)?);
                 if *o == O::Depuis { self.au_plus(d, le, &trop) } else { self.au_plus(le, d, &trop) }
             }
             (_, [x, y]) => {
-                let (x, y) = (self.valeur(x, en_cours)?, self.valeur(y, en_cours)?);
+                let (x, y) = (self.valeur(x, en_cours).map_err(Faute::dite)?, self.valeur(y, en_cours).map_err(Faute::dite)?);
                 let (xy, yx) = (self.au_plus(x, y, &trop)?, self.au_plus(y, x, &trop)?);
                 match o {
                     O::AuPlus => Ok(xy),
@@ -187,7 +219,7 @@ pub fn calcule(lues: &[Lecture], connu: &dyn Connu) -> Result<Vec<(String, Repon
     for d in &marche.dites {
         if !noms.contains(&d.nom) && d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, &[])?))? {
             noms.push(d.nom);
-            let Fraction(h, b) = marche.valeur(d.nom, &[])?;
+            let Fraction(h, b) = marche.valeur(d.nom, &[]).map_err(Faute::dite)?;
             out.push((d.nom.to_string(), Reponse::Valeur(h / b)));
         }
     }

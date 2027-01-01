@@ -19,17 +19,29 @@ pub enum Operation {
     ArrondiAuDessus,
     /// Arrondi au multiple en dessous.
     ArrondiEnDessous,
+    /// Un nombre, multiplie par lui-meme autant de fois : « a la puissance ».
+    Puissance,
     /// La moyenne de ce que la paie compte : « la moyenne des salaires ».
     Moyenne,
     /// La premiere valeur, ou la seconde quand la paie n'a pas la premiere : « a defaut ».
     Sinon,
+    /// Un cas, et ce qu'on vaut dans ce cas-la : « 5 % lorsque… ». Plusieurs cas se suivent par « sinon ».
+    Selon,
+    /// Une regle sous condition, puis celle de tous les autres cas.
+    Autrement,
     /// Ce que le texte permet, et ce qu'il impose : un fait.
     Permis,
     Doit,
     /// Une regle et le moment ou elle doit etre tenue.
     AuPlusTard,
-    /// Un jour qui revient chaque annee : « le 31 janvier ».
+    AuPlusTot,
+    /// Le jour d'un mois : « le 31 janvier », « le 15 du mois suivant ».
     JourEtMois,
+    /// Une date, comptee d'une autre : « cinq jours apres l'embauche ».
+    Apres,
+    Avant,
+    /// Le premier jour de cette sorte, a partir d'une date : « le premier jour ouvrable suivant ».
+    Prochain,
     /// Ce sur quoi une somme se calcule : « est calculee sur ».
     Assiette,
     /// Ce qu'on compte : « le nombre de jours ».
@@ -176,33 +188,40 @@ impl Arbre {
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
             (O::Plus | O::Moins | O::PlusPetit | O::PlusGrand, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
             (O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            (O::Puissance, [Valeur(a), Valeur(b)]) => (*b == Unite::AUCUNE).then(|| Valeur(a.clone())),
+            (O::Selon, [Fait, Valeur(a)]) => Some(Valeur(a.clone())),
+            (O::Autrement, [Regle, Regle]) => (!pieces[0].cas().is_empty()).then_some(Regle),
+            (O::Apres | O::Avant | O::Prochain, [Valeur(_) | Chose, Valeur(_) | Chose]) => Some(Valeur(Unite::lue("date"))),
             (O::Moyenne, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Sinon, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
             (O::Assiette, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("€"))),
-            (O::Nombre, [Valeur(a)]) => Some(Valeur(a.clone())),
+            // « le nombre de cachets » compte des cachets, pas des euros.
+            (O::Nombre, [Valeur(a)]) => Some(Valeur(if *a == Unite::lue("€") { Unite::AUCUNE } else { a.clone() })),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
             // Un nom dont le vocabulaire ne dit pas l'unite prend celle de la valeur qu'on lui donne.
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Chose, Valeur(_)]) => Some(Fait),
             (O::PlusPetit | O::PlusGrand, [Chose, Valeur(b)]) => Some(Valeur(b.clone())),
             (O::Egal | O::Ajuste, [Chose, Valeur(_)]) => Some(Regle),
+            (O::Egal, [Valeur(_), Chose]) if pieces[1].coeur() == Some(CELUI) => Some(Regle),
             // « le taux est fixe a 50 % » : un chiffre dit d'une valeur est un calcul, ou ne se lit pas.
-            (O::Est, [Valeur(_), _]) if pieces[1].porte_un_chiffre() => None,
+            (O::Est, [Valeur(a), _]) if pieces[1].chiffre().is_some_and(|u| a.se_compare(&u)) => None,
             (O::Est, [Valeur(_) | Chose, _]) => Some(Fait),
             (O::Et | O::Ou, [Fait, Fait]) => Some(Fait),
             (O::Et, [Regle, Regle]) => Some(Regle),
             (O::Et | O::Ou, [Chose, Chose]) => Some(Chose),
             (O::Et | O::Ou, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
             (O::Non | O::Permis | O::Doit, [Fait]) => Some(Fait),
-            (O::AuPlusTard, [Regle, _]) => Some(Regle),
-            (O::JourEtMois, [Valeur(_), Valeur(_)]) => Some(Chose),
+            (O::AuPlusTard | O::AuPlusTot, [Regle, _]) => Some(Regle),
+            (O::JourEtMois, [Valeur(_), Valeur(_) | Chose]) => Some(Chose),
             (O::Si, [Fait, Regle]) => Some(Regle),
             (O::Egal | O::Ajuste, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Regle),
             (O::Affirme, [Fait]) => Some(Regle),
             (O::Mesure, [Valeur(a), Valeur(b)]) => (*a == Unite::AUCUNE && *b != Unite::AUCUNE).then(|| Valeur(b.clone())),
             (O::Mesure, [Valeur(a), Chose]) if *a == Unite::AUCUNE => Some(Valeur(Unite::lue(pieces[1].coeur()?))),
             (O::Date, [Valeur(_), Valeur(_), Valeur(_)]) => Some(Valeur(Unite::lue("date"))),
-            (O::Depuis | O::Jusque, [Valeur(a)]) => (*a == Unite::lue("date")).then_some(Fait),
+            // « a compter du 1er janvier », « a compter du quatrieme jour de l'arret ».
+            (O::Depuis | O::Jusque, [Valeur(a)]) => ["date", "jour", "mois", "an"].iter().any(|u| *a == Unite::lue(u)).then_some(Fait),
             (O::Pour, [Chose | Valeur(_)]) => Some(Fait),
             (O::Apropos, [Valeur(_) | Chose, Regle]) => Some(Regle),
             (O::DemiMonte, [Valeur(_), Valeur(_)]) => Some(Regle),
@@ -218,14 +237,36 @@ impl Arbre {
         }
     }
 
-    /// Le complement direct est un nombre, ou un calcul qui en part.
-    fn porte_un_chiffre(&self) -> bool {
+    /// La mesure du chiffre que porte le complement direct : un nombre, ou un calcul qui en part.
+    fn chiffre(&self) -> Option<Unite> {
         use Operation as O;
         match self {
-            Arbre::Nombre(_) | Arbre::Fait(O::Mesure, _) => true,
-            Arbre::Fait(O::Fois | O::Divise, p) => p[0].porte_un_chiffre(),
+            Arbre::Nombre(_) | Arbre::Fait(O::Mesure, _) => match self.sorte() {
+                Some(Sorte::Valeur(u)) => Some(u),
+                _ => None,
+            },
+            Arbre::Fait(O::Fois | O::Divise, p) => p[0].chiffre(),
             // « reporte au terme d'un delai de sept jours » : le chiffre est celui du delai, et il reste dit.
-            Arbre::Fait(O::De | O::Avec, p) => matches!(p[0], Arbre::Mot(..)) && !matches!(p[1], Arbre::Fait(O::De | O::Avec, _)) && p[1].porte_un_chiffre() || p[0].porte_un_chiffre(),
+            Arbre::Fait(O::De | O::Avec, p) => p[0].chiffre().or_else(|| p[1].chiffre().filter(|_| matches!(p[0], Arbre::Mot(..)) && !matches!(p[1], Arbre::Fait(O::De | O::Avec, _)))),
+            _ => None,
+        }
+    }
+
+    /// Les cas d'une regle sous condition ; rien, quand elle vaut toujours.
+    fn cas(&self) -> Vec<&Arbre> {
+        match self {
+            Arbre::Fait(Operation::Si, p) => vec![&p[0]],
+            Arbre::Fait(Operation::Et | Operation::Autrement, p) => p.iter().flat_map(Arbre::cas).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    /// Ce nom-la est-il dit ici ? « l'indemnite legale » n'est pas « l'indemnite ».
+    fn nomme(&self, nom: &Arbre) -> bool {
+        match self {
+            _ if self == nom => true,
+            Arbre::Fait(Operation::Avec | Operation::De | Operation::Tel, p) => p[0].coeur() != nom.coeur() && p[0].nomme(nom) || p[1].nomme(nom),
+            Arbre::Fait(_, p) => p.iter().any(|a| a.nomme(nom)),
             _ => false,
         }
     }
@@ -306,19 +347,32 @@ impl Arbre {
         use Operation as O;
         let conditions = std::cell::RefCell::new(Vec::new());
         let nu = self.partout(&|a| match a {
-            Arbre::Fait(O::Tel, p) => {
-                let c = p[1].sorti();
-                if !conditions.borrow().contains(&c) {
-                    conditions.borrow_mut().push(c);
-                }
-                Some(p[0].sorti())
-            }
+            // « 5 % pour l'employeur qui… » : la condition reste a son cas.
+            Arbre::Fait(O::Selon, p) => match (p[0].conditions_sorties(), p[1].sorti()) {
+                (c, Arbre::Fait(O::Et, q)) if p[1].contient(O::Tel) => Some(Arbre::Fait(O::Selon, vec![Arbre::Fait(O::Et, vec![c, q[0].clone()]), q[1].clone()])),
+                (c, v) => Some(Arbre::Fait(O::Selon, vec![c, v])),
+            },
+            // « la remuneration qui a ete versee » dit laquelle ; « la remuneration qui depasse » est une condition.
+            Arbre::Fait(O::Tel, p) if matches!(p[0].sorte(), Some(Sorte::Valeur(_))) => match &p[1] {
+                Arbre::Fait(O::Est, q) if q[0] == p[0] => Some(Arbre::Fait(O::De, vec![p[0].sorti(), q[1].sorti()])),
+                _ => p[0].sorti_de(&p[1], &conditions),
+            },
+            Arbre::Fait(O::Tel, p) => p[0].sorti_de(&p[1], &conditions),
             _ => None,
         });
         conditions.into_inner().into_iter().rev().fold(nu, |r, c| match r.sorte() {
             Some(Sorte::Regle) => Arbre::Fait(O::Si, vec![c, r]),
             _ => Arbre::Fait(O::Et, vec![c, r]),
         })
+    }
+
+    /// Le nom nu, sa condition mise de cote.
+    fn sorti_de(&self, condition: &Arbre, conditions: &std::cell::RefCell<Vec<Arbre>>) -> Option<Arbre> {
+        let c = condition.sorti();
+        if !conditions.borrow().contains(&c) {
+            conditions.borrow_mut().push(c);
+        }
+        Some(self.sorti())
     }
 
     /// Chaque condition portee par un nom passe au « si » de sa regle.
@@ -352,7 +406,8 @@ impl Arbre {
         if let Arbre::Fait(o, p) = self {
             match o {
                 Operation::Si | Operation::Non | Operation::Affirme => p.iter().for_each(|x| x.sujets(out)),
-                Operation::Et | Operation::Ou => p.iter().rev().for_each(|x| x.sujets(out)),
+                Operation::Selon => p[0].sujets(out),
+                Operation::Et | Operation::Ou | Operation::Autrement | Operation::Sinon => p.iter().rev().for_each(|x| x.sujets(out)),
                 _ => out.extend(self.sujet()),
             }
         }
@@ -368,18 +423,20 @@ impl Arbre {
             _ => true,
         };
         let (o, p) = match self {
-            Arbre::Mot(m, _) if m == IL || m == ELLE => {
-                // Le plus proche qui s'accorde, et lui seul : s'il n'est pas de cette sorte, une autre lecture l'est.
-                let trouve = connus.iter().find(|s| convient(s, Some(m == ELLE))).filter(|s| s.sorte() == self.sorte());
+            Arbre::Mot(m, u) if m == IL || m == ELLE => {
+                // Le plus proche qui s'accorde, et lui seul ; « il » sans mesure prend celle du nom qu'il reprend.
+                let trouve = connus.iter().find(|s| convient(s, Some(m == ELLE))).filter(|s| u.is_none() || s.sorte() == self.sorte());
                 return Ok(match trouve {
                     Some(s) => (*s).clone(),
                     None => self.clone(),
                 });
             }
             Arbre::Mot(m, u) if m == CELUI => {
-                let trouve = connus.iter().filter(|s| s.sorte() == self.sorte()).find_map(|s| s.coeur());
+                // « le taux est celui du bareme » : le taux que dit le bareme, et sa mesure est celle du taux.
+                let trouve = connus.iter().filter(|s| u.is_none() || s.sorte() == self.sorte()).find_map(|s| Some((s.coeur()?, s.sorte())));
                 return Ok(match trouve {
-                    Some(s) => Arbre::Mot(s.to_string(), u.clone()),
+                    Some((s, Some(Sorte::Valeur(u)))) => Arbre::Mot(s.to_string(), Some(u)),
+                    Some((s, _)) => Arbre::Mot(s.to_string(), u.clone()),
                     None => self.clone(),
                 });
             }
@@ -421,7 +478,20 @@ impl Arbre {
                 condition.sujets(&mut lus);
                 Ok(Arbre::Fait(o, vec![condition.clone(), de(regle, &lus)?]))
             }
-            (O::Et | O::Ou, [a, b]) => {
+            (O::Selon, [condition, valeur]) => {
+                let condition = de(condition, &[])?;
+                let mut lus = Vec::new();
+                condition.sujets(&mut lus);
+                Ok(Arbre::Fait(o, vec![condition.clone(), de(valeur, &lus)?]))
+            }
+            (O::Sinon, [a, b]) => {
+                let a = de(a, &[])?;
+                let mut lus = Vec::new();
+                a.sujets(&mut lus);
+                let b = de(b, &lus)?;
+                Ok(Arbre::Fait(o, vec![a, b]))
+            }
+            (O::Et | O::Ou | O::Autrement, [a, b]) => {
                 // « son taux est fixe a…, a la charge de… » : le meme nom, redit, reste celui qu'on a trouve.
                 let ecrit = a.sujet();
                 let a = de(a, &[])?;
@@ -442,7 +512,7 @@ impl Arbre {
                 let nom = dit.un_nom().clone();
                 let suite = de(&suite.partout(&|a| (a == sujet).then(|| garde.clone())), &[&nom])?;
                 let suite = suite.partout(&|a| (*a == garde).then(|| dit.clone()));
-                if o == O::Egal && suite.partout(&|a| (*a == dit).then(|| garde.clone())) != suite {
+                if o == O::Egal && suite.nomme(&dit) {
                     return Err(format!("« {} » se définit par lui-même", dit));
                 }
                 Ok(Arbre::Fait(o, vec![dit, suite]))
@@ -460,6 +530,14 @@ impl Arbre {
         }
         let fait = |x: &Arbre| x.contient(Operation::Ce);
         match (o, &p[..], self.deplie_un_nom()) {
+            (Operation::Autrement, [a, b], _) => {
+                let (a, b) = (a.resolu(), b.resolu());
+                let aucun = a.cas().into_iter().cloned().reduce(|x, y| Arbre::Fait(Operation::Ou, vec![x, y])).map(|c| Arbre::Fait(Operation::Non, vec![c]));
+                match aucun {
+                    Some(c) => Arbre::Fait(Operation::Et, vec![a, Arbre::Fait(Operation::Si, vec![c, b])]),
+                    None => Arbre::Fait(*o, vec![a, b]),
+                }
+            }
             (Operation::Si, [condition, regle], _) if fait(regle) && condition.deplie_un_nom().is_some() => {
                 let suites = condition.deplie_un_nom().into_iter().flat_map(|(_, a, b)| [a, b]);
                 Arbre::Fait(Operation::Et, suites.map(|c| Arbre::Fait(Operation::Si, vec![c, regle.clone()]).resolu()).collect())
@@ -525,11 +603,20 @@ impl std::fmt::Display for Arbre {
             (O::Arrondi, [a, b]) => write!(f, "arrondi de ({}) à {} le plus proche", a, b),
             (O::ArrondiAuDessus, [a, b]) => write!(f, "arrondi de ({}) à {} au-dessus", a, b),
             (O::ArrondiEnDessous, [a, b]) => write!(f, "arrondi de ({}) à {} en dessous", a, b),
+            (O::Puissance, [a, b]) => write!(f, "{} puissance {}", if matches!(a, Arbre::Mot(..) | Arbre::Nombre(_)) { a.to_string() } else { format!("({})", a) }, b),
+            (O::Selon, [c, v]) => write!(f, "{} SI {}", v, c),
+            (O::Autrement, [a, b]) => write!(f, "{}\nSINON {}", a, b),
+            (O::Apres, [a, b]) => write!(f, "{} après ({})", b, a),
+            (O::Avant, [a, b]) => write!(f, "{} avant ({})", b, a),
+            (O::Prochain, [a, b]) => write!(f, "le premier {} à partir de ({})", a, b),
+            (O::Sinon, [a, b]) if matches!(a, Arbre::Fait(O::Selon | O::Sinon, _)) => write!(f, "{} ; SINON {}", a, b),
             (O::Moyenne, [a]) => write!(f, "moyenne de {}", a),
             (O::Sinon, [a, b]) => write!(f, "({} ; à défaut {})", a, b),
             (O::Permis, [a]) => write!(f, "IL EST PERMIS QUE {}", a),
             (O::Doit, [a]) => write!(f, "IL FAUT QUE {}", a),
+            (O::AuPlusTot, [r, q]) => write!(f, "{}\n  AU PLUS TÔT {}", r, q),
             (O::AuPlusTard, [r, q]) => write!(f, "{}\n  AU PLUS TARD {}", r, q),
+            (O::JourEtMois, [j, m]) if m.sorte() == Some(Sorte::Chose) || !matches!(m, Arbre::Nombre(_)) => write!(f, "le {} de {}", j, m),
             (O::JourEtMois, [j, m]) => write!(f, "le {} du mois {}", j, m),
             (O::Assiette, [a]) => write!(f, "assiette de {}", a),
             (O::Nombre, [a]) => write!(f, "nombre de {}", a),
@@ -547,7 +634,7 @@ impl std::fmt::Display for Arbre {
             (O::Egal, [a, b]) => write!(f, "{} = {}", a, b),
             (O::Ajuste, [a, b]) => write!(f, "{} devient {}", a, b),
             (O::Affirme, [a]) => write!(f, "{}", a),
-            (O::Mesure, [a, b]) => write!(f, "{} {}", a, b),
+            (O::Mesure, [a, b]) => write!(f, "{} {}", g(a), b),
             (O::Date, [j, m, a]) => write!(f, "{}/{}/{}", j, m, a),
             (O::Depuis, [d]) => write!(f, "à partir du {}", d),
             (O::Jusque, [d]) => write!(f, "jusqu'au {} compris", d),
