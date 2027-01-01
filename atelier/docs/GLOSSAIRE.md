@@ -1428,6 +1428,15 @@ lisent au-dessus du type, dans le code.
 | où se dit le motif d'un CDD qui manque, tel que le refus de la CPF-CDD le nomme | `droit::cpf_cdd::OuSeDitLeMotif` | `droit/src/cpf_cdd.rs` |
 | genre d'un imprévu | `engagement::imprevus::GenreDImprevu` | `engagement/src/imprevus.rs` |
 | maintien de salaire | `droit::maintien::MaintienDeSalaire` | `droit/src/maintien.rs`, `droit/src/clauses.rs`, `engagement/src/ligne.rs` |
+| la langue du compilateur : les mots, et les liens qui les relient | `compilateur::langue::Langue`, `Mot`, `Lien` | `sources/compilateur/src/langue.rs` |
+| ce que rend un lien, et la place qu'il laisse à un mot | `compilateur::langue::Modele`, `Place` | `sources/compilateur/src/langue.rs` |
+| une formule ou une règle, telle que la phrase la dit ; ses opérations de base | `compilateur::arbre::Arbre`, `Operation` | `sources/compilateur/src/arbre.rs` |
+| ce qu'est une pièce de formule : valeur et son unité, chose, fait, règle | `compilateur::arbre::Sorte`, `Unite` | `sources/compilateur/src/arbre.rs` |
+| ce qu'une phrase a donné ; pourquoi elle est refusée | `compilateur::lecture::Lecture`, `Refus` | `sources/compilateur/src/lecture.rs` |
+| un mot de la phrase, à sa place | `compilateur::mots::Morceau` | `sources/compilateur/src/mots.rs` |
+| un tableau d'un texte, ses cases, et ce que chacune a donné | `compilateur::tableau::Tableau`, `Case`, `CaseLue` | `sources/compilateur/src/tableau.rs` |
+| ce qu'une règle répond : une valeur ou un fait | `compilateur::calcul::Reponse` | `sources/compilateur/src/calcul.rs` |
+| la redite : une formule redite en français, sans regarder sa phrase | `Langue::redite` | `sources/compilateur/src/redite.rs` |
 
 ## Ce qui n'a pas un type à soi
 

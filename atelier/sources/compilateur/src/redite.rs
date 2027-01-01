@@ -218,7 +218,10 @@ impl Langue {
 
     fn est(&self, x: &Arbre, q: &Arbre, non: bool) -> Dit {
         let n = self.nom_dit(x)?;
-        let (mot, complements) = precisions(q);
+        let (mot, mut complements) = precisions(q);
+        // « a donne son accord » : celui qui agit, et non ce qui est donne.
+        let agit = mot.to_string() == "avoir" && !complements.is_empty();
+        let mot = if agit { complements.remove(0) } else { mot };
         let verbe = |un: &str, des: &str| {
             let v = if n.pluriel { des } else { un };
             match (non, voyelle(v)) {
@@ -235,6 +238,7 @@ impl Langue {
         let complements_vides = suite.is_empty();
         let parenthese = if suite.is_empty() { String::new() } else { format!(" ({})", suite.join(", ")) };
         Ok(match self.verbe(mot) {
+            _ if agit => format!("{} {} {}{}", n.dit, verbe("a", "ont"), base, parenthese),
             _ if base == "charge" && !complements_vides => format!("{} {} à la charge {}", n.dit, verbe("est", "sont"), de(&suite.join(", "))),
             _ if base == "droit" => format!("{} {} droit à{}", n.dit, verbe("a", "ont"), parenthese),
             Some(present) => format!("{} {}{}", n.dit, verbe(&present, &present), parenthese),

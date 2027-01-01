@@ -85,7 +85,11 @@ Un lien relie des mots et dit ce qu'il en fait. Il s'écrit une fois, pour toute
 « X seulement si C »           →  si C, alors X ; sinon, rien
 « X lorsque C »                →  si C, alors X ; les autres cas se disent ailleurs
 « X sauf C »                   →  X, et pas dans le cas C
+« X ne peut excéder Y »        →  X, limité à Y ; d'une durée, une obligation : elle se respecte, elle ne se recalcule pas
 ```
+
+**Un synonyme s'écrit une fois** : « d'après » est « selon », « ainsi que » est « et », « tant que » est « lorsque ». Un lien ne s'écrit
+qu'avec le mot principal, et se lit avec tous les autres. Une liste à puces (« 1° A ; 2° B ; 3° C ») se lit comme « A, B et C ».
 
 **« Excepté pour les emplois saisonniers » n'est pas un lien** : « excepté pour » est un lien, « emploi saisonnier » est un mot.
 
@@ -101,7 +105,12 @@ dates) et leurs types : ajouter des jours à des euros ne se compile pas. Un an 
 jours, c'est un texte qui le dit, sinon le calcul refuse. Il ne sait pas s'il lit une cotisation ou un congé.
 
 **Il lit toute la phrase, ou il la refuse en disant quel morceau il n'a pas compris.** Il ne saute rien : un mot qu'il laisse
-sans effet se voit.
+sans effet se voit. Un montant ou un taux qui se cacherait dans un nom (« la cotisation de 5 % ») se refuse aussi : un chiffre entre
+dans le calcul, ou la phrase ne passe pas. Deux paliers qui se touchent (« de dix à quinze ans », « à partir de quinze ans ») ne valent
+jamais ensemble.
+
+**La règle comprise se redit en français**, à partir de la formule seule et sans regarder la phrase. Les deux se relisent côte à côte :
+c'est ainsi qu'on voit une phrase lue de travers, et qu'une personne qui ne code pas peut la juger.
 
 ### Les réécritures : ce qui n'est pas clair
 
@@ -111,7 +120,8 @@ Le but n'est pas un lecteur qui comprenne toutes les phrases de la loi. Devant u
 2. la phrase est mal tournée : on la réécrit, et la réécriture se montre en face de la citation ;
 3. la phrase a deux sens : on le dit à Léandre, et la réécriture porte le sens choisi.
 
-Chaque réécriture dit son **motif**. Dès que le compilateur lit la citation telle quelle, et juste, la réécriture s'efface.
+Une réécriture dit toute la règle et rien de plus : ni une valeur, ni une condition, ni une assiette que la citation ne dit pas. Chaque
+réécriture dit son **motif**. Dès que le compilateur lit la citation telle quelle, et juste, la réécriture s'efface.
 
 On n'ajoute jamais au compilateur ni aux liens une exception pour une seule phrase. Il y a le moins de réécritures
 possible, et il y en aura.

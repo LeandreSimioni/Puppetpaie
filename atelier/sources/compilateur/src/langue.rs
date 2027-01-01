@@ -1,4 +1,4 @@
-//! LA LANGUE : le vocabulaire et la grammaire, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
+//! LA LANGUE : le vocabulaire et les liens, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
 
 use crate::lecture::{LIAISON, NOM, SYNONYME};
 use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};

@@ -230,7 +230,7 @@
   {"fait": "moment", "dit": ["à [date C]", "à le [date C]", "le mois de [nom-de-mois C]", "en [nom-de-mois C]"], "donne": "C"},
   {"fait": "état", "dit": ["[état G] [moment C]", "[état G] [modalité C]"], "donne": "de(G, C)"},
   {"fait": "temps", "dit": ["à compter de [renvoi D]"], "donne": "depuis(D)"},
-  {"fait": "geste", "dit": ["avoir [participe P]", "avoir été [participe P]"], "donne": "P"},
+  {"fait": "geste", "dit": ["avoir été [participe P]"], "donne": "P"},
   {"fait": "non-geste", "dit": ["ne avoir pas [participe P]", "ne avoir pas été [participe P]"], "donne": "P"},
   {"fait": "geste", "dit": ["[verbe V] [action A]"], "donne": "de(V, A)"},
   {"fait": "état", "dit": ["[participe P] [manière M]"], "donne": "avec(P, M)"},
@@ -667,7 +667,6 @@
   {"fait": "règle", "dit": ["[énoncé R] [temps A] [cadre C] et [temps B] [cadre D]", "[énoncé R] [temps A], [cadre C] et [temps B], [cadre D]", "[énoncé R] [temps A] [cadre C], et [temps B] [cadre D]", "[énoncé R] [temps A], [cadre C], et [temps B], [cadre D]"], "donne": "et(si(C, si(A, R)), si(D, si(B, R)))", "penche": 3},
   {"fait": "règle", "dit": ["[énoncé R] [temps A] [cadre C] et [temps B] [autres-cas -]", "[énoncé R] [temps A] [cadre C] et [temps B] pour le autre [groupe dit]", "[énoncé R] [temps A], [cadre C] et [temps B] [autres-cas -]", "[énoncé R] [temps A], [cadre C] et [temps B] pour le autre [groupe dit]", "[énoncé R] [temps A] [cadre C], et [temps B] [autres-cas -]", "[énoncé R] [temps A] [cadre C], et [temps B] pour le autre [groupe dit]", "[énoncé R] [temps A], [cadre C], et [temps B] [autres-cas -]", "[énoncé R] [temps A], [cadre C], et [temps B] pour le autre [groupe dit]"], "donne": "autrement(si(C, si(A, R)), si(B, R))", "penche": 4},
   {"fait": "prédicat-de-fait", "dit": ["ne être [participe P] ni à [chose A] ni à [chose B]", "ne être [qualité P] ni à [chose A] ni à [chose B]", "ne être [participe P] ni de [chose A] ni de [chose B]"], "donne": "et(non(est(ø, de(P, A))), non(est(ø, de(P, B))))", "penche": 3},
-  {"fait": "prédicat-de-fait", "dit": ["avoir [participe P] [chose C]", "avoir [participe P] un [groupe C]", "avoir [participe P] son [groupe C]"], "donne": "est(ø, de(P, C))"},
   {"fait": "geste", "dit": ["[verbe V] [manière M] [chose C]"], "donne": "de(avec(V, M), C)"},
   {"fait": "valeur", "dit": ["[valeur V], porté à [terme W] [cadre C]", "[valeur V] porté à [terme W] [cadre C]", "[valeur V], porté à [terme W] lorsque [condition C]"], "donne": "sinon(selon(C, W), V)", "penche": 3},
   {"fait": "règle", "dit": ["[cadré R], la fraction de [nom P] égal à [nombre N] étant compté pour [nombre U]", "[cadré R], la fraction de [nom P] égal à [nombre N] être compté pour [nombre U]"], "donne": "et(R, demi_monte(mesure(U, P), U))", "penche": 2},
@@ -831,5 +830,11 @@
   {"fait": "énoncé", "dit": ["[terme:durée X] ne pouvoir être inférieur à [valeur V]", "[terme:durée X] ne pouvoir pas être inférieur à [valeur V]"], "donne": "affirme(doit(au_moins(X, V)))", "penche": 5},
   {"fait": "prédicat-de-règle", "dit": ["avoir droit à [terme R] de un durée minimal de [nombre-de V]", "avoir droit à un [nom-précisé R] de un durée minimal de [nombre-de V]", "bénéficier de un [nom-précisé R] de un durée minimal de [nombre-de V]"], "donne": "affirme(doit(au_moins(de(R, ø), V)))", "penche": 5},
   {"fait": "chose", "dit": ["le part de le [nom-précisé X] exonéré de [groupe C]", "le part de le [nom-précisé X] exonéré de le [groupe C]"], "donne": "de(avec(«part», de(«exonéré», C)), X)", "penche": 6},
-  {"fait": "fait", "dit": ["[fait F] pendant [nombre-de J]", "[fait F] durant [nombre-de J]", "[fait F] pendant à le moins [nombre-de J]", "[fait F] durant à le moins [nombre-de J]"], "donne": "durant(F, J)", "penche": 2}
+  {"fait": "fait", "dit": ["[fait F] pendant [nombre-de J]", "[fait F] durant [nombre-de J]", "[fait F] pendant à le moins [nombre-de J]", "[fait F] durant à le moins [nombre-de J]"], "donne": "durant(F, J)", "penche": 2},
+  {"fait": "geste", "dit": ["avoir [participe P]"], "donne": "avec(«avoir», P)"},
+  {"fait": "prédicat-de-fait", "dit": ["avoir [participe P] [chose C]", "avoir [participe P] un [groupe C]", "avoir [participe P] son [groupe C]"], "donne": "est(ø, de(avec(«avoir», P), C))"},
+  {"fait": "prédicat-de-règle", "dit": ["pouvoir être arrondi à [unité-d-arrondi P] inférieur"], "donne": "permis(ajuste(ø, arrondi_en_dessous(ø, P)))", "penche": 3},
+  {"fait": "prédicat-de-règle", "dit": ["pouvoir être arrondi à [unité-d-arrondi P] supérieur"], "donne": "permis(ajuste(ø, arrondi_au_dessus(ø, P)))", "penche": 3},
+  {"fait": "prédicat-de-règle", "dit": ["pouvoir être arrondi à [unité-d-arrondi P] le plus proche", "pouvoir être arrondi à [unité-d-arrondi P]"], "donne": "permis(ajuste(ø, arrondi(ø, P)))", "penche": 3},
+  {"fait": "temps", "dit": ["jusqu'à le [nom-précisé D]", "jusqu'à [chose D]"], "donne": "jusque(D)", "penche": 2}
 ]

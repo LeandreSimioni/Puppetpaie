@@ -1,7 +1,7 @@
 [
  {
   "citation": "S’agissant du financement de l’assurance chômage, la convention, son règlement général et ses annexes prévoient les principales évolutions suivantes : la modification du taux des contributions d’assurance chômage à la charge des employeurs qui est ramené à 4 %, au lieu de 4,05%. Cette baisse entre en vigueur au 1er mai 2025 et est également applicable, à la même date, au taux modulé ;",
-  "reecriture": "À compter du 1er mai 2025, le taux de la contribution d'assurance chômage de l'employeur et le taux modulé sont égaux à 4 %.",
+  "reecriture": "À compter du 1er mai 2025, le taux de la contribution d'assurance chômage de l'employeur est égal à 4 %.",
   "motif": "la règle est noyée dans une explication"
  },
  {
@@ -11,7 +11,7 @@
  },
  {
   "citation": "Pour les salariés engagés en CDD ayant l'obligation de porter ces équipements individuels de protection et de sécurité, l'employeur, aux fins de respect de ses obligations en la matière, peut, en remplacement de la fourniture des équipements, verser une indemnité fixée à 1 € par jour travaillé, dont le montant sera revalorisé tous les ans lors de la négociation annuelle obligatoire.",
-  "reecriture": "Si le salarié est obligé de porter un équipement de protection, et si l'employeur est dispensé de fournir cet équipement, alors l'indemnité d'équipement est égale à 1 € par jour travaillé.",
+  "reecriture": "Pour les salariés en contrat à durée déterminée, si le salarié est obligé de porter un équipement de protection et si l'employeur remplace cet équipement par une indemnité, l'indemnité d'équipement est égale à 1 euro par jour travaillé.",
   "motif": "la condition est dite par un détour"
  },
  {
@@ -31,12 +31,12 @@
  },
  {
   "citation": "III. - La retenue est calculée, selon un tarif correspondant à une durée d'un an, en appliquant à la fraction des sommes soumises à retenue qui excède 17 275 € le taux de : a) 12 % pour la fraction supérieure à 17 275 € et inférieure ou égale à 50 112€ ; b) 20 % pour la fraction supérieure à 50 112€.",
-  "reecriture": "La retenue est égale à la somme de 12 % de la part des sommes comprise entre 17 275 euros et 50 112 euros et de 20 % de la part des sommes supérieure à 50 112 euros.",
+  "reecriture": "La retenue annuelle est égale à la somme de 12 % de la part des sommes annuelles comprise entre 17 275 euros et 50 112 euros et de 20 % de la part des sommes annuelles supérieure à 50 112 euros.",
   "motif": "plusieurs règles en une phrase"
  },
  {
   "citation": "041 - Cotisation AC majorée 1 : application d’une majoration AC + 0,5% sur les contrats d’usage inférieurs ou égaux à 3 mois",
-  "reecriture": "La majoration de la contribution d'assurance chômage est égale à 0,5 % du salaire brut si le contrat est un contrat d'usage et si la durée du contrat est inférieure ou égale à trois mois.",
+  "reecriture": "Si le contrat est un contrat d'usage et si la durée du contrat est inférieure ou égale à trois mois, le taux de la contribution d'assurance chômage de l'employeur est majoré de 0,5 point.",
   "motif": "la formule est écrite en abrégé"
  },
  {
@@ -61,13 +61,8 @@
  },
  {
   "citation": "Cette indemnité sera calculée pour permettre au salarié de percevoir, après un délai de carence de 3 jours continus d'arrêt de travail : – à hauteur de 90 % de la rémunération nette que le salarié aurait perçue s'il avait continué de travailler, pendant les 30 premiers jours ;",
-  "reecriture": "Le délai de carence est de 3 jours. Pendant les 30 premiers jours, l'indemnité est égale à 90 % de la rémunération nette.",
+  "reecriture": "Le délai de carence est de 3 jours. Pendant les 30 jours suivant le délai de carence, l'indemnité est égale à 90 % de la rémunération nette.",
   "motif": "la phrase est tordue"
- },
- {
-  "citation": "Dans cet exemple, lorsque la tranche B est nulle, il est vivement souhaitable de le déclarer explicitement, en renseignant le bloc 79 correspondant, avec un montant 79.004 à 0 (ceci permettant d’éviter toute ambiguïté, car une tranche A inférieure au plafond n’implique pas nécessairement une tranche B nulle, celle-ci pouvant être négative par effet de régularisation progressive).",
-  "reecriture": "Si la tranche B de la déclaration est nulle, alors le montant de la tranche B est égal à 0 €.",
-  "motif": "la règle est noyée dans une explication"
  },
  {
   "citation": "Lorsque les sommes soumises à retenue sont payées par trimestre, au mois, à la semaine ou à la journée, les limites des tranches du tarif annuel prévu au présent III sont divisées respectivement par 4, par 12, par 52 ou par 312.",
@@ -76,8 +71,8 @@
  },
  {
   "citation": "Prévoyance des intermittents du spectacle (cadres ou non-cadres) le plafond applicable est le plafond journalier - dans la limite du plafond mensuel",
-  "reecriture": "Pour les intermittents du spectacle, le plafond de la cotisation de prévoyance est égal au plafond journalier, dans la limite du plafond mensuel.",
-  "motif": "la formule est écrite en abrégé"
+  "reecriture": "Pour les intermittents du spectacle, le plafond de la cotisation de prévoyance est égal au produit du plafond journalier par le nombre de jours de travail, dans la limite du plafond mensuel.",
+  "motif": "le texte sous-entend que le plafond journalier se compte par jour de travail"
  },
  {
   "citation": "Le reçu pour solde de tout compte peut être dénoncé dans les six mois qui suivent sa signature, délai au-delà duquel il devient libératoire pour l'employeur pour les sommes qui y sont mentionnées.",
@@ -86,13 +81,13 @@
  },
  {
   "citation": "Le montant prévu à l'article L. 241-2-1 est égal à 2,25 fois le montant, calculé selon les modalités définies aux II à IV de l'article D. 241-7, du salaire minimum de croissance applicable au 1er janvier 2025.",
-  "reecriture": "Le plafond de la réduction est égal à 2,25 fois le SMIC annuel applicable au 1er janvier 2025.",
-  "motif": "le sujet est nommé dans une autre phrase"
+  "reecriture": "Si la rémunération annuelle n'excède pas 2,25 fois le SMIC annuel applicable au 1er janvier 2025, le taux réduit de la cotisation d'assurance maladie s'applique.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Le montant prévu à l'article L. 241-6-1 est égal à 3,3 fois le montant, calculé selon les modalités définies aux II à IV de l'article D. 241-7, du salaire minimum de croissance applicable au 1er janvier 2025.",
-  "reecriture": "Le plafond de la réduction est égal à 3,3 fois le SMIC annuel applicable au 1er janvier 2025.",
-  "motif": "le sujet est nommé dans une autre phrase"
+  "reecriture": "Si la rémunération annuelle n'excède pas 3,3 fois le SMIC annuel applicable au 1er janvier 2025, le taux réduit de la cotisation d'allocations familiales s'applique.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Toutefois, il est admis que : pour les salariés intermittents, le plafond soit proratisé pour ne tenir compte que des jours ayant donné lieu à rémunération ;",
@@ -101,7 +96,7 @@
  },
  {
   "citation": "I.-Dans la région d'Ile-de-France, les personnes physiques ou morales, publiques ou privées, à l'exception des fondations et associations reconnues d'utilité publique à but non lucratif dont l'activité est de caractère social et des associations intermédiaires, sont assujetties à un versement destiné au financement des services de mobilité lorsqu'elles emploient au moins onze salariés.",
-  "reecriture": "Si l'employeur est situé en Île-de-France, et si l'effectif de l'employeur est supérieur ou égal à onze salariés, alors le versement mobilité est dû, sauf si l'employeur est une association intermédiaire ou une association reconnue d'utilité publique à but non lucratif et de caractère social.",
+  "reecriture": "Si l'employeur est situé en Île-de-France, et si l'effectif de l'employeur est supérieur ou égal à onze salariés, alors le versement mobilité est dû, sauf si l'employeur est une association intermédiaire, une fondation reconnue d'utilité publique à but non lucratif et de caractère social ou une association reconnue d'utilité publique à but non lucratif et de caractère social.",
   "motif": "la condition est dite par un détour"
  },
  {
@@ -111,8 +106,8 @@
  },
  {
   "citation": "Elle s'applique même si la cause de cette inexécution réside dans l'annulation par un tiers d'une ou de plusieurs représentations qui avaient été régulièrement programmées, sauf les cas de force majeure.",
-  "reecriture": "Si la représentation est annulée par un tiers, alors l'indemnité de rupture est due, sauf en cas de force majeure.",
-  "motif": "la condition est dite par un détour"
+  "reecriture": "Si la représentation est annulée par un tiers, la garantie du nombre de cachets s'applique, sauf en cas de force majeure.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Toutefois, l'entreprise dont l'effectif salarié annuel relevant des catégories définies aux 1° et 2° du présent II est supérieur ou égal à 3 % de l'effectif salarié annuel et a progressé d'au moins 10 % par rapport à l'année précédente est exonérée de la contribution supplémentaire à l'apprentissage due au titre des rémunérations versées l'année au cours de laquelle cette progression intervient.",
@@ -120,13 +115,8 @@
   "motif": "la condition est dite par un détour"
  },
  {
-  "citation": "Puis, CET due dès lors que le salaire atteint le PSS ➔ la CET sera calculée sur la base de 50 600 € sur le bulletin de décembre.",
-  "reecriture": "Lorsque le salaire atteint le plafond, la contribution d'équilibre technique est due.",
-  "motif": "la règle est noyée dans une explication"
- },
- {
   "citation": "« CONTRIBUTIONS AU DIALOGUE SOCIALE : 0.004% avec un minimum du de 15€ HT et un maximum du de 2 000€ HT. 0.006% dus sans minimum ni maximum du par les Radios privées. 0,05% dus par les entreprises de Radio-diffusion. »",
-  "reecriture": "La contribution au dialogue social est égale à 0,004 % de la masse salariale, avec un minimum de 15 euros et un maximum de 2 000 euros. Pour les radios privées, la contribution au dialogue social est égale à 0,006 % de la masse salariale. Pour les entreprises de radio-diffusion, la contribution au dialogue social est égale à 0,05 % de la masse salariale.",
+  "reecriture": "Pour les radios privées, le taux de la contribution au dialogue social est égal à 0,006 %. Pour les entreprises de radio-diffusion, le taux de la contribution au dialogue social est égal à 0,05 %. Pour les autres entreprises, le taux de la contribution au dialogue social est égal à 0,004 %. Pour les autres entreprises, la contribution au dialogue social est au moins égale à 15 euros et au plus égale à 2 000 euros.",
   "motif": "la formule est écrite en abrégé"
  },
  {
@@ -136,7 +126,7 @@
  },
  {
   "citation": "- Si vous avez un montant annuel de taxe inférieur à 4 000 €, vous êtes dispensé d'effectuer des versements infra-annuels. Vous n'effectuez qu'un seul versement annuel et ne déposez qu'une déclaration annuelle (n°2502-SD) au plus tard le 15 janvier pour les salaires versés au titre de l'année précédente.",
-  "reecriture": "Lorsque le montant annuel de la taxe est inférieur à 4 000 euros, l'employeur est dispensé des versements infra-annuels et la déclaration annuelle est déposée au plus tard le 15 janvier de l'année suivante.",
+  "reecriture": "Lorsque le montant annuel de la taxe est inférieur à 4 000 euros, l'employeur est dispensé des versements infra-annuels. Lorsque le montant annuel de la taxe est inférieur à 4 000 euros, la déclaration annuelle est déposée au plus tard le 15 janvier de l'année suivante.",
   "motif": "le texte parle à la personne (« vous »)"
  },
  {
@@ -151,17 +141,12 @@
  },
  {
   "citation": "Lorsque le contrat de travail (CDDU) à plein temps a une durée égale ou supérieure à 3 mois consécutifs, le salarié est rémunéré sur une base mensuelle. Le salaire minimum mensuel applicable est obtenu en multipliant le salaire hebdomadaire applicable par 3, 8. Cette disposition ne peut toutefois avoir pour conséquence d'instaurer un salaire minimum inférieur à 130 % du SMIC.",
-  "reecriture": "Si la durée du contrat est supérieure ou égale à 3 mois, alors le salaire minimum mensuel est égal au salaire minimum hebdomadaire, multiplié par 3,8. Le salaire minimum mensuel ne peut être inférieur à 130 % du SMIC.",
+  "reecriture": "Si le contrat est à plein temps et si la durée du contrat est supérieure ou égale à 3 mois, le salaire minimum mensuel est égal au salaire minimum hebdomadaire multiplié par 3,8, sans être inférieur à 130 % du SMIC mensuel.",
   "motif": "une faute de frappe"
  },
  {
-  "citation": "La somme de 6 % du plafond de la sécurité sociale (2 884 €) et de 1,5 % de la rémunération (359 €) est égale à 3 242 €.",
-  "reecriture": "L'abattement est égal à la somme de 6 % du plafond de la sécurité sociale et de 1,5 % de la rémunération.",
-  "motif": "la règle n'est dite que par un exemple chiffré"
- },
- {
   "citation": "Les cotisations dues dans la limite du plafond sont régularisées chaque mois, de manière progressive en comparant la somme des bases de calcul des cotisations et la somme des plafonds applicables sur les mois écoulés depuis le début de l'année.",
-  "reecriture": "L'assiette plafonnée du mois est égale au plus petit du total des salaires depuis le début de l'année et du total des plafonds depuis le début de l'année, diminué du total des assiettes plafonnées des mois précédents.",
+  "reecriture": "L'assiette plafonnée du mois est égale au plus petit du total des salaires depuis le début de l'année et du total des plafonds depuis le début de l'année, diminué du total des assiettes plafonnées des mois précédents de l'année.",
   "motif": "le texte nomme la méthode sans dire le calcul"
  },
  {
@@ -176,12 +161,12 @@
  },
  {
   "citation": "Toutefois, pour des raisons tenant à la solidarité, les entreprises dont la contribution, en application de ce taux, serait inférieure à 50 € s'acquitteront, en tout état de cause, de cette somme minimum, indépendamment de leur contribution théorique.",
-  "reecriture": "La contribution des entreprises est au moins égale à 50 euros.",
-  "motif": "la règle est noyée dans une explication"
+  "reecriture": "La contribution au paritarisme est au moins égale à 50 euros par entreprise.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Cette déduction est, dans la limite de 7 600 euros par année civile, calculée en fonction des taux prévus à l'article 5 de l'annexe IV du code général des impôts , sous réserve des dispositions du présent arrêté.",
-  "reecriture": "La déduction est égale au produit de la rémunération par le taux, dans la limite de 7 600 euros par année civile.",
+  "reecriture": "La déduction est égale au produit de la rémunération par le taux de la déduction forfaitaire spécifique. Le total des déductions de l'année civile ne peut excéder 7 600 euros.",
   "motif": "la phrase est tordue"
  },
  {
@@ -191,12 +176,12 @@
  },
  {
   "citation": "La cotisation servant au financement des garanties de prévoyance s'élève à un montant correspondant à 0,46 % du salaire (y compris les congés payés versés par l'intermédiaire de la Caisse des Congés Spectacle), calculé dans la limite de la tranche 1 (« T1 »).",
-  "reecriture": "La cotisation de prévoyance est égale à 0,46 % de la somme du salaire et des congés payés versés par la caisse des congés spectacles, dans la limite de la tranche 1.",
+  "reecriture": "La cotisation de prévoyance est égale à 0,46 % de la part de la somme du salaire et des congés payés versés par la caisse des congés spectacles inférieure au plafond de la sécurité sociale.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Le montant des cotisations et contributions sociales et de leurs assiettes déclarées aux organismes de sécurité sociale en application du présent code, du code de l'action sociale et des familles ou du code rural et de la pêche maritime est arrondi à l'euro le plus proche. La fraction d'euro égale à 0,50 est comptée pour 1.",
-  "reecriture": "Le montant des cotisations est arrondi à l'euro le plus proche.",
+  "reecriture": "Le montant déclaré des cotisations est arrondi à l'euro le plus proche. Le montant déclaré des assiettes est arrondi à l'euro le plus proche.",
   "motif": "le reste de la phrase redit la règle de l'arrondi"
  },
  {
@@ -211,12 +196,12 @@
  },
  {
   "citation": "- Si vous avez un montant annuel de taxe supérieur à 10 000 €, vous déposez le relevé de versement provisionnel accompagné du versement correspondant dans les 15 premiers jours du mois suivant celui au titre duquel la taxe est due.",
-  "reecriture": "Lorsque le montant annuel de la taxe est supérieur à 10 000 euros, la déclaration est transmise au plus tard le 15 du mois suivant.",
+  "reecriture": "Lorsque le montant annuel de la taxe est supérieur à 10 000 euros, la déclaration provisionnelle est transmise au plus tard le 15 du mois suivant.",
   "motif": "le texte parle à la personne (« vous »)"
  },
  {
   "citation": "Pour une amplitude de travail supérieure à 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 %, sachant que ces majorations seront déduites des éventuelles majorations pour heures supplémentaires hebdomadaires.",
-  "reecriture": "Lorsque l'amplitude de la journée est supérieure à 10 heures, le salaire des heures effectuées après la huitième heure est majoré de 25 %.",
+  "reecriture": "Lorsque l'amplitude de la journée est supérieure à 10 heures, le salaire des heures effectuées après la huitième heure est majoré de 25 %. La majoration des heures supplémentaires de la semaine est diminuée de la majoration d'amplitude.",
   "motif": "plusieurs règles en une phrase"
  },
  {
@@ -236,27 +221,27 @@
  },
  {
   "citation": "Sont déduites de l'indemnité complémentaire les allocations que le salarié perçoit de la sécurité sociale et des régimes complémentaires de prévoyance, mais en ne retenant dans ce dernier cas que la part des prestations résultant des versements de l'employeur.",
-  "reecriture": "L'indemnité complémentaire est diminuée des allocations de la sécurité sociale et de la part patronale des prestations de prévoyance.",
+  "reecriture": "L'indemnité complémentaire est diminuée des allocations de la sécurité sociale. L'indemnité complémentaire est diminuée de la part patronale des prestations de prévoyance.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Compte tenu de la durée de son travail et de son ancienneté dans l'entreprise, la rémunération du salarié à temps partiel est proportionnelle à celle du salarié qui, à qualification égale, occupe à temps complet un emploi équivalent dans l'établissement ou l'entreprise.",
-  "reecriture": "La rémunération du salarié à temps partiel est égale à la rémunération du salarié à temps complet multipliée par le rapport entre la durée du travail du salarié à temps partiel et la durée légale.",
+  "reecriture": "La rémunération du salarié à temps partiel est égale à la rémunération du salarié à temps complet équivalent multipliée par le rapport entre la durée du travail du salarié à temps partiel et la durée du travail du salarié à temps complet équivalent.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Lorsque le contrat de travail (CDDU) a une durée égale ou inférieure à 4 jours, le salaire minimum journalier applicable est déterminé, pour prendre en compte l'accroissement de précarité qui en résulte, en divisant par 4, 5 le salaire minimum hebdomadaire correspondant.",
-  "reecriture": "Lorsque la durée du contrat est inférieure ou égale à 4 jours, le salaire minimum journalier est égal au salaire minimum hebdomadaire divisé par 4,5.",
+  "reecriture": "Lorsque la durée du contrat d'usage est inférieure ou égale à 4 jours, le salaire minimum journalier est égal au salaire minimum hebdomadaire divisé par 4,5.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Conformément à l'article 39 de l'Annexe III du Code Général des Impôts, chaque établissement doit déclarer annuellement son statut vis-à-vis de la taxe d’apprentissage, au plus tard le 31 janvier de l'année N+1 au titre de l'année N, ou dans les 60 jours en cas de cessation.",
-  "reecriture": "L'employeur déclare la taxe d'apprentissage au plus tard le 31 janvier de l'année suivante. En cas de cessation d'activité, l'employeur déclare la taxe d'apprentissage dans les soixante jours.",
+  "reecriture": "L'employeur déclare la taxe d'apprentissage au plus tard le 31 janvier de l'année suivante. En cas de cessation d'activité, l'employeur déclare la taxe d'apprentissage dans les soixante jours suivant la cessation d'activité.",
   "motif": "plusieurs règles en une phrase"
  },
  {
   "citation": "En cas de cession ou de cessation d'activité, l'employeur est tenu de souscrire dans les soixante jours et au plus tard le 15 janvier de l'année suivante, la déclaration annuelle de liquidation et de régularisation de la taxe sur les salaires accompagnée du paiement y afférent.",
-  "reecriture": "En cas de cessation d'activité, l'employeur transmet la déclaration annuelle de la taxe sur les salaires dans les soixante jours suivant la cessation d'activité et au plus tard le 15 janvier de l'année suivante.",
+  "reecriture": "En cas de cession ou de cessation d'activité, l'employeur transmet la déclaration annuelle et le paiement de la taxe sur les salaires dans les soixante jours suivant la cession ou la cessation d'activité et au plus tard le 15 janvier de l'année suivante.",
   "motif": "la phrase est tordue"
  },
  {
@@ -266,12 +251,12 @@
  },
  {
   "citation": "Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : […] 6° Les titulaires d'un contrat de professionnalisation jusqu'au terme prévu par le contrat lorsque celui-ci est à durée déterminée ou jusqu'à la fin de l'action de professionnalisation lorsque le contrat est à durée indéterminée.",
-  "reecriture": "Les titulaires d'un contrat de professionnalisation ne sont pas pris en compte dans le calcul de l'effectif.",
+  "reecriture": "Jusqu'au terme du contrat, les titulaires d'un contrat de professionnalisation à durée déterminée ne sont pas pris en compte dans le calcul de l'effectif. Jusqu'à la fin de l'action de professionnalisation, les titulaires d'un contrat de professionnalisation à durée indéterminée ne sont pas pris en compte dans le calcul de l'effectif.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Sauf si des usages ou des stipulations conventionnelles prévoient des durées moindres, cette période d'essai ne peut excéder une durée calculée à raison d'un jour par semaine, dans la limite de deux semaines lorsque la durée initialement prévue au contrat est au plus égale à six mois et d'un mois dans les autres cas.",
-  "reecriture": "La durée de la période d'essai est égale à un jour par semaine de contrat, dans la limite de deux semaines si la durée du contrat est inférieure ou égale à six mois et d'un mois sinon.",
+  "reecriture": "La durée de la période d'essai ne peut excéder un jour par semaine de contrat, dans la limite de deux semaines si la durée du contrat est inférieure ou égale à six mois et d'un mois sinon.",
   "motif": "la phrase est tordue"
  },
  {
@@ -286,8 +271,8 @@
  },
  {
   "citation": "Cette contribution est calculée selon les cas : […] 2° Pour les autres employeurs, par application d'un taux de 0,5 % sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations patronales d'assurance maladie affectées au financement des régimes de base de l'assurance maladie.",
-  "reecriture": "Pour les autres employeurs, la contribution est égale à 0,5 % de l'assiette de la cotisation patronale d'assurance maladie.",
-  "motif": "la phrase est tordue"
+  "reecriture": "Lorsque l'effectif est d'au moins cinquante salariés, la contribution au fonds national d'aide au logement est égale à 0,5 % de l'assiette de la cotisation patronale d'assurance maladie.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Le taux de la taxe sur les salaires prévue au 1 est porté de 4,25 % à 8,50 % pour la fraction comprise entre 9 229 € et 18 423 € et à 13,60 % pour la fraction excédant 18 423 € de rémunérations individuelles annuelles.",
@@ -306,7 +291,7 @@
  },
  {
   "citation": "Le taux du versement destiné au financement des transports en commun et le taux de la cotisation et, le cas échéant, de la contribution, au fonds national d'aide au logement, sont fixés à raison de 70 % des taux applicables aux salariés.",
-  "reecriture": "Le taux du versement mobilité et le taux de la contribution au fonds national d'aide au logement des artistes sont égaux à 70 % du taux applicable aux salariés.",
+  "reecriture": "Pour les artistes, le taux du versement mobilité est égal à 70 % du taux du versement mobilité des salariés. Pour les artistes, le taux de la contribution au fonds national d'aide au logement est égal à 70 % du taux de la contribution au fonds national d'aide au logement des salariés.",
   "motif": "la phrase est tordue"
  },
  {
@@ -316,7 +301,7 @@
  },
  {
   "citation": "Les rémunérations versées par les employeurs dont le chiffre d'affaires réalisé au cours de l'année civile précédant le versement de ces rémunérations n'excède pas les plafonds définis aux I et I bis de l'article 293 B sont exonérées de la taxe sur les salaires.",
-  "reecriture": "Si le chiffre d'affaires de l'année civile précédente n'excède pas le plafond, les rémunérations sont exonérées de la taxe sur les salaires.",
+  "reecriture": "Si le chiffre d'affaires de l'année civile précédente n'excède pas le plafond de la franchise, les rémunérations sont exonérées de la taxe sur les salaires.",
   "motif": "la phrase est tordue"
  },
  {
@@ -326,7 +311,7 @@
  },
  {
   "citation": "Si le premier et/ ou le dernier mois civil est incomplet, le salaire de celui-ci est calculé en multipliant 1/21 du montant du salaire mensuel inscrit au contrat (lequel ne peut être inférieur au minimum mensuel garanti) par le nombre de jours ouvrés figurant au contrat.",
-  "reecriture": "Si le mois est incomplet, le salaire du mois est égal au salaire mensuel divisé par 21 et multiplié par le nombre de jours ouvrés du mois prévus au contrat. Le salaire mensuel est au moins égal au minimum mensuel garanti.",
+  "reecriture": "Si le premier mois ou le dernier mois du contrat est incomplet, le salaire du mois est égal au salaire mensuel divisé par 21 et multiplié par le nombre de jours ouvrés inscrits au contrat. Le salaire mensuel est au moins égal au minimum mensuel garanti.",
   "motif": "plusieurs règles en une phrase"
  },
  {
@@ -336,12 +321,12 @@
  },
  {
   "citation": "Il est convenu que, à dater du 1er janvier 2014, le taux de la cotisation propre à la branche production de films cinématographiques et de films publicitaires pour les non-cadres, actuellement fixé à 0,42 % dans l'accord interbranches, sera réévalué de 1,08 point et porté à 1,5 % du salaire tranche A.",
-  "reecriture": "À compter du 1er janvier 2014, pour les salariés non cadres, la cotisation de prévoyance est égale à 1,5 % de la tranche A.",
+  "reecriture": "À compter du 1er janvier 2014, pour les non-cadres de la production de films, la cotisation de prévoyance est égale à 1,5 % de la tranche A.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Le taux de majoration ne peut excéder celui fixé par la convention ou l’accord applicable dans l’entreprise, ou à défaut celui fixé par le code du travail : […] pour une heure complémentaire, 10 % pour celles ne dépassant pas 1/10ème de la durée de travail inscrite au contrat et 25 % pour les suivantes.",
-  "reecriture": "Le nombre d'heures de majoration des heures complémentaires est égal à la somme de 10 % de la part des heures complémentaires inférieure ou égale au dixième de la durée contractuelle et de 25 % de la part des heures complémentaires supérieure au dixième de la durée contractuelle.",
+  "reecriture": "Le taux de majoration des heures complémentaires ne peut excéder 10 % si le nombre d'heures complémentaires est inférieur ou égal au dixième de la durée contractuelle et 25 % sinon.",
   "motif": "la phrase est tordue"
  },
  {
@@ -351,12 +336,12 @@
  },
  {
   "citation": "La contribution à ces activités est fixée, par an et par entreprise : – à 0,40 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires de 2024 et de 2025 ; – à 0,50 % de la masse salariale dans la limite de la tranche A de la sécurité sociale pour les salaires à compter du 1er janvier 2026.",
-  "reecriture": "La contribution aux activités sociales et culturelles est égale à 0,50 % de la masse salariale dans la limite de la tranche A à compter du 1er janvier 2026. Du 1er janvier 2024 au 31 décembre 2025, la contribution aux activités sociales et culturelles est égale à 0,40 % de la masse salariale dans la limite de la tranche A.",
+  "reecriture": "À compter du 1er janvier 2026, la contribution annuelle aux activités sociales et culturelles est égale à 0,50 % de la part de la masse salariale inférieure à la tranche A. Du 1er janvier 2024 au 31 décembre 2025, la contribution annuelle aux activités sociales et culturelles est égale à 0,40 % de la part de la masse salariale inférieure à la tranche A.",
   "motif": "plusieurs règles en une phrase"
  },
  {
   "citation": "Pour les périodes d'engagement continu inférieures à cinq jours, le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale applicable à chaque journée de travail accomplie par un artiste du spectacle pour un même employeur est égal à douze fois le plafond horaire, quels que soient le nombre d'heures et la nature du travail effectués dans ladite journée.",
-  "reecriture": "Lorsque la période d'engagement est inférieure à cinq jours, le plafond de chaque journée de travail est égal à douze fois le plafond horaire.",
+  "reecriture": "Pour les artistes du spectacle, lorsque la période d'engagement chez un même employeur est inférieure à cinq jours, le plafond de chaque journée de travail est égal à douze fois le plafond horaire.",
   "motif": "la phrase est tordue"
  },
  {
@@ -386,12 +371,12 @@
  },
  {
   "citation": "A compter du 1er décembre 2026, pour les catégories de travailleurs mentionnés à l' article L. 2211-1 du code du travail , le montant du salaire minimum de croissance est relevé dans les conditions ci-après : 1° En métropole, en Guadeloupe, en Guyane, en Martinique, à La Réunion, à Saint-Barthélemy, à Saint-Martin et à Saint-Pierre-et-Miquelon, son montant est porté à 12,51 euros l'heure ;",
-  "reecriture": "À compter du 1er décembre 2026, le salaire minimum de croissance est égal à 12,51 euros par heure.",
+  "reecriture": "À compter du 1er décembre 2026, le salaire minimum de croissance horaire est égal à 12,51 euros, sauf si l'employeur est situé à Mayotte.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Conformément aux articles L. 243-1-3 et D. 243-0-2 du code de la sécurité sociale, s’agissant des entreprises de BTP, de transport et de dockers dont les congés payés sont réglés par des caisses, les salaires à déclarer sont ceux effectivement payés par l'entreprise, majorés d'un coefficient forfaitaire de 1,1150 au titre des indemnités de congés (soit une majoration de 11,50 % de la masse salariale).",
-  "reecriture": "Pour les entreprises dont les congés payés sont réglés par une caisse, l'assiette de la cotisation est égale au salaire majoré de 11,50 %.",
+  "reecriture": "Pour les entreprises du bâtiment, de transport et de dockers, lorsque les congés payés sont réglés par une caisse, l'assiette de la cotisation est égale au salaire majoré de 11,50 %.",
   "motif": "la phrase est tordue"
  },
  {
@@ -401,18 +386,13 @@
  },
  {
   "citation": "I.-Une contribution supplémentaire à l'apprentissage est due annuellement par les entreprises d'au moins deux cent cinquante salariés qui sont redevables de la taxe d'apprentissage en application de l'article L. 6241-1 et dont le quotient de l'effectif annuel salarié pour l'ensemble des catégories mentionnées au II par l'effectif total de l'entreprise est inférieur à un seuil de 5 % au cours de l'année de référence.",
-  "reecriture": "La contribution supplémentaire à l'apprentissage est due si l'effectif annuel est d'au moins 250 salariés et si la part des alternants dans l'effectif est inférieure à 5 %.",
+  "reecriture": "La contribution supplémentaire à l'apprentissage est due si l'entreprise est redevable de la taxe d'apprentissage et si l'effectif annuel est d'au moins 250 salariés et si la part des alternants dans l'effectif est inférieure à 5 %.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Pour le socle la cotisation globale du régime frais de santé s'élève à : – 1,29 % du PMSS au 1er janvier 2025 ; – 1,44 % du PMSS au 1er janvier 2026 ; – 1,60 % du PMSS au 1er janvier 2027 ; – 1,75 % du PMSS au 1er janvier 2028 ;",
-  "reecriture": "À compter du 1er janvier 2027, la cotisation de la complémentaire santé est égale à 1,60 % du plafond mensuel de la sécurité sociale. À compter du 1er janvier 2028, la cotisation de la complémentaire santé est égale à 1,75 % du plafond mensuel de la sécurité sociale.",
+  "reecriture": "À compter du 1er janvier 2025, la cotisation globale de la complémentaire santé est égale à 1,29 % du plafond mensuel de la sécurité sociale. À compter du 1er janvier 2026, la cotisation globale de la complémentaire santé est égale à 1,44 % du plafond mensuel de la sécurité sociale. À compter du 1er janvier 2027, la cotisation globale de la complémentaire santé est égale à 1,60 % du plafond mensuel de la sécurité sociale. À compter du 1er janvier 2028, la cotisation globale de la complémentaire santé est égale à 1,75 % du plafond mensuel de la sécurité sociale.",
   "motif": "plusieurs règles en une phrase"
- },
- {
-  "citation": "La fraction d'euro égale à 0,50 est comptée pour 1.",
-  "reecriture": "Le montant des cotisations est arrondi à l'euro le plus proche.",
-  "motif": "le texte sous-entend ce dont il parle"
  },
  {
   "citation": "Tranche du salaire brut comprise entre 0 et 1 PMSS",
@@ -431,23 +411,18 @@
  },
  {
   "citation": "Si la période de référence est annuelle, constituent des heures supplémentaires les heures effectuées au delà de 1 607 heures.",
-  "reecriture": "Si la période de référence est annuelle, les heures effectuées au-delà de 1 607 heures sont des heures supplémentaires.",
+  "reecriture": "Si la période de référence est annuelle, le nombre d'heures supplémentaires est égal à la part du nombre d'heures effectuées supérieure à 1 607 heures.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Cette durée est convertie en heures sur la base de 7 heures par jour (sauf s’il peut être prouvé qu’un horaire différent est à retenir).",
-  "reecriture": "Le nombre d'heures est égal au produit de 7 heures par le nombre de jours.",
+  "reecriture": "Le nombre d'heures est égal au produit de 7 heures par le nombre de jours, sauf si un horaire différent est prouvé.",
   "motif": "le texte sous-entend ce dont il parle"
  },
  {
   "citation": "À noter : les employeurs qui cessent leur activité en cours d’année ne sont pas redevables de la CSA pour l’année de cessation d’activité.",
-  "reecriture": "Lorsque l'employeur cesse son activité en cours d'année, la contribution supplémentaire à l'apprentissage n'est pas due pour cette année.",
+  "reecriture": "La contribution supplémentaire à l'apprentissage n'est pas due pour l'année de la cessation d'activité.",
   "motif": "la phrase est tordue"
- },
- {
-  "citation": "La rémunération étant inférieure à 5 fois le PASS, il convient de retenir la limite de 5 % du PASS (soit 5 % x 48 060 € = 2 403 € en 2026).",
-  "reecriture": "Lorsque la rémunération est inférieure à cinq fois le plafond annuel de la sécurité sociale, la limite est égale à 5 % du plafond annuel de la sécurité sociale.",
-  "motif": "la règle est noyée dans une explication"
  },
  {
   "citation": "Ne sont pas pris en compte dans le calcul des effectifs de l'entreprise : […] 4° Les titulaires d'un contrat d'accompagnement dans l'emploi pendant la durée d'attribution de l'aide financière mentionnée à l'article L. 5134-30 ;",
@@ -456,18 +431,13 @@
  },
  {
   "citation": "La cotisation est uniquement salariale, il n’y a pas de cotisation patronale.",
-  "reecriture": "La cotisation est à la charge du salarié.",
-  "motif": "plusieurs règles en une phrase"
+  "reecriture": "La cotisation du régime local est à la charge du salarié.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Le Régime Local est financé par une cotisation unique de 1,3% appliquée aux revenus déplafonnés des salariés, chômeurs et retraités (sauf cas d’exonération). La cotisation est uniquement salariale, il n’y a pas de cotisation patronale.",
-  "reecriture": "La cotisation du régime local est égale à 1,3 % du salaire brut à la charge du salarié.",
+  "reecriture": "La cotisation du régime local est égale à 1,3 % du salaire brut. La cotisation du régime local est à la charge du salarié.",
   "motif": "plusieurs règles en une phrase"
- },
- {
-  "citation": "le logiciel prend la liste officielle des emplois du spectacle, celle des codes de la DSN.",
-  "reecriture": "La liste des emplois est la liste des codes de la DSN.",
-  "motif": "le texte sous-entend ce dont il parle"
  },
  {
   "citation": "Sa mise en place n'est obligatoire que si l'effectif d'au moins onze salariés est atteint pendant douze mois consécutifs.",
@@ -486,12 +456,12 @@
  },
  {
   "citation": "Le montant des défraiements est de 105,99 € par jour : soit chambre et petit déjeuner 70,28 € – chaque repas principal 17,85 €.",
-  "reecriture": "Le défraiement est égal à la somme de 70,28 euros par nuit et de 17,85 euros par repas.",
+  "reecriture": "Le défraiement est égal à 105,99 euros par jour. Le défraiement de la nuit est égal à 70,28 euros. Le défraiement du repas est égal à 17,85 euros.",
   "motif": "la formule est écrite en abrégé"
  },
  {
   "citation": "Le montant des défraiements est de 107,58 € par jour : soit chambre et petit-déjeuner 71,33 € – chaque repas principal 18,12 €.",
-  "reecriture": "Le défraiement est égal à la somme de 71,33 euros par nuit et de 18,12 euros par repas.",
+  "reecriture": "Le défraiement est égal à 107,58 euros par jour. Le défraiement de la nuit est égal à 71,33 euros. Le défraiement du repas est égal à 18,12 euros.",
   "motif": "la formule est écrite en abrégé"
  },
  {
@@ -500,33 +470,28 @@
   "motif": "la phrase est tordue"
  },
  {
-  "citation": "Ce montant étant inférieur à 12 % du plafond de la sécurité sociale (5 767 €), la limite d’exclusion d’assiette applicable au salarié est de 3 242 €.",
-  "reecriture": "La part exonérée de l'indemnité est égale à 3 242 euros.",
-  "motif": "un exemple, pas une règle"
- },
- {
   "citation": "Les articles L. 5212-2 à L. 5212-17 s'appliquent à tout employeur occupant au moins vingt salariés, y compris les établissements publics industriels et commerciaux.",
-  "reecriture": "Lorsque l'effectif est d'au moins vingt salariés, l'employeur est soumis à l'obligation d'emploi.",
+  "reecriture": "Lorsque l'effectif est d'au moins vingt salariés, l'employeur est soumis à l'obligation d'emploi des travailleurs handicapés.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "En conséquence, les indemnités forfaitaires de repas et d’hébergement à Monaco sont exclues de l’assiette des cotisations et contributions sociales dans ces limites.",
-  "reecriture": "Les indemnités de repas et d'hébergement sont exonérées de cotisations dans la limite du montant forfaitaire.",
+  "reecriture": "Les indemnités de repas et d'hébergement à Monaco sont exonérées de cotisations dans la limite du montant forfaitaire.",
   "motif": "le texte sous-entend ce dont il parle"
  },
  {
   "citation": "A la date de signature du présent accord, cette contribution est fixée à 0,01 % de la même assiette que celle de la contribution pour l'hygiène et la sécurité dans la production audiovisuelle.",
-  "reecriture": "La contribution est égale à 0,01 % de l'assiette de la contribution à l'hygiène.",
-  "motif": "un complément peut se rattacher à deux mots"
+  "reecriture": "La contribution des délégués de branche est égale à 0,01 % de l'assiette de la contribution d'hygiène et de sécurité.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "II.-Toutefois, l'indemnité prévue au I du présent article ne peut être inférieure au montant de la rémunération qui aurait été perçue pendant la période de congé si le salarié avait continué à travailler.",
-  "reecriture": "L'indemnité de congés payés est au moins égale à la rémunération habituelle de la période de congé.",
+  "reecriture": "L'indemnité de congés payés est au moins égale à la rémunération du travail de la période de congé.",
   "motif": "le texte suppose que le salarié travaille"
  },
  {
   "citation": "La base de la retenue à la source est constituée par le montant net des sommes versées, déterminé conformément aux règles applicables en matière d'impôt sur le revenu, après abattement de 10% pour frais professionnels.",
-  "reecriture": "La base de la retenue à la source est égale à la rémunération nette versée, diminuée de 10 %.",
+  "reecriture": "La base de la retenue à la source est égale à la rémunération nette imposable, diminuée de 10 %.",
   "motif": "un complément peut se rattacher à deux mots"
  },
  {
@@ -541,7 +506,7 @@
  },
  {
   "citation": "Lorsque le salarié est en déplacement dans les Terres australes et antarctiques françaises (TAAF), l'employeur est autorisé à déduire les dépenses réellement engagées par le salarié pour la nourriture et le logement, sous réserve que ces dépenses soient justifiées.",
-  "reecriture": "Lorsque le salarié est en déplacement dans les Terres australes et antarctiques françaises, les dépenses justifiées sont exonérées de cotisations.",
+  "reecriture": "Lorsque le salarié est en déplacement dans les Terres australes et antarctiques françaises, les dépenses justifiées de repas sont exonérées de cotisations. Lorsque le salarié est en déplacement dans les Terres australes et antarctiques françaises, les dépenses justifiées de logement sont exonérées de cotisations.",
   "motif": "la phrase est tordue"
  },
  {
@@ -571,8 +536,8 @@
  },
  {
   "citation": "Les rémunérations mentionnées au premier alinéa sont comprises dans l'assiette des contributions dans la limite d'un plafond fixé à quatre fois le plafond mentionné à l'article L. 241-3 du code de la sécurité sociale.",
-  "reecriture": "L'assiette des contributions est égale au plus petit de la rémunération et de quatre fois le plafond.",
-  "motif": "un complément peut se rattacher à deux mots"
+  "reecriture": "L'assiette des contributions d'assurance chômage est égale au plus petit de la rémunération et de quatre fois le plafond de la sécurité sociale.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Toutefois, les rémunérations dues aux apprentis par les employeurs de moins de onze salariés, selon les modalités prévues au I de l'article L. 130-1 du code de la sécurité sociale, sont exonérées de la taxe d'apprentissage.",
@@ -581,7 +546,7 @@
  },
  {
   "citation": "Ainsi, pour les CDD d’usage d’une durée inférieure ou égale à 3 mois conclus avec les salariés susvisés, le taux des contributions à la charge de l’employeur prévue au 1° de l’article L. 5422-9 du code du travail est fixé à 4,5 %.",
-  "reecriture": "Si le contrat est un contrat d'usage et si la durée du contrat est inférieure ou égale à trois mois, le taux de la contribution de l'employeur est égal à 4,5 %.",
+  "reecriture": "Si le contrat est un contrat d'usage et si la durée du contrat est inférieure ou égale à trois mois, le taux de la contribution d'assurance chômage de l'employeur est égal à 4,5 %.",
   "motif": "un complément peut se rattacher à deux mots"
  },
  {
@@ -596,18 +561,18 @@
  },
  {
   "citation": "I. - Dans les entreprises dont l'effectif comprend au moins vingt salariés, toute heure supplémentaire effectuée à compter du 1er octobre 2022 par les salariés mentionnés au II de l'article L. 241-13 du code de la sécurité sociale ouvre droit à une déduction forfaitaire des cotisations patronales, à hauteur d'un montant fixé par décret.",
-  "reecriture": "Lorsque l'effectif est d'au moins vingt salariés, les cotisations patronales sont diminuées d'une déduction forfaitaire par heure supplémentaire.",
+  "reecriture": "À compter du 1er octobre 2022, lorsque l'effectif est d'au moins vingt salariés, les cotisations patronales sont diminuées du produit de la déduction forfaitaire par le nombre d'heures supplémentaires.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Lorsque le travailleur salarié ou assimilé est en déplacement professionnel et empêché de regagner sa résidence ou lieu habituel de travail, l'indemnité destinée à compenser les dépenses supplémentaires de repas est réputée utilisée conformément à son objet pour la fraction qui n'excède pas 21,10 euros par repas ;",
-  "reecriture": "Lorsque le salarié est en déplacement professionnel, l'indemnité de repas est exonérée dans la limite de 21,10 euros par repas.",
+  "reecriture": "Lorsque le salarié est en déplacement professionnel et empêché de regagner sa résidence, l'indemnité de repas est exonérée dans la limite de 21,10 euros par repas.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Pour l'étranger, les taux des indemnités de mission sont réduits de 65 % lorsque l'agent est logé gratuitement, de 17,5 % lorsqu'il est nourri à l'un des repas du midi ou du soir et de 35 % lorsqu'il est nourri gratuitement aux repas du midi et du soir.",
-  "reecriture": "Pour l'étranger, le taux de l'indemnité de mission est réduit de 65 % lorsque l'agent est logé gratuitement, de 35 % lorsque l'agent est nourri aux deux repas et de 17,5 % lorsque l'agent est nourri à un seul repas.",
-  "motif": "les deux derniers cas se recouvrent"
+  "reecriture": "Pour l'étranger, le taux de réduction du logement est égal à 65 % si l'agent est logé gratuitement, et à 0 % sinon. Pour l'étranger, le taux de réduction des repas est égal à 35 % si l'agent est nourri aux deux repas, à 17,5 % si l'agent est nourri à un seul repas, et à 0 % sinon. Pour l'étranger, l'indemnité de mission est diminuée du produit de l'indemnité de mission par la somme du taux de réduction du logement et du taux de réduction des repas.",
+  "motif": "les réductions s'additionnent : logé et nourri, l'agent n'a plus d'indemnité"
  },
  {
   "citation": "L’article 1er de l’arrêté du 3 juillet 2006 fixe le montant du remboursement forfaitaire des frais supplémentaires à 20 euros par repas et à 120 euros pour l’hébergement.",
@@ -616,18 +581,18 @@
  },
  {
   "citation": "2° Par exception au 1°, le taux de majoration pour la taxe d'apprentissage mentionnée à l'article L. 6241-1 et la contribution supplémentaire à l'apprentissage mentionnée à l'article L. 6242-1 est fixé à 10 % pour les salariés intermittents du spectacle mentionnés à l'article L. 6331-55.",
-  "reecriture": "Pour les intermittents du spectacle, le taux de majoration de la taxe d'apprentissage est égal à 10 %.",
+  "reecriture": "Pour les intermittents du spectacle, le taux de majoration de la taxe d'apprentissage est égal à 10 %. Pour les intermittents du spectacle, le taux de majoration de la contribution supplémentaire à l'apprentissage est égal à 10 %.",
   "motif": "la phrase est tordue"
  },
  {
   "citation": "Le taux des contributions destinées au financement de l'indemnisation résultant de l'application de règles dérogatoires et spécifiques fixées par la présente annexe et prévu par l'article L. 5424-20 du code du travail est fixé à 5 % à la charge des employeurs et 2,40 % à la charge des salariés mentionnés au 2° de l'article L. 5422-9 du code du travail.",
-  "reecriture": "Le taux de la contribution est égal à 5 % à la charge de l'employeur et à 2,40 % à la charge du salarié.",
-  "motif": "la phrase est tordue"
+  "reecriture": "Pour les intermittents du spectacle, le taux de la contribution spécifique d'assurance chômage est égal à 5 % à la charge de l'employeur et à 2,40 % à la charge du salarié.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "La contribution est fixée à hauteur de 0,05 % de l'assiette de sécurité sociale des salaires versés par les employeurs entrant dans le champ de la convention collective.",
-  "reecriture": "La contribution est égale à 0,05 % de l'assiette de sécurité sociale.",
-  "motif": "un complément peut se rattacher à deux mots"
+  "reecriture": "La contribution au paritarisme est égale à 0,05 % de l'assiette de sécurité sociale.",
+  "motif": "le nom ou la valeur vient d'un autre passage du même texte"
  },
  {
   "citation": "Conformément au premier alinéa du 2 de l' article 1671 du CGI , le taux de prélèvement est applicable jusqu'à la fin du deuxième mois qui suit sa mise à disposition du débiteur par l'administration fiscale.",
@@ -636,8 +601,8 @@
  },
  {
   "citation": "En d'autres termes, lorsqu'il est exprimé en pourcentage, il peut être arrondi à l'unité inférieure.",
-  "reecriture": "Lorsque le coefficient est exprimé en pourcentage, il peut être arrondi à l'unité inférieure.",
-  "motif": "la règle est noyée dans une explication"
+  "reecriture": "Le coefficient peut être arrondi au centième inférieur.",
+  "motif": "un coefficient en pourcentage est le même nombre, écrit cent fois plus grand"
  },
  {
   "citation": "Les rémunérations versées par les employeurs dont le chiffre d'affaires réalisé au cours de l'année civile précédant le versement de ces rémunérations n'excède pas les plafonds nationaux de franchise de taxe sur la valeur ajoutée mentionnés à l'article L. 233-9 ou à l'article L. 233-10 du code des impositions sur les biens et services sont exonérées de la taxe sur les salaires.",
@@ -653,10 +618,5 @@
   "citation": "L'indemnité légale d'activité partielle est un revenu de remplacement au sens de l'article L. 136-1-2 du code de la sécurité sociale et est assujettie à la contribution mentionnée à l'article L. 136-1 du même code dans les conditions définies au 1° du II de l'article L. 136-8 dudit code.",
   "reecriture": "L'indemnité d'activité partielle est assujettie à la contribution sociale généralisée.",
   "motif": "la phrase est tordue"
- },
- {
-  "citation": "Les cotisations, contributions et autres ressources mentionnées au premier alinéa comprennent : 1° Des cotisations assises sur les revenus d'activité tels qu'ils sont pris en compte pour la détermination de l'assiette des cotisations définie à l'article L. 242-1 perçus par les salariés des professions non agricoles et agricoles. Ces cotisations sont intégralement à la charge de l'employeur.",
-  "reecriture": "La cotisation est à la charge de l'employeur.",
-  "motif": "la règle est noyée dans une explication"
  }
 ]
