@@ -1,6 +1,6 @@
 //! LA LANGUE : le vocabulaire et la grammaire, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
 
-use crate::arbre::{Arbre, Operation, SUJET};
+use crate::arbre::{Arbre, Operation, Unite, SUJET};
 use crate::mots;
 use rust_decimal::Decimal;
 use serde::Deserialize;
@@ -59,6 +59,8 @@ impl Place {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Modele {
     Piece(String),
+    /// Un nom que la tournure sous-entend : « a moins de 50 ans » parle de l'âge.
+    Nom(String, Option<Unite>),
     Nombre(Decimal),
     Fait(Operation, Vec<Modele>),
 }
@@ -113,6 +115,12 @@ fn places(dit: &str) -> Result<Vec<Place>, String> {
 
 fn modele(t: &str) -> Result<Modele, String> {
     let t = t.trim();
+    if let Some(nom) = t.strip_prefix('«').and_then(|n| n.strip_suffix('»')) {
+        return Ok(match nom.split_once(':') {
+            Some((nom, mesure)) => Modele::Nom(nom.to_string(), Some(Unite::lue(mesure))),
+            None => Modele::Nom(nom.to_string(), None),
+        });
+    }
     let Some((operation, dedans)) = t.split_once('(') else {
         return Ok(match t.parse() {
             Ok(n) => Modele::Nombre(n),
@@ -142,14 +150,14 @@ impl Modele {
         match self {
             Modele::Piece(n) if n == SUJET => Vec::new(),
             Modele::Piece(n) => vec![n],
-            Modele::Nombre(_) => Vec::new(),
+            Modele::Nombre(_) | Modele::Nom(..) => Vec::new(),
             Modele::Fait(_, p) => p.iter().flat_map(Modele::pieces).collect(),
         }
     }
     pub fn emploie(&self, nom: &str) -> bool {
         match self {
             Modele::Piece(n) => n == nom,
-            Modele::Nombre(_) => false,
+            Modele::Nombre(_) | Modele::Nom(..) => false,
             Modele::Fait(_, p) => p.iter().any(|m| m.emploie(nom)),
         }
     }
@@ -158,6 +166,7 @@ impl Modele {
             Modele::Piece(n) if n == SUJET => Some(Arbre::Mot(SUJET.to_string(), None)),
             Modele::Piece(n) => pieces.iter().find(|(m, _)| m == n).map(|(_, a)| (*a).clone()),
             Modele::Nombre(n) => Some(Arbre::Nombre(*n)),
+            Modele::Nom(n, u) => Some(Arbre::Mot(n.clone(), u.clone())),
             Modele::Fait(Operation::Dit, p) => {
                 let [sujet, dit] = &p[..] else { return None };
                 Some(dit.monte(pieces)?.pose_sur(&sujet.monte(pieces)?))

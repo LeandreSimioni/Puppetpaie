@@ -276,7 +276,11 @@ impl Arbre {
     fn nomme(&self, nom: &Arbre) -> bool {
         match self {
             _ if self == nom => true,
-            Arbre::Fait(Operation::Avec | Operation::De | Operation::Tel, p) => p[0].coeur() != nom.coeur() && p[0].nomme(nom) || p[1].nomme(nom),
+            // « la duree de son contrat » parle du salarie, et n'est pas le salarie.
+            Arbre::Fait(Operation::De, p) => p[0].coeur() != nom.coeur() && p[0].nomme(nom),
+            Arbre::Fait(Operation::Avec | Operation::Tel, p) => p[0].coeur() != nom.coeur() && p[0].nomme(nom) || p[1].nomme(nom),
+            // « 28 cachets » compte des cachets : ce n'est pas le nombre qu'on definit.
+            Arbre::Fait(Operation::Mesure, p) => p[0].nomme(nom),
             Arbre::Fait(_, p) => p.iter().any(|a| a.nomme(nom)),
             _ => false,
         }

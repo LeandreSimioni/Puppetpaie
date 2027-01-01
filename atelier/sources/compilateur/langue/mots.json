@@ -3420,7 +3420,6 @@
   {"mot":"comité","nature":"nom"},
   {"mot":"vieillesse","nature":"nom"},
   {"mot":"ensemble","nature":"nom"},
-  {"mot":"rapport","nature":"nom"},
   {"mot":"cessation","nature":"nom"},
   {"mot":"moment","nature":"nom"},
   {"mot":"collectivité","nature":"nom"},
@@ -4357,5 +4356,17 @@
   {"mot":"centième","nature":"fraction","valeur":100},
   {"mot":"millième","nature":"fraction","valeur":1000},
   {"mot":"diminué","nature":"lien"},
-  {"mot":"minoré","nature":"lien"}
+  {"mot":"minoré","nature":"lien"},
+  {"mot":"date anniversaire","nature":"nom","unite":"date","genre":"f"},
+  {"mot":"france travail","nature":"nom","genre":"m"},
+  {"mot":"manquant","nature":"qualité"},
+  {"mot":"avantage en nature","nature":"nom","genre":"m"},
+  {"mot":"monnaie","nature":"nom","genre":"f"},
+  {"mot":"change","nature":"nom","genre":"m"},
+  {"mot":"taux de change","nature":"nom","genre":"m","unite":""},
+  {"mot":"inconnu","nature":"qualité"},
+  {"mot":"jeune","nature":"nom","genre":"m"},
+  {"mot":"voisin","nature":"lien"},
+  {"mot":"pris en compte","nature":"participe"},
+  {"mot":"rapport d'assujettissement","nature":"nom","genre":"m","unite":""}
 ]

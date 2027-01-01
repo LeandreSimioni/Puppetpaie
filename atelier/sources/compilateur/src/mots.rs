@@ -89,6 +89,12 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
         // « A compter du » : la capitale a perdu son accent.
         let au_debut = phrase[..debut].trim_end().chars().last().is_none_or(|c| ".:;°".contains(c));
         let ecrit = if au_debut && &phrase[debut..fin] == "A" { "à".to_string() } else { ecrit };
+        // « s'il a travaille » : si il a travaille.
+        if ["il", "ils"].contains(&ecrit.as_str()) {
+            if let Some(si) = dits.last_mut().filter(|m| m.mot == "se" && phrase[m.debut..m.fin].ends_with(['\'', '’'])) {
+                si.mot = "si".to_string();
+            }
+        }
         match CONTRACTIONS.iter().find(|(e, _)| *e == ecrit) {
             Some((_, mots)) => dits.extend(mots.iter().map(|m| Morceau { mot: (*m).to_string(), debut, fin })),
             None => dits.push(Morceau { mot: ecrit, debut, fin }),
