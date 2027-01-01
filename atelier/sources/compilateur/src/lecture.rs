@@ -176,7 +176,9 @@ impl Langue {
         let n = morceaux.len();
         let mut table = Table { langue: self, phrase, morceaux, cases: vec![vec![Case::new(); n + 1]; n] };
         table.remplit();
-        let lues: Vec<Lecture> = table.cases[0][n].get(REGLE).into_iter().flatten().filter(|l| l.regle.sorte() == Some(Sorte::Regle)).cloned().collect();
+        let mut lues: Vec<Lecture> = table.cases[0][n].get(REGLE).into_iter().flatten().filter(|l| l.regle.sorte() == Some(Sorte::Regle)).cloned().collect();
+        // Une duree que la phrase ne dit ni en jours ni en mois : la meme regle, ecrite pareil.
+        lues.dedup_by_key(|l| l.regle.to_string());
         match &lues[..] {
             [] => Err(Refus::Inacheve(table.morceaux_lus())),
             [seule] => Ok(Lecture { regle: seule.regle.resolu().map_err(Refus::Repris)?, sans_effet: seule.sans_effet.clone() }),

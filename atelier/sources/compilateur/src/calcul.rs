@@ -24,10 +24,31 @@ pub trait Connu {
 #[derive(Clone, Copy)]
 struct Fraction(Decimal, Decimal);
 
+/// Sous ces conditions, ce nom vaut ceci : « X est egal a », « X est reduit de ».
+struct Dite<'a> {
+    sous: Vec<&'a Arbre>,
+    nom: &'a Arbre,
+    vaut: &'a Arbre,
+}
+
+fn dites<'a>(a: &'a Arbre, sous: &[&'a Arbre], out: &mut Vec<Dite<'a>>) {
+    use Operation as O;
+    let Arbre::Fait(o, p) = a else { return };
+    match (o, &p[..]) {
+        (O::Et, [x, y]) => {
+            dites(x, sous, out);
+            dites(y, sous, out);
+        }
+        (O::Si, [c, r]) => dites(r, &[sous, &[c]].concat(), out),
+        (O::Egal | O::Ajuste, [nom, vaut]) => out.push(Dite { sous: sous.to_vec(), nom, vaut }),
+        _ => {}
+    }
+}
+
 struct Marche<'a> {
     connu: &'a dyn Connu,
-    /// « X est au moins egal a Y », « X est arrondi a » : dits par une phrase du meme texte, dans leur ordre.
-    ajustements: Vec<(&'a Arbre, &'a Arbre)>,
+    /// Ce que le texte donne a chaque nom, dans l'ordre des phrases.
+    dites: Vec<Dite<'a>>,
 }
 
 fn manque(a: &Arbre) -> String {
@@ -35,31 +56,33 @@ fn manque(a: &Arbre) -> String {
 }
 
 impl Marche<'_> {
-    /// La valeur d'un nom : celle que la paie donne, puis chaque ajustement que le texte en fait.
-    fn nom(&self, nom: &Arbre, jusqu_a: usize) -> Result<Fraction, String> {
-        match self.ajustements[..jusqu_a].iter().rposition(|(x, _)| *x == nom) {
-            Some(i) => self.valeur(self.ajustements[i].1, i),
-            None => Ok(Fraction(self.connu.valeur(&nom.to_string()).ok_or_else(|| manque(nom))?, Decimal::ONE)),
+    /// La valeur d'un nom : ce que la derniere phrase qui s'applique en dit, sinon ce que la paie donne.
+    fn nom(&self, nom: &Arbre, avant: usize) -> Result<Fraction, String> {
+        for (i, d) in self.dites[..avant].iter().enumerate().rev().filter(|(_, d)| d.nom == nom) {
+            if d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && self.vrai(c, i)?))? {
+                return self.valeur(d.vaut, i);
+            }
         }
+        Ok(Fraction(self.connu.valeur(&nom.to_string()).ok_or_else(|| manque(nom))?, Decimal::ONE))
     }
 
-    fn valeur(&self, a: &Arbre, ajuste: usize) -> Result<Fraction, String> {
+    fn valeur(&self, a: &Arbre, avant: usize) -> Result<Fraction, String> {
         use Operation as O;
         let trop = || format!("« {} » ne se calcule pas", a);
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE)),
             Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Nombre) => (*o, p),
-            nom => return self.nom(nom, ajuste),
+            nom => return self.nom(nom, avant),
         };
         if let (O::Mesure, [n, _]) = (o, &p[..]) {
-            return self.valeur(n, ajuste);
+            return self.valeur(n, avant);
         }
         if let (O::Date, [j, m, an]) = (o, &p[..]) {
             let [Arbre::Nombre(j), Arbre::Nombre(m), Arbre::Nombre(an)] = [j, m, an] else { return Err(trop()) };
             return Ok(Fraction(*an * Decimal::new(10000, 0) + *m * Decimal::ONE_HUNDRED + *j, Decimal::ONE));
         }
         let [x, y] = &p[..] else { return Err(trop()) };
-        let (Fraction(a1, b1), Fraction(a2, b2)) = (self.valeur(x, ajuste)?, self.valeur(y, ajuste)?);
+        let (Fraction(a1, b1), Fraction(a2, b2)) = (self.valeur(x, avant)?, self.valeur(y, avant)?);
         let fois = |a: Decimal, b: Decimal| a.checked_mul(b).ok_or_else(trop);
         Ok(match o {
             O::Fois => Fraction(fois(a1, a2)?, fois(b1, b2)?),
@@ -67,7 +90,7 @@ impl Marche<'_> {
             O::Plus => Fraction(fois(a1, b2)? + fois(a2, b1)?, fois(b1, b2)?),
             O::Moins => Fraction(fois(a1, b2)? - fois(a2, b1)?, fois(b1, b2)?),
             O::PlusPetit | O::PlusGrand => {
-                let premier = self.avant(Fraction(a1, b1), Fraction(a2, b2), &trop)?;
+                let premier = self.au_plus(Fraction(a1, b1), Fraction(a2, b2), &trop)?;
                 if premier == (o == O::PlusPetit) { Fraction(a1, b1) } else { Fraction(a2, b2) }
             }
             O::Arrondi if !a2.is_zero() => {
@@ -78,32 +101,28 @@ impl Marche<'_> {
         })
     }
 
-    fn tout(&self, a: &Arbre) -> Result<Fraction, String> {
-        self.valeur(a, self.ajustements.len())
-    }
-
     /// `a` est au plus `b`.
-    fn avant(&self, a: Fraction, b: Fraction, trop: &dyn Fn() -> String) -> Result<bool, String> {
+    fn au_plus(&self, a: Fraction, b: Fraction, trop: &dyn Fn() -> String) -> Result<bool, String> {
         let (g, d) = (a.0.checked_mul(b.1).ok_or_else(trop)?, b.0.checked_mul(a.1).ok_or_else(trop)?);
         Ok(if (a.1 * b.1).is_sign_negative() { g >= d } else { g <= d })
     }
 
-    fn vrai(&self, a: &Arbre) -> Result<bool, String> {
+    fn vrai(&self, a: &Arbre, avant: usize) -> Result<bool, String> {
         use Operation as O;
         let trop = || format!("« {} » ne se juge pas", a);
         let Arbre::Fait(o, p) = a else { return Err(trop()) };
         match (o, &p[..]) {
-            (O::Et, [x, y]) => Ok(self.vrai(x)? && self.vrai(y)?),
-            (O::Ou, [x, y]) => Ok(self.vrai(x)? || self.vrai(y)?),
-            (O::Non, [x]) => Ok(!self.vrai(x)?),
+            (O::Et, [x, y]) => Ok(self.vrai(x, avant)? && self.vrai(y, avant)?),
+            (O::Ou, [x, y]) => Ok(self.vrai(x, avant)? || self.vrai(y, avant)?),
+            (O::Non, [x]) => Ok(!self.vrai(x, avant)?),
             (O::Est | O::Pour, _) => self.connu.fait(&a.to_string()).ok_or_else(|| manque(a)),
             (O::Depuis | O::Jusque, [d]) => {
-                let (le, d) = (Fraction(self.connu.valeur(LE_JOUR).ok_or_else(|| format!("il manque « {} »", LE_JOUR))?, Decimal::ONE), self.tout(d)?);
-                if *o == O::Depuis { self.avant(d, le, &trop) } else { self.avant(le, d, &trop) }
+                let (le, d) = (Fraction(self.connu.valeur(LE_JOUR).ok_or_else(|| format!("il manque « {} »", LE_JOUR))?, Decimal::ONE), self.valeur(d, avant)?);
+                if *o == O::Depuis { self.au_plus(d, le, &trop) } else { self.au_plus(le, d, &trop) }
             }
             (_, [x, y]) => {
-                let (x, y) = (self.tout(x)?, self.tout(y)?);
-                let (xy, yx) = (self.avant(x, y, &trop)?, self.avant(y, x, &trop)?);
+                let (x, y) = (self.valeur(x, avant)?, self.valeur(y, avant)?);
+                let (xy, yx) = (self.au_plus(x, y, &trop)?, self.au_plus(y, x, &trop)?);
                 match o {
                     O::AuPlus => Ok(xy),
                     O::AuMoins => Ok(yx),
@@ -117,46 +136,33 @@ impl Marche<'_> {
         }
     }
 
-    fn regle(&self, a: &Arbre, out: &mut Vec<(String, Reponse)>) -> Result<(), String> {
+    /// Les faits que la regle etablit : « la contribution est due ».
+    fn faits(&self, a: &Arbre, out: &mut Vec<(String, Reponse)>) -> Result<(), String> {
         use Operation as O;
-        let Arbre::Fait(o, p) = a else { return Err(format!("« {} » n'est pas une règle", a)) };
+        let Arbre::Fait(o, p) = a else { return Ok(()) };
         match (o, &p[..]) {
-            (O::Et, [x, y]) => self.regle(x, out).and_then(|()| self.regle(y, out)),
-            (O::Si, [c, r]) => if self.vrai(c)? { self.regle(r, out) } else { Ok(()) },
-            (O::Egal, [nom, v]) => {
-                let Fraction(h, b) = self.tout(v)?;
-                out.push((nom.to_string(), Reponse::Valeur(h / b)));
-                Ok(())
-            }
-            (O::Affirme, [f]) => {
-                let (f, vrai) = match f {
-                    Arbre::Fait(O::Non, p) => (&p[0], false),
-                    f => (f, true),
-                };
-                out.push((f.to_string(), Reponse::Fait(vrai)));
-                Ok(())
-            }
-            (O::Ajuste, [nom, _]) => {
-                let Fraction(h, b) = self.tout(nom)?;
-                out.push((nom.to_string(), Reponse::Valeur(h / b)));
-                Ok(())
-            }
-            _ => Err(format!("« {} » n'est pas une règle", a)),
+            (O::Et, [x, y]) => self.faits(x, out).and_then(|()| self.faits(y, out)),
+            (O::Si, [c, r]) => if matches!(r, Arbre::Fait(O::Egal | O::Ajuste, _)) || self.vrai(c, self.dites.len())? { self.faits(r, out) } else { Ok(()) },
+            (O::Affirme, [Arbre::Fait(O::Non, p)]) => Ok(out.push((p[0].to_string(), Reponse::Fait(false)))),
+            (O::Affirme, [f]) => Ok(out.push((f.to_string(), Reponse::Fait(true)))),
+            _ => Ok(()),
         }
     }
 }
 
 /// Ce que les regles d'un texte donnent avec ce que la paie sait ; rien, quand aucune ne s'applique.
 pub fn calcule(lues: &[Lecture], connu: &dyn Connu) -> Result<Vec<(String, Reponse)>, String> {
-    let ajustements = lues
-        .iter()
-        .filter_map(|l| match &l.regle {
-            Arbre::Fait(Operation::Ajuste, p) => Some((&p[0], &p[1])),
-            _ => None,
-        })
-        .collect();
-    let marche = Marche { connu, ajustements };
-    let mut out = Vec::new();
-    lues.iter().try_for_each(|l| marche.regle(&l.regle, &mut out))?;
+    let mut toutes = Vec::new();
+    lues.iter().for_each(|l| dites(&l.regle, &[], &mut toutes));
+    let marche = Marche { connu, dites: toutes };
+    let (fin, mut noms, mut out) = (marche.dites.len(), Vec::<&Arbre>::new(), Vec::new());
+    for d in &marche.dites {
+        if !noms.contains(&d.nom) && d.sous.iter().try_fold(true, |oui, c| Ok::<_, String>(oui && marche.vrai(c, fin)?))? {
+            noms.push(d.nom);
+            let Fraction(h, b) = marche.valeur(d.nom, fin)?;
+            out.push((d.nom.to_string(), Reponse::Valeur(h / b)));
+        }
+    }
+    lues.iter().try_for_each(|l| marche.faits(&l.regle, &mut out))?;
     Ok(out)
 }
