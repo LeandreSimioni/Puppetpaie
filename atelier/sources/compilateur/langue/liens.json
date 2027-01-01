@@ -1,5 +1,5 @@
 [
-  {"fait": "prép", "dit": ["à", "de", "par", "sur", "sous", "dans", "en", "chez", "entre", "avec", "auprès de", "à le titre de", "à le cours de", "par le intermédiaire de", "conformément à", "selon", "en application de", "à le sens de", "pendant", "à le profit de", "à le bénéfice de", "en contrepartie de", "en raison de", "de le fait de", "en matière de", "à l'égard de", "en vue de", "contre", "à titre de", "à raison de", "à hauteur de", "pour le compte de", "par application de", "à le moyen de", "en cas de", "lors de", "durant", "via", "parmi", "en vertu de", "à l'occasion de", "à le sein de", "en fonction de", "à le regard de", "grâce à", "afin de", "quant à", "comme", "en présence de", "à concurrence de", "de la part de", "de manière à", "sous réserve de"], "donne": "1"},
+  {"fait": "prép", "dit": ["à", "de", "par", "sur", "sous", "dans", "en", "chez", "entre", "avec", "auprès de", "à le titre de", "à le cours de", "par le intermédiaire de", "conformément à", "selon", "en application de", "à le sens de", "pendant", "à le profit de", "à le bénéfice de", "en contrepartie de", "en raison de", "de le fait de", "en matière de", "à l'égard de", "en vue de", "contre", "à titre de", "à raison de", "à hauteur de", "par application de", "à le moyen de", "en cas de", "lors de", "durant", "via", "parmi", "en vertu de", "à l'occasion de", "à le sein de", "en fonction de", "à le regard de", "grâce à", "afin de", "quant à", "comme", "en présence de", "à concurrence de", "de la part de", "de manière à"], "donne": "1"},
   {"fait": "pour-référence", "dit": ["conformément à", "en application de", "en vertu de", "à le sens de", "selon"], "donne": "1"},
   {"fait": "dépasse", "dit": ["excéder", "être supérieur à", "être plus grand que", "être au-delà de", "être plus élevé que", "être au-dessus de", ">"], "donne": "1"},
   {"fait": "est-au-moins", "dit": ["être supérieur ou égal à", "être à le moins égal à", "être à le moins de", "atteindre", "ne être pas inférieur à", "être égal ou supérieur à", "atteindre ou excéder", "≥", "> ="], "donne": "1"},
@@ -807,5 +807,6 @@
   {"fait": "prédicat-de-règle", "dit": ["[monte-de -] moitié"], "donne": "ajuste(ø, plus(ø, divise(ø, 2)))", "penche": 3},
   {"fait": "borné", "dit": ["[plafonné -]", "[sans-dépasser -]"], "donne": "1"},
   {"fait": "prédicat-de-règle", "dit": ["[monte-de -] [terme V] [plafonné -] [terme T]"], "donne": "ajuste(ø, plus(ø, plus_petit(V, T)))", "penche": 2},
-  {"fait": "prédicat-de-règle", "dit": ["[monte-de -] [nombre N] % [plafonné -] [terme T]"], "donne": "ajuste(ø, plus(ø, plus_petit(fois(divise(N, 100), ø), T)))", "penche": 3}
+  {"fait": "prédicat-de-règle", "dit": ["[monte-de -] [nombre N] % [plafonné -] [terme T]"], "donne": "ajuste(ø, plus(ø, plus_petit(fois(divise(N, 100), ø), T)))", "penche": 3},
+  {"fait": "cadre", "dit": ["sous réserve de [chose C]", "sous réserve de [groupe C]"], "donne": "pour(C)", "penche": 3}
 ]

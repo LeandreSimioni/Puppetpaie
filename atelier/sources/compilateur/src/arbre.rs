@@ -247,6 +247,8 @@ impl Arbre {
             // « deux semaines lorsque…, un mois sinon » : deux durees, et une seule vaut.
             (O::Sinon, [Valeur(a), Valeur(b)]) => (a.se_compare(b) || a.est_une_duree() && b.est_une_duree()).then(|| Valeur(a.clone())),
             (O::Assiette, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("€"))),
+            // « jusqu'a 1 000 euros » : des euros se comparent, ils ne se comptent pas.
+            (O::Nombre, [Valeur(a)]) if pieces[0].to_string() == a.to_string() && *a == Unite::lue("€") => None,
             // « le nombre de cachets » compte des cachets, pas des euros.
             (O::Nombre, [Valeur(a)]) => Some(Valeur(if *a == Unite::lue("€") { Unite::AUCUNE } else { a.clone() })),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
