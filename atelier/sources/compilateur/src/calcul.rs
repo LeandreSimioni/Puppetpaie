@@ -82,7 +82,7 @@ impl Marche<'_> {
         let trop = || format!("« {} » ne se calcule pas", a);
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE)),
-            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Nombre | O::Evolution | O::Liste) => (*o, p),
+            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Nombre | O::Evolution | O::Liste | O::Moyenne) => (*o, p),
             nom => return self.nom(nom, en_cours),
         };
         if let (O::Mesure, [n, _]) = (o, &p[..]) {
@@ -93,6 +93,9 @@ impl Marche<'_> {
             return Ok(Fraction(*an * Decimal::new(10000, 0) + *m * Decimal::ONE_HUNDRED + *j, Decimal::ONE));
         }
         let [x, y] = &p[..] else { return Err(trop()) };
+        if o == O::Sinon {
+            return self.valeur(x, en_cours).or_else(|_| self.valeur(y, en_cours));
+        }
         let (Fraction(a1, b1), Fraction(a2, b2)) = (self.valeur(x, en_cours)?, self.valeur(y, en_cours)?);
         let fois = |a: Decimal, b: Decimal| a.checked_mul(b).ok_or_else(trop);
         Ok(match o {
@@ -115,6 +118,10 @@ impl Marche<'_> {
             O::ArrondiAuDessus if !a2.is_zero() => {
                 let pas = a2 / b2;
                 Fraction((a1 / fois(b1, pas)?).ceil() * pas, Decimal::ONE)
+            }
+            O::ArrondiEnDessous if !a2.is_zero() => {
+                let pas = a2 / b2;
+                Fraction((a1 / fois(b1, pas)?).floor() * pas, Decimal::ONE)
             }
             _ => return Err(trop()),
         })

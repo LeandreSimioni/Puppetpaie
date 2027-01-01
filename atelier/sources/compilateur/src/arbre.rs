@@ -17,6 +17,12 @@ pub enum Operation {
     Arrondi,
     /// Arrondi au multiple au-dessus.
     ArrondiAuDessus,
+    /// Arrondi au multiple en dessous.
+    ArrondiEnDessous,
+    /// La moyenne de ce que la paie compte : « la moyenne des salaires ».
+    Moyenne,
+    /// La premiere valeur, ou la seconde quand la paie n'a pas la premiere : « a defaut ».
+    Sinon,
     /// Ce que le texte permet, et ce qu'il impose : un fait.
     Permis,
     Doit,
@@ -152,7 +158,9 @@ impl Arbre {
             (O::Fois, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(b))),
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
             (O::Plus | O::Moins | O::PlusPetit | O::PlusGrand, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
-            (O::Arrondi | O::ArrondiAuDessus, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            (O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
+            (O::Moyenne, [Valeur(a)]) => Some(Valeur(a.clone())),
+            (O::Sinon, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
             (O::Nombre, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
@@ -491,6 +499,9 @@ impl std::fmt::Display for Arbre {
             (O::PlusGrand, [a, b]) => write!(f, "le plus grand de ({} ; {})", a, b),
             (O::Arrondi, [a, b]) => write!(f, "arrondi de ({}) à {} le plus proche", a, b),
             (O::ArrondiAuDessus, [a, b]) => write!(f, "arrondi de ({}) à {} au-dessus", a, b),
+            (O::ArrondiEnDessous, [a, b]) => write!(f, "arrondi de ({}) à {} en dessous", a, b),
+            (O::Moyenne, [a]) => write!(f, "moyenne de {}", a),
+            (O::Sinon, [a, b]) => write!(f, "({} ; à défaut {})", a, b),
             (O::Permis, [a]) => write!(f, "IL EST PERMIS QUE {}", a),
             (O::Doit, [a]) => write!(f, "IL FAUT QUE {}", a),
             (O::AuPlusTard, [r, q]) => write!(f, "{}\n  AU PLUS TARD {}", r, q),
