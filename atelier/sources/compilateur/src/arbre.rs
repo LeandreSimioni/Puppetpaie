@@ -182,6 +182,10 @@ impl Arbre {
             (O::Nombre, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
+            // Un nom dont le vocabulaire ne dit pas l'unite prend celle de la valeur qu'on lui donne.
+            (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Chose, Valeur(_)]) => Some(Fait),
+            (O::PlusPetit | O::PlusGrand, [Chose, Valeur(b)]) => Some(Valeur(b.clone())),
+            (O::Egal | O::Ajuste, [Chose, Valeur(_)]) => Some(Regle),
             // « le taux est fixe a 50 % » : un chiffre dit d'une valeur est un calcul, ou ne se lit pas.
             (O::Est, [Valeur(_), _]) if pieces[1].porte_un_chiffre() => None,
             (O::Est, [Valeur(_) | Chose, _]) => Some(Fait),

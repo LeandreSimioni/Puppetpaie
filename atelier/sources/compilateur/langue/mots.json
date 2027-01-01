@@ -4228,5 +4228,13 @@
   {"mot":"e","nature":"indice"},
   {"mot":"moitié","nature":"nom"},
   {"mot":"double","nature":"nom"},
-  {"mot":"instauration","nature":"nom"}
+  {"mot":"instauration","nature":"nom"},
+  {"mot":"heure","nature":"heure-dite","unite":"heure","aussi":["h"]},
+  {"mot":"minima","nature":"qualité","aussi":["maxima"]},
+  {"mot":"recommandé","nature":"qualité","aussi":["recommandée"]},
+  {"mot":"le plus","nature":"manière"},
+  {"mot":"le moins","nature":"manière"},
+  {"mot":"à nouveau","nature":"manière"},
+  {"mot":"de nouveau","nature":"manière"},
+  {"mot":"en tout état de cause","nature":"manière"}
 ]

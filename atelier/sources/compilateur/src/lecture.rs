@@ -210,7 +210,8 @@ impl<'a> Table<'a> {
             // « taux », « conges payes » : le mot ne dit pas s'il est au pluriel.
             let accord_en_nombre = premiere.ends_with(['s', 'x']) || (self.morceaux[p].mot != *premiere) == pluriel;
             // « salaries intermittents » : le second precise le premier.
-            if !apres_un_nom && self.langue.genre(&mot.mot) == feminin && accord_en_nombre {
+            let genre = self.langue.genre(&mot.mot);
+            if !apres_un_nom && (genre.is_none() || genre == feminin) && accord_en_nombre {
                 proche = Some(mot.mot.as_str());
             }
             apres_un_nom = true;
@@ -388,6 +389,9 @@ impl Langue {
         let repere = |m: &Morceau| m.mot.chars().all(|c| "0123456789ivx".contains(c) || "-–—―°.)•".contains(c));
         // « A. - », « b) » : une lettre, puis sa ponctuation.
         let lettre = matches!(&morceaux[..], [l, p, ..] if l.mot.chars().count() == 1 && l.mot.chars().all(char::is_alphabetic) && (p.mot == "." || p.mot == ")"));
+        // « [2] », l'appel de la note que le texte donne.
+        let note = matches!(&morceaux[..], [a, n, b, ..] if a.mot == "[" && b.mot == "]" && n.mot.chars().all(|c| c.is_ascii_digit()));
+        let morceaux = if note { morceaux.into_iter().skip(3).collect() } else { morceaux };
         let tete = usize::from(lettre) + morceaux.iter().skip(usize::from(lettre)).take_while(|m| repere(m)).count();
         let tete = if morceaux[..tete].iter().any(|m| !m.mot.chars().all(char::is_alphanumeric)) { tete } else { 0 };
         let queue = morceaux.iter().rev().take_while(|m| matches!(m.mot.as_str(), ";" | "." | ":")).count();

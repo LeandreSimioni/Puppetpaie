@@ -71,7 +71,8 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
             }
         }
         let (debut, fin) = (place(depart), place(i));
-        let ecrit: String = t[depart..i].iter().filter(|(_, d)| !d.is_whitespace()).flat_map(|(_, d)| d.to_lowercase()).collect::<String>().replace('’', "'");
+        // « En vigueur · depuis le 1er mai » : le point mediant separe comme un point.
+        let ecrit: String = t[depart..i].iter().filter(|(_, d)| !d.is_whitespace()).flat_map(|(_, d)| d.to_lowercase()).collect::<String>().replace('’', "'").replace('·', ".");
         // « A compter du » : la capitale a perdu son accent.
         let au_debut = phrase[..debut].trim_end().chars().last().is_none_or(|c| ".:;°".contains(c));
         let ecrit = if au_debut && &phrase[debut..fin] == "A" { "à".to_string() } else { ecrit };
