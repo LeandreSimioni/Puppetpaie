@@ -17,6 +17,13 @@ pub enum Operation {
     Arrondi,
     /// Arrondi au multiple au-dessus.
     ArrondiAuDessus,
+    /// Ce que le texte permet, et ce qu'il impose : un fait.
+    Permis,
+    Doit,
+    /// Une regle et le moment ou elle doit etre tenue.
+    AuPlusTard,
+    /// Un jour qui revient chaque annee : « le 31 janvier ».
+    JourEtMois,
     /// Ce qu'on compte : « le nombre de jours ».
     Nombre,
     Depasse,
@@ -149,12 +156,16 @@ impl Arbre {
             (O::Nombre, [Valeur(a)]) => Some(Valeur(a.clone())),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
+            // « le taux est fixe a 50 % » : un chiffre dit d'une valeur est un calcul, ou ne se lit pas.
+            (O::Est, [Valeur(_), _]) if pieces[1].porte_un_chiffre() => None,
             (O::Est, [Valeur(_) | Chose, _]) => Some(Fait),
             (O::Et | O::Ou, [Fait, Fait]) => Some(Fait),
             (O::Et, [Regle, Regle]) => Some(Regle),
             (O::Et | O::Ou, [Chose, Chose]) => Some(Chose),
             (O::Et | O::Ou, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
-            (O::Non, [Fait]) => Some(Fait),
+            (O::Non | O::Permis | O::Doit, [Fait]) => Some(Fait),
+            (O::AuPlusTard, [Regle, _]) => Some(Regle),
+            (O::JourEtMois, [Valeur(_), Valeur(_)]) => Some(Chose),
             (O::Si, [Fait, Regle]) => Some(Regle),
             (O::Egal | O::Ajuste, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Regle),
             (O::Affirme, [Fait]) => Some(Regle),
@@ -175,6 +186,17 @@ impl Arbre {
         }
     }
 
+    /// Le complement direct est un nombre, ou un calcul qui en part.
+    fn porte_un_chiffre(&self) -> bool {
+        use Operation as O;
+        match self {
+            Arbre::Nombre(_) | Arbre::Fait(O::Mesure, _) => true,
+            Arbre::Fait(O::Fois | O::Divise, p) => p[0].porte_un_chiffre(),
+            Arbre::Fait(O::De | O::Avec, p) => matches!(p[0], Arbre::Mot(..)) && p[1].porte_un_chiffre() || p[0].porte_un_chiffre(),
+            _ => false,
+        }
+    }
+
     /// Le mot au coeur d'un nom precise.
     pub fn coeur(&self) -> Option<&str> {
         match self {
@@ -182,6 +204,19 @@ impl Arbre {
             Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Tel, p) => p.first().and_then(Arbre::coeur),
             _ => None,
         }
+    }
+
+    /// Chaque nom reduit a ses mots, sans dire auquel chacun se rattache : c'est le meme calcul.
+    pub fn sans_rattachement(&self) -> Arbre {
+        self.partout(&|a| match a {
+            Arbre::Fait(Operation::Avec | Operation::De | Operation::Liste, _) => {
+                let dit = a.to_string().replace(['[', ']'], "");
+                let mut mots: Vec<&str> = dit.split(' ').collect();
+                mots.sort_unstable();
+                Some(Arbre::Mot(mots.join(" "), None))
+            }
+            _ => None,
+        })
     }
 
     fn partout(&self, f: &dyn Fn(&Arbre) -> Option<Arbre>) -> Arbre {
@@ -415,7 +450,7 @@ impl Arbre {
                 Arbre::Fait(Operation::Affirme | Operation::DemiMonte, _) => {}
                 Arbre::Fait(Operation::Depuis | Operation::Jusque, _) => drop(out.insert(crate::calcul::LE_JOUR.to_string(), "une date")),
                 Arbre::Fait(Operation::Mesure, p) => va(&p[0], out),
-                Arbre::Fait(Operation::Est | Operation::Pour, _) => drop(out.insert(a.to_string(), "oui ou non")),
+                Arbre::Fait(Operation::Est | Operation::Pour | Operation::Permis | Operation::Doit, _) => drop(out.insert(a.to_string(), "oui ou non")),
                 Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste, _) => drop(out.insert(a.to_string(), "une valeur")),
                 Arbre::Fait(Operation::Egal, p) => va(&p[1], out),
                 Arbre::Fait(_, p) => p.iter().for_each(|x| va(x, out)),
@@ -456,6 +491,10 @@ impl std::fmt::Display for Arbre {
             (O::PlusGrand, [a, b]) => write!(f, "le plus grand de ({} ; {})", a, b),
             (O::Arrondi, [a, b]) => write!(f, "arrondi de ({}) à {} le plus proche", a, b),
             (O::ArrondiAuDessus, [a, b]) => write!(f, "arrondi de ({}) à {} au-dessus", a, b),
+            (O::Permis, [a]) => write!(f, "IL EST PERMIS QUE {}", a),
+            (O::Doit, [a]) => write!(f, "IL FAUT QUE {}", a),
+            (O::AuPlusTard, [r, q]) => write!(f, "{}\n  AU PLUS TARD {}", r, q),
+            (O::JourEtMois, [j, m]) => write!(f, "le {} du mois {}", j, m),
             (O::Nombre, [a]) => write!(f, "nombre de {}", a),
             (O::Depasse, [a, b]) => write!(f, "{} > {}", a, b),
             (O::AuMoins, [a, b]) => write!(f, "{} ≥ {}", a, b),

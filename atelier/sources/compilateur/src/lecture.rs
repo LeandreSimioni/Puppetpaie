@@ -4,7 +4,7 @@ use crate::arbre::{Arbre, Sorte, Unite};
 use crate::langue::{Langue, Lien, Place, NOMBRE, NUMERO, SANS_EFFET};
 use crate::mots::{au_feminin, decoupe, s_accorde, Morceau};
 use rust_decimal::Decimal;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Ce qu'une phrase a donne : sa regle, et les morceaux qu'un lien a lus sans leur donner d'effet.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -37,10 +37,10 @@ impl std::fmt::Display for Refus {
 }
 
 /// Ce qu'un morceau peut etre : par nature, ses lectures, et combien de ses mots un lien a dits un par un.
-type Case = BTreeMap<String, BTreeMap<Lecture, usize>>;
+type Case = BTreeMap<String, BTreeMap<Lecture, isize>>;
 
 /// Une place d'un lien, remplie : son nom, ce qu'on y lit, ses mots dits un par un, et d'ou a ou.
-type Posee<'b> = (&'b str, &'b Lecture, usize, usize, usize);
+type Posee<'b> = (&'b str, &'b Lecture, isize, usize, usize);
 
 struct Table<'a> {
     langue: &'a Langue,
@@ -79,7 +79,7 @@ impl<'a> Table<'a> {
     fn mots_seuls(&self, i: usize, j: usize) -> Case {
         let mut case = Case::new();
         // Un nom de plusieurs mots l'emporte sur ses mots un a un : « plafond de la securite sociale ».
-        let dits = j - i - 1;
+        let dits = 2 * (j - i - 1) as isize;
         let mut pose = |nature: &str, regle: Arbre| {
             case.entry(nature.to_string()).or_default().insert(Lecture { regle, sans_effet: Vec::new() }, dits);
         };
@@ -187,15 +187,15 @@ impl<'a> Table<'a> {
         proche == Some(nom)
     }
 
-    fn monte(&self, lien: &Lien, pieces: &[Posee<'_>]) -> Option<(Lecture, usize)> {
+    fn monte(&self, lien: &Lien, pieces: &[Posee<'_>]) -> Option<(Lecture, isize)> {
         let noms: Vec<(&str, &Arbre)> = pieces.iter().map(|(n, l, ..)| (*n, &l.regle)).collect();
         let regle = lien.donne.monte(&noms)?;
         regle.sorte()?;
         let mut sans_effet: Vec<String> = pieces.iter().flat_map(|(_, l, ..)| l.sans_effet.clone()).collect();
         sans_effet.extend(pieces.iter().filter(|(n, ..)| *n != SANS_EFFET && !lien.donne.emploie(n)).map(|(_, _, _, i, k)| self.texte(*i, *k).to_string()));
         sans_effet.sort();
-        let dits = lien.places.iter().filter(|p| !matches!(p, Place::Piece { .. })).count() + pieces.iter().map(|(_, _, d, ..)| d).sum::<usize>();
-        Some((Lecture { regle, sans_effet }, dits + usize::from(lien.au_plus_pres)))
+        let dits = lien.places.iter().filter(|p| !matches!(p, Place::Piece { .. })).count() as isize + pieces.iter().map(|(_, _, d, ..)| d).sum::<isize>();
+        Some((Lecture { regle, sans_effet }, dits + lien.penche))
     }
 
     fn remplit(&mut self) {
@@ -219,18 +219,20 @@ impl<'a> Table<'a> {
                         break;
                     }
                     for (nature, l, dits) in neuves {
-                        let d = case.entry(nature).or_default().entry(l).or_default();
+                        let d = case.entry(nature).or_default().entry(l).or_insert(dits);
                         *d = dits.max(*d);
                     }
                 }
                 // Le lien le plus precis l'emporte, morceau par morceau, parmi ce qui est de la meme sorte.
                 for lectures in case.values_mut() {
-                    let mut plus: BTreeMap<Option<Sorte>, usize> = BTreeMap::new();
+                    let mut plus: BTreeMap<Option<Sorte>, isize> = BTreeMap::new();
                     for (l, d) in lectures.iter() {
                         let p = plus.entry(l.regle.sorte()).or_insert(*d);
                         *p = (*p).max(*d);
                     }
-                    lectures.retain(|l, d| plus.get(&l.regle.sorte()) == Some(d));
+                    // Un nom est la suite de ses mots : ou s'accroche un complement ne change ni le nom, ni le calcul.
+                    let mut dites = BTreeSet::new();
+                    lectures.retain(|l, d| plus.get(&l.regle.sorte()) == Some(d) && dites.insert((l.regle.sorte(), l.regle.coeur().map(str::to_string), suite_de_mots(&l.regle))));
                 }
                 self.cases[i][j] = case;
             }
@@ -254,6 +256,11 @@ impl<'a> Table<'a> {
     }
 }
 
+/// Une regle, chaque nom reduit a ses mots.
+fn suite_de_mots(regle: &Arbre) -> String {
+    regle.sans_rattachement().to_string()
+}
+
 /// La nature des noms, et celle des participes qui s'accordent avec eux.
 const NOM: &str = "nom";
 const PARTICIPE: &str = "participe";
@@ -270,7 +277,7 @@ impl Langue {
         let mut table = Table::neuve(self, phrase, morceaux);
         table.remplit();
         // Le lien le plus precis l'emporte : « dans la limite de » n'est pas « dans » suivi d'un nom.
-        let toutes: Vec<(&Lecture, &usize)> = table.cases[0][n].get(REGLE).into_iter().flatten().filter(|(l, _)| l.regle.sorte() == Some(Sorte::Regle)).collect();
+        let toutes: Vec<(&Lecture, &isize)> = table.cases[0][n].get(REGLE).into_iter().flatten().filter(|(l, _)| l.regle.sorte() == Some(Sorte::Regle)).collect();
         let plus = toutes.iter().map(|(_, d)| **d).max();
         let meilleures = toutes.into_iter().filter(|(_, d)| Some(**d) == plus).map(|(l, _)| l);
         // Chaque lecture retrouve de quoi parlent « il », « son », « celui » ; celles qui n'y arrivent pas cedent aux autres.
@@ -285,9 +292,13 @@ impl Langue {
             lues.retain(|l| !l.regle.reste_repris());
         }
         // Un nom est la suite de ses mots : a quel mot du nom un complement se rattache ne change pas le calcul.
-        let dite = |l: &Lecture| l.regle.to_string().replace(['[', ']'], "");
+        let dite = |l: &Lecture| suite_de_mots(&l.regle);
         lues.sort_by_key(|l| (dite(l), l.sans_effet.len()));
         lues.dedup_by_key(|l| dite(l));
+        // A calcul different, la lecture qui laisse le moins de mots sans effet.
+        if let Some(moins) = lues.iter().map(|l| l.sans_effet.len()).min() {
+            lues.retain(|l| l.sans_effet.len() == moins);
+        }
         match &lues[..] {
             [] => Err(match fautes.pop() {
                 Some(f) => Refus::Repris(f),

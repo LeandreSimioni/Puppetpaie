@@ -28,9 +28,9 @@ struct LienEcrit {
     fait: String,
     dit: Vec<String>,
     donne: String,
-    /// Le complement tient au mot qu'il suit : « verses a compter du » avant « s'appliquent… a compter du ».
+    /// Ce qui penche vers ce lien quand deux lectures disent autant de mots : le complement tient au mot qu'il suit.
     #[serde(default)]
-    au_plus_pres: bool,
+    penche: isize,
 }
 
 /// La piece qu'un lien declare sans effet, l'article.
@@ -69,7 +69,7 @@ pub struct Lien {
     pub dit: String,
     pub places: Vec<Place>,
     pub donne: Modele,
-    pub au_plus_pres: bool,
+    pub penche: isize,
 }
 
 #[derive(Debug)]
@@ -185,7 +185,7 @@ impl Langue {
                         _ => {}
                     }
                 }
-                liens.push(Lien { fait: l.fait.clone(), dit: dit.clone(), places, donne: donne.clone(), au_plus_pres: l.au_plus_pres });
+                liens.push(Lien { fait: l.fait.clone(), dit: dit.clone(), places, donne: donne.clone(), penche: l.penche });
             }
         }
         Ok(Langue { mots, liens })

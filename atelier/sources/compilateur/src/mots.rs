@@ -9,10 +9,12 @@ pub struct Morceau {
 }
 
 /// Les contractions et les elisions : un morceau ecrit, les mots qu'il dit.
-const CONTRACTIONS: [(&str, &[&str]); 14] = [
+const CONTRACTIONS: [(&str, &[&str]); 22] = [
     ("du", &["de", "le"]), ("des", &["de", "le"]), ("au", &["à", "le"]), ("aux", &["à", "le"]),
     ("l'", &["le"]), ("la", &["le"]), ("les", &["le"]), ("d'", &["de"]), ("n'", &["ne"]), ("s'", &["se"]),
     ("qu'", &["que"]), ("lorsqu'", &["lorsque"]), ("une", &["un"]), ("euros", &["€"]),
+    ("auquel", &["à", "lequel"]), ("auxquels", &["à", "lequel"]), ("auxquelles", &["à", "lequel"]), ("duquel", &["de", "lequel"]),
+    ("desquels", &["de", "lequel"]), ("desquelles", &["de", "lequel"]), ("dudit", &["de", "ledit"]), ("desdites", &["de", "ledit"]),
 ];
 
 fn chiffre_ou_blanc(t: &[(usize, char)], i: usize) -> bool {
