@@ -85,7 +85,7 @@
   {"fait": "condition", "dit": ["[condition C] et si [fait F]", "[condition C], et si [fait F]", "[condition C] et que [fait F]", "[condition C] et lorsque [fait F]"], "donne": "et(C, F)"},
   {"fait": "cadre", "dit": ["si [condition C]", "lorsque [condition C]"], "donne": "C"},
   {"fait": "cadre", "dit": ["en [nombre A]"], "donne": "et(depuis(date(1, 1, A)), jusque(date(31, 12, A)))"},
-  {"fait": "cadre", "dit": ["pour [chose C]", "en [groupe C]", "pour [action C]", "passé [chose C]", "une fois [chose C]"], "donne": "pour(C)"},
+  {"fait": "cadre", "dit": ["pour [chose C]", "en [groupe C]", "pour [action C]", "passé [chose C]", "une fois [chose C]", "pendant [nombre-de C]", "pendant le [nombre-de C]"], "donne": "pour(C)"},
   {"fait": "énoncé", "dit": ["[renvoi R] fixer [terme T] à [terme A] et à [terme B] pour [chose Y]"], "donne": "et(egal(T, A), si(pour(Y), egal(T, B)))"},
   {"fait": "énoncé", "dit": ["la fraction de [nom P] égal à 0,50 être compté pour [nombre U]"], "donne": "demi_monte(mesure(U, P), U)"},
   {"fait": "cadré", "dit": ["[énoncé R]", "[cadré R] ( [aparté A] )", "[cadré R], [référence -]"], "donne": "R"},
@@ -539,7 +539,7 @@
   {"fait": "prédicat-de-fait", "dit": ["devoir être [complément C]"], "donne": "doit(est(ø, C))"},
   {"fait": "règle", "dit": ["[groupe C] [valeur V]", "[chose C] [valeur V]"], "donne": "egal(C, V)", "penche": -5},
   {"fait": "cas", "dit": ["[terme V] [cadre C]", "[terme V], [cadre C]", "égal à [terme V] [cadre C]", "égal à [terme V], [cadre C]"], "donne": "selon(C, V)"},
-  {"fait": "cas", "dit": ["[terme V] pour [chose C]", "[terme V] pour [groupe C]", "égal à [terme V] pour [chose C]", "[terme V] en cas de [groupe C]"], "donne": "selon(pour(C), V)"},
+  {"fait": "cas", "dit": ["[terme V] pour [chose C]", "[terme V] pour [groupe C]", "égal à [terme V] pour [chose C]", "[terme V] en cas de [groupe C]", "[terme V] pendant [chose C]", "égal à [terme V] pendant [chose C]"], "donne": "selon(pour(C), V)"},
   {"fait": "cas", "dit": ["[terme V] le [rang R] [nom U]"], "donne": "selon(pour(avec(U, R)), V)"},
   {"fait": "cas", "dit": ["nul [cadre C]", "nul, [cadre C]"], "donne": "selon(C, 0)"},
   {"fait": "cas", "dit": ["nul pour [chose C]"], "donne": "selon(pour(C), 0)"},
@@ -604,8 +604,6 @@
   {"fait": "somme-due", "dit": ["[somme-due P] [plafonné -] [terme T]"], "donne": "plus_petit(P, T)", "penche": 1},
   {"fait": "somme-due", "dit": ["[somme-due P] [plancher -] [terme T]"], "donne": "plus_grand(P, T)", "penche": 1},
   {"fait": "prédicat-de-règle", "dit": ["[verbe W] [somme-due V]"], "donne": "egal(de(W, ø), V)", "penche": -1},
-  {"fait": "terme", "dit": ["[terme X] par [groupe G]"], "donne": "fois(X, nombre(G))", "penche": -1},
-  {"fait": "unité-d-arrondi", "dit": ["le centime"], "donne": "0.01", "penche": 1},
   {"fait": "unité-d-arrondi", "dit": ["le centime de [nom P]"], "donne": "mesure(0.01, P)", "penche": 1},
   {"fait": "complément", "dit": ["[relation R] [action C]", "[relation R] [terme C]", "[relation R] [date C]", "[relation R] [nombre C]"], "donne": "avec(C, R)", "penche": -2},
   {"fait": "terme", "dit": ["un [fraction F] de [terme X]", "le [fraction F] de [terme X]"], "donne": "divise(X, F)", "penche": 1},
@@ -660,5 +658,9 @@
   {"fait": "prédicat-de-fait", "dit": ["avoir [participe P] à le moins [nombre N] [nom M] [complément C]"], "donne": "au_moins(nombre(de(avec(de(M, ø), P), C)), N)", "penche": 2},
   {"fait": "énoncé", "dit": ["chaque [groupe C] être pris en compte pour [nombre N] [nom M]", "chaque [groupe C] compter pour [nombre N] [nom M]", "chaque [groupe C] être compté pour [nombre N] [nom M]"], "donne": "egal(nombre(M), fois(mesure(N, M), nombre(C)))", "penche": 3},
   {"fait": "cas", "dit": ["[valeur V], [cadre C]", "égal à [valeur V], [cadre C]"], "donne": "selon(C, V)", "penche": -1},
-  {"fait": "terme", "dit": ["le nombre [qualité Q] de [groupe G]"], "donne": "avec(nombre(G), Q)", "penche": 1}
+  {"fait": "terme", "dit": ["le nombre [qualité Q] de [groupe G]", "le nombre [qualité Q] de [chose G]"], "donne": "avec(nombre(G), Q)", "penche": 1},
+  {"fait": "unité-d-arrondi", "dit": ["le centime"], "donne": "mesure(0.01, «€:€»)", "penche": 2},
+  {"fait": "terme", "dit": ["[terme X] par [groupe G]"], "donne": "fois(X, nombre(G))", "penche": -1},
+  {"fait": "terme", "dit": ["[nombre-de X] par [groupe G]"], "donne": "fois(X, nombre(G))", "penche": 2},
+  {"fait": "terme", "dit": ["[nombre-de X] de [nom C] par [groupe G]"], "donne": "fois(de(X, C), nombre(G))", "penche": 2}
 ]

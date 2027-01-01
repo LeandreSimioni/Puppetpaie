@@ -218,7 +218,7 @@
   {"mot":"indemnisation","nature":"nom","genre":"m"},
   {"mot":"minimum","nature":"qualité"},
   {"mot":"hebdomadaire","nature":"qualité","aussi":["hebdo"]},
-  {"mot":"maximal","nature":"qualité"},
+  {"mot":"maximal","nature":"qualité","aussi":["maximale","maximaux","maximales"]},
   {"mot":"forfaitaire","nature":"qualité"},
   {"mot":"converti","nature":"qualité"},
   {"mot":"officiel","nature":"qualité"},
@@ -541,7 +541,6 @@
   {"mot":"restauration","nature":"nom","genre":"f","unite":"€"},
   {"mot":"pourcentage","nature":"nom","genre":"m","unite":""},
   {"mot":"résultat","nature":"nom","genre":"m","unite":""},
-  {"mot":"nombre","nature":"nom","genre":"m","unite":""},
   {"mot":"quotité","nature":"nom","genre":"f","unite":""},
   {"mot":"proportion","nature":"nom","genre":"f","unite":""},
   {"mot":"décimale","nature":"nom","genre":"f","unite":""},
@@ -1797,7 +1796,7 @@
   {"mot":"normal","nature":"qualité"},
   {"mot":"prévisible","nature":"qualité"},
   {"mot":"compétent","nature":"qualité"},
-  {"mot":"minimal","nature":"qualité"},
+  {"mot":"minimal","nature":"qualité","aussi":["minimale","minimaux","minimales"]},
   {"mot":"infra-annuel","nature":"qualité"},
   {"mot":"souhaitable","nature":"qualité"},
   {"mot":"pensionné","nature":"qualité"},
@@ -4368,5 +4367,6 @@
   {"mot":"jeune","nature":"nom","genre":"m"},
   {"mot":"voisin","nature":"lien"},
   {"mot":"pris en compte","nature":"participe"},
-  {"mot":"rapport d'assujettissement","nature":"nom","genre":"m","unite":""}
+  {"mot":"rapport d'assujettissement","nature":"nom","genre":"m","unite":""},
+  {"mot":"maintenu","nature":"participe"}
 ]

@@ -193,7 +193,10 @@ impl Arbre {
         if sortes.contains(&Sorte::Predicat) {
             return Some(Sorte::Predicat);
         }
+        let compte = |a: &Arbre| matches!(a, Arbre::Fait(O::Nombre, _));
         match (o, &sortes[..]) {
+            // « 30 jours par an » : trente jours, autant de fois qu'il y a d'annees.
+            (O::Fois, [Valeur(a), Valeur(_)]) if matches!(pieces[0], Arbre::Fait(O::Mesure, _)) && compte(&pieces[1]) => Some(Valeur(a.clone())),
             (O::Fois, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(b))),
             (O::Divise, [Valeur(a), Valeur(b)]) => Some(Valeur(a.fois(&b.inverse()))),
             (O::Plus | O::Moins | O::PlusPetit | O::PlusGrand, [Valeur(a), Valeur(b)]) => a.se_compare(b).then(|| Valeur(a.clone())),
@@ -209,6 +212,9 @@ impl Arbre {
             // « le nombre de cachets » compte des cachets, pas des euros.
             (O::Nombre, [Valeur(a)]) => Some(Valeur(if *a == Unite::lue("€") { Unite::AUCUNE } else { a.clone() })),
             (O::Nombre, [Chose]) => Some(Valeur(Unite::AUCUNE)),
+            // « le nombre de jours est egal a 12 » : un compte est un nombre.
+            (O::Egal | O::Ajuste, [Valeur(_), Valeur(b)]) if compte(&pieces[0]) && *b == Unite::AUCUNE => Some(Regle),
+            (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(_), Valeur(b)]) if compte(&pieces[0]) && *b == Unite::AUCUNE => Some(Fait),
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Fait),
             // Un nom dont le vocabulaire ne dit pas l'unite prend celle de la valeur qu'on lui donne.
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Chose, Valeur(_)]) => Some(Fait),
@@ -228,6 +234,7 @@ impl Arbre {
             (O::Si, [Fait, Regle]) => Some(Regle),
             (O::Egal | O::Ajuste, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Regle),
             (O::Affirme, [Fait]) => Some(Regle),
+            (O::Mesure, [Valeur(a), Valeur(b)]) if *a == Unite::AUCUNE && *b == Unite::lue("€") && !["€", "centime"].contains(&pieces[1].coeur()?) => Some(Valeur(Unite::AUCUNE)),
             (O::Mesure, [Valeur(a), Valeur(b)]) => (*a == Unite::AUCUNE && *b != Unite::AUCUNE).then(|| Valeur(b.clone())),
             (O::Mesure, [Valeur(a), Chose]) if *a == Unite::AUCUNE => Some(Valeur(Unite::lue(pieces[1].coeur()?))),
             (O::Date, [Valeur(_), Valeur(_), Valeur(_)]) => Some(Valeur(Unite::lue("date"))),
