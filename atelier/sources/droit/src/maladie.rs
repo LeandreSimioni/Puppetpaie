@@ -174,8 +174,8 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         match d.brut {
             Some(brut) => {
                 combien += 1;
-                bruts += brut;
-                *par_mois.entry(Mois::du_jour(&d.fin)).or_insert(Montant::ZERO) += brut;
+                bruts += brut.montant();
+                *par_mois.entry(Mois::du_jour(&d.fin)).or_insert(Montant::ZERO) += brut.montant();
             }
             None => sans_brut += 1,
         }

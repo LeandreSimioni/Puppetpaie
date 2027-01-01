@@ -139,17 +139,17 @@ pub struct Exoneration {
 }
 
 impl Exoneration {
-    pub fn au_dela(&self, brut: Brut) -> Montant {
-        (brut.montant() - self.plafond).max(Montant::ZERO)
+    pub fn au_dela(&self, remuneration: Montant) -> Montant {
+        (remuneration - self.plafond).max(Montant::ZERO)
     }
 
-    pub fn heures_en_plus_au_dela(&self, heures_en_plus: Montant, brut: NonNul<Brut>) -> Montant {
+    pub fn heures_en_plus_au_dela(&self, heures_en_plus: Montant, brut: NonNul<Montant>) -> Montant {
         self.de_ses_heures_en_plus.de(self.au_dela(brut.grandeur()), heures_en_plus, brut)
     }
 
-    /// La part du brut `brut` qui ne cotise pas.
-    pub fn exonere(&self, brut: Brut) -> Montant {
-        brut.montant().min(self.plafond).max(Montant::ZERO)
+    /// La part d'une remuneration qui ne cotise pas.
+    pub fn exonere(&self, remuneration: Montant) -> Montant {
+        remuneration.min(self.plafond).max(Montant::ZERO)
     }
 
     /// La CSG et la CRDS sont-elles dues sur une remuneration `brut` ?
@@ -159,7 +159,7 @@ impl Exoneration {
 
     pub fn soumis_a_la_csg(&self, brut: Brut) -> Montant {
         match self.csg_au_dela {
-            true => self.au_dela(brut),
+            true => self.au_dela(brut.montant()),
             false => Montant::ZERO,
         }
     }

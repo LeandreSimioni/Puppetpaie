@@ -315,7 +315,7 @@ grandeurs! {
     NetSocial, ["€"], "un montant en euros", "LE NET SOCIAL : le montant net social.", fractionnable;
     NetAvantImpot, ["€"], "un montant en euros", "LE NET AVANT IMPOT : ce qui se paierait sans le prélèvement à la source.", fractionnable;
     NetApresImpot, ["€"], "un montant en euros", "LE NET APRES IMPOT : ce que le salarié reçoit, le prélèvement à la source retenu.", fractionnable;
-    NetVerse, ["€"], "un montant en euros", "LE NET VERSE, celui que la DSN déclare.", fractionnable;
+    NetDeclareEnDsn, ["€"], "un montant en euros", "LE NET DECLARE EN DSN, que la norme appelle « montant net versé » : il ne compte pas les frais remboursés.", fractionnable;
     CotisationsDuSalarie, ["€"], "un montant en euros", "LES COTISATIONS DU SALARIE : le total de ses parts.", fractionnable;
     CotisationsDeLEmployeur, ["€"], "un montant en euros", "LES COTISATIONS DE L'EMPLOYEUR : le total de ses parts, allègements déduits.", fractionnable;
     CoutEmployeur, ["€"], "un montant en euros", "LE COUT EMPLOYEUR : le brut et les cotisations de l'employeur.", fractionnable;

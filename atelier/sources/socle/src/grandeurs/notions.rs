@@ -1,7 +1,7 @@
 //! LES NOTIONS DE LA PAIE : ce qu'un texte nomme et que la paie calcule. Chacune a son type, et la liste est fermee
 //! (`Notion`) : c'est en elles que le compilateur des textes traduit un mot qui entre dans un calcul.
 
-use super::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Montant, NetAvantImpot, NetApresImpot, NetVerse, NetImposable, NetSocial};
+use super::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Grandeur, Montant, NetAvantImpot, NetApresImpot, NetDeclareEnDsn, NetImposable, NetSocial};
 
 /// Une grandeur qui est une notion de la paie.
 pub trait DeLaPaie: Grandeur {
@@ -13,6 +13,10 @@ macro_rules! notions {
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, serde::Deserialize)]
         pub enum Notion {
             $($nom,)*
+        }
+
+        impl Notion {
+            pub const TOUTES: &'static [Notion] = &[$(Notion::$nom),*];
         }
 
         $(
@@ -42,7 +46,7 @@ macro_rules! notions {
     };
 }
 
-notions!(Brut, NetImposable, NetSocial, NetAvantImpot, NetApresImpot, NetVerse, CotisationsDuSalarie, CotisationsDeLEmployeur, CoutEmployeur);
+notions!(Brut, NetImposable, NetSocial, NetAvantImpot, NetApresImpot, NetDeclareEnDsn, CotisationsDuSalarie, CotisationsDeLEmployeur, CoutEmployeur);
 
 impl NetAvantImpot {
     pub fn apres(self, impot: Montant) -> NetApresImpot {

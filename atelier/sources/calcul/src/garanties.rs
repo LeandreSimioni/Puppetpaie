@@ -6,7 +6,7 @@ use droit::assiette::Assiette;
 use droit::forme_bareme::{Pile, Rubrique, MUTUELLE, PREVOYANCE};
 use droit::plafond::Regularisees;
 use socle::echec::R;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant};
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::entrees::Entrees;

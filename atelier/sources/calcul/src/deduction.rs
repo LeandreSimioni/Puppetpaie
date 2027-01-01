@@ -7,7 +7,7 @@ use droit::forme_bareme::IdDeCotisation;
 use droit::avis::{textes, Avis};
 use droit::{detail, dit};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant, Taux};
+use socle::grandeurs::{Brut, Coefficient, Montant, Taux};
 use socle::texte::euros;
 
 use crate::entrees::Entrees;

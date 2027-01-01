@@ -186,8 +186,8 @@ impl RappelCotise {
 
     /// Son montant net verse (S21.G00.50.004), comme celui d'une paie (`calcul::Paie::net_verse`) : son net imposable,
     /// moins ce que ses lignes reintegrent dans la base fiscale.
-    pub fn net_verse(&self) -> NetVerse {
-        NetVerse::dit(self.net_imposable.montant() + crate::apprentissage::non_imposable_de(&self.bases) - crate::calcul::reintegrations(&self.lignes))
+    pub fn net_verse(&self) -> NetDeclareEnDsn {
+        NetDeclareEnDsn::dit(self.net_imposable.montant() + crate::apprentissage::non_imposable_de(&self.bases) - crate::calcul::reintegrations(&self.lignes))
     }
 
     /// Le net imposable des rappels `rappels`, qui s'ajoute a celui du mois ou ils sont verses (son prelevement a la
@@ -304,7 +304,7 @@ impl VersementDeRappels {
     pub fn net_social(&self) -> NetSocial {
         RappelCotise::net_social_de(&self.rappels)
     }
-    pub fn net_verse(&self) -> NetVerse {
+    pub fn net_verse(&self) -> NetDeclareEnDsn {
         self.rappels.iter().map(RappelCotise::net_verse).sum()
     }
     /// Le net paye : le net a payer moins l'impot retenu (`droit::pas::Versement::impot_retenu`).

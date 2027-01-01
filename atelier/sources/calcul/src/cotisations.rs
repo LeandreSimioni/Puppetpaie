@@ -7,7 +7,7 @@ use droit::assiette::Assiette;
 use droit::forme_bareme::Rubrique;
 use droit::reduction::au_dela_du_seuil;
 use socle::echec::R;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{CotisationsDeLEmployeur, CotisationsDuSalarie, Montant};
 
 use crate::assiettes::retraite_sur_l_annee;
 use crate::bases::Bases;

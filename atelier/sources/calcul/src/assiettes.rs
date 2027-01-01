@@ -1,7 +1,7 @@
 use droit::assiette::Assiette;
 use droit::plafond::{AnneeAnterieure, AssiettesPlafonnees, Regularisees};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant};
+use socle::grandeurs::{Brut, Coefficient, Montant};
 
 use crate::deduction::{remuneration_de_la_retraite, Abattue};
 use crate::entrees::Entrees;

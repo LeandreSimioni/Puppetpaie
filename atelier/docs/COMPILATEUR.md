@@ -45,8 +45,16 @@ relit n'en est qu'une autre écriture.
 
 - **On part du logiciel** : chaque endroit où une formule est écrite à la main, ce qu'elle reçoit, ce qu'elle rend. C'est la liste de ce
   qui doit sortir.
-- **Un mot qui entre dans un calcul désigne une valeur de la paie**, à sa place et dans son type. Un mot attaché à rien se refuse à la
-  fabrication du logiciel.
+- **Les types se font dans le logiciel, et la liste est fermée** : le brut, chacun des nets, les cotisations du salarié, celles de
+  l'employeur, le coût employeur. Une notion que les textes nomment, ou qui revient souvent, a le sien ; un intermédiaire du calcul n'en a
+  pas besoin.
+- **C'est cette liste qui dit au compilateur comment traduire** (Léandre, 01/01/2027 : « c'est ceux-là qui vont après expliquer au
+  compilateur comment il doit traduire les textes ») : un nom qui entre dans un calcul se traduit en un type de la liste, ou la règle se
+  refuse en le nommant. « Salaire brut » et « rémunération brute » sont le même brut ; « salaire brut mensuel » dit un mot de plus, et se
+  refuse tant que rien ne dit ce que ce mot change.
+- **Un type qui manque s'ajoute au logiciel**, jamais au compilateur ; une phrase mal dite se réécrit.
+- **Le même type va de la phrase à la fiche de paye** : le brut qu'une règle reçoit est celui que le calcul a fait et que le bulletin
+  imprime.
 - **Ce que cela montre de trous se règle** : une formule qu'aucun texte ne remplit, un mot sans valeur, une valeur sans mot, deux valeurs
   pour une même notion.
 
@@ -77,6 +85,7 @@ que la paie donne.
 | **Les décisions de l'éditeur** | ce qu'aucun texte ne dit, et le sens choisi quand une phrase en a deux | la page des décisions |
 | **Le vocabulaire** | les mots : noms, verbes, articles, noms propres | un fichier, lisible par tous |
 | **Les liens** | la façon de les agencer : les liens logiques | un fichier, lisible par tous |
+| **Les types de la paie** | la liste fermée, dans le logiciel, et les mots qui disent chacun | du Rust, et un fichier lisible par tous |
 | **Le compilateur** | le mécanisme qui assemble, et les opérations de base | du Rust, le plus petit possible |
 
 ### Le vocabulaire : les mots

@@ -45,12 +45,12 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     // La reduction salariale.
     let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
     // Le brut n'est pas nul : une paie aux heures en plus en a un (`engagement::heures_en_plus::de_la_paie`).
-    let entier = NonNul::de(a.brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
+    let entier = NonNul::de(a.brut.montant()).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
     let moyen = vieillesse.par(entier).en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
     let (cotisee, de_base) = match apprenti {
-        Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut))?),
+        Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut.montant()))?),
         None => (remuneration, de_base),
     };
     let reduction = droit::regles::cotisation(cotisee, taux)?.min(de_base).max(Montant::ZERO);

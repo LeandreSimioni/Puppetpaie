@@ -7,7 +7,7 @@ use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, Montant, Par};
+use socle::grandeurs::{Brut, Heures, HeuresSupplementaires, Jours, Montant, Par};
 
 use crate::deduction::DfsDuSalarie;
 

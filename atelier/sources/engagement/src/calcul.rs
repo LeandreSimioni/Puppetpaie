@@ -456,9 +456,9 @@ impl Paie {
     /// non imposable d'un apprenti y est : « totalement non imposable, le montant net versé doit correspondre au montant brut
     /// [...] duquel sont déduits » ses cotisations (meme rubrique). La CSG d'une indemnite de rupture au-dela du du
     /// n'est deductible en rien (`calcul::cotisation::csg_non_admise_en_deduction`).
-    pub fn net_verse(&self) -> R<NetVerse> {
+    pub fn net_verse(&self) -> R<NetDeclareEnDsn> {
         let au_dela = sans_abattement(&self.remuneration, |l| !l.imposable)?;
-        Ok(NetVerse::dit(self.net_imposable.montant() + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?))
+        Ok(NetDeclareEnDsn::dit(self.net_imposable.montant() + self.non_imposable() - reintegrations(&self.lignes) - csg_non_admise_en_deduction(&self.lignes, au_dela)?))
     }
 
     /// Le salaire non imposable d'un apprenti, de la paie seule.
@@ -478,8 +478,8 @@ impl Paie {
         self.net_imposable + crate::rappel::RappelCotise::net_imposable_de(&self.rappels)
     }
 
-    pub fn net_verse_avec_les_rappels(&self) -> R<NetVerse> {
-        Ok(self.net_verse()? + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<NetVerse>())
+    pub fn net_verse_avec_les_rappels(&self) -> R<NetDeclareEnDsn> {
+        Ok(self.net_verse()? + self.rappels.iter().map(crate::rappel::RappelCotise::net_verse).sum::<NetDeclareEnDsn>())
     }
 
     pub fn net_a_payer_verse(&self) -> NetAvantImpot {

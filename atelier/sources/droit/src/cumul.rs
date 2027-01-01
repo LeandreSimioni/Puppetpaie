@@ -7,7 +7,7 @@ use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
 use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NonNul, Par};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, NonNul, Par};
 use socle::mois::Mois;
 use socle::valeur_de_texte::Borne;
 
@@ -527,8 +527,8 @@ impl Position {
     }
 
     /// Le brut des lignes qui le disent.
-    pub fn brut(&self) -> Montant {
-        self.engagements.iter().filter_map(|e| e.brut).fold(Montant::ZERO, |a, b| a + b)
+    pub fn brut(&self) -> Brut {
+        self.engagements.iter().filter_map(|e| e.brut).fold(Brut::ZERO, |a, b| a + b)
     }
 
     /// Heures restant a acquerir pour atteindre le seuil.

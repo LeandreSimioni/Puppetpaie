@@ -242,7 +242,7 @@ fn conditions_de(o: &SeuilsDOuverture, longueur: LongueurDOuverture, debut: &Jou
         JourDuSmic::AvantLaPeriode(jour) => jour.le_dernier_au(ps.debut())?,
     };
     let s = crate::contexte::smic_au(&jour_du_smic)?.map(|smic| {
-        let fait: Montant = dans(paies, &ps).filter_map(|d| d.brut).sum();
+        let fait = dans(paies, &ps).filter_map(|d| d.brut).sum::<Brut>().montant();
         ConditionDOuverture { longueur, compte: CompteDOuverture::Salaire { fait, exige: o.salaire.fois_le_smic.reportee(|n| n.le_prix(smic)) }, sur: ps, en_mois_civils: true }
     });
     Ok([Some(c), Some(h), s])
@@ -297,7 +297,7 @@ fn gain(t: &Maternite, debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndem
     let mut sans_brut = 0;
     for d in dans(paies, &reference) {
         match d.brut {
-            Some(brut) => retenues.push(PaieDuGain { fin: d.fin, brut, retenu: brut.min(plafond) }),
+            Some(brut) => retenues.push(PaieDuGain { fin: d.fin, brut, retenu: brut.montant().min(plafond) }),
             None => sans_brut += 1,
         }
     }

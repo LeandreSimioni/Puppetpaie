@@ -1,7 +1,7 @@
 //! LES NETS D'UNE PAIE (7.10) : ce qui se verse, ce qui se declare et ce qui s'impose.
 
 use socle::echec::R;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Montant, NetAvantImpot, NetImposable, NetSocial};
 
 use crate::cotisation::{csg_non_admise_en_deduction, reintegrations, LigneCotisation};
 use crate::entrees::{Entrees, Remuneration};

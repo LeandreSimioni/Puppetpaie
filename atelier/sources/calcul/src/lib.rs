@@ -15,7 +15,7 @@ use droit::forme_bareme::Rubrique;
 use droit::plafond::Regularisees;
 use droit::reduction::ReductionGenerale;
 use socle::echec::{refus_avec, Echec, Lieu, R};
-use socle::grandeurs::{Heures, Montant, Taux};
+use socle::grandeurs::{Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Montant, NetAvantImpot, NetImposable, NetSocial, Taux};
 
 pub mod apprenti;
 pub mod assiettes;
@@ -128,7 +128,7 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
             bases.insert(Assiette::ApprentiSansTaxes, brut.montant());
         }
     }
-    let suites = e.heures_en_plus.as_ref().map(|h| heures_en_plus::apres_les_cotisations(e, h, &c.lignes, &assiettes, c.patronales)).transpose()?;
+    let suites = e.heures_en_plus.as_ref().map(|h| heures_en_plus::apres_les_cotisations(e, h, &c.lignes, &assiettes, c.patronales.montant())).transpose()?;
     let mut exonere = Montant::ZERO;
     let mut avis_des_heures = Vec::new();
     // Le nombre des heures en plus se range dans la grandeur que son assiette compte.
@@ -170,8 +170,8 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere)?;
     let mut net_imposable = nets.imposable;
     if let Some(reste) = &e.reste_non_imposable {
-        let part = if net_imposable <= Montant::ZERO { Montant::ZERO } else { net_imposable.min(reste.clone()?) };
-        net_imposable -= part;
+        let part = if net_imposable <= NetImposable::ZERO { Montant::ZERO } else { net_imposable.montant().min(reste.clone()?) };
+        net_imposable -= NetImposable::dit(part);
         bases.insert(Assiette::ApprentiNonImposable, part);
     }
     let r51 = net::remunerations_51(e, brut, reintegree.cotise);

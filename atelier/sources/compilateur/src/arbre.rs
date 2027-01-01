@@ -775,21 +775,30 @@ impl Arbre {
         matches!(self, Arbre::Fait(o, p) if *o == cherchee || p.iter().any(|x| x.contient(cherchee)))
     }
 
+    /// Les noms que la regle demande a la paie.
+    pub fn noms_demandes(&self) -> Vec<Arbre> {
+        self.demandes().into_iter().map(|(a, _)| a).collect()
+    }
+
     /// Ce que la paie doit donner pour que la regle tourne : les mesures et les faits, par leur nom.
     pub fn demande(&self) -> BTreeMap<String, &'static str> {
-        fn va(a: &Arbre, out: &mut BTreeMap<String, &'static str>) {
+        self.demandes().into_iter().map(|(a, quoi)| (a.to_string(), quoi)).collect()
+    }
+
+    fn demandes(&self) -> Vec<(Arbre, &'static str)> {
+        fn va(a: &Arbre, out: &mut Vec<(Arbre, &'static str)>) {
             match a {
                 Arbre::Nombre(_) | Arbre::Fait(Operation::Date, _) => {}
                 Arbre::Fait(Operation::Affirme | Operation::DemiMonte, _) => {}
-                Arbre::Fait(Operation::Depuis | Operation::Jusque, _) => drop(out.insert(crate::calcul::LE_JOUR.to_string(), "une date")),
+                Arbre::Fait(Operation::Depuis | Operation::Jusque, _) => out.push((Arbre::Mot(crate::calcul::LE_JOUR.to_string(), None), "une date")),
                 Arbre::Fait(Operation::Mesure, p) => va(&p[0], out),
-                Arbre::Fait(Operation::Est | Operation::Durant | Operation::Pour | Operation::Permis | Operation::Doit | Operation::Conditions, _) => drop(out.insert(a.to_string(), "oui ou non")),
-                Arbre::Mot(..) | Arbre::Fait(Operation::Chaque | Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste | Operation::Moyenne | Operation::Total | Operation::Maximum | Operation::Minimum, _) => drop(out.insert(a.to_string(), "une valeur")),
+                Arbre::Fait(Operation::Est | Operation::Durant | Operation::Pour | Operation::Permis | Operation::Doit | Operation::Conditions, _) => out.push((a.clone(), "oui ou non")),
+                Arbre::Mot(..) | Arbre::Fait(Operation::Chaque | Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste | Operation::Moyenne | Operation::Total | Operation::Maximum | Operation::Minimum, _) => out.push((a.clone(), "une valeur")),
                 Arbre::Fait(Operation::Egal | Operation::Deroge, p) => va(&p[1], out),
                 Arbre::Fait(_, p) => p.iter().for_each(|x| va(x, out)),
             }
         }
-        let mut out = BTreeMap::new();
+        let mut out = Vec::new();
         va(self, &mut out);
         out
     }

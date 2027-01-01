@@ -366,6 +366,9 @@ fn suite_de_mots(regle: &Arbre) -> String {
     regle.sans_rattachement().to_string()
 }
 
+/// La nature d'un nom avec ce qui le precise.
+pub(crate) const GROUPE: &str = "groupe";
+
 /// La nature des noms, et celle des participes qui s'accordent avec eux.
 pub(crate) const NOM: &str = "nom";
 const PARTICIPE: &str = "participe";

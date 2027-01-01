@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT, FAMILLE_CSG};
 use socle::echec::R;
-use socle::grandeurs::{Montant, NonNul, Taux};
+use socle::grandeurs::{Brut, CotisationsDuSalarie, Montant, NonNul, Taux};
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::entrees::Entrees;

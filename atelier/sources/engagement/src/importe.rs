@@ -48,7 +48,7 @@ use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, NetVerse, Taux, sans_zero};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetApresImpot, NetAvantImpot, NetImposable, NetSocial, NetDeclareEnDsn, Taux, sans_zero};
 
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
@@ -351,7 +351,7 @@ pub struct Nets {
     pub net_imposable: Option<NetImposable>,
     /// Le net verse (50.004), qui n'est pas le net a payer.
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_verse: Option<NetVerse>,
+    pub net_verse: Option<NetDeclareEnDsn>,
     pub taux_pas: Option<droit::pas::TauxDePas>,
     pub type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     pub identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
@@ -517,7 +517,7 @@ struct GraineDesNets {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     net_imposable: Option<NetImposable>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_verse: Option<NetVerse>,
+    net_verse: Option<NetDeclareEnDsn>,
     taux_pas: Option<droit::pas::TauxDePas>,
     type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,

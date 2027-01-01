@@ -15,7 +15,7 @@ use droit::pas::TauxDePas;
 use engagement::calcul::Paie;
 
 use socle::echec::{refus_avec, Lieu, Echec, R};
-use socle::grandeurs::{Brut, Montant, NetImposable, NetSocial, NetVerse, Signe};
+use socle::grandeurs::{Brut, Montant, NetImposable, NetSocial, NetDeclareEnDsn, Signe};
 use socle::mois::Mois;
 
 /// Les rubriques d'un versement que l'annulation reprend, et si elles portent un montant ou une quantite (a changer de
@@ -81,7 +81,7 @@ pub struct VersementDeclare {
     /// S21.G00.50.011 : le salaire non imposable d'un apprenti.
     pub non_imposable: Montant,
     /// S21.G00.50.004 (le montant net verse de la norme : la RNF moins CSG/CRDS non deductible et sante patronale).
-    pub net_verse: NetVerse,
+    pub net_verse: NetDeclareEnDsn,
     /// S21.G00.58.004 du type 03 de la periode d'origine : le montant net social declare pour elle (`dsn::net_social`).
     /// Ni lui ni les frais ne disent ce qui a ete paye : le net deja verse se lit sur le bulletin
     /// (`produire_regularisations`).

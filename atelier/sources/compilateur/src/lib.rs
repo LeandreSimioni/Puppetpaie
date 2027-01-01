@@ -1,18 +1,22 @@
 //! LE COMPILATEUR DES TEXTES (`atelier/docs/COMPILATEUR.md`) : une phrase entre, une regle entiere en sort.
 //!
-//! Les mots sont dans `langue/mots.json`, les liens logiques dans `langue/liens.json`. Ici, le mecanisme et les operations
+//! Les mots sont dans `langue/mots.json`, les liens logiques dans `langue/liens.json`, les types de la
+//! paie que les mots designent dans `langue/notions.json`. Ici, le mecanisme et les operations
 //! de base, et rien qui nomme un sujet de paie.
 #![forbid(unsafe_code)]
 
 pub mod arbre;
+pub mod branche;
 pub mod calcul;
 pub mod langue;
 pub mod lecture;
 pub mod mots;
+pub mod notions;
 mod redite;
 mod series;
 pub mod tableau;
 
 pub use arbre::{Arbre, Operation};
+pub use branche::Branchee;
 pub use langue::Langue;
 pub use lecture::{Lecture, Refus};

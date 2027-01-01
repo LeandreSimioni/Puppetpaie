@@ -73,6 +73,15 @@ lisent au-dessus du type, dans le code.
 | notion | son type | déclaré dans |
 |---|---|---|
 | montant | `Montant` | `socle/src/grandeurs.rs` |
+| le brut | `Brut` | `socle/src/grandeurs/notions.rs` |
+| le net imposable, ou rémunération nette fiscale | `NetImposable` | `socle/src/grandeurs/notions.rs` |
+| le montant net social | `NetSocial` | `socle/src/grandeurs/notions.rs` |
+| le net avant impôt | `NetAvantImpot` | `socle/src/grandeurs/notions.rs` |
+| le net après impôt : ce que le salarié reçoit | `NetApresImpot` | `socle/src/grandeurs/notions.rs` |
+| le net déclaré en DSN, que la norme nomme « montant net versé » | `NetDeclareEnDsn` | `socle/src/grandeurs/notions.rs` |
+| le total des cotisations du salarié ; celui de l'employeur | `CotisationsDuSalarie`, `CotisationsDeLEmployeur` | `socle/src/grandeurs/notions.rs` |
+| le coût employeur | `CoutEmployeur` | `socle/src/grandeurs/notions.rs` |
+| la liste fermée des notions de la paie, et ce qui en est une | `Notion`, `DeLaPaie` | `socle/src/grandeurs/notions.rs` |
 | mois de salaire | `MoisDeSalaire` | `socle/src/grandeurs.rs` |
 | taux | `Taux` | `socle/src/grandeurs.rs` |
 | minutes | `Minutes` | `socle/src/grandeurs.rs` |
@@ -1437,6 +1446,8 @@ lisent au-dessus du type, dans le code.
 | un tableau d'un texte, ses cases, et ce que chacune a donné | `compilateur::tableau::Tableau`, `Case`, `CaseLue` | `sources/compilateur/src/tableau.rs` |
 | ce qu'une règle répond : une valeur ou un fait | `compilateur::calcul::Reponse` | `sources/compilateur/src/calcul.rs` |
 | la redite : une formule redite en français, sans regarder sa phrase | `Langue::redite` | `sources/compilateur/src/redite.rs` |
+| ce qu'un nom de phrase désigne dans la paie, et une façon de le dire | `compilateur::notions::Designation`, `Facon` | `sources/compilateur/src/notions.rs` |
+| une règle branchée : ce qu'un endroit de la paie lui donne, ce qu'elle rend | `compilateur::branche::Branchee`, `Donne` | `sources/compilateur/src/branche.rs` |
 
 ## Ce qui n'a pas un type à soi
 

@@ -3,6 +3,7 @@
 use crate::lecture::{LIAISON, NOM, SYNONYME};
 use crate::arbre::{Arbre, Operation, Sorte, Unite, SUJET};
 use crate::mots;
+use crate::notions::Facon;
 use rust_decimal::Decimal;
 use serde::Deserialize;
 
@@ -89,6 +90,8 @@ pub struct Lien {
 pub struct Langue {
     pub mots: Vec<(Vec<Vec<String>>, Mot)>,
     pub liens: Vec<Lien>,
+    /// Les facons de dire chaque notion de la paie.
+    pub notions: Vec<Facon>,
 }
 
 /// Les mots dits tels quels : « limité~X » s'accorde avec X.
@@ -219,7 +222,7 @@ impl Langue {
         })
     }
 
-    pub fn lue(mots_json: &str, liens_json: &str) -> Result<Langue, String> {
+    pub fn lue(mots_json: &str, liens_json: &str, notions_json: &str) -> Result<Langue, String> {
         let dits: Vec<Mot> = serde_json::from_str(mots_json).map_err(|e| format!("mots.json : {}", e))?;
         let ecrits: Vec<LienEcrit> = serde_json::from_str(liens_json).map_err(|e| format!("liens.json : {}", e))?;
         let mots: Vec<(Vec<Vec<String>>, Mot)> = dits
@@ -260,12 +263,14 @@ impl Langue {
                 liens.push(Lien { fait: l.fait.clone(), dit: dit.clone(), places, donne: donne.clone(), penche: l.penche });
             }
         }
-        Ok(Langue { mots, liens })
+        let langue = Langue { mots, liens, notions: Vec::new() };
+        let notions = crate::notions::lues(&langue, notions_json)?;
+        Ok(Langue { notions, ..langue })
     }
 
     /// La langue de `compilateur/langue/`.
     pub fn du_depot() -> Result<Langue, String> {
-        Langue::lue(include_str!("../langue/mots.json"), include_str!("../langue/liens.json"))
+        Langue::lue(include_str!("../langue/mots.json"), include_str!("../langue/liens.json"), include_str!("../langue/notions.json"))
     }
 }
 
