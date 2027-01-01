@@ -56,21 +56,21 @@ struct Table<'a> {
     participes: Vec<Option<&'a Mot>>,
 }
 
-/// Les lemmes qu'un morceau peut etre : lui-meme, et chaque mot du vocabulaire dont il est une forme.
-fn est_le_mot(langue: &Langue, morceau: &str, mot: &str) -> bool {
-    morceau == mot
-        || langue.mots.iter().any(|(facons, _)| {
-            facons.iter().any(|f| f.len() == 1 && f[0] == mot) && facons.iter().any(|f| f.len() == 1 && s_accorde(&f[0], morceau))
-        })
+/// Les mots qu'un morceau peut etre : lui-meme, et chaque mot du vocabulaire dont il est une forme.
+fn lemmes<'a>(langue: &'a Langue, morceau: &'a str) -> BTreeSet<&'a str> {
+    let seuls = |facons: &'a Vec<Vec<String>>| facons.iter().filter(|f| f.len() == 1).map(|f| f[0].as_str());
+    let formes = langue.mots.iter().filter(|(facons, _)| seuls(facons).any(|f| s_accorde(f, morceau)));
+    formes.flat_map(|(facons, _)| seuls(facons)).chain([morceau]).collect()
 }
 
 impl<'a> Table<'a> {
     fn neuve(langue: &'a Langue, phrase: &'a str, morceaux: &'a [Morceau]) -> Table<'a> {
         let n = morceaux.len();
+        let dits: Vec<BTreeSet<&str>> = morceaux.iter().map(|m| lemmes(langue, &m.mot)).collect();
         let mut ou_dits: BTreeMap<&str, Vec<bool>> = BTreeMap::new();
         let des_liens = langue.liens.iter().flat_map(|l| &l.places).filter_map(Place::mot);
         for m in des_liens {
-            ou_dits.entry(m).or_insert_with(|| morceaux.iter().map(|x| est_le_mot(langue, &x.mot, m)).collect());
+            ou_dits.entry(m).or_insert_with(|| dits.iter().map(|l| l.contains(m)).collect());
         }
         let liens = langue.liens.iter().filter(|l| l.places.iter().filter_map(Place::mot).all(|m| ou_dits[m].contains(&true))).collect();
         let noms_de = |p: usize| {
@@ -330,6 +330,18 @@ impl Langue {
             [seule] => Ok(seule.clone()),
             _ => Err(Refus::PlusieursSens(lues.iter().map(|l| l.regle.to_string()).collect())),
         }
+    }
+
+    /// Un morceau de texte, lu comme une piece de cette nature : la lecture la plus precise.
+    pub(crate) fn lit_comme(&self, texte: &str, nature: &str) -> Option<Arbre> {
+        let morceaux = decoupe(texte);
+        if morceaux.is_empty() || morceaux.iter().any(|m| m.mot.chars().any(char::is_alphabetic) && !self.connait(&m.mot)) {
+            return None;
+        }
+        let mut table = Table::neuve(self, texte, &morceaux);
+        table.remplit();
+        let lues = table.cases[0][morceaux.len()].get(nature)?;
+        lues.iter().max_by_key(|(_, d)| **d).map(|(l, _)| l.regle.resolu())
     }
 
     /// Un texte, phrase par phrase : chaque phrase rend sa regle, ou le texte entier se refuse.

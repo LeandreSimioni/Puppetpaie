@@ -53,7 +53,7 @@
   {"fait": "terme", "dit": ["[terme T] ( y compris [terme U] )"], "donne": "plus(T, U)"},
   {"fait": "terme", "dit": ["un montant correspondant à [terme T]"], "donne": "T"},
   {"fait": "terme", "dit": ["[nombre N] % de [terme X], calculé dans la limite de [terme Y]"], "donne": "fois(divise(N, 100), plus_petit(X, Y))"},
-  {"fait": "terme", "dit": ["le nombre de [chose C]"], "donne": "nombre(C)"},
+  {"fait": "terme", "dit": ["le nombre de [chose C]", "nombre de [groupe C]"], "donne": "nombre(C)"},
   {"fait": "terme", "dit": ["[terme T], qui pouvoir être [état E],"], "donne": "T"},
   {"fait": "terme", "dit": ["[pronom P] [qualité Q]"], "donne": "avec(P, Q)"},
   {"fait": "terme", "dit": ["[nombre N]"], "donne": "N"},
@@ -484,5 +484,14 @@
   {"fait": "prédicat-de-fait", "dit": ["[prédicat-de-fait A] ou [prédicat-de-fait B]"], "donne": "ou(A, B)"},
   {"fait": "relatif", "dit": ["[nom-précisé G] qui [prédicat-de-fait P]", "[relatif G] qui [prédicat-de-fait P]", "[relatif G] et qui [prédicat-de-fait P]"], "donne": "tel(G, dit(G, P))"},
   {"fait": "relatif", "dit": ["[nom-précisé G] dont [terme X] [prédicat-de-fait P]", "[relatif G] dont [terme X] [prédicat-de-fait P]", "[relatif G] et dont [terme X] [prédicat-de-fait P]"], "donne": "tel(G, dit(de(X, G), P))", "penche": 1},
-  {"fait": "chose", "dit": ["[pronom G] qui [prédicat-de-fait P]"], "donne": "tel(G, dit(G, P))"}
+  {"fait": "chose", "dit": ["[pronom G] qui [prédicat-de-fait P]"], "donne": "tel(G, dit(G, P))"},
+  {"fait": "intervalle", "dit": ["de [nombre A] à [nombre B]", "[nombre A] à [nombre B]", "entre [nombre A] et [nombre B]"], "donne": "et(au_moins(ø, A), au_plus(ø, B))"},
+  {"fait": "intervalle", "dit": ["[nombre A] et plus", "[nombre A] ou plus", "à partir de [nombre A]", "à le moins [nombre A]"], "donne": "au_moins(ø, A)"},
+  {"fait": "intervalle", "dit": ["plus de [nombre A]", "+ de [nombre A]", "> [nombre A]", "au-delà de [nombre A]"], "donne": "depasse(ø, A)"},
+  {"fait": "intervalle", "dit": ["moins de [nombre A]", "< [nombre A]"], "donne": "inferieur(ø, A)"},
+  {"fait": "intervalle", "dit": ["jusqu'à [nombre A]", "[nombre A] et moins", "[nombre A] à le plus"], "donne": "au_plus(ø, A)"},
+  {"fait": "intervalle", "dit": ["[nombre A]"], "donne": "vaut(ø, A)", "penche": -1},
+  {"fait": "unité-dite", "dit": ["( en [nom U] )", "en [nom U]", "( en [nom U]. )"], "donne": "U"},
+  {"fait": "groupe", "dit": ["[groupe G] pour [nombre-de N]", "[groupe G] ( pour [nombre-de N] )", "[groupe G] ( [nombre-de N] )", "[groupe G] [nombre-de N]", "[groupe G] base [nombre-de N]", "[groupe G] ( base [nombre-de N] )", "[groupe G] ( [nombre-de N] [qualité -] )"], "donne": "de(G, N)"},
+  {"fait": "groupe", "dit": ["[groupe G] jusqu'à [nombre N] [nom M] dans [chose -]", "[groupe G] jusqu'à [nombre N] [nom M]"], "donne": "tel(G, au_plus(nombre(M), N))", "penche": 1}
 ]

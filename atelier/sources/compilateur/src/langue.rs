@@ -155,8 +155,7 @@ impl Modele {
             Modele::Nombre(n) => Some(Arbre::Nombre(*n)),
             Modele::Fait(Operation::Dit, p) => {
                 let [sujet, dit] = &p[..] else { return None };
-                let sujet = sujet.monte(pieces)?;
-                Some(dit.monte(pieces)?.partout(&|a| matches!(a, Arbre::Mot(m, _) if m == SUJET).then(|| sujet.clone())))
+                Some(dit.monte(pieces)?.pose_sur(&sujet.monte(pieces)?))
             }
             Modele::Fait(o, p) => Some(Arbre::Fait(*o, p.iter().map(|m| m.monte(pieces)).collect::<Option<_>>()?)),
         }

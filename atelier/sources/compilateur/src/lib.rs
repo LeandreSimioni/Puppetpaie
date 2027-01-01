@@ -9,6 +9,7 @@ pub mod calcul;
 pub mod langue;
 pub mod lecture;
 pub mod mots;
+pub mod tableau;
 
 pub use arbre::{Arbre, Operation};
 pub use langue::Langue;

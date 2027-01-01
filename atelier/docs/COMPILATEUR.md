@@ -38,6 +38,13 @@ ALORS salaire du mois = le plus grand de (salaire mensuel du contrat, minimum me
 SINON cette phrase ne dit rien : une autre règle donne le salaire du mois
 ```
 
+## Un tableau se lit comme une phrase
+
+Chaque case chiffrée est une règle : sa ligne et sa colonne en disent les conditions, le titre de la colonne dit ce qu'elle vaut, et
+« (En euros.) » au-dessus dit l'unité. Le compilateur lit chaque titre avec les mêmes mots et les mêmes liens qu'une phrase ; un titre
+qu'il ne lit pas est un nom que le texte donne lui-même (un métier, un groupe, une salle), et reste une condition. Un titre trop court
+pour dire de quoi il parle (« 1 à 7 », sans dire sept quoi) se réécrit en face, comme une phrase.
+
 ## Les pièces
 
 | Pièce | Ce qu'elle contient | Où |

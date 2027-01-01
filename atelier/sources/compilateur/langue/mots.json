@@ -79,7 +79,7 @@
   {"mot":"taux","nature":"nom","unite":"","genre":"m"},
   {"mot":"mois","nature":"nom","unite":"mois","genre":"m"},
   {"mot":"jour","nature":"nom","unite":"jour","genre":"m"},
-  {"mot":"heure","nature":"nom","unite":"heure","genre":"f"},
+  {"mot":"heure","nature":"nom","unite":"heure","genre":"f","aussi":["h"]},
   {"mot":"effectif","nature":"nom","unite":"salarié","genre":"m"},
   {"mot":"contrat","nature":"nom","genre":"m"},
   {"mot":"employeur","nature":"nom","genre":"m"},
@@ -175,7 +175,7 @@
   {"mot":"île-de-france","nature":"lieu","aussi":["ile-de-france"]},
   {"mot":"association reconnue d'utilité publique","nature":"nom","genre":"m"},
   {"mot":"apprentissage","nature":"nom","genre":"m"},
-  {"mot":"représentation","nature":"nom","genre":"m"},
+  {"mot":"représentation","nature":"nom","genre":"m","aussi":["rep","repr"]},
   {"mot":"tiers","nature":"nom","genre":"m"},
   {"mot":"rupture","nature":"nom","genre":"m"},
   {"mot":"force majeure","nature":"nom","genre":"m"},
@@ -217,7 +217,7 @@
   {"mot":"congé","nature":"nom","genre":"m"},
   {"mot":"indemnisation","nature":"nom","genre":"m"},
   {"mot":"minimum","nature":"qualité"},
-  {"mot":"hebdomadaire","nature":"qualité"},
+  {"mot":"hebdomadaire","nature":"qualité","aussi":["hebdo"]},
   {"mot":"maximal","nature":"qualité"},
   {"mot":"forfaitaire","nature":"qualité"},
   {"mot":"converti","nature":"qualité"},
@@ -1839,5 +1839,6 @@
   {"mot":"théoriquement","nature":"manière"},
   {"mot":"indépendamment","nature":"manière"},
   {"mot":"comparable","nature":"lien"},
-  {"mot":"division","nature":"lien"}
+  {"mot":"division","nature":"lien"},
+  {"mot":"répétition","nature":"nom"}
 ]
