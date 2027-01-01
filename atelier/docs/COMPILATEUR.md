@@ -45,6 +45,15 @@ Chaque case chiffrée est une règle : sa ligne et sa colonne en disent les cond
 qu'il ne lit pas est un nom que le texte donne lui-même (un métier, un groupe, une salle), et reste une condition. Un titre trop court
 pour dire de quoi il parle (« 1 à 7 », sans dire sept quoi) se réécrit en face, comme une phrase.
 
+## Un texte en appelle un autre
+
+« Au taux prévu à l'article L. 241-3 », « dans les conditions prévues à… », « par dérogation à… » : le compilateur ouvre les règles de
+cet autre texte, dans sa version du jour, et y prend la valeur ou les conditions. Un texte absent se nomme, et seul attend le calcul
+qui en a besoin ; deux textes qui se renvoient l'un à l'autre se refusent, en les nommant.
+
+« Chaque mois », « pour chaque salarié », « le total de », « le plus élevé des » : le calcul se fait élément par élément, sur une liste
+que la paie donne.
+
 ## Les pièces
 
 | Pièce | Ce qu'elle contient | Où |
@@ -106,6 +115,15 @@ Chaque réécriture dit son **motif**. Dès que le compilateur lit la citation t
 
 On n'ajoute jamais au compilateur ni aux liens une exception pour une seule phrase. Il y a le moins de réécritures
 possible, et il y en aura.
+
+**Devant une phrase mal lue, on part de la formule**, pas de la phrase (Léandre, 01/01/2027 : « partir de la finalité, c'est-à-dire de
+la formule telle qu'on a à la fin, et de comprendre pourquoi une phrase n'est pas bien lue, plutôt que d'essayer de partir de la phrase
+et de lui faire dire ce qu'on a envie qu'elle dise »). Si la phrase est claire et la tournure courante, il manque un lien général. Si
+c'est la phrase qui est bancale, elle se réécrit. Dans le doute, on réécrit : une réécriture se voit et s'enlève, une exception fausse
+d'autres phrases sans bruit. La même réécriture faite une dizaine de fois dit un lien qui manque.
+
+Une tournure qui a deux sens se refuse : « augmenté de 50 euros, dans la limite de 1 000 euros » ne dit pas si c'est l'augmentation ou le
+résultat qui est limité ; « si A et si B ou si C » ne dit pas ce que le « ou » sépare.
 
 ## À quoi on voit que c'est fait
 
