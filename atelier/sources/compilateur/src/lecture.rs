@@ -1,7 +1,7 @@
 //! LA LECTURE : la phrase entiere, ou un refus qui dit quel morceau n'est pas compris.
 
 use crate::arbre::{Arbre, Sorte, Unite};
-use crate::langue::{Langue, Lien, Place, NOMBRE, NUMERO, SANS_EFFET};
+use crate::langue::{Langue, Lien, Mot, Place, NOMBRE, NUMERO, SANS_EFFET};
 use crate::mots::{au_feminin, decoupe, s_accorde, Morceau};
 use rust_decimal::Decimal;
 use std::collections::{BTreeMap, BTreeSet};
@@ -50,6 +50,10 @@ struct Table<'a> {
     /// Ou chaque mot d'un lien est dit dans la phrase, et les liens dont tous les mots y sont.
     ou_dits: BTreeMap<&'a str, Vec<bool>>,
     liens: Vec<&'a Lien>,
+    /// Les noms qui commencent a chaque mot, le plus long d'abord : la facon ecrite, la premiere facon, le mot.
+    noms: Vec<Vec<(&'a [String], &'a str, &'a Mot)>>,
+    /// Le participe que chaque mot peut etre.
+    participes: Vec<Option<&'a Mot>>,
 }
 
 /// Les lemmes qu'un morceau peut etre : lui-meme, et chaque mot du vocabulaire dont il est une forme.
@@ -69,7 +73,15 @@ impl<'a> Table<'a> {
             ou_dits.entry(m).or_insert_with(|| morceaux.iter().map(|x| est_le_mot(langue, &x.mot, m)).collect());
         }
         let liens = langue.liens.iter().filter(|l| l.places.iter().filter_map(Place::mot).all(|m| ou_dits[m].contains(&true))).collect();
-        Table { langue, phrase, morceaux, cases: vec![vec![Case::new(); n + 1]; n], ou_dits, liens }
+        let noms_de = |p: usize| {
+            let la = &morceaux[p..];
+            let noms = langue.mots.iter().filter(|(_, m)| m.nature == NOM).flat_map(|(facons, m)| facons.iter().map(move |x| (&x[..], facons[0][0].as_str(), m)));
+            let mut ici: Vec<_> = noms.filter(|(x, ..)| x.len() <= la.len() && x.iter().zip(la).all(|(a, b)| s_accorde(a, &b.mot))).collect();
+            ici.sort_by_key(|(x, ..)| std::cmp::Reverse(x.len()));
+            ici
+        };
+        let participe_de = |p: usize| langue.mots.iter().map(|(_, m)| m).find(|m| m.nature == PARTICIPE && s_accorde(&m.mot, &morceaux[p].mot));
+        Table { langue, phrase, morceaux, cases: vec![vec![Case::new(); n + 1]; n], ou_dits, liens, noms: (0..n).map(noms_de).collect(), participes: (0..n).map(participe_de).collect() }
     }
 
     fn texte(&self, i: usize, j: usize) -> &str {
@@ -104,8 +116,21 @@ impl<'a> Table<'a> {
         case
     }
 
+    /// Les mots du lien, dans leur ordre, tiennent-ils de `i` a `j` ?
+    fn tient(&self, lien: &Lien, i: usize, j: usize) -> bool {
+        let mut ou = i;
+        lien.places.len() <= j - i
+            && lien.places.iter().all(|p| {
+                let trouve = match p.mot() {
+                    Some(m) => self.ou_dits[m][ou..j].iter().position(|x| *x).map(|p| ou + p),
+                    None => (ou < j).then_some(ou),
+                };
+                trouve.inspect(|p| ou = p + 1).is_some()
+            })
+    }
+
     /// Chaque facon de poser les places d'un lien de `i` a `j`.
-    fn pose<'b>(&'b self, places: &'b [Place], i: usize, j: usize, ici: &'b Case, deja: &mut Vec<Posee<'b>>, rend: &mut dyn FnMut(&[Posee<'b>])) {
+    fn pose<'b>(&'b self, places: &'b [Place], i: usize, j: usize, ici: Option<&'b Case>, deja: &mut Vec<Posee<'b>>, rend: &mut dyn FnMut(&[Posee<'b>])) {
         let Some((premiere, suite)) = places.split_first() else {
             if i == j {
                 rend(deja);
@@ -143,7 +168,8 @@ impl<'a> Table<'a> {
                 }
                 let bouts = if suite.is_empty() { j..=j } else { i + 1..=j - suite.len() };
                 for k in bouts {
-                    let case = if deja.is_empty() && suite.is_empty() && k == j && places.len() == 1 && self.cases[i].get(k).is_none_or(Case::is_empty) { ici } else { &self.cases[i][k] };
+                    // Seul un lien d'une seule place relit la case qu'on remplit.
+                    let case = ici.unwrap_or(&self.cases[i][k]);
                     for (lu, dits) in case.get(nature).into_iter().flatten() {
                         deja.push((nom, lu, *dits, i, k));
                         self.pose(suite, k, j, ici, deja, rend);
@@ -157,8 +183,7 @@ impl<'a> Table<'a> {
     /// Le participe ecrit en `i` se rapporte-t-il a ce nom : le plus proche qui s'accorde, entre `d` et `f` ?
     fn se_rapporte(&self, i: usize, nom: Option<&str>, d: usize, f: usize) -> bool {
         let ecrit = &self.morceaux[i].mot;
-        let participe = self.langue.mots.iter().find(|(_, m)| m.nature == PARTICIPE && s_accorde(&m.mot, ecrit));
-        let (Some((_, participe)), Some(nom)) = (participe, nom) else { return true };
+        let (Some(participe), Some(nom)) = (self.participes[i], nom) else { return true };
         let (feminin, pluriel) = (au_feminin(&participe.mot, ecrit), *ecrit != participe.mot && ecrit.ends_with('s'));
         // « servant a » ne s'accorde pas.
         if participe.mot.ends_with("ant") {
@@ -167,16 +192,14 @@ impl<'a> Table<'a> {
         let (mut proche, mut apres_un_nom) = (None, false);
         let mut p = d;
         while p < f {
-            let la = &self.morceaux[p..f];
-            let noms = self.langue.mots.iter().filter(|(_, m)| m.nature == NOM).flat_map(|(facons, m)| facons.iter().map(move |x| (x, &facons[0], m)));
-            let ici = noms.filter(|(x, ..)| x.len() <= la.len() && x.iter().zip(la).all(|(a, b)| s_accorde(a, &b.mot))).max_by_key(|(x, ..)| x.len());
+            let ici = self.noms[p].iter().find(|(x, ..)| x.len() <= f - p);
             let Some((facon, premiere, mot)) = ici else {
                 apres_un_nom = false;
                 p += 1;
                 continue;
             };
             // « taux », « conges payes » : le mot ne dit pas s'il est au pluriel.
-            let accord_en_nombre = premiere[0].ends_with(['s', 'x']) || (la[0].mot != premiere[0]) == pluriel;
+            let accord_en_nombre = premiere.ends_with(['s', 'x']) || (self.morceaux[p].mot != *premiere) == pluriel;
             // « salaries intermittents » : le second precise le premier.
             if !apres_un_nom && self.langue.genre(&mot.mot) == feminin && accord_en_nombre {
                 proche = Some(mot.mot.as_str());
@@ -206,8 +229,8 @@ impl<'a> Table<'a> {
                 let mut case = self.mots_seuls(i, j);
                 loop {
                     let mut neuves = Vec::new();
-                    for lien in &self.liens {
-                        self.pose(&lien.places, i, j, &case, &mut Vec::new(), &mut |p| {
+                    for lien in self.liens.iter().filter(|l| self.tient(l, i, j)) {
+                        self.pose(&lien.places, i, j, (lien.places.len() == 1).then_some(&case), &mut Vec::new(), &mut |p| {
                             if let Some((l, dits)) = self.monte(lien, p) {
                                 if case.get(&lien.fait).and_then(|s| s.get(&l)).is_none_or(|d| *d < dits) {
                                     neuves.push((lien.fait.clone(), l, dits));
