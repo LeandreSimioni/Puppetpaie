@@ -1391,7 +1391,7 @@ datée, vérifiable**.
 
 ## Le barème, lu sur un bulletin
 
-Un bulletin d'artiste au cachet, brut 260,00 €, dans la convention 3090 :
+Un bulletin d'artiste au cachet de 2026, brut 260,00 €, dans la convention 3090 :
 
 | Rubrique | Base | Patronal | Salarial |
 |---|---|---|---|
@@ -2450,8 +2450,8 @@ et ne dit rien.
 le droit commun (Urssaf, Agirc-Arrco, CSG, plafond, SMIC) **et** ce qui vaut
 pour tout le spectacle : Congés Spectacles 15,50 % (la même caisse pour la
 3090 et la 1285), chômage 9,75 / 2,40 des annexes 8 et 10, prévoyance des
-intermittents **non cadres** (0,12 / 1,11 — identique dans les deux
-conventions), formation 2,00 %, Thalie Santé 0,42 %. Ce qu'une **convention**
+intermittents **non cadres** (0,12 / 1,11 en 2026 — identique dans les deux
+conventions), formation 2,00 %, Thalie Santé 0,42 % en 2026. Ce qu'une **convention**
 change est dans sa couche : la cotisation conventionnelle (CASC-SVP 0,50 %
 pour la 3090, **FNAS 1,45 %** pour la CCNEAC) et la prévoyance des
 intermittents **cadres** (1,69 interbranche, **2,14** en CCNEAC, plus 0,95 en

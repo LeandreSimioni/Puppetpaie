@@ -14,7 +14,7 @@
     "comprendre": ["entière", "comporter", "couverte", "constituées", "totalisant", "constituée", "porte", "comprises", "comprennent", "ensemble", "totalité", "entièrement", "intégralement", "unique", "solde", "fraction", "partie", "part", "principale", "principales", "comprend", "éléments", "accompagné", "accompagnée", "afférent", "afférente", "inclus", "incluant", "comporte", "comprise", "compris", "comprenant", "agrège", "regrouper", "totaliser", "portant", "territoire", "dotés", "appartenant", "constitution"],
     "renvoyer": ["réserve", "matière", "manière", "stipulation", "fondement", "origine", "précèdent", "issue", "liées", "liés", "tient", "définit", "imputable", "nominative", "prévoir", "conditions", "déterminées", "mentionnés", "établit", "mentionnées", "mentionné", "prévu", "prévues", "prévoient", "visé", "visés", "définies", "définissent", "entendues", "rappelé", "relevant", "sens", "modalités", "façon", "titre", "prévue", "mentionnée", "dérogation", "tels", "définie", "spéciales", "édictées", "défini", "prévus", "conformément", "dispositions", "disposition", "ainsi", "contractuelles", "noter", "prévoit", "relatives", "stipulant", "relatif", "condition", "article", "précisées", "issues", "tel", "attestée", "relative", "dénommé", "dénommée", "fondées", "obtention", "énoncées", "ex", "stipulations", "liée", "associée", "associées", "issus", "précités", "auxquels", "auxdits", "désignées", "régies", "voir", "faisant", "exception"],
     "ce_qui_suit": ["puis", "spécifique", "suivant", "suivants", "suivante", "suivantes", "spécifiques", "celles", "telles", "certaines", "venant", "quelconque"],
-    "parler_de": ["concerné", "agissant", "considérés", "concernées", "événements", "rapportent", "mêmes", "rechargeables"],
+    "parler_de": ["zoom", "concerné", "agissant", "considérés", "concernées", "événements", "rapportent", "mêmes", "rechargeables"],
     "decider": ["organismes", "organisations", "signataires", "décident", "constituer", "missions", "dévolues", "institué", "déclarant", "procéder", "permet", "décide", "permis", "Audiens", "compétent", "statuant", "cour", "appel", "violé", "texte", "susvisé", "textes", "susvisés", "donner", "obligeant", "mesure", "commodité", "reste", "dispose", "émettre"],
     "changer": ["devenir", "améliorer", "survenu", "entraînent", "conséquence", "porter", "effet", "intervenir", "entraîner", "devient", "révisé", "évolutions", "modification", "intervient", "entraîne", "nouvelle", "conduire", "évolution"],
     "somme": ["revenus", "limites", "calcul", "montant", "valeur", "pourcentage", "majoration", "indemnités", "forfaitaires", "fixe", "sommes", "représentant", "nombre", "montants", "Nb", "somme", "Nbre", "valeurs", "revenu", "cumulé"],
@@ -1839,7 +1839,8 @@
     "reception": {"facons": ["réception", "reçu"]},
     "deduction": {"facons": ["déduire", "déduction", "déductions", "soustraire", "déduites", "diminuée de", "−"]},
     "contribution_annuelle": {"facons": ["contribution annuelle"]},
-    "hors_taxes": {"facons": ["hors taxes"]},
+    "hors_taxes": {"facons": ["hors taxes", "HT"]},
+    "toutes_taxes": {"facons": ["TTC"]},
     "employes": {"facons": ["les employés"]},
     "contribution_supplementaire": {"facons": ["contribution supplémentaire à l'apprentissage", "CSA"]},
     "quotient": {"facons": ["quotient"]},
@@ -5772,16 +5773,29 @@
     },
     "sante_au_travail": {
       "facons": [
-        "THALIE SANTE"
+        "THALIE SANTE",
+        "Thalie santé"
       ],
       "tranche_2": "prevoyance",
       "taux": {
         "des_intermittents": {
-          "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-          "emetteur": "audiens",
-          "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
-          "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
-          "phrases": ["<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE\"", "<ParametresContrats", "<ElementsDeCalculAttendus"]
+          "sources": [
+            {
+              "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "emetteur": "audiens",
+              "article": "fiche 139, groupe « ENSEMBLE PERS. INTERMITTENT THALIE SANTE », du 01012026, tranche A",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+              "phrases": ["<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE\"", "<ParametresContrats", "<ElementsDeCalculAttendus"]
+            },
+            {
+              "fichier": "atelier/reference/sources/audiens-webconf-2027/audiens-webconf-nouveautes-2027-20261218.md",
+              "emetteur": "audiens",
+              "article": "web-conférence Audiens du 18 décembre 2026, diapo 9, Thalie Santé",
+              "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/audiens-webconf-2027/audiens-webconf-nouveautes-2027-20261218.md",
+              "phrases": ["Zoom sur Thalie", "Intermittents : 0,38 %"],
+              "datee": "Taux 2027"
+            }
+          ]
         }
       }
     },

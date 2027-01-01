@@ -863,6 +863,24 @@ struct Version {
     parts: Vec<Part>,
 }
 
+impl Version {
+    /// Un texte qui ne change que l'unique taux d'une cotisation lui laisse ses assiettes.
+    fn garde_l_assiette_de(&mut self, avant: &Version) -> R<()> {
+        let [neuve] = &self.parts[..] else { return Ok(()) };
+        let du_meme = |p: &Part| p.sur != AssietteLue::NonDite && (&p.cas, p.pour, p.colonne, p.qui, &p.preleves_au) == (&neuve.cas, neuve.pour, neuve.colonne, neuve.qui, &neuve.preleves_au);
+        let un_seul_taux = avant.parts.windows(2).all(|deux| matches!(deux, [a, b] if a.taux == b.taux));
+        if neuve.sur != AssietteLue::NonDite || avant.parts.is_empty() || !un_seul_taux || !avant.parts.iter().all(du_meme) {
+            return Ok(());
+        }
+        let gardees = avant.parts.iter().map(|p| {
+            let source = Fondement::reunis(vec![&neuve.source, &p.source]).ok_or_else(|| socle::fichiers::absent("le texte d'un taux"))?;
+            Ok(Part { sur: p.sur, source, ..neuve.clone() })
+        });
+        self.parts = gardees.collect::<R<_>>()?;
+        Ok(())
+    }
+}
+
 /// UNE COTISATION, TELLE QUE SES TEXTES LA DISENT.
 #[derive(Debug, Clone)]
 pub struct Cotisation {
@@ -1107,6 +1125,8 @@ const EMPLOYEUR_PRIVE: NomDePublic = NomDePublic::du_moteur("employeur_prive");
 const EMPLOYEUR_PUBLIC: NomDePublic = NomDePublic::du_moteur("employeur_public");
 const CSG: NomDeCotisation = NomDeCotisation::du_moteur("contribution_sociale_generalisee");
 const CAISSE_D_ASSURANCE_VIEILLESSE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("caisse_d_assurance_vieillesse");
+const HORS_TAXES: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("hors_taxes");
+const TOUTES_TAXES: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("toutes_taxes");
 const IMPOT_SUR_LE_REVENU: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("impot_sur_le_revenu");
 const RUPTURE_CONVENTIONNELLE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("rupture_conventionnelle");
 const MISE_A_LA_RETRAITE: crate::mots::NomDeNotion = crate::mots::NomDeNotion::du_moteur("mise_a_la_retraite");
@@ -1310,7 +1330,14 @@ impl<'a> Lecteur<'a> {
             let parts = ensemble.parts(&Fondement::de(sources.into())).ok_or_else(|| socle::refus!("Les textes d'une cotisation ne disent pas tous ses taux ({}).", nom))?;
             Ok(Version { a_compter_du, parts })
         });
-        Ok(Cotisation { versions: versions.collect::<R<_>>()?, points })
+        let mut versions = versions.collect::<R<Vec<Version>>>()?;
+        for i in 1..versions.len() {
+            let (avant, apres) = versions.split_at_mut(i);
+            if let (Some(avant), Some(neuve)) = (avant.last(), apres.first_mut()) {
+                neuve.garde_l_assiette_de(avant)?;
+            }
+        }
+        Ok(Cotisation { versions, points })
     }
 
     /// CEUX DONT AUCUN AUTRE ALINEA DE L'ARTICLE NE PARLE.
@@ -2045,12 +2072,15 @@ impl Phrase<'_> {
         let mut dites = Vec::new();
         let mut d = CotisationDite::default();
         let mut nommee = false;
+        let mut hors_taxes: Option<Taux> = None;
         while let Some(lu) = self.reste.next() {
             match lu {
                 Lu::Calcule(MotCalcule::Cotisation(n)) if n == *nom => nommee = true,
                 Lu::Calcule(m) => d.sur(AssietteLue::Une(self.lecteur.tranche(&m, c.tranche_2).ok_or_else(|| self.faute(PLACE))?)),
                 Lu::Article(a) if self.lecteur.connait_l_article(c, &a) => {}
                 Lu::PrevuPar(a) if nommee || self.lecteur.connait_l_article(c, &a) => {}
+                Lu::Notion(n) if n == HORS_TAXES && hors_taxes.is_none() => hors_taxes = Some(d.taux.pop().ok_or_else(|| self.faute(PLACE))?),
+                Lu::Notion(n) if n == TOUTES_TAXES && hors_taxes.take().is_some_and(|ht| d.taux.last().is_some_and(|ttc| *ttc > ht)) => {}
                 Lu::Notion(n) if n == IMPOT_SUR_LE_REVENU || n == CAISSE_D_ASSURANCE_VIEILLESSE => {}
                 Lu::Notion(n) if nommee && (n == RUPTURE_CONVENTIONNELLE || n == MISE_A_LA_RETRAITE) => {
                     self.part_exclue(c)?;
@@ -2148,6 +2178,9 @@ impl Phrase<'_> {
                 }
                 _ => return Err(self.faute(PLACE)),
             }
+        }
+        if hors_taxes.is_some() {
+            return Err(self.faute("elle ne dit pas son taux toutes taxes comprises"));
         }
         dites.push(d);
         Ok(dites)
