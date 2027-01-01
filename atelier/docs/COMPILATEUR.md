@@ -102,6 +102,8 @@ Le but n'est pas un lecteur qui comprenne toutes les phrases de la loi. Devant u
 2. la phrase est mal tournée : on la réécrit, et la réécriture se montre en face de la citation ;
 3. la phrase a deux sens : on le dit à Léandre, et la réécriture porte le sens choisi.
 
+Chaque réécriture dit son **motif**. Dès que le compilateur lit la citation telle quelle, et juste, la réécriture s'efface.
+
 On n'ajoute jamais au compilateur ni aux liens une exception pour une seule phrase. Il y a le moins de réécritures
 possible, et il y en aura.
 

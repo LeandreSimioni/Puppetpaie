@@ -338,7 +338,7 @@ const NOM: &str = "nom";
 const PARTICIPE: &str = "participe";
 
 /// La nature des mots qui relient sans rien changer.
-const LIAISON: &str = "liaison";
+pub(crate) const LIAISON: &str = "liaison";
 
 /// La nature que la phrase entiere doit avoir.
 pub const REGLE: &str = "règle";

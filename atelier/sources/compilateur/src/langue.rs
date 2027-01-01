@@ -1,5 +1,6 @@
 //! LA LANGUE : le vocabulaire et la grammaire, lus dans leurs deux fichiers et refuses s'ils ne se tiennent pas.
 
+use crate::lecture::LIAISON;
 use crate::arbre::{Arbre, Operation, Unite, SUJET};
 use crate::mots;
 use rust_decimal::Decimal;
@@ -204,6 +205,11 @@ impl Langue {
                         }
                         _ => {}
                     }
+                }
+                // Un mot de liaison s'ote avant la lecture : un lien qui le dit ne se lirait jamais, et son sens se perdrait.
+                let ote = |f: &Vec<String>| places.windows(f.len()).any(|w| w.iter().zip(f).all(|(p, m)| p.mot() == Some(m.as_str())));
+                if let Some((_, m)) = mots.iter().find(|(facons, m)| m.nature == LIAISON && facons.iter().any(ote)) {
+                    return Err(format!("« {} » : « {} » ne peut pas être aussi un mot de liaison", dit, m.mot));
                 }
                 liens.push(Lien { fait: l.fait.clone(), dit: dit.clone(), places, donne: donne.clone(), penche: l.penche });
             }

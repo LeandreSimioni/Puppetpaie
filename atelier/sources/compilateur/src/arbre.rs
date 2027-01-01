@@ -346,6 +346,8 @@ impl Arbre {
     fn choix(&self) -> Option<&Arbre> {
         let Arbre::Fait(o, p) = self else { return None };
         match (o, self.sorte()) {
+            // « sauf si c'est une association ou une fondation » : ni l'une ni l'autre. Un choix nie se deplie sous sa negation.
+            (Operation::Non, _) => None,
             (Operation::Ou | Operation::Et, Some(Sorte::Valeur(_) | Sorte::Chose)) => Some(self),
             _ => p.iter().find_map(Arbre::choix),
         }
@@ -587,6 +589,11 @@ impl Arbre {
             (Operation::Si, [condition, regle], _) if fait(regle) && condition.deplie_un_nom().is_some() => {
                 let suites = condition.deplie_un_nom().into_iter().flat_map(|(_, a, b)| [a, b]);
                 Arbre::Fait(Operation::Et, suites.map(|c| Arbre::Fait(Operation::Si, vec![c, regle.clone()]).resolu()).collect())
+            }
+            // « n'est du ni par l'un ni par l'autre » : pas par l'un, et pas par l'autre.
+            (Operation::Affirme, [Arbre::Fait(Operation::Non, n)], _) if n[0].deplie_un_nom().is_some() => {
+                let suites = n[0].deplie_un_nom().into_iter().flat_map(|(_, a, b)| [a, b]);
+                Arbre::Fait(Operation::Et, suites.map(|x| Arbre::Fait(*o, vec![Arbre::Fait(Operation::Non, vec![x])]).resolu()).collect())
             }
             // « calculee sur le bulletin d'artiste ou de technicien » : sur l'un comme sur l'autre.
             (Operation::Affirme, _, Some((_, a, b))) => Arbre::Fait(Operation::Et, vec![a.resolu(), b.resolu()]),

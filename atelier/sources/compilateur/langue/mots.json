@@ -1140,13 +1140,11 @@
   {"mot":"à ce titre","nature":"liaison"},
   {"mot":"d'une part","nature":"liaison"},
   {"mot":"d'autre part","nature":"liaison"},
-  {"mot":"immédiatement","nature":"liaison"},
   {"mot":"c'est-à-dire","nature":"liaison"},
   {"mot":"tout","nature":"déterminant","aussi":["tous","toute","toutes"]},
   {"mot":"calculer","nature":"verbe"},
   {"mot":"même","nature":"qualité"},
   {"mot":"[…]","nature":"liaison"},
-  {"mot":"par dérogation","nature":"liaison"},
   {"mot":"salarié ou assimilé","nature":"nom","genre":"m"},
   {"mot":"§","nature":"lien"},
   {"mot":"majoré","nature":"lien"},
@@ -3400,7 +3398,6 @@
   {"mot":"cela","nature":"pronom"},
   {"mot":"lui-même","nature":"pronom","aussi":["elle-même","eux-mêmes","elles-mêmes"]},
   {"mot":"devant","nature":"relation"},
-  {"mot":"sauf","nature":"liaison"},
   {"mot":"chef","nature":"nom"},
   {"mot":"fonction","nature":"nom"},
   {"mot":"source","nature":"nom"},
@@ -4368,5 +4365,6 @@
   {"mot":"voisin","nature":"lien"},
   {"mot":"pris en compte","nature":"participe"},
   {"mot":"rapport d'assujettissement","nature":"nom","genre":"m","unite":""},
-  {"mot":"maintenu","nature":"participe"}
+  {"mot":"maintenu","nature":"participe"},
+  {"mot":"immédiatement","nature":"manière"}
 ]
