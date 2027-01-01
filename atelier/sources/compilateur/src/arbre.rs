@@ -269,7 +269,8 @@ impl Arbre {
             (O::Et | O::Ou, [Chose, Chose]) => Some(Chose),
             (O::Et | O::Ou, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
             (O::Non | O::Permis | O::Doit, [Fait]) => Some(Fait),
-            (O::AuPlusTard | O::AuPlusTot, [Regle, _]) => Some(Regle),
+            // Une echeance se pose sur un fait ; une valeur, elle, commence ou finit de valoir.
+            (O::AuPlusTard | O::AuPlusTot, [Regle, _]) => pieces[0].affirme().map(|_| Regle),
             (O::JourEtMois, [Valeur(_), Valeur(_) | Chose]) | (O::FinDeMois, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("date"))),
             (O::Si, [Fait, Regle]) => Some(Regle),
             (O::Egal | O::Ajuste, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Regle),
