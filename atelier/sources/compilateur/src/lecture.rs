@@ -363,7 +363,14 @@ impl Langue {
         let (mut lues, mut fautes) = (Vec::new(), Vec::new());
         for (l, poids) in meilleures {
             match l.regle.resolu().reprises(avant, &|m| self.genre(m)) {
-                Ok(regle) => lues.push((Lecture { regle: regle.conditions_sorties().resolu(), sans_effet: l.sans_effet.clone(), autres_sens: Vec::new() }, poids.pres)),
+                Ok(regle) => {
+                    let regle = regle.conditions_sorties().resolu();
+                    // « elle est comprise entre 50 % et… » : une fois « elle » nommee, des euros ne se comparent pas a un pourcentage.
+                    match regle.sorte() {
+                        Some(Sorte::Regle) => lues.push((Lecture { regle, sans_effet: l.sans_effet.clone(), autres_sens: Vec::new() }, poids.pres)),
+                        _ => fautes.push(format!("« {} » : les mesures ne vont pas ensemble", regle)),
+                    }
+                }
                 Err(f) => fautes.push(f),
             }
         }

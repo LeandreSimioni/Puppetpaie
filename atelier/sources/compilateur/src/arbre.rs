@@ -23,6 +23,8 @@ pub enum Operation {
     Puissance,
     /// La moyenne de ce que la paie compte : « la moyenne des salaires ».
     Moyenne,
+    /// La somme de tout ce qui porte ce nom : « le cumul des salaires ».
+    Total,
     /// La premiere valeur, ou la seconde quand la paie n'a pas la premiere : « a defaut ».
     Sinon,
     /// Un cas, et ce qu'on vaut dans ce cas-la : « 5 % lorsque… ». Plusieurs cas se suivent par « sinon ».
@@ -37,6 +39,8 @@ pub enum Operation {
     AuPlusTot,
     /// Le jour d'un mois : « le 31 janvier », « le 15 du mois suivant ».
     JourEtMois,
+    /// Le dernier jour d'un mois.
+    FinDeMois,
     /// Une date, comptee d'une autre : « cinq jours apres l'embauche ».
     Apres,
     Avant,
@@ -194,6 +198,11 @@ impl Arbre {
             return Some(Sorte::Predicat);
         }
         let compte = |a: &Arbre| matches!(a, Arbre::Fait(O::Nombre, _));
+        // Zero se compare a tout : zero euro, zero jour.
+        let sortes = match (&sortes[..], &pieces[..]) {
+            ([Valeur(a), Valeur(_)], [_, Arbre::Nombre(n)]) if n.is_zero() && !matches!(o, O::Fois | O::Divise | O::Puissance | O::Mesure) => vec![Valeur(a.clone()), Valeur(a.clone())],
+            _ => sortes,
+        };
         match (o, &sortes[..]) {
             // « 30 jours par an » : trente jours, autant de fois qu'il y a d'annees.
             (O::Fois, [Valeur(a), Valeur(_)]) if !matches!(pieces[0], Arbre::Nombre(_)) && pieces[0].chiffre().is_some() && compte(&pieces[1]) => Some(Valeur(a.clone())),
@@ -206,6 +215,8 @@ impl Arbre {
             (O::Autrement, [Regle, Regle]) => (!pieces[0].cas().is_empty()).then_some(Regle),
             (O::Apres | O::Avant | O::Prochain, [Valeur(_) | Chose, Valeur(_) | Chose]) => Some(Valeur(Unite::lue("date"))),
             (O::Moyenne, [Valeur(a)]) => Some(Valeur(a.clone())),
+            // « la somme de 6 % du plafond et de 1,5 % du salaire » s'additionne ; un total se dit d'un seul nom.
+            (O::Total, [Valeur(a)]) => pieces[0].coeur().is_some().then(|| Valeur(a.clone())),
             // « deux semaines lorsque…, un mois sinon » : deux durees, et une seule vaut.
             (O::Sinon, [Valeur(a), Valeur(b)]) => (a.se_compare(b) || a.est_une_duree() && b.est_une_duree()).then(|| Valeur(a.clone())),
             (O::Assiette, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("€"))),
@@ -230,7 +241,7 @@ impl Arbre {
             (O::Et | O::Ou, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
             (O::Non | O::Permis | O::Doit, [Fait]) => Some(Fait),
             (O::AuPlusTard | O::AuPlusTot, [Regle, _]) => Some(Regle),
-            (O::JourEtMois, [Valeur(_), Valeur(_) | Chose]) => Some(Chose),
+            (O::JourEtMois, [Valeur(_), Valeur(_) | Chose]) | (O::FinDeMois, [Valeur(_) | Chose]) => Some(Valeur(Unite::lue("date"))),
             (O::Si, [Fait, Regle]) => Some(Regle),
             (O::Egal | O::Ajuste, [Valeur(a), Valeur(b)]) => a.se_compare(b).then_some(Regle),
             (O::Affirme, [Fait]) => Some(Regle),
@@ -380,13 +391,33 @@ impl Arbre {
         }
     }
 
+    /// Le fait qu'une regle etablit, sous ses dates et ses conditions.
+    pub(crate) fn affirme(&self) -> Option<&Arbre> {
+        match self {
+            Arbre::Fait(Operation::Affirme, p) => p.first(),
+            Arbre::Fait(Operation::AuPlusTard | Operation::AuPlusTot, p) => p[0].affirme(),
+            Arbre::Fait(Operation::Si, p) => p[1].affirme(),
+            _ => None,
+        }
+    }
+
     /// Le sujet d'une regle : ce a quoi « il » renvoie dans la phrase suivante.
     pub fn sujet(&self) -> Option<&Arbre> {
         match self {
             Arbre::Fait(Operation::Si, p) => p[1].sujet(),
             Arbre::Fait(Operation::Affirme | Operation::Et | Operation::Ou | Operation::Non, p) => p[0].sujet(),
-            Arbre::Fait(Operation::Egal | Operation::Ajuste | Operation::Est | Operation::Depasse | Operation::AuMoins | Operation::Inferieur | Operation::AuPlus, p) => Some(&p[0]),
+            Arbre::Fait(Operation::Egal | Operation::Ajuste | Operation::Est | Operation::Depasse | Operation::AuMoins | Operation::Inferieur | Operation::AuPlus, p) => Some(p[0].dont_on_parle()),
             _ => None,
+        }
+    }
+
+    /// « La contribution est exoneree dans la limite de », « le conge commence » : on parle de la contribution, du conge,
+    /// pas de la part ni du debut que la tournure sous-entend.
+    fn dont_on_parle(&self) -> &Arbre {
+        match self {
+            Arbre::Fait(Operation::De, p) if matches!(&p[0], Arbre::Mot(m, _) if m == "début" || m == "fin") => &p[1],
+            Arbre::Fait(Operation::De, p) if matches!(&p[0], Arbre::Fait(Operation::Avec, q) if q[0] == Arbre::Mot("part".to_string(), None)) => &p[1],
+            _ => self,
         }
     }
 
@@ -615,7 +646,7 @@ impl Arbre {
                 Arbre::Fait(Operation::Depuis | Operation::Jusque, _) => drop(out.insert(crate::calcul::LE_JOUR.to_string(), "une date")),
                 Arbre::Fait(Operation::Mesure, p) => va(&p[0], out),
                 Arbre::Fait(Operation::Est | Operation::Pour | Operation::Permis | Operation::Doit, _) => drop(out.insert(a.to_string(), "oui ou non")),
-                Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste, _) => drop(out.insert(a.to_string(), "une valeur")),
+                Arbre::Mot(..) | Arbre::Fait(Operation::Avec | Operation::De | Operation::Ce | Operation::Nombre | Operation::Evolution | Operation::Liste | Operation::Moyenne | Operation::Total, _) => drop(out.insert(a.to_string(), "une valeur")),
                 Arbre::Fait(Operation::Egal, p) => va(&p[1], out),
                 Arbre::Fait(_, p) => p.iter().for_each(|x| va(x, out)),
             }
@@ -664,12 +695,14 @@ impl std::fmt::Display for Arbre {
             (O::Prochain, [a, b]) => write!(f, "le premier {} à partir de ({})", a, b),
             (O::Sinon, [a, b]) if matches!(a, Arbre::Fait(O::Selon | O::Sinon, _)) => write!(f, "{} ; SINON {}", a, b),
             (O::Moyenne, [a]) => write!(f, "moyenne de {}", a),
+            (O::Total, [a]) => write!(f, "total de {}", a),
             (O::Sinon, [a, b]) => write!(f, "({} ; à défaut {})", a, b),
             (O::Permis, [a]) => write!(f, "IL EST PERMIS QUE {}", a),
             (O::Doit, [a]) => write!(f, "IL FAUT QUE {}", a),
             (O::AuPlusTot, [r, q]) => write!(f, "{}\n  AU PLUS TÔT {}", r, q),
             (O::AuPlusTard, [r, q]) => write!(f, "{}\n  AU PLUS TARD {}", r, q),
             (O::JourEtMois, [j, m]) if m.sorte() == Some(Sorte::Chose) || !matches!(m, Arbre::Nombre(_)) => write!(f, "le {} de {}", j, m),
+            (O::FinDeMois, [m]) => write!(f, "le dernier jour du mois de ({})", m),
             (O::JourEtMois, [j, m]) => write!(f, "le {} du mois {}", j, m),
             (O::Assiette, [a]) => write!(f, "assiette de {}", a),
             (O::Nombre, [a]) => write!(f, "nombre de {}", a),

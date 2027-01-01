@@ -1,8 +1,9 @@
 //! LE CALCUL D'UNE REGLE : la paie donne les valeurs et les faits que la regle nomme ; un seul code les fait tourner toutes.
 
-use crate::arbre::{Arbre, Operation, Sorte};
+use crate::arbre::{Arbre, Operation, Sorte, Unite};
 use crate::lecture::Lecture;
 use crate::mots::duree;
+use socle::date::{Duree, EnJours, EnMois, Jour};
 use rust_decimal::{Decimal, MathematicalOps, RoundingStrategy};
 
 /// Le jour ou la regle se pose, donne par la paie : l'annee, le mois, le jour (20260131).
@@ -43,6 +44,25 @@ impl From<String> for Faute {
     fn from(m: String) -> Faute {
         Faute::Refus(m)
     }
+}
+
+/// Au-dela, aucun jour de cette sorte ne viendra.
+const UN_AN: u16 = 366;
+
+/// Une date est un nombre, l'annee, le mois, le jour (20260131) : deux dates se comparent.
+fn en_nombre(j: &Jour) -> Result<Decimal, String> {
+    j.aaaammjj().parse().map_err(|e: rust_decimal::Error| e.to_string())
+}
+
+fn en_jour(n: Decimal) -> Result<Jour, String> {
+    let t = n.normalize().to_string();
+    let (Some(an), Some(mois), Some(jour)) = (t.get(..4), t.get(4..6), t.get(6..)) else { return Err(format!("« {} » n'est pas une date", t)) };
+    serde_json::from_value(format!("{}-{}-{}", an, mois, jour).into()).map_err(|e| e.to_string())
+}
+
+/// Ce jour-la du mois de cette date.
+fn du_mois(date: Decimal, jour: Decimal) -> Decimal {
+    date - date % Decimal::ONE_HUNDRED + jour
 }
 
 /// Une fraction : « divise par 21, multiplie par 21 » rend le nombre de depart ; et la duree qu'elle compte, quand c'en est une.
@@ -125,7 +145,7 @@ impl Marche<'_> {
         let trop = || Faute::Refus(non());
         let (o, p) = match a {
             Arbre::Nombre(n) => return Ok(Fraction(*n, Decimal::ONE, None)),
-            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne) => (*o, p),
+            Arbre::Fait(o, p) if !matches!(o, O::Avec | O::De | O::Ce | O::Assiette | O::Nombre | O::Evolution | O::Liste | O::Moyenne | O::Total) => (*o, p),
             nom => return self.nom(nom, en_cours),
         };
         if let (O::Mesure, [n, unite]) = (o, &p[..]) {
@@ -135,6 +155,9 @@ impl Marche<'_> {
         if let (O::Date, [j, m, an]) = (o, &p[..]) {
             let [Arbre::Nombre(j), Arbre::Nombre(m), Arbre::Nombre(an)] = [j, m, an] else { return Err(trop()) };
             return Ok(Fraction(*an * Decimal::new(10000, 0) + *m * Decimal::ONE_HUNDRED + *j, Decimal::ONE, None));
+        }
+        if matches!(o, O::Apres | O::Avant | O::Prochain | O::JourEtMois | O::FinDeMois) {
+            return Ok(Fraction(en_nombre(&self.date(o, p, en_cours)?)?, Decimal::ONE, None));
         }
         let [x, y] = &p[..] else { return Err(trop()) };
         if o == O::Sinon {
@@ -181,6 +204,65 @@ impl Marche<'_> {
         })
     }
 
+    /// Une date comptee d'une autre. Ce qu'est un jour ouvrable, la paie le dit, jour par jour.
+    fn date(&self, o: Operation, p: &[Arbre], en_cours: EnCours<'_>) -> Result<Jour, Faute> {
+        use Operation as O;
+        let non = || Faute::Refus(format!("« {} » ne se compte pas", Arbre::Fait(o, p.to_vec())));
+        let jour = |a: &Arbre| Ok::<_, Faute>(en_jour(self.nombre(a, en_cours)?)?);
+        let pas = |j: Jour, arriere: bool| if arriere { j.veille() } else { j.lendemain() }.map_err(|e| Faute::Refus(e.to_string()));
+        let suivant = |mut j: Jour, sorte: &Arbre, arriere: bool| {
+            for _ in 0..UN_AN {
+                j = pas(j, arriere)?;
+                let fait = format!("{} est {}", j.jj_mm_aaaa(), sorte);
+                if self.connu.fait(&fait).ok_or_else(|| Faute::Manque(format!("il manque « {} »", fait)))? {
+                    return Ok(j);
+                }
+            }
+            Err(non())
+        };
+        match (o, p) {
+            (O::FinDeMois, [m]) => {
+                let m = jour(m)?;
+                Ok(en_jour(du_mois(en_nombre(&m)?, m.jours_du_mois().into()))?)
+            }
+            (O::JourEtMois, [j, m]) => Ok(en_jour(du_mois(en_nombre(&jour(m)?)?, self.nombre(j, en_cours)?))?),
+            (O::Prochain, [sorte, d]) => suivant(jour(d)?, sorte, false),
+            (O::Apres | O::Avant, [d, combien]) => {
+                let (mut j, n, arriere) = (jour(d)?, self.nombre(combien, en_cours)?, o == O::Avant);
+                match (combien, self.valeur(combien, en_cours)?.2) {
+                    // « deux jours ouvrables apres » : ceux-la seuls se comptent.
+                    (Arbre::Fait(O::Mesure, u), _) if u[1].sorte() == Some(Sorte::Valeur(Unite::lue("jour"))) && u[1].to_string() != "jour" => {
+                        let mut reste = n;
+                        while reste > Decimal::ZERO {
+                            j = suivant(j, &u[1], arriere)?;
+                            reste -= Decimal::ONE;
+                        }
+                        Ok(j)
+                    }
+                    (_, Some((unite, combien))) => {
+                        let n = serde_json::Value::from(u32::try_from(n * Decimal::from(combien)).map_err(|_| non())?);
+                        let compte = |faute: serde_json::Error| Faute::Refus(faute.to_string());
+                        let va = |e: socle::echec::Echec| Faute::Refus(e.to_string());
+                        if unite == "jour" {
+                            let d: Duree<EnJours> = Duree::en_jours(n).map_err(compte)?;
+                            if arriere { j.avant(d) } else { j.apres(d) }.map_err(va)
+                        } else {
+                            let d: Duree<EnMois> = Duree::en_mois_opt(n).map_err(compte)?.ok_or_else(non)?;
+                            if arriere { j.avant(d) } else { j.apres(d) }.map_err(va)
+                        }
+                    }
+                    _ => Err(non()),
+                }
+            }
+            _ => Err(non()),
+        }
+    }
+
+    fn nombre(&self, a: &Arbre, en_cours: EnCours<'_>) -> Result<Decimal, Faute> {
+        let Fraction(h, b, _) = self.valeur(a, en_cours)?;
+        Ok(h / b)
+    }
+
     /// `a` est au plus `b`.
     fn au_plus(&self, a: Fraction, b: Fraction, trop: &dyn Fn() -> String) -> Result<bool, String> {
         let (g, d) = (a.0.checked_mul(b.1).ok_or_else(trop)?, b.0.checked_mul(a.1).ok_or_else(trop)?);
@@ -224,6 +306,14 @@ impl Marche<'_> {
         match (o, &p[..]) {
             (O::Et, [x, y]) => self.faits(x, out).and_then(|()| self.faits(y, out)),
             (O::Si, [c, r]) => if matches!(r, Arbre::Fait(O::Egal | O::Ajuste | O::Tarif, _)) || self.vrai(c, &[])? { self.faits(r, out) } else { Ok(()) },
+            // « est transmise au plus tard le 15 » : le fait, et son jour.
+            (O::AuPlusTard | O::AuPlusTot, [r, d]) => {
+                self.faits(r, out)?;
+                let quand = if *o == O::AuPlusTard { "au plus tard" } else { "au plus tôt" };
+                let Some(dit) = r.affirme() else { return Ok(()) };
+                let jour = self.nombre(d, &[]).map_err(Faute::dite)?;
+                Ok(out.push((format!("{} {}", dit, quand), Reponse::Valeur(jour))))
+            }
             (O::Affirme, [Arbre::Fait(O::Non, p)]) => Ok(out.push((p[0].to_string(), Reponse::Fait(false)))),
             (O::Intitule, _) => Ok(()),
             (O::Affirme, [f]) => Ok(out.push((f.to_string(), Reponse::Fait(true)))),
