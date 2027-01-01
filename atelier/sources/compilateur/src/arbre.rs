@@ -299,8 +299,9 @@ impl Arbre {
             (O::Liste, _) if pieces.iter().any(|p| matches!(p, Arbre::Fait(O::Fois | O::Divise | O::Plus | O::Moins, _))) => None,
             // « les salaries de moins de 26 ans et les stagiaires » : la condition de l'un n'est pas celle de l'autre.
             (O::Liste, _) if pieces.iter().any(|p| p.contient(O::Tel)) && !pieces.iter().all(|p| p.contient(O::Tel)) => None,
-            (O::Liste, [Valeur(a), Valeur(b)]) => (a == b).then(|| Valeur(a.clone())),
-            (O::Liste, [Chose, Chose]) => Some(Chose),
+            (O::Liste, [Valeur(a), Valeur(b)]) if a == b => Some(Valeur(a.clone())),
+            // « le taux, la duree et les modalites » : des noms cites ensemble ; des chiffres de deux mesures ne se citent pas.
+            (O::Liste, [Valeur(_) | Chose, Valeur(_) | Chose]) => pieces.iter().all(|p| p.chiffre().is_none()).then_some(Chose),
             (O::Avec | O::De, _) if pieces[1].a_un_montant() => None,
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
             (O::Ce, [n @ (Valeur(_) | Chose)]) => Some(n.clone()),
