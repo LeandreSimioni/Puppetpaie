@@ -339,6 +339,8 @@ impl Arbre {
             // Un nom dont le vocabulaire ne dit pas l'unite prend celle de la valeur qu'on lui donne.
             (O::Depasse | O::AuMoins | O::Inferieur | O::AuPlus | O::Vaut, [Chose, Valeur(_)]) => Some(Fait),
             (O::PlusPetit | O::PlusGrand, [Chose, Valeur(b)]) => Some(Valeur(b.clone())),
+            // « la liquidation est arrondie a l'euro » : des euros.
+            (O::Arrondi | O::ArrondiAuDessus | O::ArrondiEnDessous, [Chose, Valeur(b)]) if *b != Unite::AUCUNE => Some(Valeur(b.clone())),
             // « la periode est augmentee de la duree du conge » ; « de 25 % » est une part, et se compte sur le nom.
             (O::Plus | O::Moins, [Chose, Valeur(b)]) if *b != Unite::AUCUNE => Some(Valeur(b.clone())),
             (O::Egal | O::Ajuste, [Chose, Valeur(_)]) => Some(Regle),
@@ -378,8 +380,6 @@ impl Arbre {
             (O::Tel, [n @ (Valeur(_) | Chose), Fait]) => Some(n.clone()),
             // Deux calculs l'un a cote de l'autre ne se citent pas : ils s'additionnent, ou l'un des deux vaut.
             (O::Liste, _) if pieces.iter().any(|p| matches!(p, Arbre::Fait(O::Fois | O::Divise | O::Plus | O::Moins, _))) => None,
-            // « les salaries de moins de 26 ans et les stagiaires » : la condition de l'un n'est pas celle de l'autre.
-            (O::Liste, _) if pieces.iter().any(|p| p.contient(O::Tel)) && !pieces.iter().all(|p| p.contient(O::Tel)) => None,
             (O::Liste, [Valeur(a), Valeur(b)]) if a == b => Some(Valeur(a.clone())),
             // « le taux, la duree et les modalites » : des noms cites ensemble ; des chiffres de deux mesures ne se citent pas.
             (O::Liste, [Valeur(_) | Chose, Valeur(_) | Chose]) => pieces.iter().all(|p| p.chiffre().is_none()).then_some(Chose),
@@ -387,6 +387,8 @@ impl Arbre {
             (O::Avec | O::De, [n @ (Valeur(_) | Chose), _]) => Some(n.clone()),
             (O::Ce, [n @ (Valeur(_) | Chose)]) => Some(n.clone()),
             (O::Intitule, [Valeur(_) | Chose]) => Some(Regle),
+            // « l'allocation prevue a l'article L. 1621-2 » : un article n'est pas un tarif.
+            (O::Tarif, _) if pieces[0].coeur().is_some_and(|c| c.contains(|d: char| d.is_ascii_digit())) => None,
             (O::Tarif, [Chose, Valeur(_)]) => Some(Regle),
             _ => None,
         }
@@ -573,8 +575,40 @@ impl Arbre {
     /// Le nom sans la condition qui le choisit, et cette condition posee autour de la regle ou du fait.
     fn sorti(&self) -> Arbre {
         use Operation as O;
+        let (nu, conditions) = self.nu();
+        conditions.into_iter().rev().fold(nu, |r, c| match r.sorte() {
+            Some(Sorte::Regle) => Arbre::Fait(O::Si, vec![c, r].into()),
+            _ => Arbre::Fait(O::Et, vec![c, r].into()),
+        })
+    }
+
+    /// Les noms d'une enumeration, un a un.
+    fn elements<'a>(&'a self, out: &mut Vec<&'a Arbre>) {
+        match self {
+            Arbre::Fait(Operation::Liste, p) => p.iter().for_each(|x| x.elements(out)),
+            _ => out.push(self),
+        }
+    }
+
+    /// La piece sans les conditions que ses noms portent, et ces conditions.
+    fn nu(&self) -> (Arbre, Vec<Arbre>) {
+        use Operation as O;
         let conditions = std::cell::RefCell::new(Vec::new());
         let nu = self.partout(&|a| match a {
+            // « les associations, et les mutuelles lorsqu'elles emploient… » : la condition de l'un n'est pas celle de l'autre.
+            Arbre::Fait(O::Liste, _) if a.contient(O::Tel) => {
+                let mut elements = Vec::new();
+                a.elements(&mut elements);
+                let (nus, cas): (Vec<Arbre>, Vec<Arbre>) = elements.iter().map(|x| {
+                    let (nu, siennes) = x.nu();
+                    let cas = [Arbre::Fait(O::Pour, vec![nu.clone()].into())].into_iter().chain(siennes).reduce(|a, b| Arbre::Fait(O::Et, vec![a, b].into()));
+                    (nu, cas)
+                }).filter_map(|(nu, cas)| cas.map(|c| (nu, c))).unzip();
+                let un_des_cas = cas.into_iter().reduce(|a, b| Arbre::Fait(O::Ou, vec![a, b].into()));
+                let neuf = un_des_cas.filter(|c| !conditions.borrow().contains(c));
+                conditions.borrow_mut().extend(neuf);
+                nus.into_iter().reduce(|a, b| Arbre::Fait(O::Liste, vec![a, b].into()))
+            }
             // « 5 % pour l'employeur qui… » : la condition reste a son cas.
             Arbre::Fait(O::Selon, p) => match (p[0].conditions_sorties(), p[1].sorti()) {
                 (c, Arbre::Fait(O::Et, q)) if p[1].contient(O::Tel) => Some(Arbre::Fait(O::Selon, vec![Arbre::Fait(O::Et, vec![c, q[0].clone()].into()), q[1].clone()].into())),
@@ -588,10 +622,7 @@ impl Arbre {
             Arbre::Fait(O::Tel, p) => p[0].sorti_de(&p[1], &conditions),
             _ => None,
         });
-        conditions.into_inner().into_iter().rev().fold(nu, |r, c| match r.sorte() {
-            Some(Sorte::Regle) => Arbre::Fait(O::Si, vec![c, r].into()),
-            _ => Arbre::Fait(O::Et, vec![c, r].into()),
-        })
+        (nu, conditions.into_inner())
     }
 
     /// Le nom nu, sa condition mise de cote.
@@ -713,6 +744,18 @@ impl Arbre {
                 Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()].into())),
                 None => Ok(self.clone()),
             },
+            // « les associations et leurs groupements » : ceux des associations. « A, B et leurs groupements » : ceux de B, ou des deux ? Il se voit.
+            (O::Liste, [a, b]) if b.contient_le_mot(SON) => {
+                let a = de(a, &[])?;
+                let b = match &a {
+                    Arbre::Fait(O::Liste, _) => {
+                        let (le_mot, garde) = (Arbre::Mot(SON.to_string(), None), Arbre::Mot(format!("={}", SON), None));
+                        de(&b.partout(&|x| (*x == le_mot).then(|| garde.clone())), &[])?.partout(&|x| (*x == garde).then(|| le_mot.clone()))
+                    }
+                    seul => b.reprises(&[seul], langue)?,
+                };
+                Ok(Arbre::Fait(o, vec![a, b].into()))
+            }
             (O::Apropos, [sujet, regle]) => {
                 let sujet = de(sujet, &[])?;
                 de(regle, &[&sujet])
@@ -854,6 +897,10 @@ impl Arbre {
             _ => None,
         }))).filter(|(a, b)| a != b).collect();
         self.partout(&|x| touchent.iter().find(|(a, _)| a == x).map(|(_, b)| b.clone()))
+    }
+
+    fn contient_le_mot(&self, cherche: &str) -> bool {
+        self.cherche(&|a| matches!(a, Arbre::Mot(m, _) if m == cherche))
     }
 
     fn cherche(&self, est: &dyn Fn(&Arbre) -> bool) -> bool {

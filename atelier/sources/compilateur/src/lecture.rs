@@ -163,7 +163,7 @@ impl<'a> Table<'a> {
         };
         let la = &self.morceaux[i..j];
         if let [seul] = la {
-            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1 || seul.mot.contains(' ')) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
+            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1 || seul.mot.contains(char::is_alphabetic)) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
                 pose(NUMERO, Arbre::Mot(seul.mot.clone(), None));
             }
             if let Ok(n) = seul.mot.replace(',', ".").parse::<Decimal>() {

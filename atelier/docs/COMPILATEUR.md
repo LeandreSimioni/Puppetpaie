@@ -162,16 +162,23 @@ décision, que Léandre signe.
    changées et gagnées se relisent une à une** : « lue » ne veut pas dire juste. Une seule phrase devenue fausse, et le lien se corrige ou s'enlève.
 6. On note ce qui reste, et on passe à la règle suivante.
 
-**On ne change jamais le compilateur pour qu'un article passe** (Léandre, 02/01/2027 : « C'est jamais pour résoudre un article qu'on change le
-compilateur »). Un article qu'il ne lit pas montre un besoin, et c'est ce besoin qu'on traite. L'ordre compte, et il ne s'inverse pas :
+**L'article sert d'exemple, et ce qu'on ajoute sert à tous** (Léandre, 02/01/2027 : « c'est un exemple, mais il doit servir à la collectivité »). Le
+but est de lire l'article qu'on a devant soi ; le moyen est une règle de la langue, jamais un morceau de sa phrase. L'ordre ne s'inverse pas :
 
-1. **Avant de rien écrire, la question** : « Qu'est-ce que cet article me donne à besoin pour améliorer la structure générale ? » La réponse parle de la
-   langue de tous les textes, pas de l'article. Si elle ne parle que de lui, on s'arrête : nous écrivons son français typé nous-mêmes.
-2. **Toujours avant d'écrire, l'ampleur** : combien de phrases du groupe de contrôle butent sur ce même besoin. C'est elle qui décide de ce qu'on fait
-   d'abord.
-3. **La modification**, faite pour toutes ces phrases.
-4. **Le compte**, sur le même groupe de contrôle, avant et après, ajout par ajout. S'il ne s'ajoute que l'article dont on est parti, la modification est
-   manquée et s'enlève. « Soit ça sert à tout le monde, soit on ne fait pas. »
+1. **On part d'un article**, et on cherche où la lecture s'arrête, en raccourcissant sa phrase jusqu'au plus petit morceau qui ne passe pas.
+2. **Avant de rien écrire, la question** : « Qu'est-ce qui manque, de manière générale, pour lire cet article ? » La réponse est un lien ou une structure
+   de la langue (« une condition glissée dans le sujet »), qu'on sait illustrer par des phrases d'autres textes.
+3. **On cherche la même tournure ailleurs**, dans tous les textes de loi déposés et dans les conventions livrées : ces phrases-là disent si la règle est
+   juste. **Puis on mesure avant**, sur le groupe de contrôle, sans l'article dont on est parti.
+4. **On écrit la règle générale**, puis on mesure de nouveau. **Elle a aidé d'autres textes : elle reste. Elle n'a aidé que l'article de départ : elle
+   s'enlève.** « On met dans le vocabulaire une partie de phrase et pile ça nous sort ce qu'on veut […] C'est interdit. »
+   **Un mot qui manque au vocabulaire s'ajoute toujours**, autant qu'il en faut, et rien que des mots : un nom, un verbe, le nom d'un code. Une phrase perdue
+   se regarde aussi : si elle était lue de travers, la voir signalée est un progrès.
+5. **Un texte ambigu attend.** Nous écrivons son français typé nous-mêmes, et le compilateur y reviendra quand on saura le tailler mieux. Un article
+   mieux lu sans l'être entièrement est déjà un progrès.
+
+**Quand on s'occupe du compilateur, on ne s'occupe que de lui** (Léandre, 02/01/2027 : « Ça touche pas le logiciel »). On ne fabrique que le
+compilateur et on ne juge que ses lectures ; le logiciel entier ne se vérifie pas, ni pendant ni à la fin de ce travail.
 
 **Le groupe de contrôle** est tiré au hasard dans tous les textes déposés, sans l'article dont on est parti, et se compte par curseurs, de l'original au
 français typé :

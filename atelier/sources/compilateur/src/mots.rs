@@ -16,7 +16,9 @@ pub fn duree(mot: &str) -> Option<(&'static str, u8)> {
 }
 
 /// Le rang d'un article insere : « 239 quater D », « 182 A bis ».
-const RANGS: [&str; 9] = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "nonies", "decies"];
+const RANGS: [&str; 20] = [
+    "bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "nonies", "decies", "undecies", "duodecies", "terdecies", "quaterdecies", "quindecies", "sexdecies", "septdecies", "octodecies", "novodecies", "vicies", "unvicies",
+];
 
 /// Combien de signes fait le rang qui suit un numero : « quater », « quater D », « A bis ».
 fn rang(suite: &str) -> usize {
@@ -88,8 +90,10 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
             if apres.len() < suite.len() && apres.starts_with(|d: char| d.is_ascii_digit()) {
                 i += suite.chars().count() - apres.chars().count() + chiffres;
                 let numero: String = apres.chars().take(chiffres).collect();
-                i += rang(&t[i..].iter().map(|(_, d)| *d).collect::<String>());
-                dits.push(Morceau { mot: format!("{}.{}", c, numero.trim_end_matches('-')), debut: place(depart), fin: place(i) });
+                let n = rang(&t[i..].iter().map(|(_, d)| *d).collect::<String>());
+                let rang: String = t[i..i + n].iter().map(|(_, d)| *d).filter(|d| !d.is_whitespace()).collect();
+                i += n;
+                dits.push(Morceau { mot: format!("{}.{}{}", c, numero.trim_end_matches('-'), rang), debut: place(depart), fin: place(i) });
                 continue;
             }
         }
