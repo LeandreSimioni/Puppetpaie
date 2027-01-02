@@ -1445,6 +1445,7 @@ lisent au-dessus du type, dans le code.
 | une formule, la même en français typé et en Rust ; ses dates, ses pas, ses valeurs, ses conditions, ce qu'elle rend | `equivalence::Formule`, `Validite`, `Pas`, `Valeur`, `Condition`, `Comparaison`, `Resultat` | `sources/equivalence/src/formule.rs` |
 | le nom en français de chaque type du logiciel, et ce qu'il désigne | `equivalence::Mots`, `Sorte` | `sources/equivalence/src/mots.rs` |
 | ce qu'une formule rend, et ce qu'on peut en faire : calculée, réglée avant le calcul suivant, réglée | `Rendue`, `Calculee`, `AvantLeCalculSuivant`, `Reglee` | `sources/socle/src/grandeurs/formule.rs` |
+| un montant qu'un texte écrit en chiffres ; ce qui peut entrer dans un autre calcul | `Ecrite`, `PretePourLaSuite` | `sources/socle/src/grandeurs/formule.rs` |
 | un montant qu'un texte doit encore régler | `Calcule` | `sources/socle/src/grandeurs/formule.rs` |
 | un texte dont la date a été regardée, qui peut rendre une somme | `TexteApplique` | `sources/socle/src/grandeurs/formule.rs` |
 | une règle qui n'est plus à jour et s'applique encore ; ce que les formules ont à dire à la personne | `Perimee`, `Avertissements` | `sources/socle/src/grandeurs/formule.rs` |

@@ -6,6 +6,7 @@ use crate::mots::{Mot, Mots, Sorte, UNITES};
 const RIEN: &str = "rien n'est dû";
 const AUCUN: &str = "il n'y en a pas";
 const AVANT_LE_SUIVANT: &str = "AVANT LE CALCUL SUIVANT";
+const RIEN_D_AUTRE: &str = "rien d'autre";
 
 /// « 2014-01-01 » : « 01/01/2014 ».
 fn jour_ecrit(jour: &str) -> Result<String, String> {
@@ -54,13 +55,19 @@ impl Mots {
         };
         let mut lignes = vec![format!("SELON {}", f.selon), format!("LIEN {}", f.lien), valable];
         lignes.extend(f.renvois.iter().map(|ou| format!("RENVOIE {}", ou)));
+        for (fait, vise) in &f.qui {
+            lignes.push(format!("QUI {} : {}", nom(fait)?, vise));
+        }
+        for (somme, famille, ou) in &f.est {
+            lignes.push(format!("{} EST {} ({})", nom(somme)?, nom(famille)?, ou));
+        }
         for noms in &f.vise {
             lignes.push(format!("POUR CHAQUE {}", noms.iter().map(nom).collect::<Result<Vec<_>, _>>()?.join(", ")));
         }
         if f.avant_le_suivant {
             lignes.push(AVANT_LE_SUIVANT.to_string());
         }
-        lignes.push(format!("{} IL FAUT {}", nom(&f.rend)?, recoit.join(" ; ")));
+        lignes.push(format!("{} IL FAUT {}", nom(&f.rend)?, if recoit.is_empty() { RIEN_D_AUTRE.to_string() } else { recoit.join(" ; ") }));
         let resultat = |r: &Resultat| match r {
             Resultat::Vaut(v) => Ok(format!("{} = {}", nom(&f.rend)?, self.valeur(v, 0)?)),
             Resultat::RienNEstDu => Ok::<_, String>(RIEN.to_string()),
@@ -213,10 +220,22 @@ impl<'a> Lecteur<'a> {
         let selon = selon.strip_prefix("SELON ").ok_or("il manque « SELON »")?.to_string();
         let lien = lien.strip_prefix("LIEN ").ok_or("il manque « LIEN »")?.to_string();
         let validite = Self::validite(self.mots, valable)?;
-        let (mut renvois, mut vise, mut avant_le_suivant) = (Vec::new(), Vec::new(), false);
+        let (mut renvois, mut qui, mut est, mut vise, mut avant_le_suivant) = (Vec::new(), Vec::new(), Vec::new(), Vec::new(), false);
         for l in autres {
             if let Some(ou) = l.strip_prefix("RENVOIE ") {
                 renvois.push(ou.to_string());
+            } else if let Some(dit) = l.strip_prefix("QUI ") {
+                let mut l = Lecteur { mots: self.mots, reste: dit };
+                let fait = l.nom(|s| s == Sorte::Condition)?;
+                l.il_faut(" : ")?;
+                qui.push((fait, l.reste.to_string()));
+            } else if l.contains(" EST ") {
+                let mut l = Lecteur { mots: self.mots, reste: l };
+                let somme = l.nom(|s| s == Sorte::Montant)?;
+                l.il_faut(" EST ")?;
+                let famille = l.nom(|s| s == Sorte::Famille)?;
+                l.il_faut(" (")?;
+                est.push((somme, famille, l.reste.strip_suffix(')').ok_or("il manque l'endroit qui le dit")?.to_string()));
             } else if let Some(noms) = l.strip_prefix("POUR CHAQUE ") {
                 let mut l = Lecteur { mots: self.mots, reste: noms };
                 let mut dits = vec![l.nom(|s| s == Sorte::Famille)?];
@@ -232,9 +251,12 @@ impl<'a> Lecteur<'a> {
         }
         let rend = self.nom(|s| chiffree(s) || s == Sorte::Choix)?;
         self.il_faut(" IL FAUT ")?;
-        let mut recoit = vec![self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee | Sorte::Famille))?];
-        while self.a(" ; ") {
-            recoit.push(self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee | Sorte::Famille))?);
+        let mut recoit = Vec::new();
+        if !self.a(RIEN_D_AUTRE) {
+            recoit.push(self.nom(donnee)?);
+            while self.a(" ; ") {
+                recoit.push(self.nom(donnee)?);
+            }
         }
         let mut pas = Vec::new();
         loop {
@@ -254,7 +276,7 @@ impl<'a> Lecteur<'a> {
             self.il_faut(" SINON ")?;
         }
         let sinon = self.resultat(&rend)?;
-        if self.reste.is_empty() { Ok(Formule { selon, lien, validite, renvois, vise, avant_le_suivant, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
+        if self.reste.is_empty() { Ok(Formule { selon, lien, validite, renvois, qui, est, vise, avant_le_suivant, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
     }
 
     /// L'une des valeurs de ce choix.
@@ -390,4 +412,9 @@ impl<'a> Lecteur<'a> {
 
 fn chiffree(s: Sorte) -> bool {
     matches!(s, Sorte::Montant | Sorte::Quantite)
+}
+
+/// Ce qu'une formule peut recevoir.
+fn donnee(s: Sorte) -> bool {
+    chiffree(s) || matches!(s, Sorte::Choix | Sorte::Condition)
 }

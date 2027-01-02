@@ -5,6 +5,7 @@
 mod formule;
 mod francais;
 mod mots;
+mod regles;
 mod rust;
 
 pub use formule::{Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};

@@ -9,6 +9,10 @@ pub struct Formule {
     pub validite: Validite,
     /// Les textes auxquels il renvoie, mot pour mot.
     pub renvois: Vec<String>,
+    /// Un fait que la personne repond, et qui il vise, mot pour mot.
+    pub qui: Vec<(String, String)>,
+    /// Ce qu'une somme est pour ce texte, et l'endroit qui le dit.
+    pub est: Vec<(String, String, String)>,
     /// Ce qu'il vise : une somme est de toutes ces lignes, et de l'un des noms de chacune.
     pub vise: Vec<Vec<String>>,
     /// Il regle une somme avant qu'elle entre dans le calcul suivant.

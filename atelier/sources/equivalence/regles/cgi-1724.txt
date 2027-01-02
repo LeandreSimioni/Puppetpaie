@@ -1,0 +1,9 @@
+SELON code général des impôts, article 1724
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000006312863
+VALABLE à partir du 31/03/2002
+taxe sur les salaires exigible EST liquidation de sommes à recevoir, à quelque titre et pour quelque cause que ce soit (premier alinéa)
+taxe sur les salaires exigible EST impôt ou taxe, au niveau de son décompte (second alinéa)
+POUR CHAQUE liquidation de sommes à recevoir, à quelque titre et pour quelque cause que ce soit
+POUR CHAQUE impôt ou taxe, au niveau de son décompte
+chacun IL FAUT lui-même
+TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro

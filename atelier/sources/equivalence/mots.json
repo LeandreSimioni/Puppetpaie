@@ -16,11 +16,14 @@
   {"rust": "MotifDeRupture::RuptureAnticipeeFauteLourde", "francais": "rupture anticipée pour faute lourde", "sorte": "valeur"},
   {"rust": "MotifDeRupture::ForceMajeure", "francais": "force majeure", "sorte": "valeur"},
 
-  {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition"},
+  {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition", "du_logiciel": true},
 
   {"rust": "JourDeVersement", "francais": "jour de versement des rémunérations", "sorte": "jour"},
-  {"rust": "TaxeSurLesSalairesDeLAnnee", "francais": "taxe sur les salaires de l'année", "sorte": "montant"},
-  {"rust": "TaxeSurLesSalairesAPayer", "francais": "taxe sur les salaires à payer", "sorte": "montant"},
+  {"rust": "MontantAnnuelDeLaTaxe", "francais": "montant annuel de la taxe sur les salaires", "sorte": "montant"},
+  {"rust": "TaxeSurLesSalairesDue", "francais": "taxe sur les salaires due", "sorte": "montant"},
+  {"rust": "TaxeSurLesSalairesExigible", "francais": "taxe sur les salaires exigible", "sorte": "montant"},
+  {"rust": "AbattementDeLAnnee", "francais": "abattement de l'année", "sorte": "montant"},
+  {"rust": "EmployeurDeLArticle1679A", "francais": "employeur nommé par l'article 1679 A", "sorte": "condition"},
   {"rust": "DecoteDeLaTaxe", "francais": "décote", "sorte": "montant"},
 
   {"rust": "Chacun", "francais": "chacun", "sorte": "montant"},
@@ -29,14 +32,15 @@
   {"rust": "BaseImposable", "francais": "base imposable", "sorte": "famille"},
   {"rust": "MontantNetDeLImpotDu", "francais": "montant net de l'impôt dû", "sorte": "famille"},
   {"rust": "CalculIntermediaire", "francais": "calcul intermédiaire", "sorte": "famille"},
+  {"rust": "CalculDeReport", "francais": "calcul de report", "sorte": "famille"},
   {"rust": "LiquidationDeSommesARecevoir", "francais": "liquidation de sommes à recevoir, à quelque titre et pour quelque cause que ce soit", "sorte": "famille"},
   {"rust": "DecompteDUnImpot", "francais": "impôt ou taxe, au niveau de son décompte", "sorte": "famille"},
 
   {"rust": "AnneeDeLaTaxe", "francais": "année de la taxe", "sorte": "annee"},
 
-  {"rust": "RegleValableCeJour", "francais": "règle valable ce jour-là", "sorte": "condition"},
-  {"rust": "RegleFinieAvantCeJour", "francais": "règle finie avant ce jour-là", "sorte": "condition"},
-  {"rust": "RegleSuivanteDansLeLogiciel", "francais": "règle suivante dans le logiciel", "sorte": "condition"},
+  {"rust": "RegleValableCeJour", "francais": "règle valable ce jour-là", "sorte": "condition", "du_logiciel": true},
+  {"rust": "RegleFinieAvantCeJour", "francais": "règle finie avant ce jour-là", "sorte": "condition", "du_logiciel": true},
+  {"rust": "RegleSuivanteDansLeLogiciel", "francais": "règle suivante dans le logiciel", "sorte": "condition", "du_logiciel": true},
   {"rust": "RegleAAppliquer", "francais": "règle à appliquer", "sorte": "choix"},
   {"rust": "RegleAAppliquer::CelleCi", "francais": "celle-ci", "sorte": "valeur"},
   {"rust": "RegleAAppliquer::CelleCiPerimee", "francais": "celle-ci, avec un avertissement de sa péremption", "sorte": "valeur"},

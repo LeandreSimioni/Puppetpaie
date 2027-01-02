@@ -3,7 +3,6 @@
 use super::{Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, Taux};
 use crate::arrondi::{Arrondi, Unite, Vers};
 pub use crate::date::Jour;
-use crate::mois::Annee;
 use crate::echec::R;
 use rust_decimal::Decimal;
 use std::cmp::Ordering;
@@ -18,6 +17,8 @@ pub struct TexteDUneFormule {
     pub depuis: Option<Jour>,
     pub jusque: Option<Jour>,
     pub renvois: Vec<&'static str>,
+    /// Un fait que la personne repond, et qui il vise, mot pour mot.
+    pub qui: Vec<(&'static str, &'static str)>,
 }
 
 /// UN TEXTE QU'ON APPLIQUE : sa date a ete regardee. Lui seul rend une somme.
@@ -53,7 +54,7 @@ impl Avertissements {
 }
 
 pub fn selon(nom: &'static str, lien: &'static str) -> TexteDUneFormule {
-    TexteDUneFormule { nom, lien, depuis: None, jusque: None, renvois: Vec::new() }
+    TexteDUneFormule { nom, lien, depuis: None, jusque: None, renvois: Vec::new(), qui: Vec::new() }
 }
 
 impl TexteDUneFormule {
@@ -77,6 +78,11 @@ impl TexteDUneFormule {
 
     pub fn renvoie(mut self, ou: &'static str) -> Self {
         self.renvois.push(ou);
+        self
+    }
+
+    pub fn qui(mut self, fait: &'static str, vise: &'static str) -> Self {
+        self.qui.push((fait, vise));
         self
     }
 
@@ -155,6 +161,15 @@ pub struct Calculee;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AvantLeCalculSuivant;
 
+/// Un texte l'ecrit en chiffres : rien n'est a regler.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Ecrite;
+
+/// Ce qui peut entrer dans un autre calcul.
+pub trait PretePourLaSuite {}
+impl PretePourLaSuite for AvantLeCalculSuivant {}
+impl PretePourLaSuite for Ecrite {}
+
 /// Son texte l'a reglee.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reglee;
@@ -204,7 +219,7 @@ impl<T: Somme> Rendue<T> {
     }
 }
 
-impl<T: Somme> Rendue<T, AvantLeCalculSuivant> {
+impl<T: Somme, E: PretePourLaSuite> Rendue<T, E> {
     pub fn pour_le_calcul_suivant(&self, dits: &mut Avertissements) -> R<T> {
         self.prise(dits).map(|m| T::dit(m, Cle(())))
     }
@@ -269,9 +284,14 @@ pub trait LUnDe<L, Rang>: Somme {}
 pub struct Premier;
 pub struct Deuxieme;
 pub struct Troisieme;
+pub struct Quatrieme;
 
 impl<T: EstUn<A>, A, B> LUnDe<(A, B), Premier> for T {}
 impl<T: EstUn<B>, A, B> LUnDe<(A, B), Deuxieme> for T {}
+impl<T: EstUn<A>, A, B, C, D> LUnDe<(A, B, C, D), Premier> for T {}
+impl<T: EstUn<B>, A, B, C, D> LUnDe<(A, B, C, D), Deuxieme> for T {}
+impl<T: EstUn<C>, A, B, C, D> LUnDe<(A, B, C, D), Troisieme> for T {}
+impl<T: EstUn<D>, A, B, C, D> LUnDe<(A, B, C, D), Quatrieme> for T {}
 impl<T: EstUn<A>, A, B, C> LUnDe<(A, B, C), Premier> for T {}
 impl<T: EstUn<B>, A, B, C> LUnDe<(A, B, C), Deuxieme> for T {}
 impl<T: EstUn<C>, A, B, C> LUnDe<(A, B, C), Troisieme> for T {}
@@ -430,64 +450,61 @@ pub fn euros(ecrit: &'static str) -> Pose {
     Pose::seule(Montant(decimal(ecrit)))
 }
 
-macro_rules! sommes {
-    ($($nom:ident = $dit:literal, $($famille:ident)+;)*) => {$(
-        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-        pub struct $nom(Montant);
+// Les types d'une formule : le module d'equivalence les declare, depuis le francais type (`equivalence`).
 
-        impl Somme for $nom {
+#[macro_export]
+macro_rules! somme_d_une_formule {
+    ($nom:ident = $dit:literal) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+        pub struct $nom($crate::grandeurs::Montant);
+
+        impl $crate::grandeurs::formule::Somme for $nom {
             const NOM: &'static str = $dit;
 
-            fn dit(m: Montant, _: Cle) -> $nom {
+            fn dit(m: $crate::grandeurs::Montant, _: $crate::grandeurs::formule::Cle) -> $nom {
                 $nom(m)
             }
 
-            fn montant(self) -> Montant {
+            fn montant(self) -> $crate::grandeurs::Montant {
                 self.0
             }
         }
-
-        $(impl EstUn<$famille> for $nom {})+
-    )*};
+    };
 }
 
-/// Ce que les textes rangent sous un seul nom.
-pub struct BaseImposable;
-pub struct MontantNetDeLImpotDu;
-pub struct CalculIntermediaire;
-pub struct LiquidationDeSommesARecevoir;
-pub struct DecompteDUnImpot;
+/// Le jour qu'une formule regarde.
+#[macro_export]
+macro_rules! jour_d_une_formule {
+    ($nom:ident) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+        pub struct $nom(pub $crate::date::Jour);
 
-// Chaque somme, son nom, et ce qu'elle est pour les textes.
-sommes! {
-    TaxeSurLesSalairesDeLAnnee = "taxe sur les salaires de l'année", CalculIntermediaire;
-    TaxeSurLesSalairesAPayer = "taxe sur les salaires à payer", CalculIntermediaire;
-    TaxeSurLesSalairesNette = "taxe sur les salaires nette due", MontantNetDeLImpotDu LiquidationDeSommesARecevoir DecompteDUnImpot;
-    DecoteDeLaTaxe = "décote", CalculIntermediaire;
+        impl $crate::grandeurs::formule::QuandVaut for $nom {
+            fn jour(&self) -> $crate::date::Jour {
+                self.0
+            }
+        }
+    };
 }
 
-/// Le jour de versement des remunerations.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct JourDeVersement(pub Jour);
+/// L'annee qu'une formule regarde.
+#[macro_export]
+macro_rules! annee_d_une_formule {
+    ($nom:ident) => {
+        #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+        pub struct $nom(pub $crate::mois::Annee);
 
-impl QuandVaut for JourDeVersement {
-    fn jour(&self) -> Jour {
-        self.0
-    }
+        impl $crate::grandeurs::formule::QuandVaut for $nom {
+            fn jour(&self) -> $crate::date::Jour {
+                self.0.premier_jour()
+            }
+        }
+    };
 }
 
-/// L'annee au titre de laquelle une taxe est due.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct AnneeDeLaTaxe(pub Annee);
-
-impl QuandVaut for AnneeDeLaTaxe {
-    fn jour(&self) -> Jour {
-        self.0.premier_jour()
-    }
-}
-
-macro_rules! faits {
-    ($($nom:ident),*) => {$(
+#[macro_export]
+macro_rules! fait_d_une_formule {
+    ($nom:ident) => {
         #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub struct $nom(pub bool);
 
@@ -496,10 +513,13 @@ macro_rules! faits {
                 self.0
             }
         }
-    )*};
+    };
 }
 
-faits!(RegleValableCeJour, RegleFinieAvantCeJour, RegleSuivanteDansLeLogiciel);
+// Ce que toute regle datee demande a la decision sur sa date.
+crate::fait_d_une_formule!(RegleValableCeJour);
+crate::fait_d_une_formule!(RegleFinieAvantCeJour);
+crate::fait_d_une_formule!(RegleSuivanteDansLeLogiciel);
 
 /// Quelle version d'une regle s'applique un jour donne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

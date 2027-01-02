@@ -28,6 +28,9 @@ pub(crate) struct Mot {
     pub rust: String,
     pub francais: String,
     pub sorte: Sorte,
+    /// Le logiciel a deja ce type : le module ne le declare pas.
+    #[serde(default)]
+    pub du_logiciel: bool,
 }
 
 #[derive(Debug)]
@@ -66,6 +69,10 @@ impl Mots {
 
     pub(crate) fn du_type(&self, rust: &str) -> Result<&Mot, String> {
         self.0.iter().find(|m| m.rust == rust).ok_or_else(|| format!("« {} » n'a pas de nom en français", rust))
+    }
+
+    pub(crate) fn du_francais_seul(&self, francais: &str) -> Result<String, String> {
+        self.0.iter().find(|m| m.francais == francais).map(|m| m.rust.clone()).ok_or_else(|| format!("« {} » n'a pas de type", francais))
     }
 
     /// Le type de cette variable : elle porte le nom du sien.

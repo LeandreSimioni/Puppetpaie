@@ -64,9 +64,9 @@ LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
 VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
 RENVOIE à l'article 231 pour : taxe sur les salaires
 RENVOIE à un décret pour : conditions et délais du versement
-décote IL FAUT taxe sur les salaires de l'année
-SI taxe sur les salaires de l'année > 1 200 € ET taxe sur les salaires de l'année ≤ 2 040 €
-  ALORS décote = 3/4 × (2 040 € − taxe sur les salaires de l'année)
+décote IL FAUT montant annuel de la taxe sur les salaires
+SI montant annuel de la taxe sur les salaires > 1 200 € ET montant annuel de la taxe sur les salaires ≤ 2 040 €
+  ALORS décote = 3/4 × (2 040 € − montant annuel de la taxe sur les salaires)
 SINON il n'y en a pas
 ```
 
@@ -76,10 +76,10 @@ LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
 VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
 RENVOIE à l'article 231 pour : taxe sur les salaires
 RENVOIE à un décret pour : conditions et délais du versement
-taxe sur les salaires à payer IL FAUT taxe sur les salaires de l'année ; décote
-SI taxe sur les salaires de l'année ≤ 1 200 €
+taxe sur les salaires due IL FAUT montant annuel de la taxe sur les salaires ; décote
+SI montant annuel de la taxe sur les salaires ≤ 1 200 €
   ALORS rien n'est dû
-SINON taxe sur les salaires à payer = taxe sur les salaires de l'année − décote
+SINON taxe sur les salaires due = montant annuel de la taxe sur les salaires − décote
 ```
 
 **Un texte ne dit que ce qu'il dit** (Léandre, 02/01/2027 : « si il faut ajouter des articles des articles s'ajoute mais on ajoute pas un sens
@@ -89,6 +89,10 @@ français typé. La notice dit 2025, et reste à 2025 : qu'elle continue de valo
 traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVANT » : une somme calculée n'entre dans aucun autre calcul tant que ce
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
 brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
+
+**Ce qu'est un montant pour un texte se dit aussi en français typé** : « décote EST calcul de report (II, B, 3 : case K) », avec l'endroit qui le dit.
+Les français typés sont dans `sources/equivalence/regles/`, un fichier par règle. Le module en sort tout le Rust, les types compris : rien ne s'en écrit à
+la main. Un morceau qui manque en Rust veut dire que le français typé n'est pas fini : on retourne au texte.
 
 **Une décision de l'éditeur entre comme un texte, par son français typé, et n'est écrite nulle part ailleurs.** La D18 devient la fonction
 `regle_a_appliquer`, que toute règle datée consulte : sans elle, la règle ne rend rien. Les versions d'une règle se suivent dans un même fichier,

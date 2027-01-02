@@ -1,0 +1,9 @@
+SELON code général des impôts, article 1679
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
+VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
+RENVOIE à l'article 231 pour : taxe sur les salaires
+RENVOIE à un décret pour : conditions et délais du versement
+taxe sur les salaires due IL FAUT montant annuel de la taxe sur les salaires ; décote
+SI montant annuel de la taxe sur les salaires ≤ 1 200 €
+  ALORS rien n'est dû
+SINON taxe sur les salaires due = montant annuel de la taxe sur les salaires − décote

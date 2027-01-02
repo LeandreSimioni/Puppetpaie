@@ -1,0 +1,11 @@
+SELON notice du formulaire 2502-SD, année 2025, II, B, 2 à 4
+LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt
+VALABLE pour année de la taxe : 2025
+montant annuel de la taxe sur les salaires EST calcul de report (II, B, 3 : ligne I)
+décote EST calcul de report (II, B, 3 : case K)
+taxe sur les salaires due EST calcul intermédiaire (II, B, 4 : l'abattement s'applique après)
+taxe sur les salaires exigible EST montant net de l'impôt dû (II, B, 3 : case M)
+POUR CHAQUE base imposable, montant net de l'impôt dû, calcul intermédiaire, calcul de report
+AVANT LE CALCUL SUIVANT
+chacun IL FAUT lui-même
+TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro
