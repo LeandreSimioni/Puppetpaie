@@ -2215,9 +2215,9 @@
     "impot": {"facons": ["impôt"]},
     "lire": {"facons": ["lu"]},
     "autre_logiciel": {"facons": ["autre logiciel"]},
-    "donnee": {"facons": ["donnée"]},
-    "a_jour": {"facons": ["à jour"]},
-    "continuer_de_valoir": {"facons": ["continue de valoir"]},
+    "nouvelle_valeur": {"facons": ["nouvelle valeur"]},
+    "connu": {"facons": ["connue"]},
+    "continuer_de_valoir": {"facons": ["reste applicable"]},
     "avertissement": {"facons": ["avertissement"]},
     "peremption": {"facons": ["péremption"]},
     "conge_sans_solde": {"facons": ["congé sans solde"]},
@@ -5130,7 +5130,7 @@
         "emetteur": "decision",
         "article": "D18",
         "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-        "phrases": ["Une donnée qui n'est plus"]
+        "phrases": ["En l'absence de nouvelle valeur"]
       },
       "absence_dans_l_anciennete": {
         "fichier": "atelier/reference/decisions-de-l-editeur.md",

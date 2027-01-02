@@ -1,6 +1,6 @@
 SELON décisions de l'éditeur, D18
 LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/decisions-de-l-editeur.md
-SIGNÉ le 31/12/2026
+SIGNÉ le 02/01/2027
 règle à appliquer IL FAUT règle valable ce jour-là ; règle finie avant ce jour-là ; règle suivante dans le logiciel
 SI règle valable ce jour-là
   ALORS règle à appliquer = celle-ci

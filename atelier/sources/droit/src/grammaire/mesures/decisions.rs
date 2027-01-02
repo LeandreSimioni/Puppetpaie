@@ -79,7 +79,7 @@ impl Lecteur<'_> {
             personnel_du_spectacle: self.operation(&t.personnel_du_spectacle, &[n("liste_officielle"), n("emplois_du_spectacle"), n("codes"), dsn.clone()], formules)?,
             emplois_du_mois: self.operation(&t.emplois_du_mois, &[n("plusieurs_contrats"), n("meme_metier"), n("un_seul_emploi")], formules)?,
             taux_lu_dans_une_dsn: self.operation(&t.taux_lu_dans_une_dsn, &[n("impot"), n("lire"), n("dernier"), dsn, n("autre_logiciel"), n("reception"), jour.clone(), REMUNERATION, paiement.clone()], formules)?,
-            periode_finie: self.operation(&t.periode_finie, &[n("donnee"), NIE, n("a_jour"), n("continuer_de_valoir"), n("avertissement"), n("peremption")], formules)?,
+            periode_finie: self.operation(&t.periode_finie, &[n("absence"), n("nouvelle_valeur"), n("dernier"), n("connu"), n("continuer_de_valoir"), n("avertissement"), n("peremption")], formules)?,
             absence_dans_l_anciennete: AbsenceDansLAnciennete {
                 compte: self.affirme(&t.absence_dans_l_anciennete, &[Lu::Regle(Regle::Sauf), LORSQUE, n("loi"), n("accord_collectif"), n("conge_sans_solde"), OUI_OU_NON, n("compter"), n("anciennete")], formules)?,
                 source: t.absence_dans_l_anciennete.clone(),
