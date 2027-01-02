@@ -194,6 +194,7 @@ pub const IL: &str = "il";
 pub const ELLE: &str = "elle";
 pub const CELUI: &str = "celui";
 pub const SON: &str = "son";
+const EMPLOYEUR: &str = "employeur";
 pub const MONTANT: &str = "montant";
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
@@ -583,7 +584,7 @@ impl Arbre {
     }
 
     /// Les noms d'une enumeration, un a un.
-    fn elements<'a>(&'a self, out: &mut Vec<&'a Arbre>) {
+    pub(crate) fn elements<'a>(&'a self, out: &mut Vec<&'a Arbre>) {
         match self {
             Arbre::Fait(Operation::Liste, p) => p.iter().for_each(|x| x.elements(out)),
             _ => out.push(self),
@@ -673,6 +674,75 @@ impl Arbre {
         }
     }
 
+    /// Les gens qu'une piece nomme, chacun par son nom.
+    pub(crate) fn gens(&self, langue: &Langue) -> Vec<String> {
+        match self {
+            Arbre::Mot(m, _) => langue.nom(m).filter(|n| n.est.is_some()).map(|_| m.clone()).into_iter().collect(),
+            Arbre::Nombre(_) => Vec::new(),
+            Arbre::Fait(_, p) => p.iter().flat_map(|x| x.gens(langue)).collect(),
+        }
+    }
+
+    /// Les employeurs qu'une condition de la regle enumere (« pour A, ou pour B et… »).
+    pub(crate) fn gens_d_une_condition(&self, langue: &Langue) -> Vec<String> {
+        match self {
+            Arbre::Fait(Operation::Si, p) => match p[0].ceux(langue) {
+                Some(g) if g.len() > 1 => p[0].gens(langue),
+                _ => p[1].gens_d_une_condition(langue),
+            },
+            Arbre::Fait(_, p) => p.iter().map(|x| x.gens_d_une_condition(langue)).find(|g| !g.is_empty()).unwrap_or_default(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn ceux(&self, langue: &Langue) -> Option<Vec<Arbre>> {
+        match self {
+            Arbre::Fait(Operation::Ou, p) => Some([p[0].ceux(langue)?, p[1].ceux(langue)?].concat()),
+            Arbre::Fait(Operation::Et, p) => p[0].ceux(langue),
+            Arbre::Fait(Operation::Pour, p) => {
+                let mut gens = Vec::new();
+                p[0].elements(&mut gens);
+                gens.iter().all(|x| x.qui_c_est(langue) == Some(EMPLOYEUR)).then(|| gens.into_iter().cloned().collect())
+            }
+            _ => None,
+        }
+    }
+
+    /// « la taxe due par A, B, et C lorsque… n'est exigible que… » : une condition, « celui que le texte nomme », et la taxe sans la liste.
+    pub(crate) fn sans_les_gens(&self, ceux_la: &Arbre, langue: &Langue) -> Arbre {
+        self.partout(&|a| {
+            let Arbre::Fait(Operation::Si, p) = a else { return None };
+            let gens = p[0].ceux(langue).filter(|g| g.len() > 1)?;
+            let de_la_liste = |x: &Arbre| {
+                let mut dits = Vec::new();
+                x.elements(&mut dits);
+                dits.iter().all(|d| gens.contains(d))
+            };
+            let suite = p[1].partout(&|x| match x {
+                Arbre::Fait(Operation::De | Operation::Avec, q) if de_la_liste(&q[1]) => Some(q[0].clone()),
+                _ => None,
+            });
+            Some(Arbre::Fait(Operation::Si, vec![ceux_la.clone(), suite].into()))
+        })
+    }
+
+    pub(crate) fn est_quelqu_un(&self, langue: &Langue) -> bool {
+        self.qui_c_est(langue).is_some()
+    }
+
+    /// Une personne ou un employeur, d'apres le vocabulaire ; d'une liste, ce qu'ils sont tous.
+    fn qui_c_est<'a>(&self, langue: &'a Langue) -> Option<&'a str> {
+        match self {
+            // « les syndicats et leurs unions mentionnes au titre III » : les uns et les autres.
+            Arbre::Fait(Operation::Liste, p) => {
+                let premier = p[0].qui_c_est(langue);
+                premier.filter(|q| p.iter().all(|x| x.qui_c_est(langue) == Some(*q)))
+            }
+            Arbre::Fait(Operation::De | Operation::Avec | Operation::Tel, p) => p[0].qui_c_est(langue),
+            _ => self.coeur().and_then(|n| langue.nom(n)).and_then(|n| n.est.as_deref()),
+        }
+    }
+
     /// Une piece qui nomme quelqu'un : un salarie, un employeur.
     fn nomme_quelqu_un(&self, langue: &Langue) -> bool {
         match self {
@@ -754,7 +824,7 @@ impl Arbre {
                 None => Ok(self.clone()),
             },
             // « les etablissements crees durant l'annee de leur creation », « chaque salarie, au titre de sa remuneration » : les leurs.
-            (O::Avec, [nom, suite @ Arbre::Fait(..)]) if nom.coeur().and_then(|n| langue.nom(n)).is_some_and(|n| n.est.is_some()) && suite.contient_le_mot(SON) && !suite.nomme_quelqu_un(langue) => {
+            (O::Avec, [nom, suite @ Arbre::Fait(..)]) if nom.est_quelqu_un(langue) && suite.contient_le_mot(SON) && !suite.nomme_quelqu_un(langue) => {
                 let nom = de(nom, &[])?;
                 let suite = de(suite, &[&nom])?;
                 Ok(Arbre::Fait(o, vec![nom, suite].into()))
@@ -924,7 +994,7 @@ impl Arbre {
         self.cherche(&|a| matches!(a, Arbre::Mot(m, _) if m == cherche))
     }
 
-    fn cherche(&self, est: &dyn Fn(&Arbre) -> bool) -> bool {
+    pub(crate) fn cherche(&self, est: &dyn Fn(&Arbre) -> bool) -> bool {
         est(self) || matches!(self, Arbre::Fait(_, p) if p.iter().any(|a| a.cherche(est)))
     }
 

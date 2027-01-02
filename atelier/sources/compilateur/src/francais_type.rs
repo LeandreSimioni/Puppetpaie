@@ -50,6 +50,10 @@ impl Noms {
     /// LE NOM QUE CES MOTS DESIGNENT : celui qui les dit tous ; sinon le seul que l'article dit en entier ailleurs (« son montant annuel »,
     /// quand il parle de la taxe sur les salaires) ; sinon le plus precis de ceux dont ils disent tous les mots, et ce qu'ils disent en plus.
     fn designe(&self, dit: &Arbre, sortes: &[&str], article: &[String]) -> Result<(&str, Vec<String>), String> {
+        // « employeur nommé par l'article 1679 A » : le nom est deja celui du module.
+        if let Some(n) = self.0.iter().find(|n| sortes.contains(&n.sorte.as_str()) && n.francais == dit.to_string()) {
+            return Ok((&n.francais, Vec::new()));
+        }
         let (centre, dits) = (coeur(dit), mots(dit));
         let possibles: Vec<(&Nom, &Vec<String>)> = self.0.iter().filter(|n| sortes.contains(&n.sorte.as_str())).filter_map(|n| n.lu.as_ref().filter(|(c, _)| Some(c.as_str()) == centre).map(|(_, m)| (n, m))).collect();
         let tous = |a: &[String], b: &[String]| a.iter().all(|m| b.contains(m));
@@ -85,6 +89,7 @@ struct Vaut<'a> {
 
 /// Une somme que le texte refait, et elle-meme avant lui.
 const CHACUN: &str = "chacun";
+const PART: &str = "part";
 const LUI_MEME: &str = "lui-même";
 
 struct Ecrit<'a> {
@@ -111,6 +116,22 @@ impl Ecrit<'_> {
 
     fn nom(&mut self, dit: &Arbre, sortes: &[&str]) -> String {
         let ecrit = dit.to_string().replace(['[', ']'], "");
+        // « la part exigible de la taxe due » : la taxe exigible.
+        let a_payer = |x: &Arbre| x.coeur().is_some_and(|c| self.langue.mots.iter().any(|(_, m)| m.mot == c && m.est.as_deref() == Some(A_PAYER)));
+        let entier = match dit {
+            Arbre::Fait(O::De, p) => match (&p[0], &p[1]) {
+                (Arbre::Fait(O::Avec, q), x) if q[0].to_string() == PART && a_payer(&q[1]) => {
+                    let nu = x.partout(&|a| match a {
+                        Arbre::Fait(O::Avec | O::De, r) if a_payer(&r[1]) => Some(r[0].clone()),
+                        _ => None,
+                    });
+                    Some(Arbre::Fait(O::Avec, vec![nu, q[1].clone()].into()))
+                }
+                _ => None,
+            },
+            _ => None,
+        };
+        let dit = entier.as_ref().filter(|e| self.noms.designe(e, sortes, &self.article).is_ok()).unwrap_or(dit);
         match self.noms.designe(dit, sortes, &self.article) {
             Ok((nom, en_plus)) => {
                 if !en_plus.is_empty() {
@@ -326,14 +347,17 @@ impl Langue {
             let fin = Zone::lue(&format!("{}-{:0>2}-{:0>2}", a, m.to_string(), j.to_string()), JourIso).valeur()?;
             article.depuis.filter(|debut| fin < *debut).map(|_| fin)
         };
-        for PhraseLue { ecrite, lecture, .. } in &phrases {
+        let ceux_la = Arbre::Mot(format!("employeur nommé par {}", article.numero.as_ref().map_or("ce texte".to_string(), |n| format!("l'article {}", n))), None);
+        let dites: Vec<Option<Arbre>> = phrases.iter().map(|p| p.lecture.as_ref().ok().map(|l| l.regle.sans_les_gens(&ceux_la, self))).collect();
+        for (PhraseLue { ecrite, lecture, .. }, dite) in phrases.iter().zip(&dites) {
             match lecture {
                 Ok(l) => {
+                    let regle = dite.as_ref().unwrap_or(&l.regle);
                     if let Some(fin) = finie(&l.regle) {
                         ecrit.a_relire.push(format!("plus aucun effet après le {} : « {} »", fin.jj_mm_aaaa(), ecrite));
                         continue;
                     }
-                    if !ecrit.pas(&l.regle, &[], &mut pas) {
+                    if !ecrit.pas(regle, &[], &mut pas) {
                         // Ce qu'on doit faire, ou peut faire, ne change aucun montant ; tout le reste compte.
                         if l.regle.contient(O::Doit) || l.regle.contient(O::Permis) {
                             ecrit.a_relire.push(format!("une obligation, sans calcul : « {} »", ecrite));
@@ -355,6 +379,10 @@ impl Langue {
             }
         }
         tete.extend(renvois.iter().map(|r| format!("RENVOIE {}", r)));
+        // Ceux que le texte nomme un a un ont un seul nom, et leur liste est celle du texte.
+        for (p, _) in phrases.iter().zip(&dites).filter(|(_, d)| d.as_ref().is_some_and(|d| d.cherche(&|a| *a == ceux_la))) {
+            tete.push(format!("QUI {} : {}", ceux_la, p.nommes.clone().unwrap_or_else(|| format!("{} lesquels", A_COMPLETER))));
+        }
         tete.extend(non_lues.iter().map(|p| format!("{} : {}", A_COMPLETER, p)));
         // Chaque chose calculee a son francais type ; « rien n'est du » vaut pour toutes.
         let mut rendues: Vec<(&Arbre, bool)> = Vec::new();
@@ -433,7 +461,7 @@ impl Ecrit<'_> {
     fn tete(&mut self, a: &Article) -> Vec<String> {
         let numero = a.numero.iter().map(|n| format!(", article {}", n)).collect::<String>();
         let jusque = a.fin.and_then(|f| f.veille().ok()).map(|j| j.jj_mm_aaaa());
-        // Un texte qui raisonne par annee (« son montant annuel ») se date par l'annee de ce dont il parle.
+        // Un texte qui raisonne par annee (« son montant annuel ») et vaut des annees entieres se date par l'annee de ce dont il parle.
         let par_an = self.article.iter().any(|m| annee(m));
         let regarde = self.noms.0.iter().filter(|n| n.sorte == "annee").find(|n| n.lu.as_ref().is_some_and(|(_, m)| m.iter().all(|x| annee(x) || self.article.contains(x)))).filter(|_| par_an);
         let Some(depuis) = a.depuis.map(|j| j.jj_mm_aaaa()) else {
@@ -441,9 +469,8 @@ impl Ecrit<'_> {
         };
         let jours = format!("à partir du {}{}", depuis, jusque.iter().map(|j| format!(" jusqu'au {}", j)).collect::<String>());
         let entieres = depuis.starts_with("01/01/") && jusque.iter().all(|j| j.starts_with("31/12/"));
-        let valable = match regarde {
-            Some(n) if entieres => format!("VALABLE pour {} {}", n.francais, jours),
-            Some(n) => format!("VALABLE pour {} : {} laquelle ? Le fichier dit : {}", n.francais, A_COMPLETER, jours),
+        let valable = match regarde.filter(|_| entieres) {
+            Some(n) => format!("VALABLE pour {} {}", n.francais, jours),
             None => format!("VALABLE {}", jours),
         };
         vec![format!("SELON {}{}", a.texte, numero), format!("LIEN {}", a.lien), valable]

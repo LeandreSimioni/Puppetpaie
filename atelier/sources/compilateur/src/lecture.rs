@@ -129,6 +129,19 @@ impl<'a> Table<'a> {
         out
     }
 
+    /// Les mots qui enumerent ces gens-la, tous, avec leurs conditions.
+    fn nommes(&self, gens: &[String]) -> Option<String> {
+        let n = self.morceaux.len();
+        let tous = |l: &Lecture| {
+            let ceux = l.regle.gens(self.langue);
+            l.regle.est_quelqu_un(self.langue) && gens.iter().all(|g| ceux.contains(g))
+        };
+        let lus = (0..n).flat_map(|i| (i + 1..=n).map(move |j| (i, j))).filter(|(i, j)| self.cases[*i][*j].values().any(|c| c.keys().any(tous)));
+        let (i, j) = lus.max_by_key(|(i, j)| j - i)?;
+        let debut = (i..j).find(|k| !["par", "le", "les", "la", "l'"].contains(&self.morceaux[*k].mot.as_str()))?;
+        Some(self.texte(debut, j).to_string())
+    }
+
     fn est_une_partie(&self, k: usize) -> bool {
         self.langue.mots.iter().any(|(facons, m)| m.est.as_deref() == Some(PARTIE) && facons.iter().any(|f| f.len() == 1 && s_ecrit(&m.nature, &f[0], &self.morceaux[k].mot)))
     }
@@ -457,6 +470,8 @@ pub(crate) struct PhraseLue {
     pub ecrite: String,
     pub lecture: Result<Lecture, Refus>,
     pub renvois: Vec<String>,
+    /// Ceux que la phrase enumere, tels qu'elle les dit : « les associations, les mutuelles lorsqu'elles… ».
+    pub nommes: Option<String>,
 }
 
 /// Ce dont les phrases d'avant ont parle, la derniere d'abord : ce que « il », « ce montant » reprennent.
@@ -558,7 +573,9 @@ impl Langue {
                     l.sans_effet.append(&mut ecartes);
                     l
                 });
-                lues.push(PhraseLue { ecrite: table.texte(0, p.len()).to_string(), lecture, renvois: table.renvois() });
+                let gens = lecture.as_ref().ok().map(|l| l.regle.gens_d_une_condition(self)).filter(|g| g.len() > 1);
+                let nommes = gens.and_then(|g| table.nommes(&g));
+                lues.push(PhraseLue { ecrite: table.texte(0, p.len()).to_string(), lecture, renvois: table.renvois(), nommes });
             }
         }
         lues

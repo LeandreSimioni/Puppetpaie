@@ -213,9 +213,9 @@ sans terme dit, vaut toujours.
 | Ligne | Où il la prend |
 |---|---|
 | `SELON`, `LIEN` | le fichier officiel : il les recopie |
-| `VALABLE` | les dates du fichier ; la phrase, quand le texte raisonne par année ou par jour de versement |
+| `VALABLE` | les dates du fichier, toujours : un article vaut à la date où on le lit, tant que le fichier ne dit pas qu'il a fini |
 | `RENVOIE` | la phrase : « visée à l'article 231 », et ce qui s'y rapporte |
-| `QUI` | la phrase : ceux que le texte nomme |
+| `QUI` | la phrase : les employeurs qu'elle énumère, avec ses propres mots, conditions comprises ; ils prennent un seul nom (« employeur nommé par l'article… ») |
 | `EST`, `POUR CHAQUE`, `AVANT LE CALCUL SUIVANT` | la phrase, et elle seule |
 | `IL FAUT` | se déduit du calcul |
 | `SI`, `ALORS`, `SINON`, `TOUJOURS` | la phrase ; chaque nom y est celui d'un type (`equivalence/mots.json`) |
