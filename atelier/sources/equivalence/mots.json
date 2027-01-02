@@ -18,11 +18,9 @@
 
   {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition", "du_logiciel": true},
 
-  {"rust": "JourDeVersement", "francais": "jour de versement des rémunérations", "sorte": "jour"},
   {"rust": "MontantAnnuelDeLaTaxe", "francais": "montant annuel de la taxe sur les salaires", "sorte": "montant"},
   {"rust": "TaxeSurLesSalairesDue", "francais": "taxe sur les salaires due", "sorte": "montant"},
   {"rust": "TaxeSurLesSalairesExigible", "francais": "taxe sur les salaires exigible", "sorte": "montant"},
-  {"rust": "AbattementDeLAnnee", "francais": "abattement de l'année", "sorte": "montant"},
   {"rust": "EmployeurDeLArticle1679A", "francais": "employeur nommé par l'article 1679 A", "sorte": "condition"},
   {"rust": "DecoteDeLaTaxe", "francais": "décote", "sorte": "montant"},
 

@@ -5,7 +5,12 @@ use crate::mots::{variable_de, Mots, Sorte};
 use crate::rust::{CE_JOUR, CHACUN};
 use std::collections::{BTreeMap, BTreeSet};
 
-type Regle<'a> = (&'a str, Formule);
+/// Son module, et sa premiere version ; `seule`, elle n'en a pas d'autre.
+pub(crate) struct Regle<'a> {
+    pub module: &'a str,
+    pub f: Formule,
+    pub seule: bool,
+}
 
 /// Une fonction en train de s'ecrire : ce que la paie lui donne, ses lignes, les sommes deja faites, celles en cours.
 #[derive(Default)]
@@ -14,6 +19,8 @@ struct Suite {
     lignes: String,
     faites: BTreeSet<String>,
     en_cours: BTreeSet<String>,
+    /// Les regles dont le texte ne dit pas quel jour il regarde, et qui changent un jour.
+    changent: BTreeSet<String>,
 }
 
 impl Mots {
@@ -22,17 +29,17 @@ impl Mots {
         let somme = |t: &str| self.du_type(t).map(|m| m.sorte == Sorte::Montant);
         let mut demandees = BTreeSet::new();
         let mut rendues: BTreeMap<&str, &Regle> = BTreeMap::new();
-        for r in regles.iter().filter(|(_, f)| f.rend != CHACUN) {
-            demandees.extend(r.1.recoit.iter().map(String::as_str));
-            if somme(&r.1.rend)? {
-                if let Some((autre, _)) = rendues.insert(&r.1.rend, r) {
-                    return Err(format!("{} et {} rendent la même somme", autre, r.0));
+        for r in regles.iter().filter(|r| r.f.rend != CHACUN) {
+            demandees.extend(r.f.recoit.iter().map(String::as_str));
+            if somme(&r.f.rend)? {
+                if let Some(autre) = rendues.insert(&r.f.rend, r) {
+                    return Err(format!("{} et {} rendent la même somme", autre.module, r.module));
                 }
             }
         }
         let mut s = String::new();
         for t in rendues.keys().chain(demandees.iter().filter(|t| !rendues.contains_key(*t))) {
-            if somme(t)? && regle_par(regles, t)?.is_none() && !rendues.get(t).is_some_and(|(_, f)| f.ecrite()) {
+            if somme(t)? && regle_par(regles, t)?.is_none() && !rendues.get(t).is_some_and(|r| r.f.ecrite()) {
                 s += &format!("impl PasseTelleQuelle for {} {{}}\n", t);
             }
         }
@@ -41,13 +48,25 @@ impl Mots {
             self.fait(regles, &rendues, t, &mut suite)?;
             let v = variable_de(t);
             let du = match regle_par(regles, t)? {
-                Some((_, f)) if !f.avant_le_suivant => v.clone(),
+                Some(r) if !r.f.avant_le_suivant => v.clone(),
                 _ => format!("{}.montant()", v),
             };
+            let jour = self.le_jour(t, &mut suite)?;
             let donne: Vec<String> = suite.donne.iter().map(|(v, t)| format!("{}: {}", v, t)).collect();
-            s += &format!("\n/// Tout le calcul : {}.\npub fn {}({}) -> socle::echec::R<(socle::grandeurs::Montant, Compte)> {{\n    compte(|compte| {{\n{}        Ok({})\n    }})\n}}\n", self.du_type(t)?.francais, v, donne.join(", "), suite.lignes, du);
+            s += &format!("\n/// Tout le calcul : {}.\npub fn {}({}) -> socle::echec::R<(socle::grandeurs::Montant, Compte)> {{\n    compte(|compte| {{\n{}{}        Ok({})\n    }})\n}}\n", self.du_type(t)?.francais, v, donne.join(", "), jour, suite.lignes, du);
         }
         Ok(s)
+    }
+
+    /// Un texte qui ne change pas vaut tous les jours de l'annee : l'annee suffit. S'il change un jour, il doit dire de quelle annee.
+    fn le_jour(&self, t: &str, suite: &mut Suite) -> Result<String, String> {
+        let annee = suite.donne.iter().find(|(_, t)| self.du_type(t).is_ok_and(|m| m.sorte == Sorte::Annee)).map(|(v, _)| v.clone());
+        let Some(annee) = annee.filter(|_| suite.donne.contains_key(CE_JOUR.0)) else { return Ok(String::new()) };
+        if let Some(r) = suite.changent.first() {
+            return Err(format!("{} : son texte change un jour, et « {} » se compte à l'année ; il doit dire de quelle année", r, self.du_type(t)?.francais));
+        }
+        suite.donne.remove(CE_JOUR.0);
+        Ok(format!("        let {} = {}.jour();\n", CE_JOUR.0, annee))
     }
 
     /// Cette somme, prete a servir.
@@ -64,12 +83,13 @@ impl Mots {
         } else {
             let regle = regle_par(regles, t)?;
             let rendue = match rendues.get(t) {
-                Some((module, f)) => {
+                Some(r) => {
+                    let f = &r.f;
                     for d in &f.recoit {
                         self.fait(regles, rendues, d, suite)?;
                     }
-                    let donne: Vec<String> = regarde(f, suite).into_iter().chain(f.recoit.iter().map(|d| variable_de(d))).collect();
-                    Some((format!("{}::{}({})", module, v, donne.join(", ")), f.ecrite()))
+                    let donne: Vec<String> = regarde(r, suite).into_iter().chain(f.recoit.iter().map(|d| variable_de(d))).collect();
+                    Some((format!("{}::{}({})", r.module, v, donne.join(", ")), f.ecrite()))
                 }
                 None => {
                     suite.donne.insert(v.clone(), format!("Calcule<{}>", t));
@@ -82,11 +102,11 @@ impl Mots {
                     Some((r, _)) => format!("        let {} = {}.telle_quelle(compte)?;\n", v, r),
                     None => format!("        let {} = {}.telle_quelle();\n", v, v),
                 },
-                (rendue, Some((module, f))) => {
+                (rendue, Some(par)) => {
                     let calculee = rendue.map(|(r, _)| format!("        let {} = {}.a_regler(compte)?;\n", v, r)).unwrap_or_default();
-                    let donne: Vec<String> = regarde(f, suite).into_iter().chain([v.clone()]).collect();
-                    let prise = if f.avant_le_suivant { "pour_le_calcul_suivant" } else { "montant" };
-                    format!("{}        let {} = {}::{}({}).{}(compte)?;\n", calculee, v, module, variable_de(CHACUN), donne.join(", "), prise)
+                    let donne: Vec<String> = regarde(par, suite).into_iter().chain([v.clone()]).collect();
+                    let prise = if par.f.avant_le_suivant { "pour_le_calcul_suivant" } else { "montant" };
+                    format!("{}        let {} = {}::{}({}).{}(compte)?;\n", calculee, v, par.module, variable_de(CHACUN), donne.join(", "), prise)
                 }
             };
             suite.lignes += &lignes;
@@ -97,10 +117,15 @@ impl Mots {
 }
 
 /// Le jour ou l'annee que son texte regarde, que la paie donne.
-fn regarde(f: &Formule, suite: &mut Suite) -> Option<String> {
-    let (v, t) = match &f.validite {
+fn regarde(r: &Regle, suite: &mut Suite) -> Option<String> {
+    let (v, t) = match &r.f.validite {
         Validite::Jours { jour: Some(t), .. } | Validite::Annee(t, _) => (variable_de(t), t.as_str()),
-        Validite::Jours { jour: None, .. } => (CE_JOUR.0.to_string(), CE_JOUR.1),
+        Validite::Jours { jour: None, jusque, .. } => {
+            if jusque.is_some() || !r.seule {
+                suite.changent.insert(r.module.to_string());
+            }
+            (CE_JOUR.0.to_string(), CE_JOUR.1)
+        }
         Validite::Signee(_) => return None,
     };
     suite.donne.insert(v.clone(), t.to_string());
@@ -109,10 +134,10 @@ fn regarde(f: &Formule, suite: &mut Suite) -> Option<String> {
 
 /// La regle de « chacun » qui vise cette somme : de tout ce qu'elle nomme, les textes disent qu'elle en est.
 fn regle_par<'a, 'b>(regles: &'a [Regle<'b>], t: &str) -> Result<Option<&'a Regle<'b>>, String> {
-    let est = |famille: &String| regles.iter().flat_map(|(_, f)| &f.est).any(|(s, d, _)| s == t && d == famille);
-    let mut visent = regles.iter().filter(|(_, f)| f.rend == CHACUN && f.vise.iter().all(|noms| noms.iter().any(est)));
+    let est = |famille: &String| regles.iter().flat_map(|r| &r.f.est).any(|(s, d, _)| s == t && d == famille);
+    let mut visent = regles.iter().filter(|r| r.f.rend == CHACUN && r.f.vise.iter().all(|noms| noms.iter().any(est)));
     match (visent.next(), visent.next()) {
-        (Some(a), Some(b)) => Err(format!("{} et {} règlent la même somme, et aucun texte ne dit lequel d'abord", a.0, b.0)),
+        (Some(a), Some(b)) => Err(format!("{} et {} règlent la même somme, et aucun texte ne dit lequel d'abord", a.module, b.module)),
         (un, _) => Ok(un),
     }
 }

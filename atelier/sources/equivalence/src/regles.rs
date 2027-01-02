@@ -2,6 +2,7 @@
 
 use crate::formule::{Formule, Pas, Validite};
 use crate::mots::{Mots, Sorte};
+use crate::suite::Regle;
 use std::collections::BTreeSet;
 use std::path::Path;
 
@@ -21,7 +22,8 @@ impl Mots {
             if let Some(f) = regle.first().filter(|f| self.du_type(&f.rend).is_ok_and(|m| m.sorte == Sorte::Choix)) {
                 dehors += &format!("pub use {}::{};\n", nom, crate::mots::variable_de(&f.rend));
             }
-            lues.extend(regle.into_iter().next().map(|f| (nom.as_str(), f)));
+            let seule = regle.len() == 1;
+            lues.extend(regle.into_iter().next().map(|f| Regle { module: nom, f, seule }));
         }
         let mut types = String::new();
         for nom in noms {

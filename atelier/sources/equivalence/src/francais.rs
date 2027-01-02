@@ -194,22 +194,28 @@ impl<'a> Lecteur<'a> {
             Validite::Signee(l.jour()?)
         } else {
             l.il_faut("VALABLE ")?;
-            let annee = if l.a("pour ") { l.nom(|s| s == Sorte::Annee).ok() } else { None };
-            if let Some(de) = annee {
-                l.il_faut(" : ")?;
-                let annee = std::mem::take(&mut l.reste).to_string();
-                if annee.len() != 4 || !annee.chars().all(|c| c.is_ascii_digit()) {
-                    return Err(format!("« {} » n'est pas une année", annee));
+            let regarde = if l.a("pour ") { Some(l.nom(|s| s == Sorte::Annee || s == Sorte::Jour)?) } else { None };
+            let a_l_annee = regarde.as_ref().is_some_and(|t| mots.du_type(t).is_ok_and(|m| m.sorte == Sorte::Annee));
+            match regarde {
+                Some(de) if a_l_annee && l.a(" : ") => {
+                    let annee = std::mem::take(&mut l.reste).to_string();
+                    if annee.len() != 4 || !annee.chars().all(|c| c.is_ascii_digit()) {
+                        return Err(format!("« {} » n'est pas une année", annee));
+                    }
+                    Validite::Annee(de, annee)
                 }
-                Validite::Annee(de, annee)
-            } else {
-                let jour = l.nom(|s| s == Sorte::Jour).ok();
-                if jour.is_some() {
-                    l.il_faut(" ")?;
+                jour => {
+                    if jour.is_some() {
+                        l.il_faut(" ")?;
+                    }
+                    l.il_faut("à partir du ")?;
+                    let depuis = l.jour()?;
+                    let jusque = if l.a(" jusqu'au ") { Some(l.jour()?) } else { None };
+                    if a_l_annee && !(depuis.ends_with("-01-01") && jusque.iter().all(|j| j.ends_with("-12-31"))) {
+                        return Err("un texte qui regarde l'année vaut des années entières".to_string());
+                    }
+                    Validite::Jours { jour, depuis, jusque }
                 }
-                l.il_faut("à partir du ")?;
-                let depuis = l.jour()?;
-                Validite::Jours { jour, depuis, jusque: if l.a(" jusqu'au ") { Some(l.jour()?) } else { None } }
             }
         };
         if l.reste.is_empty() { Ok(validite) } else { Err(format!("« {} » est de trop", l.reste)) }

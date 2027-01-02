@@ -84,10 +84,12 @@ La décote de la taxe sur les salaires, dans l'article 1679 du code général de
 ```
 SELON code général des impôts, article 1679
 LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
-VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
+VALABLE pour année de la taxe à partir du 01/01/2014
 RENVOIE à l'article 231 pour : taxe sur les salaires
 RENVOIE à un décret pour : conditions et délais du versement
 décote IL FAUT montant annuel de la taxe sur les salaires
+SI montant annuel de la taxe sur les salaires ≤ 1 200 €
+  ALORS rien n'est dû
 SI montant annuel de la taxe sur les salaires > 1 200 € ET montant annuel de la taxe sur les salaires ≤ 2 040 €
   ALORS décote = 3/4 × (2 040 € − montant annuel de la taxe sur les salaires)
 SINON il n'y en a pas
@@ -111,7 +113,9 @@ la main. Un morceau qui manque en Rust veut dire que le français typé n'est pa
 la plus ancienne d'abord : c'est ainsi que l'on sait s'il y en a une suivante. Et aucune somme ne se prend sans recevoir les avertissements.
 **Le module écrit aussi l'enchaînement** : une seule fonction par somme à payer, qui appelle les règles dans l'ordre. Ce que chacune demande dit qui
 passe avant, et ce que chaque texte vise dit quel arrondi va où ; une somme qu'aucun texte n'arrondit passe telle quelle. Qui branche donne ce que la paie sait, et reçoit la
-somme, chaque étape avec son texte, et les avertissements. « Rien n'est dû » arrête le compte ; « il n'y en a pas » le laisse continuer.
+somme, chaque étape avec son texte, et les avertissements. Un texte qui raisonne par année se date par l'année (« au titre d'une année »), pas par son entrée en
+vigueur ; l'année suffit alors, et le module refuse un texte qui change un jour sans dire de quelle année. « Rien n'est dû » arrête le compte ; « il n'y en a pas » le laisse continuer.
+**Quand ce qui sort est confus, on relit d'abord le texte** : il est souvent plus clair que notre typé.
 **On ajoute ce qu'un texte dit, jamais ce qu'on en comprend.** Un morceau qui manque se cherche dans un autre texte, et entre sous le nom de ce texte.
 Que la décote se retire de la taxe, c'est le commentaire officiel (BOFiP, BOI-TPS-TS-30, § 360) qui l'écrit : elle « réduit le montant de la taxe ». Si aucun texte ne le dit, c'est une
 décision, que Léandre signe.
