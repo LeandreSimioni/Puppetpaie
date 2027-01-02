@@ -1,0 +1,6 @@
+SELON BOFiP, BOI-TPS-TS-30, § 360
+LIEN https://bofip.impots.gouv.fr/bofip/6686-PGP.html/identifiant=BOI-TPS-TS-30-20200624
+VALABLE à partir du 24/06/2020
+RENVOIE à l'article 1679 du code général des impôts pour : franchise et décote
+taxe sur les salaires due IL FAUT montant annuel de la taxe sur les salaires ; décote
+TOUJOURS taxe sur les salaires due = montant annuel de la taxe sur les salaires − décote

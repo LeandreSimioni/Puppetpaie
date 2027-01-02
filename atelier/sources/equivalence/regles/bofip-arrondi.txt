@@ -1,0 +1,8 @@
+SELON BOFiP, BOI-TPS-TS-30, § 150, 240 et 250
+LIEN https://bofip.impots.gouv.fr/bofip/6686-PGP.html/identifiant=BOI-TPS-TS-30-20200624
+VALABLE à partir du 24/06/2020
+montant annuel de la taxe sur les salaires EST taxe due par l'employeur (§ 360 : montant annuel de la taxe due)
+POUR CHAQUE taxe due par l'employeur
+AVANT LE CALCUL SUIVANT
+chacun IL FAUT lui-même
+TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro
