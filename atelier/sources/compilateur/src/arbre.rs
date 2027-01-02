@@ -673,6 +673,15 @@ impl Arbre {
         }
     }
 
+    /// Une piece qui nomme quelqu'un : un salarie, un employeur.
+    fn nomme_quelqu_un(&self, langue: &Langue) -> bool {
+        match self {
+            Arbre::Mot(m, _) => langue.nom(m).is_some_and(|n| n.est.is_some()),
+            Arbre::Nombre(_) => false,
+            Arbre::Fait(_, p) => p.iter().any(|x| x.nomme_quelqu_un(langue)),
+        }
+    }
+
     /// « il », « son », « ce », « celui » : chacun devient ce dont le texte vient de parler, qui s'accorde avec lui. Ce que rien
     /// ne nomme reste tel quel, et se voit.
     pub(crate) fn reprises(&self, connus: &[&Arbre], langue: &Langue) -> Result<Arbre, String> {
@@ -744,6 +753,18 @@ impl Arbre {
                 Some(s) => Ok(Arbre::Fait(O::De, vec![de(nom, &[])?, (*s).clone()].into())),
                 None => Ok(self.clone()),
             },
+            // « les etablissements crees durant l'annee de leur creation », « chaque salarie, au titre de sa remuneration » : les leurs.
+            (O::Avec, [nom, suite @ Arbre::Fait(..)]) if nom.coeur().and_then(|n| langue.nom(n)).is_some_and(|n| n.est.is_some()) && suite.contient_le_mot(SON) && !suite.nomme_quelqu_un(langue) => {
+                let nom = de(nom, &[])?;
+                let suite = de(suite, &[&nom])?;
+                Ok(Arbre::Fait(o, vec![nom, suite].into()))
+            }
+            // « l'annee de leur creation et les deux annees suivantes » : la meme annee, redite.
+            (O::Liste, [a, Arbre::Fait(O::Apres, q)]) if q[0] == *a => {
+                let a = de(a, &[])?;
+                let apres = Arbre::Fait(O::Apres, vec![a.clone(), q[1].clone()].into());
+                Ok(Arbre::Fait(o, vec![a, apres].into()))
+            }
             // « les associations et leurs groupements » : ceux des associations. « A, B et leurs groupements » : ceux de B, ou des deux ? Il se voit.
             (O::Liste, [a, b]) if b.contient_le_mot(SON) => {
                 let a = de(a, &[])?;

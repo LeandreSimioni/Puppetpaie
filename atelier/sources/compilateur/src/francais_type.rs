@@ -8,6 +8,8 @@ use crate::mots::{annee, decoupe};
 use crate::notions::{coeur, mots};
 use officiel::article::Article;
 use rust_decimal::Decimal;
+use socle::piece::format::JourIso;
+use socle::piece::Zone;
 
 const A_COMPLETER: &str = "À COMPLÉTER";
 const RIEN_N_EST_DU: &str = "rien n'est dû";
@@ -318,9 +320,19 @@ impl Langue {
         let demi_monte = phrases.iter().filter_map(|p| p.lecture.as_ref().ok()).any(|l| l.regle.contient(O::DemiMonte));
         let mut ecrit = Ecrit { langue: self, noms: &noms, article: tous, demi_monte, recoit: Vec::new(), manque: Vec::new(), a_relire: article.notes.iter().map(|n| format!("note du fichier : {}", n)).collect() };
         let (mut pas, mut non_lues) = (Vec::new(), Vec::new());
+        // Une phrase finie avant que cette version de l'article ne commence n'y a plus d'effet.
+        let finie = |r: &Arbre| {
+            let (a, m, j) = finit(r)?;
+            let fin = Zone::lue(&format!("{}-{:0>2}-{:0>2}", a, m.to_string(), j.to_string()), JourIso).valeur()?;
+            article.depuis.filter(|debut| fin < *debut).map(|_| fin)
+        };
         for PhraseLue { ecrite, lecture, .. } in &phrases {
             match lecture {
                 Ok(l) => {
+                    if let Some(fin) = finie(&l.regle) {
+                        ecrit.a_relire.push(format!("plus aucun effet après le {} : « {} »", fin.jj_mm_aaaa(), ecrite));
+                        continue;
+                    }
                     if !ecrit.pas(&l.regle, &[], &mut pas) {
                         // Ce qu'on doit faire, ou peut faire, ne change aucun montant ; tout le reste compte.
                         if l.regle.contient(O::Doit) || l.regle.contient(O::Permis) {
@@ -356,6 +368,63 @@ impl Langue {
             regles.push(ecrit.regle(&tete, None, &pas));
         }
         Ok(Rendu { regles, a_relire: ecrit.a_relire })
+    }
+}
+
+/// « jusqu'au 31/12/2018 » : l'annee, le mois, le jour.
+type Date = (Decimal, Decimal, Decimal);
+
+/// Le dernier jour que dit une piece, s'il y en a un.
+fn jusqu_au(a: &Arbre) -> Option<Date> {
+    match a {
+        Arbre::Fait(O::Jusque, p) => match &p[0] {
+            Arbre::Fait(O::Date, d) => match &d[..] {
+                [Arbre::Nombre(j), Arbre::Nombre(m), Arbre::Nombre(a)] => Some((*a, *m, *j)),
+                _ => None,
+            },
+            _ => None,
+        },
+        Arbre::Fait(O::Non | O::Ou, _) => None,
+        Arbre::Fait(_, p) => p.iter().filter_map(jusqu_au).max(),
+        _ => None,
+    }
+}
+
+/// « l'annee du franchissement de ce seuil et les trois annees suivantes » : trois.
+fn annees_apres(a: &Arbre) -> Option<Decimal> {
+    match a {
+        Arbre::Fait(O::Liste, p) => match &p[..] {
+            [x, Arbre::Fait(O::Apres, q)] if q[0] == *x && x.contient(O::Ce) => match &q[1] {
+                Arbre::Fait(O::Mesure, m) => match &m[..] {
+                    [Arbre::Nombre(n), Arbre::Mot(u, _)] if annee(u) => Some(*n),
+                    _ => None,
+                },
+                _ => None,
+            },
+            _ => p.iter().find_map(annees_apres),
+        },
+        Arbre::Fait(_, p) => p.iter().find_map(annees_apres),
+        _ => None,
+    }
+}
+
+/// LE DERNIER JOUR OU UNE PHRASE A UN EFFET, quand ses propres mots le disent : « du 1er janvier 2015 au 31 decembre 2018, le taux est… » ;
+/// « qui, entre 2015 et 2018, depasse ce seuil garde… l'annee du depassement et les trois suivantes ». Un droit ne dans une periode, sans
+/// terme dit, vaut toujours.
+fn finit(regle: &Arbre) -> Option<Date> {
+    let Arbre::Fait(o, p) = regle else { return None };
+    match o {
+        O::Et => p.iter().map(finit).collect::<Option<Vec<_>>>()?.into_iter().max(),
+        O::Si => {
+            let du_cadre = match &p[0] {
+                Arbre::Fait(O::Et, c) => c.iter().filter(|x| matches!(x, Arbre::Fait(O::Jusque, _))).find_map(jusqu_au),
+                seul @ Arbre::Fait(O::Jusque, _) => jusqu_au(seul),
+                _ => None,
+            };
+            let de_l_effet = || Some((jusqu_au(&p[0])?.0 + annees_apres(&p[1])?, Decimal::from(12), Decimal::from(31)));
+            du_cadre.or_else(de_l_effet).or_else(|| finit(&p[1]))
+        }
+        _ => None,
     }
 }
 

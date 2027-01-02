@@ -162,20 +162,23 @@ décision, que Léandre signe.
    changées et gagnées se relisent une à une** : « lue » ne veut pas dire juste. Une seule phrase devenue fausse, et le lien se corrige ou s'enlève.
 6. On note ce qui reste, et on passe à la règle suivante.
 
-**L'article sert d'exemple, et ce qu'on ajoute sert à tous** (Léandre, 02/01/2027 : « c'est un exemple, mais il doit servir à la collectivité »). Le
-but est de lire l'article qu'on a devant soi ; le moyen est une règle de la langue, jamais un morceau de sa phrase. L'ordre ne s'inverse pas :
+**LA MÉTHODE, devant une phrase que le compilateur ne lit pas.** Léandre, 02/01/2027 : « on a un problème, on regarde à quel point c'est courant et on
+peut améliorer pour toutes ces occurrences ». Quatre gestes, toujours dans cet ordre :
 
-1. **On part d'un article**, et on cherche où la lecture s'arrête, en raccourcissant sa phrase jusqu'au plus petit morceau qui ne passe pas.
-2. **Avant de rien écrire, la question** : « Qu'est-ce qui manque, de manière générale, pour lire cet article ? » La réponse est un lien ou une structure
-   de la langue (« une condition glissée dans le sujet »), qu'on sait illustrer par des phrases d'autres textes.
-3. **On cherche la même tournure ailleurs**, dans tous les textes de loi déposés et dans les conventions livrées : ces phrases-là disent si la règle est
-   juste. **Puis on mesure avant**, sur le groupe de contrôle, sans l'article dont on est parti.
-4. **On écrit la règle générale**, puis on mesure de nouveau. **Elle a aidé d'autres textes : elle reste. Elle n'a aidé que l'article de départ : elle
-   s'enlève.** « On met dans le vocabulaire une partie de phrase et pile ça nous sort ce qu'on veut […] C'est interdit. »
-   **Un mot qui manque au vocabulaire s'ajoute toujours**, autant qu'il en faut, et rien que des mots : un nom, un verbe, le nom d'un code. Une phrase perdue
-   se regarde aussi : si elle était lue de travers, la voir signalée est un progrès.
-5. **Un texte ambigu attend.** Nous écrivons son français typé nous-mêmes, et le compilateur y reviendra quand on saura le tailler mieux. Un article
-   mieux lu sans l'être entièrement est déjà un progrès.
+1. **Le problème.** On raccourcit la phrase jusqu'au plus petit morceau qui ne passe pas, et on dit ce qui manque à la langue, pas à l'article.
+2. **Est-ce courant ?** On cherche la même tournure dans tous les textes de loi déposés et dans les conventions livrées. On compte les phrases qui
+   l'emploient, et combien se lisent déjà.
+3. **On améliore pour toutes ces phrases.** La règle dit la tournure avec ses variantes, jamais un morceau de la phrase de départ. Un mot simple qui manque
+   au vocabulaire s'ajoute toujours.
+4. **On recompte**, sur ces phrases et sur le groupe de contrôle, sans l'article de départ. D'autres textes se lisent mieux : la règle reste. Seul
+   l'article de départ passe : elle s'enlève, et nous écrivons son français typé nous-mêmes.
+
+*L'exemple.* Le 1679 A bute sur « l'année du franchissement de ce seuil ainsi que des trois années suivantes ». Ce qui manque : un nombre d'années
+« suivantes » désigne des années précises, pas une durée. C'est courant : 62 phrases emploient une tournure de cette famille, dont « durant l'année de leur
+création et les deux années civiles suivantes ». La règle s'écrit donc pour toutes : l'année, le mois, le jour, et ceux qui suivent.
+
+Une phrase qui cesse de se lire se regarde aussi : si elle était lue de travers, la voir signalée est un progrès. L'article est un exemple, « mais il doit
+servir à la collectivité » ; mieux lu sans l'être entièrement, c'est déjà un progrès, et ce qui reste ambigu attend.
 
 **Quand on s'occupe du compilateur, on ne s'occupe que de lui** (Léandre, 02/01/2027 : « Ça touche pas le logiciel »). On ne fabrique que le
 compilateur et on ne juge que ses lectures ; le logiciel entier ne se vérifie pas, ni pendant ni à la fin de ce travail.
@@ -202,6 +205,10 @@ compilateur lui-même qui va jusqu'au français typé.
 petit, on va l'améliorer, modèle après modèle », « il y aura de moins en moins de non traduits ».
 
 **On ne touche alors ni au module, ni aux règles déjà branchées : seulement au compilateur.**
+
+**Une phrase finie ne laisse rien à compléter.** Quand les dates d'une phrase disent que son dernier effet précède la version de l'article qu'on lit, le
+compilateur la met de côté et l'écrit (« plus aucun effet après le 31/12/2021 »). Il le tire des dates, jamais d'une liste. Un droit né dans une période,
+sans terme dit, vaut toujours.
 
 | Ligne | Où il la prend |
 |---|---|
