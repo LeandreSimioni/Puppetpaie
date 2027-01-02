@@ -266,7 +266,7 @@ mod tests {
     #[test]
     fn l_apprenti_ne_cotise_qu_au_dela_de_la_moitie_du_smic() {
         let decembre = Periode::du_mois(jour("2026-12-01").mois_civil());
-        let smic = socle::grandeurs::lu::norme::<Par<Montant, Heures>>("12.51").unwrap();
+        let smic = socle::grandeurs::lu::norme::<Par<Smic, Heures>>("12.51").unwrap();
         let e = exoneration(jour("2026-09-01"), &decembre, smic).unwrap();
         assert_eq!((e.plafond, e.csg_au_dela), (euros("948.68"), true));
         assert_eq!(e.au_dela(euros("1200.00")), euros("251.32"));

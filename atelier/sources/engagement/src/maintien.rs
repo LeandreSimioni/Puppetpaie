@@ -1090,7 +1090,7 @@ mod tests {
         assert_eq!((sous, calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::Accident, ij.principe_accident.plafond.depuis).unwrap().nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
         assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
-        let pass = m("48060");
+        let pass = socle::grandeurs::lu::en_texte::<PlafondDeLaSecuriteSociale>("48060").unwrap();
         // 2 487,39 : 81,77 par jour ; 60 % = 49,06 ; 80 % = 65,41, ramené au gain net de 79 % = 64,60.
         assert_eq!(montants_d_accident(m("2487.39"), pass, ij).unwrap(), (j("49.06"), j("64.60")));
         // 5 000 : le salaire journalier pris au plafond, 108,62.

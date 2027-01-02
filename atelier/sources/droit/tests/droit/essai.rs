@@ -5,7 +5,7 @@
 //! `atelier/reference/sources/kali-3090-titres-vii-x-xi-annexes-20260924.md`).
 
 use droit::essai::{au_dela, plafond};
-use droit::fiche::{StatutConventionnel as S, IDCC_3090};
+use droit::fiche::{Statut, StatutConventionnel as S, IDCC_3090};
 use droit::natures::NatureDeContrat as N;
 use socle::date::{Jour, PeriodeOuverte};
 
@@ -18,27 +18,27 @@ fn la_periode_d_essai_ne_depasse_pas_ce_que_le_texte_permet() {
     let d = crate::outils::jours;
 
     // Un CDD de six mois au plus : un jour par semaine, deux semaines au plus.
-    let jules = plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-06-30"))), Some(S::AgentDeMaitrise), false, Some(&IDCC_3090)).unwrap();
+    let jules = plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-06-30"))), Some(S::AgentDeMaitrise), Statut::Technicien, Some(&IDCC_3090)).unwrap();
     assert_eq!(jours(jules.clone()), Some(d(14)));
     let dit = au_dela(d(30), jules.as_ref()).unwrap();
     assert!(dit.detail().contains("1242-10") && dit.texte().contains("14 jours"), "{:?}", dit);
     assert!(au_dela(d(14), jules.as_ref()).is_none());
-    assert_eq!(jours(plafond(&cdd, &du(j("2026-03-02"), Some(j("2026-03-22"))), None, false, None).unwrap()), Some(d(3)));
-    assert_eq!(jours(plafond(&cddu, &du(j("2026-11-20"), Some(j("2026-11-22"))), None, true, Some(&IDCC_3090)).unwrap()), Some(d(0)));
+    assert_eq!(jours(plafond(&cdd, &du(j("2026-03-02"), Some(j("2026-03-22"))), None, Statut::Technicien, None).unwrap()), Some(d(3)));
+    assert_eq!(jours(plafond(&cddu, &du(j("2026-11-20"), Some(j("2026-11-22"))), None, Statut::Artiste, Some(&IDCC_3090)).unwrap()), Some(d(0)));
     // Plus de six mois : un jour par semaine, un mois au plus.
-    assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-07-20"))), None, false, None).unwrap()), Some(d(27)));
-    assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-12-31"))), None, false, None).unwrap()), Some(d(31)));
+    assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-07-20"))), None, Statut::Technicien, None).unwrap()), Some(d(27)));
+    assert_eq!(jours(plafond(&cdd, &du(j("2026-01-12"), Some(j("2026-12-31"))), None, Statut::Technicien, None).unwrap()), Some(d(31)));
     // Un CDD sans terme : sa duree minimale n'est pas dite, rien ne se juge.
-    assert_eq!(plafond(&cdd, &du(j("2026-01-12"), None), None, false, None).unwrap(), None);
+    assert_eq!(plafond(&cdd, &du(j("2026-01-12"), None), None, Statut::Technicien, None).unwrap(), None);
 
     // Un CDI : deux mois pour un employe, trois pour un agent de maitrise, quatre pour un cadre ; un artiste de la 3090,
     // deux mois ; sans classement, rien.
     let cdi_du = du(j("2026-01-12"), None);
-    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Employe06), false, None).unwrap()), Some(d(59)));
-    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::AgentDeMaitrise), false, None).unwrap()), Some(d(90)));
-    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Cadre04), false, None).unwrap()), Some(d(120)));
-    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Cadre04), true, Some(&IDCC_3090)).unwrap()), Some(d(59)));
-    assert_eq!(plafond(&cdi, &cdi_du, None, false, None).unwrap(), None);
-    let cadre = plafond(&cdi, &cdi_du, Some(S::Cadre04), false, None).unwrap();
+    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Employe06), Statut::Technicien, None).unwrap()), Some(d(59)));
+    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::AgentDeMaitrise), Statut::Technicien, None).unwrap()), Some(d(90)));
+    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Cadre04), Statut::Technicien, None).unwrap()), Some(d(120)));
+    assert_eq!(jours(plafond(&cdi, &cdi_du, Some(S::Cadre04), Statut::Artiste, Some(&IDCC_3090)).unwrap()), Some(d(59)));
+    assert_eq!(plafond(&cdi, &cdi_du, None, Statut::Technicien, None).unwrap(), None);
+    let cadre = plafond(&cdi, &cdi_du, Some(S::Cadre04), Statut::Technicien, None).unwrap();
     assert!(au_dela(d(121), cadre.as_ref()).unwrap().detail().contains("1221-19"));
 }

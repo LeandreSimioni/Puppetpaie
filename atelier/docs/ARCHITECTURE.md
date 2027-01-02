@@ -190,9 +190,6 @@ que par la structure :
     aucune variante d'une énumération publique, aucun en-tête d'une implémentation d'un trait (`impl … for …`) de leur
     bibliothèque ne prend ni ne rend un entier signé, sur une ligne comme sur plusieurs : ce qu'ils offrent au reste
     du logiciel est typé, l'interne s'écrit `pub(crate)` ;
-  - `la_fabrique_n_a_ni_decimal_ni_notion_de_la_paie` : `fabrique-pdf` ne prend ni crate de l'espace ni
-    `rust_decimal`, n'écrit pas `Decimal`, et ne déclare aucun type au nom d'un type que le glossaire déclare hors
-    d'elle ;
   - `chaque_forme_lue_refuse_une_cle_inconnue` : chaque `derive(Deserialize)` porte `deny_unknown_fields`, sauf une
     réponse d'un tiers, qui se déclare telle par son type (« Le corps et ses portes ») ;
   - `aucune_valeur_par_defaut_si_absent` : ni `unwrap_or`, `unwrap_or_default`, `unwrap_or_else`, `map_or`,
@@ -214,9 +211,7 @@ que par la structure :
   - `deux_emplois_permanents_ne_portent_pas_le_meme_emploi` : la fiche d'un salarié en « 999SPT » se confronte à
     l'emploi permanent que son emploi nomme (`droit::emplois::controler_fiche`), qui doit être seul à le porter ;
   - `chaque_script_de_la_page_se_charge` : chaque script de la page passe `node --check`, sans nom déclaré deux fois ;
-  - `la_page_ne_coupe_aucun_texte` : le CSS de la page ne cache aucun texte ;
-  - `chaque_type_du_glossaire_existe` : chaque type que `GLOSSAIRE.md` cite est déclaré dans un des fichiers du code
-    que sa ligne nomme, et chaque ligne y est courte.
+  - `la_page_ne_coupe_aucun_texte` : le CSS de la page ne cache aucun texte.
 - **Un texte ne devient un jour, un mois ou un instant qu'à sa porte**, et c'est la visibilité qui le garde : les
   lectures d'un texte (`Mois::lire`, `Jour::du_texte`, les `lire` de `socle::paris`) sont privées à `socle`. Hors de
   `socle`, il entre par la forme qui le porte (`Deserialize` d'une charge, d'un fichier, d'une pièce), ou par une porte

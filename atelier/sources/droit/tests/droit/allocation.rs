@@ -6,12 +6,12 @@
 use droit::allocation::allocation;
 use droit::emplois::AnnexeChomage;
 use socle::grandeurs::lu::en_texte;
-use socle::grandeurs::{Heures, Montant};
+use socle::grandeurs::{Heures, Montant, SalaireDeReferenceDuChomage};
 
 #[test]
 fn l_exemple_6_du_guide_donne_64_78_euros() {
     let t = allocation().unwrap();
-    let sr: Montant = en_texte("18000").unwrap();
+    let sr: SalaireDeReferenceDuChomage = en_texte("18000").unwrap();
     let nht: Heures = en_texte("800").unwrap();
     let plafond: Montant = en_texte("1000").unwrap();
     let e = t.estimer(&t.sur_douze_mois(AnnexeChomage::Viii), sr, nht, plafond);
@@ -25,8 +25,8 @@ fn l_exemple_6_du_guide_donne_64_78_euros() {
 fn l_exemple_7_du_guide_ramene_8000_euros_a_11918_36() {
     use droit::allocation::SalaireAnnuel;
     let sar = SalaireAnnuel::de(&droit::allocation::allocation().unwrap(), crate::outils::jours(365), crate::outils::jours(120)).unwrap();
-    let sr: Montant = en_texte("8000").unwrap();
-    assert_eq!(sar.du_salaire(sr), en_texte::<Montant>("11918.36").unwrap());
+    let sr: SalaireDeReferenceDuChomage = en_texte("8000").unwrap();
+    assert_eq!(sar.du_salaire(sr), en_texte::<SalaireDeReferenceDuChomage>("11918.36").unwrap());
 }
 
 /// Les periodes indemnisees (annexes VIII et X, art. 3 §3 et §4) : un conge maternite de 120 jours hors contrat compte

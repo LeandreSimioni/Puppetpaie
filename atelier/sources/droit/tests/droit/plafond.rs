@@ -1,4 +1,5 @@
-use socle::grandeurs::{Heures, Jours, Montant, NonNul};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, PlafondDeLaSecuriteSociale};
+use droit::fiche::Statut;
 use droit::plafond::{plafond_urssaf, Pss};
 use socle::date::{Jour, Periode};
 use socle::mois::{Annee, Mois};
@@ -10,6 +11,11 @@ use crate::outils::l_annee;
 /// Le montant qu'un exemple ecrit.
 fn montant(t: &str) -> Montant {
     socle::grandeurs::lu::en_texte(t).unwrap()
+}
+
+/// Le plafond qu'un exemple ecrit.
+fn plafond(t: &str) -> PlafondDeLaSecuriteSociale {
+    PlafondDeLaSecuriteSociale::dit(montant(t))
 }
 
 /// Le plafond de chaque annee de la table.
@@ -43,14 +49,14 @@ fn jours_du_contrat(debut: Jour, duree: u32) -> Vec<Jour> {
 }
 
 /// L'oracle du texte, ecrit sans le moteur. `t` : la table du bareme ; `debut` et `duree` : le contrat.
-fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journees: &[Jour]) -> Result<Montant, ()> {
+fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journees: &[Jour]) -> Result<PlafondDeLaSecuriteSociale, ()> {
     let pss = |a: Annee| t.get(&a).copied().ok_or(());
     if artiste && duree < 5 {
         if journees.is_empty() {
             return Err(());
         }
         // Arrete du 24/01/1975, art. 3, al. 2 : 12 x le plafond horaire par journee de travail accomplie.
-        let mut total = Montant::ZERO;
+        let mut total = PlafondDeLaSecuriteSociale::ZERO;
         for x in journees {
             total += pss(x.annee())?.horaire() * socle::grandeurs::lu::en_texte::<Heures>("12").unwrap();
         }
@@ -63,7 +69,7 @@ fn oracle(t: &HashMap<Annee, Pss>, debut: Jour, duree: u32, artiste: bool, journ
     for x in jours_du_contrat(debut, duree) {
         *par_mois.entry(x.mois_civil()).or_default() += 1;
     }
-    let mut total = Montant::ZERO;
+    let mut total = PlafondDeLaSecuriteSociale::ZERO;
     for (m, n) in par_mois {
         let a = m.annee();
         let jours = |n: usize| Jours::du_compte(socle::compte::Compte::de(0..n));
@@ -95,7 +101,7 @@ fn la_grille_depuis_le_texte() {
                         for artiste in [true, false] {
                             cas += 1;
                             let voulu = oracle(&t, debut, duree, artiste, &journees);
-                            let lu = plafond_urssaf(&du_au(debut, fin), artiste, &pss, &journees);
+                            let lu = plafond_urssaf(&du_au(debut, fin), if artiste { Statut::Artiste } else { Statut::Technicien }, &pss, &journees);
                             match (&voulu, &lu) {
                                 (Ok(v), Ok(l)) => assert_eq!(l, v, "{:?}->{:?} {} cachets, artiste {}", debut, fin, c, artiste),
                                 (Err(()), Err(m)) if journees.is_empty() && artiste && duree < 5 => {
@@ -118,11 +124,11 @@ fn bornes_incluses_et_exemples_des_bulletins() {
     let t = table();
     let pss = pss_depuis_table(&t);
     // FAVART 24/05/2026 : un jour, une journee -> 30 x 12 = 360.
-    let r = plafond_urssaf(&Periode::du_jour(j("2026-05-24")), true, &pss, &[j("2026-05-24")]).unwrap();
-    assert_eq!(r, montant("360"));
+    let r = plafond_urssaf(&Periode::du_jour(j("2026-05-24")), Statut::Artiste, &pss, &[j("2026-05-24")]).unwrap();
+    assert_eq!(r, plafond("360"));
     // FAVART 13-22/05/2026 : dix jours, un jour travaille, 4005 x 10 / 31 (R. 242-2, I, al. 3).
-    let r = plafond_urssaf(&du_au(j("2026-05-13"), j("2026-05-22")), true, &pss, &[j("2026-05-15")]).unwrap();
-    assert_eq!(r, montant("1291.94"));
+    let r = plafond_urssaf(&du_au(j("2026-05-13"), j("2026-05-22")), Statut::Artiste, &pss, &[j("2026-05-15")]).unwrap();
+    assert_eq!(r, plafond("1291.94"));
 }
 
 /// LA REGULARISATION SUR L'ANNEE, UN CUMUL PAR ASSIETTE (CSS R. 242-2, II ; BOSS, assiette generale, § 1220-1230 et
@@ -136,14 +142,14 @@ fn la_regularisation_cumule_chaque_assiette_sur_sa_base_et_ses_paies() {
     use droit::plafond::{assiettes_plafonnees, AnneeAnterieure, Plafonnement, PorteesParLaPaie, Regularisees, RemunerationsRegularisees};
     // Une paie : ses remunerations, son plafond, les assiettes qu'elle porte ; rend ses assiettes regularisees et les
     // ajoute a l'annee (une paie d'intermittent n'applique que la tranche 1 et la part abattue de la CSG).
-    let payer = |annee: &mut AnneeAnterieure, cotisations: &str, brut: &str, plafond: &str, portees: PorteesParLaPaie| -> Regularisees {
-        let r = RemunerationsRegularisees { cotisations: montant(cotisations), brut: montant(brut) };
-        let a = assiettes_plafonnees(r, montant(plafond), &Plafonnement::Regularise(*annee)).unwrap().regularisees;
+    let payer = |annee: &mut AnneeAnterieure, cotisations: &str, brut: &str, le_plafond: &str, portees: PorteesParLaPaie| -> Regularisees {
+        let r = RemunerationsRegularisees { cotisations: montant(cotisations), qui_s_abat: montant(brut) };
+        let a = assiettes_plafonnees(r, plafond(le_plafond), &Plafonnement::Regularise(*annee)).unwrap().regularisees;
         let appliquees = match portees {
             PorteesParLaPaie::Toutes => a,
             PorteesParLaPaie::SecuriteSociale => Regularisees { t1: a.t1, abattue_csg: a.abattue_csg, ..Regularisees::ZERO },
         };
-        annee.ajouter(portees, r, montant(plafond), appliquees);
+        annee.ajouter(portees, r, plafond(le_plafond), appliquees);
         a
     };
     let intermittent = PorteesParLaPaie::SecuriteSociale;
@@ -181,7 +187,7 @@ fn la_limite_de_la_prevoyance_se_compte_sur_l_annee() {
     let pile = droit::contexte::socle_livre_au(&l_annee("2026").premier_jour()).unwrap().unwrap();
     let limite = &droit::grammaire::calculs().unwrap().mesures.limite_de_la_prevoyance;
     let pass = pile.plafond_securite_sociale.annuel();
-    assert_eq!(pass, montant("48060"));
+    assert_eq!(pass, plafond("48060"));
     assert_eq!(limite.de(pass, montant("24000")), montant("3244"));
     assert_eq!(limite.de(pass, montant("200000")), montant("5767"));
 

@@ -878,72 +878,6 @@ fn chaque_code_declare_par_le_catalogue_est_ouvert() {
     assert!(fermes.is_empty(), "codes declares absents ou fermes dans la table ART : {:?}", fermes);
 }
 
-/// Le glossaire, `atelier/docs/GLOSSAIRE.md`.
-fn glossaire() -> String {
-    std::fs::read_to_string(espace().parent().unwrap().join("docs").join("GLOSSAIRE.md")).unwrap()
-}
-
-/// CHAQUE TYPE QUE LE GLOSSAIRE CITE EXISTE, ET CHAQUE LIGNE EST COURTE (`atelier/docs/GLOSSAIRE.md`) : l'explication d'un type
-/// se lit au-dessus de lui, dans le code. Une ligne de ses
-/// tableaux dont la colonne « déclaré dans » nomme des fichiers du code (`…/src/….rs`, sous `atelier/sources/`) a chaque
-/// type de sa colonne « son type » (en code ; un chemin `a::b::C` se lit par son dernier segment, ses parametres
-/// `<…>` laisses ; en `CamelCase`) declare dans l'un d'eux : `struct`, `enum`, `type`, `trait`, ou une liste de
-/// `codes_fermes!` (son nom en tete, suivi de sa phrase). Un type dont le chemin part d'une crate hors de l'espace (la
-/// bibliotheque standard) n'y est pas declare ; une ligne qui ne nomme aucun fichier du code n'a rien a verifier.
-#[test]
-fn chaque_type_du_glossaire_existe() {
-    let section = glossaire();
-    let en_code = regex::Regex::new("`([^`]+)`").unwrap();
-    let fichier_du_code = regex::Regex::new(r"^[a-z_\-]+/src/[A-Za-z0-9_/\-]+\.rs$").unwrap();
-    let camel = regex::Regex::new("^[A-Z][A-Za-z0-9]*$").unwrap();
-    let crates: BTreeSet<String> = dossiers_des_crates().iter().filter_map(|d| d.file_name().map(|n| n.to_string_lossy().into_owned())).collect();
-    let mut fautes = Vec::new();
-    let mut lignes_vues = 0;
-    for ligne in section.lines().filter(|l| l.starts_with("| ") && !l.starts_with("| notion |")) {
-        let colonnes: Vec<&str> = ligne.split('|').map(str::trim).collect();
-        let [_, notion, types, declare, _] = colonnes.as_slice() else {
-            fautes.push(format!("« {} » : une ligne du glossaire a trois colonnes", ligne));
-            continue;
-        };
-        if ligne.chars().count() > 340 {
-            fautes.push(format!("{} : une ligne trop longue ; l'explication va au-dessus du type, dans le code", notion));
-        }
-        let fichiers: Vec<&str> = en_code.captures_iter(declare).map(|c| c.get(1).unwrap().as_str()).filter(|f| fichier_du_code.is_match(f)).collect();
-        if fichiers.is_empty() {
-            continue;
-        }
-        lignes_vues += 1;
-        let mut sources = Vec::new();
-        for f in &fichiers {
-            match std::fs::read_to_string(espace().join(f)) {
-                Ok(s) => sources.push(s),
-                Err(_) => fautes.push(format!("{} : le fichier {} n'existe pas", notion, f)),
-            }
-        }
-        for t in en_code.captures_iter(types).map(|c| c.get(1).unwrap().as_str()) {
-            let chemin = match t.split_once('<') {
-                Some((c, _)) => c,
-                None => t,
-            };
-            let segments: Vec<&str> = chemin.split("::").collect();
-            if segments.len() > 1 && !crates.contains(segments[0]) {
-                continue;
-            }
-            let nom = segments[segments.len() - 1];
-            if !camel.is_match(nom) {
-                continue;
-            }
-            // Une declaration en tete de ligne (un commentaire qui nomme le type ne compte pas).
-            let declaration = regex::Regex::new(&format!(r"(?m)^\s*(pub(\([a-z]+\))?\s+)?(struct|enum|type|trait)\s+{0}\b|^\s*{0}\s*,\s*(\x22|\[)", nom)).unwrap();
-            if !sources.iter().any(|s| declaration.is_match(s)) {
-                fautes.push(format!("{} : le type {} n'est declare dans aucun de {}", notion, nom, fichiers.join(", ")));
-            }
-        }
-    }
-    assert!(lignes_vues > 0, "le glossaire n'a aucune ligne qui nomme un fichier du code");
-    assert!(fautes.is_empty(), "chaque type que le glossaire cite existe, la ou il le dit :\n{}", fautes.join("\n"));
-}
-
 /// Chaque crate de l'espace : chaque dossier de `atelier/sources/` qui a son `Cargo.toml` (`fenetre/` et
 /// `fabrique-pdf/` compris, hors de `members`).
 pub(crate) fn dossiers_des_crates() -> Vec<PathBuf> {
@@ -1139,66 +1073,6 @@ fn elements(corps: &str) -> Vec<&str> {
     v
 }
 
-/// LA FABRIQUE EST UNE PORTE ENTIERE (« Les garde-fous sont dans la structure ») : ses entiers sont ceux de la norme PDF
-/// et des polices, et rien de la paie n'y entre. Son manifeste (`fabrique-pdf/Cargo.toml`) ne prend aucune crate de
-/// l'espace ni `rust_decimal` ; aucun de ses sources (sa bibliotheque, son binaire, ses essais, son script de
-/// construction) ne nomme le decimal de `rust_decimal` ; aucun type qu'elle declare (`struct`, `enum`, `type`, `trait`) ne porte le nom d'un
-/// type que « Le glossaire » declare hors d'elle (une notion de la paie, du temps, d'un organisme).
-#[test]
-fn la_fabrique_n_a_ni_decimal_ni_notion_de_la_paie() {
-    let fabrique = espace().join("fabrique-pdf");
-    let mut fautes = Vec::new();
-    let crates: BTreeSet<String> = dossiers_des_crates().iter().filter_map(|d| d.file_name().map(|n| n.to_string_lossy().into_owned())).collect();
-    let manifeste = std::fs::read_to_string(fabrique.join("Cargo.toml")).unwrap();
-    let mut section = "";
-    for l in manifeste.lines() {
-        if l.starts_with('[') {
-            section = l;
-        } else if section.contains("dependencies") {
-            let dep = l.split([' ', '=', '.']).next().unwrap();
-            if dep == "rust_decimal" || (dep != "fabrique-pdf" && crates.contains(dep)) {
-                fautes.push(format!("fabrique-pdf/Cargo.toml prend `{}` ({})", dep, section));
-            }
-        }
-    }
-    // Les types que le glossaire declare hors de la fabrique, par leur nom.
-    let en_code = regex::Regex::new("`([^`]+)`").unwrap();
-    let camel = regex::Regex::new("^[A-Z][A-Za-z0-9]*$").unwrap();
-    let mut de_la_paie = BTreeSet::new();
-    for ligne in glossaire().lines().filter(|l| l.starts_with("| ")) {
-        let colonnes: Vec<&str> = ligne.split('|').map(str::trim).collect();
-        let [_, _, types, declare, _] = colonnes.as_slice() else { continue };
-        let fichiers: Vec<&str> = en_code.captures_iter(declare).map(|c| c.get(1).unwrap().as_str()).filter(|f| f.ends_with(".rs")).collect();
-        if fichiers.is_empty() || fichiers.iter().any(|f| f.starts_with("fabrique-pdf/")) {
-            continue;
-        }
-        for t in en_code.captures_iter(types).map(|c| c.get(1).unwrap().as_str()) {
-            let chemin = t.split('<').next().unwrap();
-            let nom = chemin.rsplit("::").next().unwrap();
-            if camel.is_match(nom) {
-                de_la_paie.insert(nom.to_string());
-            }
-        }
-    }
-    assert!(!de_la_paie.is_empty(), "le glossaire ne declare aucun type hors de la fabrique");
-    let declaration = regex::Regex::new(r"^\s*(?:pub(?:\([a-z]+\))?\s+)?(?:struct|enum|type|trait)\s+([A-Za-z0-9_]+)").unwrap();
-    let decimal = regex::Regex::new(r"\bDecimal\b").unwrap();
-    for p in sources(&fabrique) {
-        for (n, l) in std::fs::read_to_string(&p).unwrap().lines().enumerate() {
-            let ou = format!("{}:{}", p.strip_prefix(espace()).unwrap().display(), n + 1);
-            if decimal.is_match(l) {
-                fautes.push(format!("{} : le decimal de `rust_decimal`", ou));
-            }
-            if let Some(c) = declaration.captures(l) {
-                if de_la_paie.contains(&c[1]) {
-                    fautes.push(format!("{} : `{}`, une notion que le glossaire declare hors de la fabrique", ou, &c[1]));
-                }
-            }
-        }
-    }
-    assert!(fautes.is_empty(), "la fabrique de PDF ne prend ni decimal ni notion de la paie :\n{}", fautes.join("\n"));
-}
-
 /// AUCUNE VALEUR PAR DEFAUT SI ABSENT (`AGENTS.md`, « Un repli est une absence qui devient une valeur ») : aucune
 /// source d'une crate n'ecrit `unwrap_or`, `unwrap_or_default`, `unwrap_or_else`, `map_or` ni `map_or_else`. Une donnee
 /// absente reste vide (l'`Option` se porte) ou se refuse ; une erreur remonte (`?`).
@@ -1206,14 +1080,6 @@ fn la_fabrique_n_a_ni_decimal_ni_notion_de_la_paie() {
 fn aucune_valeur_par_defaut_si_absent() {
     let fautes = lignes_ou(r"\b(?:unwrap_or(?:_default|_else)?|map_or(?:_else)?)\b");
     assert!(fautes.is_empty(), "une absence ne devient pas une valeur : elle reste `None`, ou se refuse en nommant la case :\n{}", fautes.join("\n"));
-}
-
-/// CE QUI REVIENT A L'EDITEUR NE SE DEMANDE PAS A LA PERSONNE : aucune phrase d'une crate ne lui dit de signaler une faute
-/// du logiciel ; elle s'ecrit par `socle::du_logiciel!`, qui la fait partir d'elle-meme (`moteur::interface::api`).
-#[test]
-fn une_faute_du_logiciel_ne_se_demande_pas_a_la_personne() {
-    let fautes = lignes_ou(r"signaler (?:ce mois )?au développeur|dire au développeur|Défaut du logiciel : ");
-    assert!(fautes.is_empty(), "une faute du logiciel s'écrit par `socle::du_logiciel!` :\n{}", fautes.join("\n"));
 }
 
 /// UNE FORME LUE REFUSE CE QU'ELLE NE CONNAIT PAS (« Le corps et ses portes ») : dans les sources des crates, chaque

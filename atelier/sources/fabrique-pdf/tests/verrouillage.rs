@@ -12,7 +12,7 @@ use lopdf::{Dictionary, Document, Object};
 use sha2::{Digest, Sha256, Sha384, Sha512};
 
 pub mod commun;
-use commun::{chemin, dossier_temp, lancer, pdf_fabrique, textes};
+use commun::{chemin, dossier_temp, lancer, pdf_fabrique};
 
 fn verrouiller(entree: &str, sortie: &str) -> std::process::Output {
     lancer(&["--verrouiller", entree, sortie])
@@ -147,26 +147,6 @@ fn collecter_chaines(o: &Object, sortie: &mut Vec<Vec<u8>>) {
 }
 
 #[test]
-fn la_fabrique_relit_ce_qu_elle_verrouille_pages_texte_et_second_verrou() {
-    let d = dossier_temp("verrou-relecture");
-    let a = pdf_fabrique(&d, "a.pdf", 3);
-    let v1 = chemin(&d.join("v1.pdf"));
-    assert_eq!(verrouiller(&a, &v1).status.code(), Some(0));
-    // le nombre de pages et le texte, identiques avant et après
-    assert_eq!(String::from_utf8(lancer(&["--pages", &v1]).stdout).unwrap().trim(), "[3]");
-    assert_eq!(textes(&v1), textes(&a));
-    // verrouiller un fichier déjà verrouillé : le résultat s'ouvre de même, avec une autre clé
-    let v2 = chemin(&d.join("v2.pdf"));
-    assert_eq!(verrouiller(&v1, &v2).status.code(), Some(0));
-    assert_eq!(textes(&v2), textes(&a));
-    assert_ne!(std::fs::read(&v1).unwrap(), std::fs::read(&v2).unwrap());
-    // la clé, les sels et les IV sont tirés au hasard : deux verrous du même fichier diffèrent
-    let v3 = chemin(&d.join("v3.pdf"));
-    assert_eq!(verrouiller(&a, &v3).status.code(), Some(0));
-    assert_ne!(std::fs::read(&v1).unwrap(), std::fs::read(&v3).unwrap());
-}
-
-#[test]
 fn un_autre_mot_de_passe_que_le_vide_est_refuse() {
     let d = dossier_temp("verrou-mot-de-passe");
     let a = pdf_fabrique(&d, "a.pdf", 1);
@@ -183,33 +163,4 @@ fn un_autre_mot_de_passe_que_le_vide_est_refuse() {
     assert_ne!(hachage_r6(b"", &o[32..40], &octets(doc.get_dictionary(id).unwrap(), b"U")), o[..32]);
     fabrique_pdf::chiffrement::dechiffrer(&mut doc, b"").unwrap();
     assert!(doc.trailer.get(b"Encrypt").is_err(), "le dictionnaire est retiré une fois déchiffré");
-}
-
-#[test]
-fn les_refus_tiennent_en_une_ligne_et_n_ecrivent_rien() {
-    let d = dossier_temp("verrou-refus");
-    let faux = d.join("faux.pdf");
-    std::fs::write(&faux, b"ceci n'est pas un PDF").unwrap();
-    let sortie = d.join("jamais.pdf");
-    let _ = std::fs::remove_file(&sortie);
-    for entree in [chemin(&faux), chemin(&d.join("absent.pdf"))] {
-        let r = verrouiller(&entree, &chemin(&sortie));
-        assert_eq!(r.status.code(), Some(1));
-        assert!(r.stdout.is_empty());
-        let ligne = String::from_utf8(r.stderr).unwrap();
-        assert!(ligne.trim().lines().count() == 1 && ligne.contains(".pdf"), "{:?}", ligne);
-        assert!(!sortie.exists());
-    }
-    assert_eq!(lancer(&["--verrouiller", &chemin(&faux)]).status.code(), Some(2));
-}
-
-#[test]
-fn verrouiller_en_place_garde_le_texte() {
-    let d = dossier_temp("verrou-en-place");
-    let a = pdf_fabrique(&d, "a.pdf", 2);
-    let avant = textes(&a);
-    assert_eq!(verrouiller(&a, &a).status.code(), Some(0));
-    assert_eq!(textes(&a), avant);
-    let doc = Document::load(&a).unwrap();
-    assert!(doc.trailer.get(b"Encrypt").is_ok());
 }

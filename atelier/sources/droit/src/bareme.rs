@@ -2313,15 +2313,15 @@ mod tests_risques_atmp {
             ..Default::default()
         };
         let (t210, t165) = (socle::grandeurs::lu::tapee::<Taux>("2,1").unwrap(), socle::grandeurs::lu::tapee::<Taux>("1,65").unwrap());
-        let t = taux_atmp_de_l_annee(&ligne("921CC", t210), a25, Some(&s26), false).unwrap().unwrap();
+        let t = taux_atmp_de_l_annee(&ligne("921CC", t210), a25, Some(&s26), AlsaceMoselle::si(false)).unwrap().unwrap();
         assert_eq!(t.valeur.map(socle::texte::pourcent).as_deref(), Some("2,10 %"));
-        assert!(taux_atmp_de_l_annee(&ligne("921CC", t210), a26, Some(&s26), false).unwrap().is_err());
+        assert!(taux_atmp_de_l_annee(&ligne("921CC", t210), a26, Some(&s26), AlsaceMoselle::si(false)).unwrap().is_err());
         // Pas encore notifie, il continue de valoir (fiche 863 ; decision D18).
-        assert_eq!(taux_atmp_applique(&ligne("921CC", t210), a26, Some(&s26), false).unwrap().unwrap().valeur, Some(t210));
-        assert_eq!(taux_atmp_applique(&ligne("921CC", t210), an("2027"), Some(&s26), false).unwrap().unwrap().valeur, Some(t210));
-        assert_eq!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), false).unwrap().unwrap().valeur.map(socle::texte::pourcent).as_deref(), Some("1,65 %"));
-        assert!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), true).unwrap().is_err());
-        assert!(taux_atmp_de_l_annee(&crate::fiche::TauxAtmp { valeur: Some(t165), ..Default::default() }, a26, Some(&s26), false).is_none());
+        assert_eq!(taux_atmp_applique(&ligne("921CC", t210), a26, Some(&s26), AlsaceMoselle::si(false)).unwrap().unwrap().valeur, Some(t210));
+        assert_eq!(taux_atmp_applique(&ligne("921CC", t210), an("2027"), Some(&s26), AlsaceMoselle::si(false)).unwrap().unwrap().valeur, Some(t210));
+        assert_eq!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), AlsaceMoselle::si(false)).unwrap().unwrap().valeur.map(socle::texte::pourcent).as_deref(), Some("1,65 %"));
+        assert!(taux_atmp_de_l_annee(&ligne("923AD", t165), a26, Some(&s26), AlsaceMoselle::si(true)).unwrap().is_err());
+        assert!(taux_atmp_de_l_annee(&crate::fiche::TauxAtmp { valeur: Some(t165), ..Default::default() }, a26, Some(&s26), AlsaceMoselle::si(false)).is_none());
     }
 }
 

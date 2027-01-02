@@ -476,7 +476,7 @@ fn le_contrat_dit_chaque_frais_entier_a_cote_du_brut() {
         let numero = socle::forme::lire_texte("\"FU1.27.01\"", "le numéro du test").unwrap();
         let v = documents::avenant::valeurs_de_la_paie(&ctx, &documents::avenant::ent_du_mois(&ctx, le_mois(mois)), p, Some(&numero)).unwrap();
         let dit = |m: Marqueur| v.get(&m).cloned().expect("ce que le contrat dit").replace('\u{a0}', " ");
-        (dit(Marqueur::RemunerationBrut), dit(Marqueur::RemunerationDetail), dit(Marqueur::RemunerationHorsBrut), p.brut)
+        (dit(Marqueur::RemunerationBrut), dit(Marqueur::RemunerationDetail), dit(Marqueur::RemunerationHorsBrut), p.brut.montant())
     };
     let nuitees = |dates: Value| json!([{"rubrique": "nuitee", "quantite": {"unites": 2}, "taux": 71.33, "dates": dates}]);
     let entier = |hors: &str| ("300,00".to_string(), "2 cachets de représentation à 150,00 €".to_string(), hors.to_string());

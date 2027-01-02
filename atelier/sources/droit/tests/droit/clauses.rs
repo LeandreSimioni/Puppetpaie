@@ -1,3 +1,4 @@
+use socle::conditions::DureeIndeterminee;
 use droit::clauses as c;
 
 /// Les textes d'une echeance, leurs mots et leurs noms.
@@ -36,11 +37,11 @@ fn l_avenant_s_ecrit_avant_son_effet_et_15_jours_ouvres_apres_l_accord() {
     let j = crate::outils::le_jour;
     // Un accord le mardi 01/12 : trois semaines de cinq jours, le mardi 22/12.
     for idcc in [&droit::fiche::IDCC_3090, &c::IDCC_CCNEAC] {
-        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), &j("2027-02-01"), true, Some(idcc), None).unwrap();
+        let e = droit::echeances::avenant_ecrit(&j("2026-12-01"), &j("2027-02-01"), DureeIndeterminee::si(true), Some(idcc), None).unwrap();
         assert_eq!(e.jour(), j("2026-12-22"), "{}", textes(&e));
     }
     // Un CDD : la 3090 ne fixe le délai que pour un contrat à durée indéterminée ; la 1285, pour tout contrat.
-    let cdd = |effet: &str, idcc: &droit::fiche::Idcc| droit::echeances::avenant_ecrit(&j("2026-12-01"), &j(effet), false, Some(idcc), None).unwrap();
+    let cdd = |effet: &str, idcc: &droit::fiche::Idcc| droit::echeances::avenant_ecrit(&j("2026-12-01"), &j(effet), DureeIndeterminee::si(false), Some(idcc), None).unwrap();
     assert_eq!(cdd("2027-02-01", &droit::fiche::IDCC_3090).jour(), j("2027-02-01"));
     assert_eq!(cdd("2027-02-01", &c::IDCC_CCNEAC).jour(), j("2026-12-22"));
     // Un jour ajouté le 10, convenu le 1er : le 10. Convenu après son premier jour : le jour de l'accord.

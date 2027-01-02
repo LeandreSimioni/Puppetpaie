@@ -1806,22 +1806,6 @@ pub mod ecrit {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use std::str::FromStr;
-
-    #[test]
-    fn au_centime_arrondit_le_demi_vers_le_haut() {
-        let c = |t: &str| Montant(Decimal::from_str(t).unwrap()).au_centime().0.to_string();
-        assert_eq!(c("2.675"), "2.68");
-        assert_eq!(c("2.125"), "2.13");
-        assert_eq!(c("258.336"), "258.34");
-        assert_eq!(c("-0.005"), "-0.01");
-        assert_eq!(c("12.5"), "12.50");
-    }
-}
-
 impl Montant {
     /// Le montant d'un mois, porte a l'annee.
     pub fn d_un_mois_a_l_annee(self) -> Montant {

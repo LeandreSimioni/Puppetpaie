@@ -25,23 +25,23 @@ fn qui_est_declare_a_la_caisse() {
     assert!(emploi_continu(&socle::date::Periode::du_au(debut, un_an).unwrap()).unwrap());
     let contrat = |fin: Option<Jour>| PeriodeOuverte::du(debut, fin).unwrap();
     let (trois_mois, un_an, sans_terme) = (contrat(Some(trois_mois)), contrat(Some(un_an)), contrat(None));
-    assert!(affilie(&cddu, &comedien, &trois_mois).unwrap());
-    assert!(!affilie(&cddu, &comedien, &un_an).unwrap(), "un CDDU de douze mois");
-    assert!(affilie(&cdd, &comedien, &trois_mois).unwrap(), "un artiste en CDD de droit commun");
-    assert!(!affilie(&cdd, &comedien, &un_an).unwrap(), "un CDD de douze mois");
-    assert!(affilie(&cdd, &regisseur("3090"), &trois_mois).unwrap(), "un technicien en CDD");
-    assert!(affilie(&cddu, &regisseur("1922"), &trois_mois).unwrap(), "un technicien en CDDU");
+    assert!(affilie(&cddu, &comedien, &trois_mois).unwrap().vraie());
+    assert!(!affilie(&cddu, &comedien, &un_an).unwrap().vraie(), "un CDDU de douze mois");
+    assert!(affilie(&cdd, &comedien, &trois_mois).unwrap().vraie(), "un artiste en CDD de droit commun");
+    assert!(!affilie(&cdd, &comedien, &un_an).unwrap().vraie(), "un CDD de douze mois");
+    assert!(affilie(&cdd, &regisseur("3090"), &trois_mois).unwrap().vraie(), "un technicien en CDD");
+    assert!(affilie(&cddu, &regisseur("1922"), &trois_mois).unwrap().vraie(), "un technicien en CDDU");
     // Le staffeur est sur la liste du spectacle vivant subventionne (1285), pas sur celle du prive (3090) : la caisse ne
     // suit pas la liste.
     let staffeur = |idcc: &str| fiche(r#"{"code_emploi_ft": "STA010", "statut": "technicien"}"#, Some(idcc));
-    assert!(affilie(&cdd, &staffeur("3090"), &trois_mois).unwrap(), "un technicien hors de la liste en CDD");
+    assert!(affilie(&cdd, &staffeur("3090"), &trois_mois).unwrap().vraie(), "un technicien hors de la liste en CDD");
     assert!(droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("3090"), &debut).unwrap(), "son CDDU est hors des annexes");
     assert!(!droit::caisse_conges::cddu_hors_des_annexes(&cddu, &staffeur("1285"), &debut).unwrap(), "la liste 6 le nomme");
     let hors = |code: &str, jour: &str| droit::caisse_conges::cddu_hors_des_annexes(&cddu, &fiche(&format!(r#"{{"code_emploi_ft": "{code}", "statut": "technicien"}}"#), Some("3252")), &j(jour)).unwrap();
     assert!(hors("RIG011", "2026-12-06") && !hors("RIG011", "2026-12-07"));
     assert!(!hors("ADM020", "2026-12-06") && hors("ADM020", "2026-12-07"));
-    assert!(!affilie(&cdd, &sans_metier, &trois_mois).unwrap(), "un metier hors de la nomenclature");
-    assert!(!affilie(&cdi, &comedien, &sans_terme).unwrap(), "un CDI");
+    assert!(!affilie(&cdd, &sans_metier, &trois_mois).unwrap().vraie(), "un metier hors de la nomenclature");
+    assert!(!affilie(&cdi, &comedien, &sans_terme).unwrap().vraie(), "un CDI");
     assert!(affilie(&cdd, &comedien, &sans_terme).unwrap_err().phrase.contains("dites sa date de fin"));
 }
 

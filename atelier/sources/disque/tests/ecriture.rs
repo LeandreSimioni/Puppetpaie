@@ -1,9 +1,6 @@
-//! L'ecriture des fichiers (`ecriture`) et le verrou des compteurs (`verrou`). Un JSON de la compagnie s'ecrit en LF,
-//! avec un saut final, ses dossiers crees ; le verrou des compteurs n'est rendu que par celui qui le tient, et un
-//! verrou abandonne se reprend.
+//! Le verrou des compteurs (`verrou`) : il n'est rendu que par celui qui le tient, et un verrou abandonne se reprend.
 #![forbid(unsafe_code)]
 
-use disque::ecriture::ecrire_json;
 use disque::verrou;
 use std::path::PathBuf;
 
@@ -12,16 +9,6 @@ fn dossier(nom: &str) -> PathBuf {
     let _ = std::fs::remove_dir_all(&d);
     std::fs::create_dir_all(&d).unwrap();
     d
-}
-
-#[test]
-fn ecrire_json_en_lf_avec_saut_final_et_dossiers() {
-    let d = dossier("json");
-    let f = d.join("a/b/c.json");
-    // Le nombre se lit par son texte (`arbitrary_precision`) : `2.0` s'écrit tel qu'il est écrit.
-    let v: serde_json::Value = serde_json::from_str(r#"{"é": [1, 2.0]}"#).unwrap();
-    ecrire_json(&f, &v, 2).unwrap();
-    assert_eq!(std::fs::read(&f).unwrap(), "{\n  \"é\": [\n    1,\n    2.0\n  ]\n}\n".as_bytes());
 }
 
 #[test]

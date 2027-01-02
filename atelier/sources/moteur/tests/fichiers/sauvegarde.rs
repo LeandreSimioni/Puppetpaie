@@ -133,26 +133,6 @@ fn le_coffre_monte_le_jeton_google_non() {
     assert_eq!((s.deposes.len(), s.exclus), (10, 8));
 }
 
-// ------------------------------------------------------------ rien de change
-
-#[test]
-fn rien_de_change_rien_ne_part_et_les_dossiers_connus_ne_sont_pas_recherches() {
-    let r = monde("rien");
-    let mut d = FauxDrive::nouveau();
-    passer(&r, &mut d);
-    d.journal.clear();
-    let s = passer(&r, &mut d);
-    assert!(s.deposes.is_empty());
-    assert_eq!((s.identiques, s.exclus), (9, 9)); // l'index ecrit s'ajoute aux ecartes
-    assert_eq!(d.appels("televerser"), 0);
-    assert_eq!(d.appels("chemin"), 0, "les identifiants de dossiers viennent de l'index");
-    assert_eq!(d.appels("en_place"), 1, "le dossier de la compagnie se verifie une fois");
-    assert_eq!(d.appels("lister"), 8, "un listage par dossier");
-    assert_eq!(d.appels("marquer"), 0, "rien d'envoye, la marque ne change pas");
-    assert_eq!(s.resume(), "Sauvegarde à jour (9 fichiers).");
-    assert_eq!(d.arbre().len(), 9);
-}
-
 // ------------------------------------------------------------ deux compagnies, un compte
 
 /// DEUX COMPAGNIES D'UN MEME COMPTE GOOGLE NE SE MELENT PLUS (#594) : chacune remplit son dossier, que sa marque

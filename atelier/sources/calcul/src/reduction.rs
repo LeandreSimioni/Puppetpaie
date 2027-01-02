@@ -113,25 +113,26 @@ pub(crate) fn reduire(e: &Entrees, bases: &mut Bases, c: &mut Cotisations, brut:
 #[cfg(test)]
 mod tests {
     use super::*;
+    use socle::conditions::*;
 
     fn ligne(montant: &str, heures: &str, salaire_de_base: bool, retabli: bool, soumis: bool) -> Remuneration {
         Remuneration {
             montant: lue(montant),
             heures_annexes: lue(heures),
             au_cachet: false,
-            soumis,
-            imposable: soumis,
+            soumis: Soumis::si(soumis),
+            imposable: Imposable::si(soumis),
             aux_conges_spectacles: Montant::ZERO,
-            salaire_de_base,
-            retabli,
+            salaire_de_base: AuSalaireDeBase::si(salaire_de_base),
+            retabli: Retabli::si(retabli),
             prime_declaree: false,
-            en_nature: false,
+            en_nature: EnNature::si(false),
             revenu_hors_du_brut: false,
-            revenu_de_remplacement: false,
+            revenu_de_remplacement: RevenuDeRemplacement::si(false),
             gratification: false,
             ij_subrogees: None,
-            csg_sans_abattement: false,
-            contribution_de_rupture: false,
+            csg_sans_abattement: CsgSansAbattement::si(false),
+            contribution_de_rupture: ContributionDeRupture::si(false),
         }
     }
 
@@ -147,19 +148,19 @@ mod tests {
     /// 11,65). Une IJSS subrogee, non soumise, n'entre pas au rapport ; un maintien integral garde le SMIC entier.
     #[test]
     fn le_smic_d_un_mois_d_absence_suit_le_rapport_des_remunerations() {
-        let smic = lue::<Par<Montant, Heures>>("11.65");
+        let smic = lue::<Par<Smic, Heures>>("11.65");
         // 35 x 52 / 12 heures, comme la fiche compte le SMIC du mois (1 766,92).
         let mois = ligne("2000", "151.6667", true, false, true);
         let prime = ligne("3833.33", "0", false, false, true);
         let absence = ligne("-1000", "-75.83", false, true, true);
         let a = smic_d_une_absence(&[mois.clone(), absence.clone(), prime], smic).unwrap().unwrap();
         assert_eq!((a.percue, a.habituelle), (lue("1000"), lue("2000")));
-        assert_eq!((a.heures.unwrap() * smic).au_centime(), lue("883.46"));
+        assert_eq!((a.heures.unwrap().en_heures() * smic).montant().au_centime(), lue("883.46"));
         let subrogee = ligne("300", "0", false, false, false);
         assert_eq!(smic_d_une_absence(&[mois.clone(), absence.clone(), subrogee], smic).unwrap().unwrap().percue, lue("1000"));
         let maintien = ligne("1000", "0", false, true, true);
         let entier = smic_d_une_absence(&[mois.clone(), absence, maintien], smic).unwrap().unwrap();
-        assert_eq!((entier.heures.unwrap() * smic).au_centime(), lue("1766.92"));
+        assert_eq!((entier.heures.unwrap().en_heures() * smic).montant().au_centime(), lue("1766.92"));
         assert!(smic_d_une_absence(&[mois], smic).unwrap().is_none());
     }
 }

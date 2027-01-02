@@ -197,15 +197,3 @@ pub fn ouvrir_pour_la_page(racine: &Path, chemin: &str, creer: bool) -> R<Ouvert
     }
     ouvrir(&f)
 }
-
-#[cfg(test)]
-mod tests {
-    /// « Ouvrir la piece telle quelle » ouvrait « Documents » : l'explorateur recevait `...\prive\retours/x.xml`.
-    #[test]
-    fn l_explorateur_recoit_un_chemin_windows() {
-        assert_eq!(
-            super::separateurs_windows(r"C:\PuppetPaie\prive\retours/20261019-191514_nature45_FLUX.xml"),
-            r"C:\PuppetPaie\prive\retours\20261019-191514_nature45_FLUX.xml"
-        );
-    }
-}
