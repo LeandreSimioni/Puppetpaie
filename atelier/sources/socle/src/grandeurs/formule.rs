@@ -461,7 +461,8 @@ pub struct DecompteDUnImpot;
 // Chaque somme, son nom, et ce qu'elle est pour les textes.
 sommes! {
     TaxeSurLesSalairesDeLAnnee = "taxe sur les salaires de l'année", CalculIntermediaire;
-    TaxeSurLesSalairesAPayer = "taxe sur les salaires à payer", MontantNetDeLImpotDu LiquidationDeSommesARecevoir DecompteDUnImpot;
+    TaxeSurLesSalairesAPayer = "taxe sur les salaires à payer", CalculIntermediaire;
+    TaxeSurLesSalairesNette = "taxe sur les salaires nette due", MontantNetDeLImpotDu LiquidationDeSommesARecevoir DecompteDUnImpot;
     DecoteDeLaTaxe = "décote", CalculIntermediaire;
 }
 
