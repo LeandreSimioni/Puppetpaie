@@ -42,7 +42,7 @@ d'écrire lui-même, petit à petit, le français typé de tous les articles.
 
 Il se tire de l'**article complet**, notes de date comprises, jamais d'un extrait. Il est entier, ou ce n'en est pas un :
 
-1. **son texte** : le code ou la convention, et l'article ;
+1. **son texte** : le code ou la convention, l'article, et le lien de la version lue ; ses renvois à d'autres textes ;
 2. **ses dates** : ce qui se date (le jour du versement, la fin du contrat…), à partir de quand, jusqu'à quand ;
 3. **de quoi il parle** : la notion entière (« taxe sur les salaires de l'année », pas « taxe »), et chaque nom est celui d'un type ;
 4. **ce qu'il faut pour le calculer** ;
@@ -60,16 +60,32 @@ L'article 1679 du code général des impôts, le premier passé d'un bout à l'a
 
 ```
 SELON code général des impôts, article 1679
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
 VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
-taxe sur les salaires à payer IL FAUT taxe sur les salaires de l'année
-SI taxe sur les salaires de l'année ≤ 1 200 €
-  ALORS rien n'est dû
-SI taxe sur les salaires de l'année ≤ 2 040 €
-  ALORS taxe sur les salaires à payer = taxe sur les salaires de l'année − 3/4 × (2 040 € − taxe sur les salaires de l'année)
-SINON taxe sur les salaires à payer = taxe sur les salaires de l'année
+RENVOIE à l'article 231 pour : taxe sur les salaires
+RENVOIE à un décret pour : conditions et délais du versement
+décote IL FAUT taxe sur les salaires de l'année
+SI taxe sur les salaires de l'année > 1 200 € ET taxe sur les salaires de l'année ≤ 2 040 €
+  ALORS décote = 3/4 × (2 040 € − taxe sur les salaires de l'année)
+SINON il n'y en a pas
 ```
 
-Son Rust, dans l'ordre : le texte au-dessus de la fonction, la date d'abord (`HorsDeSaDate`), puis un `if` par SI, et le dernier cas.
+```
+SELON code général des impôts, article 1679
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
+VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
+RENVOIE à l'article 231 pour : taxe sur les salaires
+RENVOIE à un décret pour : conditions et délais du versement
+taxe sur les salaires à payer IL FAUT taxe sur les salaires de l'année ; décote
+SI taxe sur les salaires de l'année ≤ 1 200 €
+  ALORS rien n'est dû
+SINON taxe sur les salaires à payer = taxe sur les salaires de l'année − décote
+```
+
+**Un texte ne dit que ce qu'il dit** (Léandre, 02/01/2027 : « si il faut ajouter des articles des articles s'ajoute mais on ajoute pas un sens
+a un article qui ne l'as pas »). L'arrondi n'est pas dans l'article 1679 : il vient de l'article 1724 et de la notice du formulaire, chacun avec son
+français typé. La notice dit 2025, et reste à 2025 : qu'elle continue de valoir ensuite, c'est la décision D18 qui le dit, avec le sien.
+**Un doute sur le sens se règle ici, avant l'équivalence** : elle transcrit tout, le faux comme le juste.
 
 ### L'ordre du travail : une règle à la fois
 

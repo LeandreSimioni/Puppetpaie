@@ -10,6 +10,8 @@ pub enum Sorte {
     Quantite,
     /// Le jour dont depend la version d'une formule.
     Jour,
+    /// L'annee dont elle depend.
+    Annee,
     /// Une liste fermee.
     Choix,
     /// L'une des valeurs d'une liste.

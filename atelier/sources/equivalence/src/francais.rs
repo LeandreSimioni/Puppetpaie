@@ -1,7 +1,11 @@
 //! LE FRANCAIS TYPE : il s'ecrit comme le compilateur montre une regle (`compilateur::arbre`), et chaque nom y est celui d'un type.
 
-use crate::formule::{Arrondi, Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
-use crate::mots::{Mots, Sorte, UNITES};
+use crate::formule::{Arrondi, Comparaison, Condition, Formule, Note, Pas, Resultat, Validite, Valeur};
+use crate::mots::{Mot, Mots, Sorte, UNITES};
+
+const RIEN: &str = "rien n'est dû";
+const AUCUN: &str = "il n'y en a pas";
+const AVANT_LE_SUIVANT: &str = "AVANT LE CALCUL SUIVANT";
 
 /// « 2014-01-01 » : « 01/01/2014 ».
 fn jour_ecrit(jour: &str) -> Result<String, String> {
@@ -35,12 +39,27 @@ impl Mots {
     pub fn en_francais(&self, f: &Formule) -> Result<String, String> {
         let nom = |t: &String| self.du_type(t).map(|m| m.francais.as_str());
         let recoit = f.recoit.iter().map(nom).collect::<Result<Vec<_>, _>>()?;
-        let v = &f.validite;
-        let jusque = v.jusque.as_ref().map(|j| jour_ecrit(j).map(|j| format!(" jusqu'au {}", j))).transpose()?;
-        let mut lignes = vec![format!("SELON {}", f.selon), format!("VALABLE pour {} à partir du {}{}", nom(&v.jour)?, jour_ecrit(&v.depuis)?, jusque.into_iter().collect::<String>()), format!("{} IL FAUT {}", nom(&f.rend)?, recoit.join(" ; "))];
+        let valable = match &f.validite {
+            Validite::Jours { jour, depuis, jusque } => {
+                let pour = jour.as_ref().map(|j| nom(j).map(|n| format!(" pour {}", n))).transpose()?;
+                let jusque = jusque.as_ref().map(|j| jour_ecrit(j).map(|j| format!(" jusqu'au {}", j))).transpose()?;
+                format!("VALABLE{} à partir du {}{}", pour.into_iter().collect::<String>(), jour_ecrit(depuis)?, jusque.into_iter().collect::<String>())
+            }
+            Validite::Annee(de, annee) => format!("VALABLE pour {} : {}", nom(de)?, annee),
+            Validite::Signee(jour) => format!("SIGNÉ le {}", jour_ecrit(jour)?),
+        };
+        let mut lignes = vec![format!("SELON {}", f.selon), format!("LIEN {}", f.lien), valable];
+        lignes.extend(f.notes.iter().map(|n| match n {
+            Note::Renvoi(ou) => format!("RENVOIE {}", ou),
+            Note::PourChaque(quoi) => format!("POUR CHAQUE {}", quoi),
+            Note::AvantLeCalculSuivant => AVANT_LE_SUIVANT.to_string(),
+        }));
+        lignes.push(format!("{} IL FAUT {}", nom(&f.rend)?, recoit.join(" ; ")));
         let resultat = |r: &Resultat| match r {
             Resultat::Vaut(v) => Ok(format!("{} = {}", nom(&f.rend)?, self.valeur(v, 0)?)),
-            Resultat::RienNEstDu => Ok::<_, String>("rien n'est dû".to_string()),
+            Resultat::RienNEstDu => Ok::<_, String>(RIEN.to_string()),
+            Resultat::Aucun => Ok(AUCUN.to_string()),
+            Resultat::Choisi(c) => Ok(format!("{} = {}", nom(&f.rend)?, nom(c)?)),
         };
         for p in &f.pas {
             lignes.push(match p {
@@ -90,11 +109,14 @@ impl Mots {
     /// La formule que ce francais type ecrit.
     pub fn du_francais(&self, texte: &str) -> Result<Formule, String> {
         let range = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
-        let texte = range(texte);
-        let mut l = Lecteur { mots: self, reste: &texte };
-        let f = l.formule().map_err(|e| format!("{}, à « {} »", e, l.reste.chars().take(60).collect::<String>()))?;
+        let lignes: Vec<String> = texte.lines().map(range).filter(|l| !l.is_empty()).collect();
+        let debut = lignes.iter().position(|l| l.contains(" IL FAUT ")).ok_or("il manque « IL FAUT »")?;
+        let (tete, suite) = lignes.split_at(debut);
+        let suite = suite.join(" ");
+        let mut l = Lecteur { mots: self, reste: &suite };
+        let f = l.formule(tete).map_err(|e| format!("{}, à « {} »", e, l.reste.chars().take(60).collect::<String>()))?;
         let ici = self.en_francais(&f)?;
-        if range(&ici) == texte { Ok(f) } else { Err(format!("cette formule s'écrit :\n{}", ici)) }
+        if range(&ici) == range(texte) { Ok(f) } else { Err(format!("cette formule s'écrit :\n{}", ici)) }
     }
 }
 
@@ -122,7 +144,11 @@ impl<'a> Lecteur<'a> {
 
     /// Le nom le plus long qui se dit ici.
     fn nom(&mut self, sorte: impl Fn(Sorte) -> bool) -> Lu<String> {
-        let mut noms: Vec<(&str, &str)> = self.mots.tous().iter().filter(|m| sorte(m.sorte)).map(|m| (m.francais.as_str(), m.rust.as_str())).collect();
+        self.nom_parmi(|m| sorte(m.sorte))
+    }
+
+    fn nom_parmi(&mut self, parmi: impl Fn(&Mot) -> bool) -> Lu<String> {
+        let mut noms: Vec<(&str, &str)> = self.mots.tous().iter().filter(|m| parmi(m)).map(|m| (m.francais.as_str(), m.rust.as_str())).collect();
         noms.sort_by_key(|(d, _)| std::cmp::Reverse(d.len()));
         noms.into_iter().find(|(d, _)| self.a(d)).map(|(_, r)| r.to_string()).ok_or_else(|| "ce nom n'a pas de type".to_string())
     }
@@ -137,21 +163,50 @@ impl<'a> Lecteur<'a> {
         Ok(jour)
     }
 
-    fn formule(&mut self) -> Lu<Formule> {
-        self.il_faut("SELON ")?;
-        let (selon, suite) = self.reste.split_once(" VALABLE pour ").ok_or("il manque « VALABLE pour »")?;
-        self.reste = suite;
-        let jour = self.nom(|s| s == Sorte::Jour)?;
-        self.il_faut(" à partir du ")?;
-        let depuis = self.jour()?;
-        let jusque = if self.a(" jusqu'au ") { Some(self.jour()?) } else { None };
-        self.il_faut(" ")?;
-        let validite = Validite { jour, depuis, jusque };
-        let rend = self.nom(chiffree)?;
+    /// « VALABLE … » ou « SIGNÉ le … ».
+    fn validite(mots: &Mots, ligne: &str) -> Lu<Validite> {
+        let mut l = Lecteur { mots, reste: ligne };
+        let validite = if l.a("SIGNÉ le ") {
+            Validite::Signee(l.jour()?)
+        } else {
+            l.il_faut("VALABLE ")?;
+            let annee = if l.a("pour ") { l.nom(|s| s == Sorte::Annee).ok() } else { None };
+            if let Some(de) = annee {
+                l.il_faut(" : ")?;
+                let annee = std::mem::take(&mut l.reste).to_string();
+                if annee.len() != 4 || !annee.chars().all(|c| c.is_ascii_digit()) {
+                    return Err(format!("« {} » n'est pas une année", annee));
+                }
+                Validite::Annee(de, annee)
+            } else {
+                let jour = l.nom(|s| s == Sorte::Jour).ok();
+                if jour.is_some() {
+                    l.il_faut(" ")?;
+                }
+                l.il_faut("à partir du ")?;
+                let depuis = l.jour()?;
+                Validite::Jours { jour, depuis, jusque: if l.a(" jusqu'au ") { Some(l.jour()?) } else { None } }
+            }
+        };
+        if l.reste.is_empty() { Ok(validite) } else { Err(format!("« {} » est de trop", l.reste)) }
+    }
+
+    fn formule(&mut self, tete: &[String]) -> Lu<Formule> {
+        let [selon, lien, valable, notes @ ..] = tete else { return Err("il manque « SELON », « LIEN » ou « VALABLE »".to_string()) };
+        let selon = selon.strip_prefix("SELON ").ok_or("il manque « SELON »")?.to_string();
+        let lien = lien.strip_prefix("LIEN ").ok_or("il manque « LIEN »")?.to_string();
+        let validite = Self::validite(self.mots, valable)?;
+        let notes = notes.iter().map(|n| {
+            let renvoi = n.strip_prefix("RENVOIE ").map(|o| Note::Renvoi(o.to_string()));
+            let chaque = n.strip_prefix("POUR CHAQUE ").map(|q| Note::PourChaque(q.to_string()));
+            renvoi.or(chaque).or((n == AVANT_LE_SUIVANT).then_some(Note::AvantLeCalculSuivant)).ok_or_else(|| format!("« {} » n'est pas une ligne d'un français typé", n))
+        });
+        let notes = notes.collect::<Lu<Vec<_>>>()?;
+        let rend = self.nom(|s| chiffree(s) || s == Sorte::Choix)?;
         self.il_faut(" IL FAUT ")?;
-        let mut recoit = vec![self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour))?];
+        let mut recoit = vec![self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee))?];
         while self.a(" ; ") {
-            recoit.push(self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour))?);
+            recoit.push(self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee))?);
         }
         let mut pas = Vec::new();
         loop {
@@ -171,15 +226,26 @@ impl<'a> Lecteur<'a> {
             self.il_faut(" SINON ")?;
         }
         let sinon = self.resultat(&rend)?;
-        if self.reste.is_empty() { Ok(Formule { selon: selon.to_string(), validite, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
+        if self.reste.is_empty() { Ok(Formule { selon, lien, validite, notes, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
+    }
+
+    /// L'une des valeurs de ce choix.
+    fn valeur_de(&mut self, choix: &str) -> Lu<String> {
+        self.nom_parmi(|m| m.sorte == Sorte::Valeur && m.rust.starts_with(&format!("{}::", choix))).map_err(|_| format!("ce n'est pas une valeur de {}", choix))
     }
 
     fn resultat(&mut self, rend: &str) -> Lu<Resultat> {
-        if self.a("rien n'est dû") {
+        if self.a(RIEN) {
             return Ok(Resultat::RienNEstDu);
+        }
+        if self.a(AUCUN) {
+            return Ok(Resultat::Aucun);
         }
         self.il_faut(&self.mots.du_type(rend)?.francais)?;
         self.il_faut(" = ")?;
+        if self.mots.du_type(rend)?.sorte == Sorte::Choix {
+            return self.valeur_de(rend).map(Resultat::Choisi);
+        }
         Ok(Resultat::Vaut(self.valeur()?))
     }
 
@@ -278,13 +344,9 @@ impl<'a> Lecteur<'a> {
         }
         if let Ok(n) = self.nom(|s| s == Sorte::Choix) {
             self.il_faut(" est ")?;
-            let a_lui = |l: &mut Self| match l.nom(|s| s == Sorte::Valeur) {
-                Ok(v) if v.starts_with(&format!("{}::", n)) => Ok(v),
-                _ => Err(format!("ce n'est pas une valeur de {}", n)),
-            };
-            let mut valeurs = vec![a_lui(self)?];
+            let mut valeurs = vec![self.valeur_de(&n)?];
             while self.a(" ou ") {
-                valeurs.push(a_lui(self)?);
+                valeurs.push(self.valeur_de(&n)?);
             }
             return Ok(Condition::Est(n, valeurs));
         }

@@ -4,19 +4,34 @@
 pub struct Formule {
     /// Le texte qui la dit, et son article.
     pub selon: String,
+    /// L'adresse de la version qui la dit.
+    pub lien: String,
     pub validite: Validite,
+    /// Ce que le texte dit d'autre, dans son ordre.
+    pub notes: Vec<Note>,
     pub rend: String,
     pub recoit: Vec<String>,
     pub pas: Vec<Pas>,
     pub sinon: Resultat,
 }
 
-/// Quand elle vaut : le jour qu'on regarde, puis le premier et le dernier ou elle vaut (`2014-01-01`).
+/// Quand elle vaut (un jour s'ecrit `2014-01-01`).
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Validite {
-    pub jour: String,
-    pub depuis: String,
-    pub jusque: Option<String>,
+pub enum Validite {
+    /// Du premier au dernier jour ; `jour`, celui qu'elle regarde, quand son texte le nomme.
+    Jours { jour: Option<String>, depuis: String, jusque: Option<String> },
+    /// Une annee, et elle seule : laquelle elle regarde, puis l'annee.
+    Annee(String, String),
+    /// Une decision : le jour de sa signature.
+    Signee(String),
+}
+
+/// Ce qu'un texte dit a cote de son calcul : il se transcrit mot pour mot.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Note {
+    Renvoi(String),
+    PourChaque(String),
+    AvantLeCalculSuivant,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -31,6 +46,10 @@ pub enum Resultat {
     Vaut(Valeur),
     /// Rien n'est du : la condition dit pourquoi.
     RienNEstDu,
+    /// Il n'y en a pas : pareil.
+    Aucun,
+    /// L'une des valeurs d'un choix.
+    Choisi(String),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]

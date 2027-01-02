@@ -1,38 +1,60 @@
 //! LE CODE RUST : une fonction par formule ; une variable porte le nom de son type.
 
-use crate::formule::{Arrondi, Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
+use crate::formule::{Arrondi, Comparaison, Condition, Formule, Note, Pas, Resultat, Validite, Valeur};
 use crate::mots::{variable_de, Mots, Sorte, UNITES};
 use quote::ToTokens;
 use syn::{BinOp, Expr, Lit, Pat, Stmt};
 
 type Lu<T> = Result<T, String>;
 
+const CE_QU_ELLE_PREND: &str = "use socle::grandeurs::formule::*;";
+
+/// Le jour qu'on lui donne, quand son texte ne dit pas lequel il regarde.
+const CE_JOUR: (&str, &str) = ("ce_jour", "Jour");
+
+fn du_au(depuis: &str, jusque: &Option<String>) -> String {
+    format!(".a_partir_du({:?}){}", depuis, jusque.iter().map(|j| format!(".jusqu_au({:?})", j)).collect::<String>())
+}
+
 impl Mots {
     /// Cette formule, en Rust.
     pub fn en_rust(&self, f: &Formule) -> Lu<String> {
-        let v = &f.validite;
-        let recoit: Vec<String> = std::iter::once(&v.jour).chain(&f.recoit).map(|t| format!("{}: {}", variable_de(t), t)).collect();
-        let resultat = |r: &Resultat, pourquoi: &str| match r {
-            Resultat::Vaut(v) => Ok(format!("Ok({}::dit({}))", f.rend, self.valeur_en_rust(v, 0)?)),
-            Resultat::RienNEstDu => Ok::<_, String>(format!("Err(SansMontant::RienNEstDu({:?}))", pourquoi)),
+        // Le jour ou l'annee que son texte regarde ; une decision signee n'en regarde pas.
+        let (regarde, valable) = match &f.validite {
+            Validite::Jours { jour: Some(j), depuis, jusque } => (Some((variable_de(j), j.as_str())), du_au(depuis, jusque)),
+            Validite::Jours { jour: None, depuis, jusque } => (Some((CE_JOUR.0.to_string(), CE_JOUR.1)), du_au(depuis, jusque)),
+            Validite::Annee(de, annee) => (Some((variable_de(de), de.as_str())), format!(".pour_l_annee({:?})", annee)),
+            Validite::Signee(jour) => (None, format!(".signe_le({:?})", jour)),
         };
-        let hors = |signe: &str, j: &String| format!("{}.jour() {} jour({:?})", variable_de(&v.jour), signe, j);
-        let hors = [Some(hors("<", &v.depuis)), v.jusque.as_ref().map(|j| hors(">", j))].into_iter().flatten().collect::<Vec<_>>().join(" || ");
-        let mut s = format!("/// {}\npub fn {}({}) -> Result<{}, SansMontant> {{\n", f.selon, variable_de(&f.rend), recoit.join(", "), f.rend);
-        s += &format!("    if {} {{\n        return Err(SansMontant::HorsDeSaDate);\n    }}\n", hors);
+        let notes: String = f.notes.iter().map(|n| match n {
+            Note::Renvoi(ou) => format!(".renvoie({:?})", ou),
+            Note::PourChaque(quoi) => format!(".pour_chaque({:?})", quoi),
+            Note::AvantLeCalculSuivant => ".avant_le_calcul_suivant()".to_string(),
+        }).collect();
+        let recoit: Vec<String> = regarde.iter().map(|(v, t)| format!("{}: {}", v, t)).chain(f.recoit.iter().map(|t| format!("{}: {}", variable_de(t), t))).collect();
+        let resultat = |r: &Resultat, pourquoi: &str| match r {
+            Resultat::Vaut(v) => Ok(format!("selon.vaut({})", self.valeur_en_rust(v, 0)?)),
+            Resultat::RienNEstDu => Ok::<_, String>(format!("selon.rien_n_est_du({:?})", pourquoi)),
+            Resultat::Aucun => Ok(format!("selon.il_n_y_en_a_pas({:?})", pourquoi)),
+            Resultat::Choisi(c) => Ok(format!("selon.choisit({})", c)),
+        };
+        let mut s = format!("{}\n\npub fn {}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", CE_QU_ELLE_PREND, variable_de(&f.rend), recoit.join(", "), f.rend, f.selon, f.lien, valable, notes);
+        if let Some((v, _)) = &regarde {
+            s += &format!("    if !selon.est_valable({}) {{\n        return selon.hors_de_sa_date();\n    }}\n", v);
+        }
         for p in &f.pas {
             s += &match p {
-                Pas::Soit(n, v) => format!("    let {} = {}::dit({});\n", variable_de(n), n, self.valeur_en_rust(v, 0)?),
+                Pas::Soit(n, v) => format!("    let {} = {}::dit({}.valeur());\n", variable_de(n), n, self.valeur_en_rust(v, 2)?),
                 Pas::Si(c, r) => format!("    if {} {{\n        return {};\n    }}\n", self.condition_en_rust(c, 0)?, resultat(r, &self.condition(c, 0)?)?),
             };
         }
-        Ok(s + &format!("    {}\n}}\n", resultat(&f.sinon, "aucun cas ne l'ouvre")?))
+        Ok(s + &format!("    {}\n}}\n", resultat(&f.sinon, "hors de ces cas")?))
     }
 
     /// `rang` : 0, toute valeur ; 1, a droite d'un signe ; 2, devant un point.
     fn valeur_en_rust(&self, v: &Valeur, rang: u8) -> Lu<String> {
         let (le_sien, dit) = match v {
-            Valeur::Nom(n) => (2, if self.du_type(n)?.sorte == Sorte::Montant { format!("{}.montant()", variable_de(n)) } else { variable_de(n) }),
+            Valeur::Nom(n) => (2, if self.du_type(n)?.sorte == Sorte::Montant { format!("{}.pose()", variable_de(n)) } else { variable_de(n) }),
             Valeur::Nombre(n, u) => (2, format!("{}({:?})", u, n)),
             Valeur::Plus(a, b) => (0, format!("{} + {}", self.valeur_en_rust(a, 0)?, self.valeur_en_rust(b, 1)?)),
             Valeur::Moins(a, b) => (0, format!("{} - {}", self.valeur_en_rust(a, 0)?, self.valeur_en_rust(b, 1)?)),
@@ -65,38 +87,61 @@ impl Mots {
 
     /// La formule que cette fonction ecrit.
     pub fn du_rust(&self, texte: &str) -> Lu<Formule> {
-        let f: syn::ItemFn = syn::parse_str(texte).map_err(|e| format!("ce n'est pas une fonction Rust : {}", e))?;
-        let formule = self.formule_du_rust(&f)?;
+        let lu = |t: &str| syn::parse_str::<syn::File>(t).map_err(|e| format!("ce n'est pas du Rust : {}", e));
+        let fichier = lu(texte)?;
+        let [syn::Item::Use(_), syn::Item::Fn(f)] = &fichier.items[..] else { return Err("un fichier porte une formule, et une seule".to_string()) };
+        let formule = self.formule_du_rust(f)?;
         let ici = self.en_rust(&formule)?;
-        let relue: syn::ItemFn = syn::parse_str(&ici).map_err(|e| format!("{} : {}", ici, e))?;
-        if relue.to_token_stream().to_string() == f.to_token_stream().to_string() { Ok(formule) } else { Err(format!("cette formule s'écrit :\n{}", ici)) }
+        let sans_son_titre = syn::File { attrs: Vec::new(), ..fichier.clone() };
+        if lu(&ici)?.to_token_stream().to_string() == sans_son_titre.to_token_stream().to_string() { Ok(formule) } else { Err(format!("cette formule s'écrit :\n{}", ici)) }
     }
 
     fn formule_du_rust(&self, f: &syn::ItemFn) -> Lu<Formule> {
         let rend = self.de_la_variable(&f.sig.ident.to_string())?.rust.clone();
         let recoit = f.sig.inputs.iter().map(|a| match a {
+            syn::FnArg::Typed(t) if dit(&t.pat) == CE_JOUR.0 => Ok(CE_JOUR.1.to_string()),
             syn::FnArg::Typed(t) => self.de_la_variable(&dit(&t.pat)).map(|m| m.rust.clone()),
             syn::FnArg::Receiver(_) => Err("une formule ne reçoit pas « self »".to_string()),
         });
         let mut recoit = recoit.collect::<Lu<Vec<_>>>()?;
-        let selon = match &f.attrs[..] {
-            [syn::Attribute { meta: syn::Meta::NameValue(syn::MetaNameValue { value: Expr::Lit(syn::ExprLit { lit: Lit::Str(s), .. }), .. }), .. }] => s.value().trim().to_string(),
-            _ => return Err("une formule dit son texte sur une ligne, au-dessus d'elle".to_string()),
-        };
         let Some((Stmt::Expr(dernier, None), avant)) = f.block.stmts.split_last() else { return Err("une formule finit par ce qu'elle rend".to_string()) };
-        let Some((Stmt::Expr(Expr::If(date), _), avant)) = avant.split_first() else { return Err("une formule commence par sa date".to_string()) };
-        let bornes = self.bornes(&date.cond)?;
-        let mut bornes = bornes.into_iter();
-        let validite = match (recoit.is_empty(), bornes.next(), bornes.next()) {
-            (false, Some(depuis), jusque) => Validite { jour: recoit.remove(0), depuis, jusque },
-            _ => return Err("une formule commence par sa date".to_string()),
+        let Some((Stmt::Local(texte), avant)) = avant.split_first() else { return Err("une formule commence par son texte".to_string()) };
+        let Some(init) = &texte.init else { return Err(pas_d_ici(&texte.pat)) };
+        // `selon(nom, lien).a_partir_du(…).renvoie(…)` : chaque appel, dans l'ordre.
+        let (mut appels, mut ici) = (Vec::new(), &*init.expr);
+        while let Expr::MethodCall(m) = ici {
+            appels.insert(0, (m.method.to_string(), m.args.iter().map(chaine).collect::<Lu<Vec<_>>>()?.concat()));
+            ici = &m.receiver;
+        }
+        let Expr::Call(c) = ici else { return Err(pas_d_ici(ici)) };
+        let Ok([selon, lien]) = <[String; 2]>::try_from(c.args.iter().map(chaine).collect::<Lu<Vec<_>>>()?) else { return Err(pas_d_ici(c)) };
+        let avant = match avant.split_first() {
+            Some((Stmt::Expr(Expr::If(date), _), suite)) if dit(&date.cond).starts_with("!selon.est_valable(") => suite,
+            _ => avant,
         };
+        let mut appels = appels.into_iter().peekable();
+        let validite = match appels.next() {
+            Some((a, depuis)) if a == "a_partir_du" && !recoit.is_empty() => {
+                let jour = Some(recoit.remove(0)).filter(|j| j != CE_JOUR.1);
+                Validite::Jours { jour, depuis, jusque: appels.next_if(|(a, _)| a == "jusqu_au").map(|(_, j)| j) }
+            }
+            Some((a, annee)) if a == "pour_l_annee" && !recoit.is_empty() => Validite::Annee(recoit.remove(0), annee),
+            Some((a, jour)) if a == "signe_le" => Validite::Signee(jour),
+            _ => return Err("une formule dit quand son texte vaut".to_string()),
+        };
+        let notes = appels.map(|(a, dit)| match a.as_str() {
+            "renvoie" => Ok(Note::Renvoi(dit)),
+            "pour_chaque" => Ok(Note::PourChaque(dit)),
+            "avant_le_calcul_suivant" => Ok(Note::AvantLeCalculSuivant),
+            _ => Err(format!("« {} » ne se dit pas d'un texte", a)),
+        });
+        let notes = notes.collect::<Lu<Vec<_>>>()?;
         let pas = avant.iter().map(|s| match s {
             Stmt::Local(l) => {
                 let Pat::Ident(nom) = &l.pat else { return Err(pas_d_ici(&l.pat)) };
                 let m = self.de_la_variable(&nom.ident.to_string())?;
                 let Some(init) = &l.init else { return Err(pas_d_ici(&l.pat)) };
-                Ok(Pas::Soit(m.rust.clone(), self.dans("dit", &init.expr)?))
+                Ok(Pas::Soit(m.rust.clone(), self.nommee(&init.expr)?))
             }
             Stmt::Expr(Expr::If(si), _) => {
                 let ([Stmt::Expr(Expr::Return(r), _)], None) = (&si.then_branch.stmts[..], &si.else_branch) else { return Err(pas_d_ici(si)) };
@@ -105,39 +150,29 @@ impl Mots {
             }
             autre => Err(pas_d_ici(autre)),
         });
-        Ok(Formule { selon, validite, rend, recoit, pas: pas.collect::<Lu<Vec<_>>>()?, sinon: self.resultat_du_rust(dernier)? })
-    }
-
-    /// Les jours que la premiere condition compare.
-    fn bornes(&self, e: &Expr) -> Lu<Vec<String>> {
-        match e {
-            Expr::Binary(b) if matches!(b.op, BinOp::Or(_)) => Ok([self.bornes(&b.left)?, self.bornes(&b.right)?].concat()),
-            Expr::Binary(b) => match &*b.right {
-                Expr::Call(c) if dit(&c.func) == "jour" => match c.args.first() {
-                    Some(Expr::Lit(syn::ExprLit { lit: Lit::Str(j), .. })) => Ok(vec![j.value()]),
-                    _ => Err(pas_d_ici(e)),
-                },
-                _ => Err(pas_d_ici(e)),
-            },
-            _ => Err(pas_d_ici(e)),
-        }
+        Ok(Formule { selon, lien, validite, notes, rend, recoit, pas: pas.collect::<Lu<Vec<_>>>()?, sinon: self.resultat_du_rust(dernier)? })
     }
 
     fn resultat_du_rust(&self, e: &Expr) -> Lu<Resultat> {
-        if let Expr::Call(c) = e {
-            match (dit(&c.func).as_str(), c.args.first()) {
-                ("Err", _) => return Ok(Resultat::RienNEstDu),
-                ("Ok", Some(a)) => return Ok(Resultat::Vaut(self.dans("dit", a)?)),
+        if let Expr::MethodCall(m) = e {
+            match (m.method.to_string().as_str(), m.args.first()) {
+                ("rien_n_est_du", _) => return Ok(Resultat::RienNEstDu),
+                ("il_n_y_en_a_pas", _) => return Ok(Resultat::Aucun),
+                ("choisit", Some(a)) => return Ok(Resultat::Choisi(self.du_type(&dit(a))?.rust.clone())),
+                ("vaut", Some(a)) => return Ok(Resultat::Vaut(self.valeur_du_rust(a)?)),
                 _ => {}
             }
         }
         Err(pas_d_ici(e))
     }
 
-    /// `Type::dit(valeur)` : sa valeur.
-    fn dans(&self, fonction: &str, e: &Expr) -> Lu<Valeur> {
+    /// `Type::dit(valeur.valeur())` : sa valeur.
+    fn nommee(&self, e: &Expr) -> Lu<Valeur> {
         match e {
-            Expr::Call(c) if dit(&c.func).ends_with(&format!("::{}", fonction)) && c.args.len() == 1 => self.valeur_du_rust(&c.args[0]),
+            Expr::Call(c) if dit(&c.func).ends_with("::dit") => match c.args.first() {
+                Some(Expr::MethodCall(m)) if m.method == "valeur" => self.valeur_du_rust(&m.receiver),
+                _ => Err(pas_d_ici(e)),
+            },
             _ => Err(pas_d_ici(e)),
         }
     }
@@ -171,7 +206,7 @@ impl Mots {
                 }
             }
             Expr::MethodCall(m) => match (m.method.to_string().as_str(), m.args.first()) {
-                ("montant", None) => self.valeur_du_rust(&m.receiver),
+                ("pose", None) => self.valeur_du_rust(&m.receiver),
                 ("fois_taux", Some(t)) => deux(t, &m.receiver).map(|(t, a)| Valeur::Part(t, a)),
                 ("min", Some(b)) => deux(&m.receiver, b).map(|(a, b)| Valeur::PlusPetit(a, b)),
                 ("max", Some(b)) => deux(&m.receiver, b).map(|(a, b)| Valeur::PlusGrand(a, b)),
@@ -225,6 +260,13 @@ impl Mots {
 
 fn dit(t: &impl ToTokens) -> String {
     t.to_token_stream().to_string().replace(' ', "")
+}
+
+fn chaine(e: &Expr) -> Lu<String> {
+    match e {
+        Expr::Lit(syn::ExprLit { lit: Lit::Str(s), .. }) => Ok(s.value()),
+        _ => Err(pas_d_ici(e)),
+    }
 }
 
 fn pas_d_ici(t: &impl ToTokens) -> String {
