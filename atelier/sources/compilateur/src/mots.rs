@@ -61,6 +61,32 @@ const CONTRACTIONS: [(&str, &[&str]); 25] = [
     ("desquels", &["de", "lequel"]), ("desquelles", &["de", "lequel"]), ("dudit", &["de", "ledit"]), ("desdites", &["de", "ledit"]),
 ];
 
+/// CE QUI S'ECRIT EN ABREGE, et les mots entiers : le point qui abrege ne finit pas la phrase.
+const ABREGES: [(&str, &[&str]); 16] = [
+    ("c. trav.", &["code", "de", "le", "travail"]), ("c. séc. soc.", &["code", "de", "le", "sécurité", "sociale"]), ("c. com.", &["code", "de", "commerce"]),
+    ("art.", &["le", "article"]), ("§§", &["le", "paragraphe"]), ("§", &["le", "paragraphe"]), ("al.", &["le", "alinéa"]), ("ann.", &["le", "annexe"]),
+    ("chap.", &["le", "chapitre"]), ("sect.", &["le", "section"]), ("cf.", &["voir"]), ("cf", &["voir"]), ("et suiv.", &["et", "suivant"]), ("et s.", &["et", "suivant"]),
+    ("réf.", &["référence"]), ("p. ex.", &["par", "exemple"]),
+];
+
+/// L'abrege ecrit ici, et sa longueur en signes.
+fn abrege(t: &[(usize, char)], i: usize) -> Option<(&'static [&'static str], usize)> {
+    let avant = i.checked_sub(1).and_then(|k| t.get(k)).is_none_or(|(_, c)| !c.is_alphanumeric());
+    let lit = |x: &str| x.chars().enumerate().all(|(k, c)| t.get(i + k).is_some_and(|(_, d)| if c == ' ' { d.is_whitespace() } else { d.to_lowercase().eq([c]) }));
+    let fini = |x: &str| !x.ends_with(char::is_alphabetic) || t.get(i + x.chars().count()).is_none_or(|(_, c)| !c.is_alphanumeric());
+    ABREGES.iter().find(|(x, _)| avant && lit(x) && fini(x)).map(|(x, mots)| (*mots, x.chars().count()))
+}
+
+/// « II-B-3 », « BOI-TPS-TS-20-30 » : le numero d'une partie d'un texte, ou d'un texte.
+pub(crate) fn est_un_repere(mot: &str) -> bool {
+    let mut parts = mot.split('-');
+    let tete = parts.next().unwrap_or_default();
+    let romain = !tete.is_empty() && tete.chars().all(|c| "ivx".contains(c));
+    let suite: Vec<&str> = parts.collect();
+    let court = |p: &&str| !p.is_empty() && (p.chars().all(|c| c.is_ascii_digit()) || p.len() == 1);
+    !suite.is_empty() && (tete == "boi" || romain && suite.iter().all(|p| court(&p)))
+}
+
 fn chiffre_ou_blanc(t: &[(usize, char)], i: usize) -> bool {
     // Un blanc entre deux groupes de chiffres est dans le nombre : « 17 275 ».
     let trois = (1..=3).all(|k| t.get(i + k).is_some_and(|(_, c)| c.is_ascii_digit()));
@@ -80,6 +106,13 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
         let depart = i;
         i += 1;
         if c.is_whitespace() || "«»\"“”".contains(c) {
+            continue;
+        }
+        if let Some((mots, n)) = abrege(&t, depart) {
+            i = depart + n;
+            // « du § 1er », « a l'art. 5 » : l'article est deja dit.
+            let deja = dits.last().is_some_and(|m: &Morceau| m.mot == "le");
+            dits.extend(mots.iter().skip(usize::from(deja && mots[0] == "le")).map(|m| Morceau { mot: (*m).to_string(), debut: place(depart), fin: place(i) }));
             continue;
         }
         // Un numero d'article : « L. 241-3 ».

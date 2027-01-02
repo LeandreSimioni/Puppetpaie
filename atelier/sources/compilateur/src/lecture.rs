@@ -2,7 +2,7 @@
 
 use crate::arbre::{Arbre, Sorte, Unite};
 use crate::langue::{Langue, Lien, Mot, Place, NOMBRE, NUMERO, SANS_EFFET};
-use crate::mots::{au_feminin, decoupe, s_accorde, s_ecrit, Morceau};
+use crate::mots::{au_feminin, decoupe, est_un_repere, s_accorde, s_ecrit, Morceau};
 use rust_decimal::Decimal;
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -176,7 +176,7 @@ impl<'a> Table<'a> {
         };
         let la = &self.morceaux[i..j];
         if let [seul] = la {
-            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1 || seul.mot.contains(char::is_alphabetic)) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
+            if est_un_repere(&seul.mot) || seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1 || seul.mot.contains(char::is_alphabetic)) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
                 pose(NUMERO, Arbre::Mot(seul.mot.clone(), None));
             }
             if let Ok(n) = seul.mot.replace(',', ".").parse::<Decimal>() {
@@ -354,6 +354,10 @@ impl<'a> Table<'a> {
                         }
                     }
                 }
+                // « l'article 9 », « le 15 novembre 2024 » : ce nombre numerote, il ne vaut rien.
+                if longueur == 1 && self.numerote(i) {
+                    case.retain(|nature, _| [NOMBRE, NUMERO].contains(&nature.as_str()));
+                }
                 // Le lien le plus precis l'emporte, morceau par morceau, parmi ce qui est de la meme sorte.
                 for lectures in case.values_mut().filter(|l| l.len() > 1) {
                     let sortes: Vec<(Option<Sorte>, Vec<Sorte>)> = lectures.keys().map(|l| (l.regle.sorte(), l.regle.attendues())).collect();
@@ -378,6 +382,13 @@ impl<'a> Table<'a> {
                 self.cases[i][j] = case;
             }
         }
+    }
+
+    fn numerote(&self, i: usize) -> bool {
+        let chiffres = |m: &str| !m.is_empty() && m.chars().all(|c| c.is_ascii_digit());
+        let Some(avant) = i.checked_sub(1).map(|k| self.morceaux[k].mot.as_str()) else { return false };
+        let un_mois = self.langue.mots.iter().any(|(f, x)| x.nature == "nom-de-mois" && f.iter().any(|f| f.len() == 1 && f[0] == avant));
+        chiffres(&self.morceaux[i].mot) && (["article", "articles", "paragraphe"].contains(&avant) || un_mois && self.morceaux[i].mot.len() == 4)
     }
 
     /// Les plus grands morceaux lus, de gauche a droite.
@@ -540,7 +551,7 @@ impl Langue {
 
     /// Un texte, phrase par phrase : chaque phrase rend sa regle, ou le texte entier se refuse.
     pub fn lit(&self, texte: &str) -> Result<Vec<Lecture>, Refus> {
-        let (morceaux, ecartes) = self.prets(texte);
+        let (morceaux, ecartes, _) = self.prets(texte);
         let inconnus = self.inconnus(&morceaux);
         if !inconnus.is_empty() {
             return Err(Refus::MotsInconnus(inconnus));
@@ -560,7 +571,8 @@ impl Langue {
     pub(crate) fn lit_un_article(&self, alineas: &[String]) -> Vec<PhraseLue> {
         let mut lues: Vec<PhraseLue> = Vec::new();
         for texte in alineas {
-            let (morceaux, mut ecartes) = self.prets(texte);
+            let (morceaux, mut ecartes, cites) = self.prets(texte);
+            let mut cites = cites.into_iter().peekable();
             for p in morceaux.split(|m| m.mot == ".").filter(|p| !p.is_empty()) {
                 let table = Table::pleine(self, texte, p);
                 let inconnus = self.inconnus(p);
@@ -575,15 +587,64 @@ impl Langue {
                 });
                 let gens = lecture.as_ref().ok().map(|l| l.regle.gens_d_une_condition(self)).filter(|g| g.len() > 1);
                 let nommes = gens.and_then(|g| table.nommes(&g));
-                lues.push(PhraseLue { ecrite: table.texte(0, p.len()).to_string(), lecture, renvois: table.renvois(), nommes });
+                // Un texte cite entre parentheses est cite par la phrase qui le precede.
+                let fin = p[p.len() - 1].fin;
+                let suite = texte[fin..].find('.').map_or(texte.len(), |k| fin + k);
+                let mut renvois = table.renvois();
+                while let Some((_, dit)) = cites.next_if(|(ou, _)| *ou < suite.max(fin)) {
+                    renvois.push(format!("à {}", dit));
+                }
+                lues.push(PhraseLue { ecrite: table.texte(0, p.len()).to_string(), lecture, renvois, nommes });
             }
         }
         lues
     }
 
     /// Les mots d'un texte, prets a se lire ; et ceux qu'on a mis de cote.
-    fn prets(&self, texte: &str) -> (Vec<Morceau>, Vec<String>) {
-        self.sans_les_mots_de_liaison(self.sans_synonyme(en_ligne(decoupe(texte))))
+    fn prets(&self, texte: &str) -> (Vec<Morceau>, Vec<String>, Vec<(usize, String)>) {
+        let (morceaux, cites) = self.sans_les_citations(decoupe(texte), texte);
+        let (morceaux, ecartes) = self.sans_les_mots_de_liaison(self.sans_synonyme(en_ligne(morceaux)));
+        (morceaux, ecartes, cites)
+    }
+
+    /// « (CGI, art. 155, IV) », « (voir § 140) » : la parenthese ne fait que citer un texte ; elle quitte la phrase et se garde, avec sa place.
+    fn sans_les_citations(&self, morceaux: Vec<Morceau>, texte: &str) -> (Vec<Morceau>, Vec<(usize, String)>) {
+        let (mut i, mut out, mut cites) = (0, Vec::new(), Vec::new());
+        while i < morceaux.len() {
+            let fin = (morceaux[i].mot == "(").then(|| (i + 1..morceaux.len()).find(|k| ["(", ")"].contains(&morceaux[*k].mot.as_str()))).flatten();
+            match fin.filter(|f| morceaux[*f].mot == ")" && self.ne_fait_que_citer(&morceaux[i + 1..*f])) {
+                Some(f) => {
+                    cites.push((morceaux[i].debut, texte[morceaux[i + 1].debut..morceaux[f - 1].fin].trim_start_matches("voir ").to_string()));
+                    i = f + 1;
+                }
+                None => {
+                    out.push(morceaux[i].clone());
+                    i += 1;
+                }
+            }
+        }
+        (out, cites)
+    }
+
+    fn ne_fait_que_citer(&self, la: &[Morceau]) -> bool {
+        const RELIENT: [&str; 20] = ["le", "de", "à", "et", "ou", ",", ";", "°", "n", "voir", "article", "suivant", "même", "présent", "ci-dessus", "ci-dessous", "ci-après", "-", ".", "er"];
+        let un_mois = |m: &str| self.mots.iter().any(|(f, x)| x.nature == "nom-de-mois" && f.iter().any(|f| f.len() == 1 && f[0] == m));
+        let un_article = |m: &str| est_un_repere(m) || m.contains('.') && m.starts_with(char::is_alphabetic) && m.len() > 1;
+        let (mut i, mut un_texte, mut un_numero) = (0, false, false);
+        while i < la.len() {
+            let m = &la[i].mot;
+            let des_textes = self.mots.iter().filter(|(_, x)| [TEXTE, CODE, "partie-de-texte"].contains(&x.nature.as_str())).flat_map(|(f, _)| f);
+            let nomme = des_textes.filter(|f| f.len() <= la.len() - i && f.iter().zip(&la[i..]).all(|(a, b)| s_ecrit(TEXTE, a, &b.mot))).map(Vec::len).max();
+            let numero = un_article(m) || m.starts_with(|c: char| c.is_ascii_digit()) || m.chars().all(|c| "ivx".contains(c)) || m.chars().count() == 1 && m.chars().all(char::is_alphabetic);
+            un_texte |= nomme.is_some() || m == "article" || un_article(m);
+            un_numero |= numero;
+            i += match nomme {
+                Some(n) => n,
+                None if numero || RELIENT.contains(&m.as_str()) || un_mois(m) => 1,
+                None => return false,
+            };
+        }
+        un_texte && un_numero
     }
 
     fn inconnus(&self, morceaux: &[Morceau]) -> Vec<String> {
@@ -663,6 +724,6 @@ impl Langue {
     }
 
     fn connait(&self, morceau: &str) -> bool {
-        morceau.chars().all(|c| "ivx".contains(c)) || morceau.starts_with(|c: char| c.is_ascii_digit()) || self.mots.iter().any(|(facons, m)| facons.iter().flatten().any(|f| s_ecrit(&m.nature, f, morceau)))
+        est_un_repere(morceau) || morceau.chars().all(|c| "ivx".contains(c)) || morceau.starts_with(|c: char| c.is_ascii_digit()) || self.mots.iter().any(|(facons, m)| facons.iter().flatten().any(|f| s_ecrit(&m.nature, f, morceau)))
     }
 }
