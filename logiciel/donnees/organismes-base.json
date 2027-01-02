@@ -5,19 +5,12 @@
       "organisme": "77567608300030",
       "nom": "Caisse des Congés Spectacles",
       "objet": "la cotisation de congés payés des intermittents",
-      "jour_de_paiement": 25,
       "codes81": ["066"],
       "source": {
         "sources": [
           {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;77567608300030;Caisse des Congés"]},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["066 - Cotisation"]},
-          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour les Congés"]},
-          {
-            "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
-            "emetteur": "audiens",
-            "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "phrases": ["L’échéance de paiement", "Cette date est"]
-          }
+          {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour les Congés"]}
         ]
       }
     },
@@ -46,7 +39,6 @@
       "nom": "Audiens Retraite",
       "adresse": "74 rue Jean Bleuzen, 92177 Vanves Cedex",
       "objet": "la retraite complémentaire Agirc-Arrco",
-      "jour_de_paiement": 25,
       "codes81": ["131", "132", "106", "105"],
       "source": {
         "sources": [
@@ -56,12 +48,6 @@
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["106 - Réduction générale"]},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["105 - Montant de"]},
           {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour la retraite"]},
-          {
-            "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
-            "emetteur": "audiens",
-            "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "phrases": ["L’échéance de paiement", "Cette date est"]
-          },
           {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "92177 Vanves Cedex"]},
           {
             "fichier": "atelier/reference/sources/culture-guide-obligations-sociales/culture-guide-obligations-sociales-spectacle-20130701.txt",
@@ -77,7 +63,6 @@
       "nom": "Audiens Santé Prévoyance",
       "adresse": "74 rue Jean Bleuzen, 92177 Vanves Cedex",
       "objet": "la prévoyance et la santé",
-      "jour_de_paiement": 25,
       "codes81": ["059"],
       "source": {
         "sources": [
@@ -85,18 +70,6 @@
           {"fichier": "atelier/reference/sources/dsn-nomenclatures/tables-organismes-20260924.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/nomenclatures-dsn-p26v01/", "phrases": ["IVO;P0983;AUDIENS PREVOYANCE;CTI;01/01/2000;"]},
           {"fichier": "atelier/reference/norme-dsn/texte/bloc-S21.G00.81.txt", "emetteur": "gip_mds", "lien": "https://www.net-entreprises.fr/media/documentation/dsn-cahier-technique-2026.1.pdf", "phrases": ["059 - Cotisation individuelle"]},
           {"fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md", "emetteur": "audiens", "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html", "phrases": ["Pour Audiens Santé"]},
-          {
-            "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
-            "emetteur": "audiens",
-            "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "phrases": ["L’échéance de paiement"]
-          },
-          {
-            "fichier": "atelier/reference/sources/audiens-dsn/audiens-dossier-dsn-20261020.md",
-            "emetteur": "audiens",
-            "lien": "https://www.audiens.org/solutions/entreprise-dossier-dsn-declaration-sociale-nominative.html",
-            "phrases": ["Cette date est"]
-          },
           {"fichier": "atelier/reference/sources/audiens-fp-taux-repartition-retraite-2026.txt", "emetteur": "audiens", "lien": "https://www.audiens.org/files/live/sites/siteAudiens/files/03_documents/entreprise/Fiches-techniques/FP-Taux-et-repartition-en-retraite-complementaire.pdf", "phrases": ["Groupe Audiens", "74 rue Jean Bleuzen", "92177 Vanves Cedex"]}
         ]
       }
@@ -858,13 +831,13 @@
       "tsintermittents": {
         "nom": "Thalie Santé, santé au travail des intermittents",
         "libelle": "TSINTERMITTENTS",
-        "depuis": "2026-01-01",
         "organisme": "P0983",
         "reference": "103",
         "source": {
           "fichier": "atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
           "emetteur": "audiens",
           "lien": "https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml",
+          "datee": "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\"",
           "phrases": ["<GROUPE LibelleGrp=\"ENSEMBLE PERS. INTERMITTENT THALIE SANTE", "<ParametresContrats Changement=\"03\" DateDebutValidite=\"01012026\""]
         }
       }

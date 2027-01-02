@@ -9,6 +9,7 @@
 //! mois que des engagements touchent, et ceux dont la DSN porte des ecarts. Le PAS se lit par `prelevement::des_paies` ; aucun numero
 //! n'est consomme. Un montant que la paie ne dit pas (`PaieDuMois`) est VIDE, pas zero, et le total ne le compte pas.
 
+use socle::grandeurs::SorteDHeures as _;
 use droit::assiette::Assiette;
 use droit::fiche::Lue as _;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
@@ -27,14 +28,14 @@ use droit::detail;
 use socle::echec::{erreur, Classe};
 use socle::date::Jour;
 use socle::mois::{Annee, Graphie, Mois, PeriodeDemandee};
-use socle::grandeurs::{nulle, Grandeur, Montant};
+use socle::grandeurs::{nulle, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, DeLaPaie, Grandeur, ImpotPreleve, Montant, NetApresImpot, NetAvantImpot, NetImposable, Notion, PlafondDeLaSecuriteSociale};
 use engagement::ligne::PaiementDeLigne;
 use crate::prelevement::Prelevement;
 use crate::plan_comptable::{EtatDExport, FormatDExport, LogicielComptable, RegroupementDEtat};
 use engagement::etats::{PaieDuMois, RemunerationDuMois};
 use engagement::variables::{variables_de_la_compagnie, VariablesDeLaCompagnie};
 use crate::tableaux_export::{
-    au_rang, ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDEtat, ColonneDeMontant, ColonneDeTexte, Ligne,
+    au_rang, ecrire as ecrire_tableau, format_possible, jj, libelle_mois, qui, refus, sans_mois, section_du_mois, sections_de, totaliser, colonne as C, ColonneDeTexte, Ligne,
     Section, Tableau, FORMATS_TABLEAU, R, TOTAL_GENERAL,
 };
 
@@ -316,30 +317,37 @@ fn nat_libelle(p: &PaieDuMois) -> R<String> {
 
 // ------------------------------------------------------------------ le livre de paie
 
-/// Les montants du livre de paie, dans son ordre : la colonne sous laquelle chacun s'ecrit et se compte quand il manque,
+/// Les montants du livre de paie, dans son ordre : la notion sous laquelle chacun s'ecrit et se compte quand il manque,
 /// ce que chaque ligne en dit, et sa somme dans un cumul.
-const CUMULABLES: [(ColonneDeMontant, fn(&LigneLivre) -> Option<Montant>, fn(&CumulDuLivre) -> SommeDuLivre); 7] = [
-    (C::Brut, |l| l.brut, |c| c.brut),
-    (C::CotisationsSalariales, |l| l.cotisations_salariales, |c| c.cotisations_salariales),
-    (C::CotisationsPatronales, |l| l.cotisations_patronales, |c| c.cotisations_patronales),
-    (C::NetImposable, |l| l.net_imposable, |c| c.net_imposable),
-    (C::NetAPayer, |l| l.net_a_payer, |c| c.net_a_payer),
-    (C::Pas, |l| l.pas, |c| c.pas),
-    (C::CoutEmployeur, |l| l.cout_employeur, |c| c.cout_employeur),
+type Cumulable = (Notion, fn(&LigneLivre) -> Option<Montant>, fn(&CumulDuLivre) -> SommeDuLivre<Montant>);
+
+/// Un montant du livre : sa notion est celle du type que son champ porte.
+macro_rules! cumulable {
+    ($champ:ident: $notion:ident) => {
+        ($notion::NOTION, |l: &LigneLivre| l.$champ.map($notion::montant), |c: &CumulDuLivre| c.$champ.en_euros($notion::montant))
+    };
+}
+
+const CUMULABLES: [Cumulable; 7] = [
+    cumulable!(brut: Brut),
+    cumulable!(cotisations_salariales: CotisationsDuSalarie),
+    cumulable!(cotisations_patronales: CotisationsDeLEmployeur),
+    cumulable!(net_imposable: NetImposable),
+    cumulable!(net_a_payer: NetAvantImpot),
+    cumulable!(pas: ImpotPreleve),
+    cumulable!(cout_employeur: CoutEmployeur),
 ];
 
 /// LA SOMME D'UN MONTANT DU LIVRE SUR DES LIGNES : ce que portent celles qui le disent, et combien le disent (les pieces
 /// d'une paie importee peuvent le taire ; une somme que nulle ligne ne dit est zero, dite par aucune).
 #[derive(Clone, Copy, Debug)]
-pub struct SommeDuLivre {
-    pub montant: Montant,
+pub struct SommeDuLivre<N> {
+    pub montant: N,
     pub dite: usize,
 }
 
-impl SommeDuLivre {
-    const RIEN: SommeDuLivre = SommeDuLivre { montant: Montant::ZERO, dite: 0 };
-
-    fn ajouter(&mut self, m: Option<Montant>) {
+impl<N: std::ops::AddAssign> SommeDuLivre<N> {
+    fn ajouter(&mut self, m: Option<N>) {
         if let Some(m) = m {
             self.montant += m;
             self.dite += 1;
@@ -347,8 +355,19 @@ impl SommeDuLivre {
     }
 
     /// La somme, quand une ligne au moins la dit.
-    pub fn si_dite(self) -> Option<Montant> {
+    pub fn si_dite(self) -> Option<N> {
         (self.dite > 0).then_some(self.montant)
+    }
+
+    fn en_euros(self, montant: fn(N) -> Montant) -> SommeDuLivre<Montant> {
+        SommeDuLivre { montant: montant(self.montant), dite: self.dite }
+    }
+}
+
+/// La somme, dans la colonne de sa notion, quand une ligne au moins la dit.
+fn poser_la_somme<N: DeLaPaie + std::ops::AddAssign>(ligne: &mut Ligne, s: SommeDuLivre<N>) {
+    if let Some(v) = s.si_dite() {
+        ligne.de_la_paie(v);
     }
 }
 
@@ -356,13 +375,13 @@ impl SommeDuLivre {
 pub struct CumulDuLivre {
     pub lignes: usize,
     pub bulletins: usize,
-    pub brut: SommeDuLivre,
-    pub cotisations_salariales: SommeDuLivre,
-    pub cotisations_patronales: SommeDuLivre,
-    pub net_imposable: SommeDuLivre,
-    pub net_a_payer: SommeDuLivre,
-    pub pas: SommeDuLivre,
-    pub cout_employeur: SommeDuLivre,
+    pub brut: SommeDuLivre<Brut>,
+    pub cotisations_salariales: SommeDuLivre<CotisationsDuSalarie>,
+    pub cotisations_patronales: SommeDuLivre<CotisationsDeLEmployeur>,
+    pub net_imposable: SommeDuLivre<NetImposable>,
+    pub net_a_payer: SommeDuLivre<NetAvantImpot>,
+    pub pas: SommeDuLivre<ImpotPreleve>,
+    pub cout_employeur: SommeDuLivre<CoutEmployeur>,
 }
 
 impl CumulDuLivre {
@@ -370,13 +389,13 @@ impl CumulDuLivre {
     pub const VIDE: CumulDuLivre = CumulDuLivre {
         lignes: 0,
         bulletins: 0,
-        brut: SommeDuLivre::RIEN,
-        cotisations_salariales: SommeDuLivre::RIEN,
-        cotisations_patronales: SommeDuLivre::RIEN,
-        net_imposable: SommeDuLivre::RIEN,
-        net_a_payer: SommeDuLivre::RIEN,
-        pas: SommeDuLivre::RIEN,
-        cout_employeur: SommeDuLivre::RIEN,
+        brut: SommeDuLivre { montant: Brut::ZERO, dite: 0 },
+        cotisations_salariales: SommeDuLivre { montant: CotisationsDuSalarie::ZERO, dite: 0 },
+        cotisations_patronales: SommeDuLivre { montant: CotisationsDeLEmployeur::ZERO, dite: 0 },
+        net_imposable: SommeDuLivre { montant: NetImposable::ZERO, dite: 0 },
+        net_a_payer: SommeDuLivre { montant: NetAvantImpot::ZERO, dite: 0 },
+        pas: SommeDuLivre { montant: ImpotPreleve::ZERO, dite: 0 },
+        cout_employeur: SommeDuLivre { montant: CoutEmployeur::ZERO, dite: 0 },
     };
 
     fn ajouter(&mut self, l: &LigneLivre) {
@@ -441,12 +460,12 @@ pub struct LigneLivre {
     pub libelle_nature: String,
     /// Le titre du spectacle ; vide (`""`) sans spectacle, tant que `fiche_recapitulative` le lit en texte.
     pub spectacle: String,
-    pub brut: Option<Montant>,
-    pub cotisations_salariales: Option<Montant>,
-    pub cotisations_patronales: Option<Montant>,
-    pub net_imposable: Option<Montant>,
-    pub net_a_payer: Option<Montant>,
-    pub pas: Option<Montant>,
+    pub brut: Option<Brut>,
+    pub cotisations_salariales: Option<CotisationsDuSalarie>,
+    pub cotisations_patronales: Option<CotisationsDeLEmployeur>,
+    pub net_imposable: Option<NetImposable>,
+    pub net_a_payer: Option<NetAvantImpot>,
+    pub pas: Option<ImpotPreleve>,
     /// CE QUI PART AU SALARIE : d'une paie, son net a payer, son prelevement deduit (vide quand le bulletin ne dit pas
     /// son net) ; d'un ecart, ce qu'il verse (`engagement::etats::EcartDeclare::a_verser`, le meme que le bulletin
     /// rectificatif), negatif pour un trop-verse. L'etat des virements le lit ; il ne s'ecrit pas au livre.
@@ -454,7 +473,7 @@ pub struct LigneLivre {
     /// La ligne est un ecart qui reprend un trop-verse (`engagement::etats::EcartDeclare::indu`) : ce qu'elle verse est a
     /// recuperer sur le salarie. L'etat des virements le lit ; il ne s'ecrit pas au livre.
     pub indu: bool,
-    pub cout_employeur: Option<Montant>,
+    pub cout_employeur: Option<CoutEmployeur>,
     /// Le jour du versement (`Engagement::versement_dit`) ; vide pour une paie importee dont les pieces ne le disent pas.
     pub verse_le: Option<Jour>,
     /// Le mois d'origine, quand la ligne est un ecart que la DSN de son mois porte (`engagement::etats::EcartDeclare`) :
@@ -470,13 +489,13 @@ pub struct LigneLivre {
 #[derive(Clone, Debug)]
 pub struct Totaux {
     cumul: CumulDuLivre,
-    taisent: Vec<(ColonneDeMontant, fn(&CumulDuLivre) -> SommeDuLivre)>,
+    taisent: Vec<(Notion, fn(&CumulDuLivre) -> SommeDuLivre<Montant>)>,
 }
 
 impl Totaux {
     /// Les totaux des `lignes`.
     fn des(lignes: &[&LigneLivre]) -> Totaux {
-        let mut taisent: Vec<(ColonneDeMontant, fn(&CumulDuLivre) -> SommeDuLivre)> = Vec::new();
+        let mut taisent: Vec<(Notion, fn(&CumulDuLivre) -> SommeDuLivre<Montant>)> = Vec::new();
         for l in lignes {
             for (c, montant, somme) in CUMULABLES {
                 if montant(l).is_none() && !taisent.iter().any(|(k, _)| *k == c) {
@@ -493,12 +512,12 @@ impl Totaux {
     }
 
     /// Combien de lignes taisent chaque colonne qu'une ligne au moins tait, dans l'ordre ou on l'a vu.
-    pub fn inconnus(&self) -> Vec<(ColonneDEtat, usize)> {
-        self.taisent.iter().map(|(c, somme)| ((*c).into(), self.cumul.lignes - somme(&self.cumul).dite)).collect()
+    pub fn inconnus(&self) -> Vec<(Notion, usize)> {
+        self.taisent.iter().map(|(c, somme)| (*c, self.cumul.lignes - somme(&self.cumul).dite)).collect()
     }
 
     /// Le total de la somme `s` de ce cumul, ou `None` quand AUCUNE de ses lignes ne la dit.
-    fn total(&self, s: SommeDuLivre) -> Option<Montant> {
+    fn total(&self, s: SommeDuLivre<Montant>) -> Option<Montant> {
         (s.dite > 0 || self.cumul.lignes == 0).then_some(s.montant)
     }
 }
@@ -607,11 +626,11 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
         let (nir, date_naissance, adresse) = coordonnees_de(s, coordonnees);
         let e = p.engagement();
         let pas_retenu = r.as_ref().map(|v| v.impot_retenu().au_centime());
-        let net_a_payer = p.net_a_payer().map(Montant::au_centime);
+        let net_a_payer = p.net_a_payer().map(NetAvantImpot::au_centime);
         let a_verser = match p.ecart() {
             Some(x) => Some(x.a_verser().au_centime()),
-            None => net_a_payer.map(|n| match pas_retenu {
-                Some(pr) => n - pr,
+            None => net_a_payer.map(NetAvantImpot::montant).map(|n| match pas_retenu {
+                Some(pr) => n - pr.montant(),
                 None => n,
             }),
         };
@@ -623,15 +642,15 @@ fn lignes_du_mois(ctx: &Contexte, compagnie: &engagement::variables::VariablesDe
             libelle_nature: nat_libelle(p)?,
             // `fiche_recapitulative` lit encore le titre en texte : vide sans spectacle.
             spectacle: titre_spectacle(p).into_iter().collect(),
-            brut: p.brut().map(Montant::au_centime),
-            cotisations_salariales: p.total_sal().map(Montant::au_centime),
-            cotisations_patronales: p.total_pat().map(Montant::au_centime),
-            net_imposable: p.net_imposable().map(Montant::au_centime),
+            brut: p.brut().map(Brut::au_centime),
+            cotisations_salariales: p.total_sal().map(CotisationsDuSalarie::au_centime),
+            cotisations_patronales: p.total_pat().map(CotisationsDeLEmployeur::au_centime),
+            net_imposable: p.net_imposable().map(NetImposable::au_centime),
             net_a_payer,
             pas: pas_retenu,
             a_verser,
             indu: p.ecart().is_some_and(engagement::etats::EcartDeclare::indu),
-            cout_employeur: p.cout_employeur().map(Montant::au_centime),
+            cout_employeur: p.cout_employeur().map(CoutEmployeur::au_centime),
             // Une paie importee : ce que ses pieces disent ; un ecart, le dernier jour du mois de la DSN qui le porte,
             // celui que cette DSN declare pour son versement (`declarations::dsn`, `bloc_regularisation`) ; une paie du
             // logiciel a toujours son jour.
@@ -825,8 +844,11 @@ fn ecrire_livre(ctx: &Contexte, livre: &LivreDePaie, quand: &PeriodeDemandee) ->
 
 // --------------------------------------------------- les ecrivains du livre de paie
 
-/// Les colonnes qui portent un montant : elles s'alignent a droite au PDF et se formatent en euros au classeur.
-const MONTANTS: [&str; 7] = ["Brut", "Cotisations salariales", "Cotisations patronales", "Net imposable", "Net à payer avant impôt", "PAS", "Coût employeur"];
+/// Les noms des montants du livre, dans son ordre : ceux de leurs notions. Ils s'alignent a droite au PDF et se formatent en euros
+/// au classeur.
+pub fn montants_du_livre() -> [&'static str; 7] {
+    CUMULABLES.map(|(notion, _, _)| notion.nom())
+}
 
 /// `colonnes(livre)` : l'en-tete, dans l'ordre.
 fn colonnes_livre(livre: &LivreDePaie) -> Vec<&'static str> {
@@ -835,7 +857,7 @@ fn colonnes_livre(livre: &LivreDePaie) -> Vec<&'static str> {
         c.extend(["NIR", "Date de naissance", "Adresse"]);
     }
     c.extend(["Contrat", "Nature", "Spectacle"]);
-    c.extend(MONTANTS);
+    c.extend(montants_du_livre());
     c
 }
 
@@ -940,7 +962,7 @@ pub fn xlsx_livre(livre: &LivreDePaie) -> R<Vec<u8>> {
                 }
                 CelL::Vide | CelL::M(None) => {}
                 CelL::M(Some(d)) => {
-                    let style = Style { format: MONTANTS.contains(&cl[i]).then_some("# ##0.00 \u{20ac}"), ..style };
+                    let style = Style { format: montants_du_livre().contains(&cl[i]).then_some("# ##0.00 \u{20ac}"), ..style };
                     ws.nombre(ligne, i as u16, *d, &style);
                 }
             }
@@ -979,7 +1001,7 @@ pub fn pdf_livre(ctx: &Contexte, livre: &LivreDePaie) -> R<Vec<u8>> {
         }
     };
     let rangs: Vec<(Vec<String>, SorteDeRangee)> = rangees_livre(livre).iter().map(|(c, g)| (c.iter().map(cel).collect(), *g)).collect();
-    let entetes: Vec<(String, bool)> = colonnes_livre(livre).iter().map(|c| (c.to_string(), MONTANTS.contains(c))).collect();
+    let entetes: Vec<(String, bool)> = colonnes_livre(livre).iter().map(|c| (c.to_string(), montants_du_livre().contains(c))).collect();
     // Le nom d'usage (pas la raison sociale).
     let nom = ctx.entreprise.nom_affichage.remplie();
     let sous = format!("{} — {}{}", livre.periode, regroupement_lisible(livre.regroupement), if livre.coordonnees { " — avec les coordonnées des salariés" } else { "" });
@@ -1138,7 +1160,7 @@ pub fn livre_detaille(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 l.taux(C::TauxPat, c.taux_employeur()).om(C::PartPat, c.montant_employeur().map(Montant::au_centime));
                 lignes.push(l);
             }
-            for (lib, v) in [("Net imposable", paie.net_imposable()), ("Net à payer avant impôt", paie.net_a_payer())] {
+            for (lib, v) in [(Notion::NetImposable.nom(), paie.net_imposable().map(NetImposable::montant)), (Notion::NetAvantImpot.nom(), paie.net_a_payer().map(NetAvantImpot::montant))] {
                 let mut l = Ligne::nouvelle();
                 socle(&mut l, "Résultat");
                 l.t(C::Libelle, lib).om(C::NetDuBulletin, v.map(Montant::au_centime));
@@ -1196,33 +1218,27 @@ pub fn recapitulatif_annuel(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         // Le brut de chaque mois : ce que les bulletins du mois en disent ; un mois sans brut dit reste vide.
         for m in socle::mois::MoisDeLAnnee::TOUS {
             if let Some(brut) = cumul_de(&par_mois, &(annee.clone(), cle.clone(), m)).brut.si_dite() {
-                ligne.montant(C::DuMois(m), brut);
+                ligne.grandeur(C::DuMois(m), brut);
             }
         }
         // Une somme qu'aucun bulletin ne dit reste vide.
-        for (champ, s) in [
-            (C::Brut, c.brut),
-            (C::NetImposable, c.net_imposable),
-            (C::NetAPayer, c.net_a_payer),
-            (C::Pas, c.pas),
-            (C::CotisationsPatronales, c.cotisations_patronales),
-            (C::CoutEmployeur, c.cout_employeur),
-        ] {
-            if let Some(v) = s.si_dite() {
-                ligne.montant(champ, v);
-            }
-        }
+        poser_la_somme(&mut ligne, c.brut);
+        poser_la_somme(&mut ligne, c.net_imposable);
+        poser_la_somme(&mut ligne, c.net_a_payer);
+        poser_la_somme(&mut ligne, c.pas);
+        poser_la_somme(&mut ligne, c.cotisations_patronales);
+        poser_la_somme(&mut ligne, c.cout_employeur);
         a_trier.push(ligne);
     }
     let mut cols = vec![C::Salarie.colonne()];
     // Une colonne par mois de l'annee (l'annee n'y paraît pas).
     cols.extend(socle::mois::MoisDeLAnnee::TOUS.map(|m| C::DuMois(m).colonne()));
     cols.extend([
-        C::Brut.titree("Brut annuel"),
-        C::NetImposable.colonne(),
-        C::Pas.colonne(),
-        C::NetAPayer.colonne(),
-        C::CoutEmployeur.colonne(),
+        C::DeLaNotion(Notion::Brut).titree("Brut annuel"),
+        C::DeLaNotion(Notion::NetImposable).colonne(),
+        C::DeLaNotion(Notion::ImpotPreleve).colonne(),
+        C::DeLaNotion(Notion::NetAvantImpot).colonne(),
+        C::DeLaNotion(Notion::CoutEmployeur).colonne(),
         C::Bulletins.colonne(),
     ]);
     let mut t = Tableau::nouveau(EtatDExport::RecapitulatifAnnuel, "Récapitulatif annuel par salarié", p.libelle.clone());
@@ -1247,11 +1263,13 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut ligne = Ligne::nouvelle();
         ligne.m(C::Mois, m).t(C::Libelle, libelle_mois(m)).compte(C::Bulletins, c.bulletins);
         // Une somme qu'aucun bulletin du mois ne dit reste vide.
-        for (champ, _, somme) in CUMULABLES {
-            if let Some(v) = somme(&c).si_dite() {
-                ligne.montant(champ, v);
-            }
-        }
+        poser_la_somme(&mut ligne, c.brut);
+        poser_la_somme(&mut ligne, c.cotisations_salariales);
+        poser_la_somme(&mut ligne, c.cotisations_patronales);
+        poser_la_somme(&mut ligne, c.net_imposable);
+        poser_la_somme(&mut ligne, c.net_a_payer);
+        poser_la_somme(&mut ligne, c.pas);
+        poser_la_somme(&mut ligne, c.cout_employeur);
         // Les salaries distincts du mois : un compte, pas une somme.
         let salaries: BTreeSet<&droit::contexte::IdSalarie> = lignes.iter().filter(|l| l.mois == m).map(|l| &l.cle_salarie).collect();
         ligne.compte(C::Salaries, salaries.len());
@@ -1265,13 +1283,13 @@ pub fn masse_salariale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Libelle.titree("Mois"),
         C::Salaries.colonne(),
         C::Bulletins.colonne(),
-        C::Brut.colonne(),
-        C::CotisationsSalariales.colonne(),
-        C::CotisationsPatronales.colonne(),
-        C::NetImposable.colonne(),
-        C::Pas.colonne(),
-        C::NetAPayer.colonne(),
-        C::CoutEmployeur.colonne(),
+        C::DeLaNotion(Notion::Brut).colonne(),
+        C::DeLaNotion(Notion::CotisationsDuSalarie).colonne(),
+        C::DeLaNotion(Notion::CotisationsDeLEmployeur).colonne(),
+        C::DeLaNotion(Notion::NetImposable).colonne(),
+        C::DeLaNotion(Notion::ImpotPreleve).colonne(),
+        C::DeLaNotion(Notion::NetAvantImpot).colonne(),
+        C::DeLaNotion(Notion::CoutEmployeur).colonne(),
     ];
     t.sources = SourcesDeLEtat::de(detail!("Les cumuls des bulletins du mois."));
     finir(ctx, &mut t, Some(&p), "masse-salariale", d.format,false)?;
@@ -1313,10 +1331,10 @@ impl AVerser {
         let Some(origine) = l.ecart_de else {
             let deja = partis.iter().find(|d| d.note && d.salarie == l.cle_salarie && d.contrat == l.contrat).map(|d| d.montant);
             let net = match deja {
-                Some(deja) => l.a_verser.map(|n| (n - deja).max(Montant::ZERO)),
+                Some(deja) => l.a_verser.map(|n| (n - deja.montant()).max(Montant::ZERO)),
                 None => l.a_verser,
             };
-            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), origine: None, spectacle: l.spectacle.clone(), net, verse_le: l.verse_le, jour: l.verse_le, a_recuperer: None, deja };
+            return AVerser { salarie: l.salarie.clone(), cle_salarie: l.cle_salarie.clone(), contrat: l.contrat.clone(), origine: None, spectacle: l.spectacle.clone(), net, verse_le: l.verse_le, jour: l.verse_le, a_recuperer: None, deja: deja.map(NetApresImpot::montant) };
         };
         let rectificatif = format!("écart du bulletin rectificatif {}", socle::texte::de(&origine.libelle(socle::mois::Graphie::Accentuee)));
         let spectacle = if l.spectacle.is_empty() { rectificatif } else { format!("{}, {}", l.spectacle, rectificatif) };
@@ -1522,7 +1540,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                     .iter()
                     .map(|l| {
                         let mut paie = Ligne::nouvelle();
-                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::DejaVerse, l.deja).om(C::NetPaye, l.net);
+                        paie.ot(C::Contrat, l.contrat.clone()).ot(C::Spectacle, Some(l.spectacle.clone()).filter(|s| !s.is_empty())).om(C::DejaVerse, l.deja).om(C::NetAVirer, l.net);
                         paie
                     })
                     .collect();
@@ -1532,7 +1550,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let iban = ctx.salaries.get(&premiere.cle_salarie).and_then(|f| f.champs.banque.as_ref()).and_then(|b| b.iban.remplie()).map(crate::virement_sepa::iban_abrege);
             x.ot(C::Iban, iban);
             let deja = v.paies.iter().filter_map(|l| l.deja).reduce(|a, b| a + b);
-            x.om(C::DejaVerse, deja).om(C::NetPaye, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
+            x.om(C::DejaVerse, deja).om(C::NetAVirer, v.net).om(C::ARecuperer, premiere.a_recuperer).ot(C::VerseLe, premiere.verse_le.map(|j| j.jj_mm_aaaa())).ot(C::Motif, motif);
             rangs.push((premiere.jour, x));
         }
         for (s, qui, montant) in services_civiques {
@@ -1557,7 +1575,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             }
             let mut x = Ligne::nouvelle();
             x.t(C::Salarie, qui).ot(C::Iban, iban.map(|i| crate::virement_sepa::iban_abrege(i.as_ref()))).t(C::Contrat, "Service civique");
-            x.om(C::NetPaye, Some(montant)).t(C::VerseLe, le.jj_mm_aaaa()).ot(C::Motif, motif.map(|x| x.texte().to_string()));
+            x.om(C::NetAVirer, Some(montant)).t(C::VerseLe, le.jj_mm_aaaa()).ot(C::Motif, motif.map(|x| x.texte().to_string()));
             rangs.push((Some(le), x));
         }
         // Une section par date de paiement, comme les lots du fichier pour la banque : chacune son total, celui que la
@@ -1623,7 +1641,7 @@ pub fn etat_des_virements(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     if deja_verse {
         t.colonnes.push(C::DejaVerse.colonne());
     }
-    t.colonnes.push(C::NetPaye.colonne());
+    t.colonnes.push(C::NetAVirer.colonne());
     // La colonne de ce qui est a recuperer n'est la que si un ecart du mois baisse le net.
     if a_recuperer {
         t.colonnes.push(C::ARecuperer.colonne());
@@ -1683,14 +1701,14 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             };
             l.m(C::Mois, m).t(C::Salarie, salarie).ot(C::Contrat, paie.engagement().numero.clone());
             l.ot(C::Nir, paie.salarie().nir.portee().filter(|_| coord));
-            l.om(C::NetImposable, paie.net_imposable().map(Montant::au_centime));
+            l.de_la_paie_ou_rien(paie.net_imposable().map(NetImposable::au_centime));
             match r {
                 Some(v) => {
                     // Ce que la paie ne dit pas (une paie importee dont les pieces ne l'impriment pas) reste vide.
                     l.om(C::Abattement, v.abattement()).om(C::AssiettePas, v.montant_soumis());
                     l.ot(C::Type, v.type_taux().map(|t| format!("{} — {}", t, t.libelle())));
                     l.taux_de_pas(C::Taux, v.taux());
-                    l.montant(C::Prelevement, v.prelevement().au_centime());
+                    l.montant(C::Prelevement, v.prelevement().au_centime().montant());
                 }
                 None => {
                     l.rien(C::Abattement).rien(C::AssiettePas).rien(C::Type).rien(C::Taux).rien(C::Prelevement);
@@ -1711,7 +1729,7 @@ pub fn prelevement_a_la_source(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         cols.push(C::Nir.colonne());
     }
     cols.extend([
-        C::NetImposable.colonne(),
+        C::DeLaNotion(Notion::NetImposable).colonne(),
         C::Abattement.colonne(),
         C::AssiettePas.colonne(),
         C::Type.colonne(),
@@ -1754,7 +1772,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let mut l = Ligne::nouvelle();
             l.m(C::Mois, m).t(C::Salarie, qui(&paie.salarie)?).ot(C::Contrat, paie.engagement.numero.clone());
             // Les cases du tableau : leur porte.
-            l.montant(C::Brut, paie.brut.au_centime()).grandeur(C::Heures, ou_zero(rg.heures)).montant(C::Smic, rg.smic_reference.au_centime()).grandeur(C::Coefficient, ou_zero(rg.coefficient));
+            l.de_la_paie(paie.brut.au_centime()).grandeur(C::Heures, ou_zero(rg.heures.en_heures())).de_la_paie(rg.smic_reference.au_centime()).grandeur(C::Coefficient, ou_zero(rg.coefficient));
             l.montant(C::Montant, rg.montant.au_centime()).montant(C::Urssaf, rg.urssaf.au_centime()).montant(C::Chomage, rg.chomage.au_centime()).montant(C::Retraite, rg.agirc_arrco.au_centime());
             lignes.push(l);
         }
@@ -1771,7 +1789,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let part = |f: fn(&droit::reduction::ReductionGenerale) -> Montant| apres.into_iter().map(f).sum::<Montant>() - avant.into_iter().map(f).sum::<Montant>();
             let mut l = Ligne::nouvelle();
             l.m(C::Mois, m).t(C::Salarie, format!("{}, {}", qui(&e.apres.salarie)?, e.dit())).ot(C::Contrat, e.apres.engagement.numero.clone());
-            l.montant(C::Brut, (e.apres.brut - e.avant.brut).au_centime());
+            l.de_la_paie((e.apres.brut - e.avant.brut).au_centime());
             l.montant(C::Montant, part(|r| r.montant).au_centime()).montant(C::Urssaf, part(|r| r.urssaf).au_centime()).montant(C::Chomage, part(|r| r.chomage).au_centime()).montant(C::Retraite, part(|r| r.agirc_arrco).au_centime());
             lignes.push(l);
         }
@@ -1789,9 +1807,9 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Mois.colonne(),
         C::Salarie.colonne(),
         C::Contrat.colonne(),
-        C::Brut.colonne(),
+        C::DeLaNotion(Notion::Brut).colonne(),
         C::Heures.colonne(),
-        C::Smic.colonne(),
+        C::DeLaNotion(Notion::Smic).titree("SMIC de référence"),
         C::Coefficient.colonne(),
         C::Montant.titree("Réduction"),
         C::Urssaf.colonne(),
@@ -1803,7 +1821,7 @@ pub fn reduction_generale(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // Un SMIC de reference ne s'additionne pas.
     for tot in t.sections.iter_mut().map(|s| &mut s.total).chain(std::iter::once(&mut t.total)) {
         if let Some(x) = tot.as_mut() {
-            x.rien(C::Smic);
+            x.rien(C::DeLaNotion(Notion::Smic));
         }
     }
     if d.ecrire {
@@ -1877,13 +1895,13 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         for paie in lecture.paies(m)?.iter() {
             let mut l = Ligne::nouvelle();
             l.m(C::Mois, m).t(C::Salarie, qui(paie.salarie())?).ot(C::Contrat, paie.engagement().numero.clone());
-            l.om(C::Plafond, paie.plafond().map(Montant::au_centime));
+            l.de_la_paie_ou_rien(paie.plafond().map(PlafondDeLaSecuriteSociale::au_centime));
             for (k, v) in paie.bases() {
                 l.assiette(*k, Some(v.au_centime()))?;
                 vues.insert(*k);
             }
             if !paie.bases().contains_key(&Assiette::Csg) {
-                l.assiette(Assiette::Csg, paie.base_csg()?.map(|m| engagement::calcul::BaseDeCotisation::Montant(m.au_centime())))?;
+                l.assiette(Assiette::Csg, paie.base_csg()?.map(|m| engagement::calcul::BaseDeCotisation::Montant(m.au_centime().montant())))?;
                 vues.insert(Assiette::Csg);
             }
             lignes.push(l);
@@ -1895,13 +1913,13 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
                 let mut l = Ligne::nouvelle();
                 let numero = r.contrat.clone().or_else(|| paie.engagement().numero.clone());
                 l.m(C::Mois, m).t(C::Salarie, format!("{} — au titre {}", qui(paie.salarie())?, socle::texte::de(&r.mois_rappele.libelle(Graphie::Accentuee)))).ot(C::Contrat, numero);
-                l.om(C::Plafond, Some(Montant::ZERO));
+                l.de_la_paie(PlafondDeLaSecuriteSociale::ZERO);
                 for (k, v) in &r.bases {
                     l.assiette(*k, Some(v.au_centime()))?;
                     vues.insert(*k);
                 }
                 if !r.bases.contains_key(&Assiette::Csg) {
-                    l.assiette(Assiette::Csg, Some(engagement::calcul::BaseDeCotisation::Montant(r.base_csg.au_centime())))?;
+                    l.assiette(Assiette::Csg, Some(engagement::calcul::BaseDeCotisation::Montant(r.base_csg.au_centime().montant())))?;
                     vues.insert(Assiette::Csg);
                 }
                 lignes.push(l);
@@ -1912,7 +1930,7 @@ pub fn assiettes(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     for k in Assiette::TOUTES.iter().copied().filter(|k| vues.contains(k)) {
         cols.push(C::DeLAssiette(k).titree(titre_de_l_assiette(k)));
     }
-    cols.push(C::Plafond.colonne());
+    cols.push(C::DeLaNotion(Notion::PlafondDeLaSecuriteSociale).colonne());
     let mut t = Tableau::nouveau(EtatDExport::Assiettes, "Assiettes de cotisation", p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
@@ -1952,7 +1970,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             let mut l = Ligne::nouvelle();
             l.m(C::Mois, m).t(C::Salarie, qui(paie.salarie())?).t(C::CleSalarie, paie.salarie().id.to_string());
             l.ot(C::Contrat, e.numero.clone()).ot(C::Spectacle, titre_spectacle(paie)).ot(C::Emploi, emploi).t(C::Debut, jj(&debut)).ot(C::Fin, fin.as_deref().map(jj));
-            l.grandeur_ou_rien(C::Cachets, activite.cachets).grandeur_ou_rien(C::Heures, heures).grandeur_ou_rien(C::Jours, activite.jours).om(C::Brut, paie.brut().map(Montant::au_centime));
+            l.grandeur_ou_rien(C::Cachets, activite.cachets).grandeur_ou_rien(C::Heures, heures).grandeur_ou_rien(C::Jours, activite.jours).de_la_paie_ou_rien(paie.brut().map(Brut::au_centime));
             lignes.push(l);
         }
     }
@@ -1980,7 +1998,7 @@ pub fn heures_et_cachets(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Cachets.colonne(),
         C::Heures.titree("Heures (annexes)"),
         C::Jours.colonne(),
-        C::Brut.colonne(),
+        C::DeLaNotion(Notion::Brut).colonne(),
     ];
     t.sources = SourcesDeLEtat::de(detail!("Les heures sont celles que déclare la rubrique de chaque cachet ; l'AEM est l'attestation déposée chaque mois à France Travail.")).selon(&droit::avis::textes()?.heures_d_un_cachet);
     t.avertissements = avert;
@@ -2003,11 +2021,10 @@ pub fn cout_par_spectacle(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let nom = premier_nom(&lignes, |l| spectacle_de(l) == sp && l.cle_salarie == cle)?;
         ligne.t(C::Spectacle, sp).t(C::Salarie, nom).t(C::CleSalarie, cle.to_string()).compte(C::Bulletins, c.bulletins);
         // Une somme qu'aucun bulletin ne dit reste vide.
-        for (champ, s) in [(C::Brut, c.brut), (C::CotisationsPatronales, c.cotisations_patronales), (C::CoutEmployeur, c.cout_employeur), (C::NetAPayer, c.net_a_payer)] {
-            if let Some(v) = s.si_dite() {
-                ligne.montant(champ, v);
-            }
-        }
+        poser_la_somme(&mut ligne, c.brut);
+        poser_la_somme(&mut ligne, c.cotisations_patronales);
+        poser_la_somme(&mut ligne, c.cout_employeur);
+        poser_la_somme(&mut ligne, c.net_a_payer);
         a_trier.push(ligne);
     }
     let mut t = Tableau::nouveau(EtatDExport::CoutParSpectacle, "Coût employeur par spectacle", p.libelle.clone());
@@ -2018,10 +2035,10 @@ pub fn cout_par_spectacle(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         C::Spectacle.colonne(),
         C::Salarie.colonne(),
         C::Bulletins.colonne(),
-        C::Brut.colonne(),
-        C::CotisationsPatronales.titree("Charges patronales"),
-        C::CoutEmployeur.colonne(),
-        C::NetAPayer.colonne(),
+        C::DeLaNotion(Notion::Brut).colonne(),
+        C::DeLaNotion(Notion::CotisationsDeLEmployeur).titree("Charges patronales"),
+        C::DeLaNotion(Notion::CoutEmployeur).colonne(),
+        C::DeLaNotion(Notion::NetAvantImpot).colonne(),
     ];
     t.sources = SourcesDeLEtat::de(detail!("Les bulletins, rattachés au spectacle de leur engagement."));
     finir(ctx, &mut t, Some(&p), "cout-par-spectacle", d.format,d.ecrire)?;

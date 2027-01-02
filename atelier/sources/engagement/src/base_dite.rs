@@ -3,8 +3,8 @@
 //! le calcul compose hors des rubriques du bareme (un allegement, la CSG de l'activite partielle).
 
 use droit::assiette::Assiette;
-use droit::fiche::Statut;
 use droit::forme_bareme::{Pile, Rubrique, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT};
+use socle::conditions::CaisseDesConges;
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Montant};
 use socle::texte::virgule;
@@ -20,11 +20,11 @@ pub fn ce_qui_fonde_la_ligne(pile: &Pile, p: &Paie, id: &droit::forme_bareme::Id
         return Ok(Some(p.engagement.retenues_du_remplacement()?.source));
     }
     if id == reduction_generale {
-        let caisse = match p.bases.get(&Assiette::BrutCs) {
+        let caisse = CaisseDesConges::si(match p.bases.get(&Assiette::BrutCs) {
             Some(b) => b.en_euros(Assiette::BrutCs)? > Montant::ZERO,
             None => false,
-        };
-        return Ok(pile.reduction_generale.textes(pile.fnal, caisse));
+        });
+        return pile.reduction_generale.textes(pile.fnal, caisse);
     }
     let heures = droit::grammaire::calculs()?.mesures.heures_en_plus.clone();
     if id == reduction {
@@ -69,10 +69,9 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
         true => dite,
         false => format!("{}, majoré de {} % pour les congés payés par la caisse", dite, virgule((c - Coefficient::UN).en_taux())),
     };
-    let artiste = statut_de(&p.salarie)? == Statut::Artiste;
     // Une paie qui se regularise compte son plafond sur l'annee civile ; la forme non abattue d'une paie sous deduction ne
     // se regularise pas.
-    let sur_l_annee = match droit::plafond::se_regularise(artiste)? && (dfs.is_none() || abattue) {
+    let sur_l_annee = match droit::plafond::se_regularise(statut_de(&p.salarie)?)? && (dfs.is_none() || abattue) {
         true => " compté sur l'année",
         false => "",
     };
@@ -80,7 +79,7 @@ pub fn ce_qu_est_la_base(pile: &Pile, p: &Paie, r: &Rubrique) -> R<Option<String
     let jusqu_a = |dite: &str, n: Coefficient, de_l_annee: &str| format!("{}, dans la limite de {} plafonds de la Sécurité sociale{}", dite, virgule(n), de_l_annee);
     let entre = |n: Coefficient, de_l_annee: &str| format!("{}, pour sa part entre un et {} plafonds de la Sécurité sociale{}", le_brut, virgule(n), de_l_annee);
     let t = droit::grammaire::calculs()?;
-    let (de_115, de_110) = (pile.majoration_des_contributions(), pile.majoration_de_l_apprentissage());
+    let (de_115, de_110) = (pile.majoration_des_contributions()?, pile.majoration_de_l_apprentissage()?);
     const DE_L_ANNEE: &str = " compté sur l'année";
     let dite = match assiette {
         Assiette::Brut | Assiette::BrutDfs => le_brut,

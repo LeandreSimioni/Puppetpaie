@@ -7,16 +7,17 @@ use crate::grammaire::seuils::MotDesSeuils;
 use crate::grammaire::{Lecteur, Lu, Regle};
 use crate::permanents::{AncienneteDeSuspension, MotifDeSuspension, TexteDUneSuspension, TextesDesSuspensions};
 use crate::source::{Fondement, Source};
+use socle::conditions::{AcquiertConges, ParUneCaisse, Remunere};
 use socle::echec::R;
 use socle::valeur_de_texte::TempsDit;
 
 /// CE QU'UN TEXTE DIT D'UNE SUSPENSION ; rien, quand il n'en parle pas.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 struct Dits {
-    remunere: Option<bool>,
-    acquiert_conges: Option<bool>,
+    remunere: Option<Remunere>,
+    acquiert_conges: Option<AcquiertConges>,
     anciennete: Option<AncienneteDeSuspension>,
-    par_une_caisse: Option<bool>,
+    par_une_caisse: Option<ParUneCaisse>,
 }
 
 /// CE QU'EMPORTE UN MOTIF DE SUSPENSION, sa regle propre ou, sans elle, la regle generale.
@@ -24,13 +25,13 @@ struct Dits {
 pub struct ProprietesDeSuspension {
     pub code: MotifDeSuspension,
     pub libelle: String,
-    pub remunere: bool,
-    pub acquiert_conges: bool,
+    pub remunere: Remunere,
+    pub acquiert_conges: AcquiertConges,
     pub anciennete: AncienneteDeSuspension,
     /// Le texte qui dit ce que l'anciennete en compte.
     pub selon_l_anciennete: Selon,
     /// La norme ne le declare que pour les conges qu'une caisse paie.
-    pub par_une_caisse: bool,
+    pub par_une_caisse: ParUneCaisse,
     pub source: Fondement,
 }
 
@@ -55,10 +56,10 @@ fn phrases() -> Vec<(Vec<Lu>, Dits)> {
     let phrases = vec![
         (
             vec![n("suspension"), n("contrat_de_travail"), n("absence"), n("temps_plein"), NIE, n("maintien"), REMUNERATION, NIE, n("modifier"), n("obligations_contractuelles"), n("cesser_de_s_exercer"), n("temporaire")],
-            Dits { remunere: Some(false), ..rien },
+            Dits { remunere: Some(Remunere::si(false)), ..rien },
         ),
-        (vec![n("avoir_droit"), n("conge"), n("mois"), n("travail_effectif")], Dits { acquiert_conges: Some(false), ..rien }),
-        (vec![n("assimile"), n("travail_effectif"), n("conge")], Dits { acquiert_conges: Some(true), ..rien }),
+        (vec![n("avoir_droit"), n("conge"), n("mois"), n("travail_effectif")], Dits { acquiert_conges: Some(AcquiertConges::si(false)), ..rien }),
+        (vec![n("assimile"), n("travail_effectif"), n("conge")], Dits { acquiert_conges: Some(AcquiertConges::si(true)), ..rien }),
         (
             vec![Lu::Regle(Regle::Sauf), n("suspension"), n("contrat_de_travail"), n("elu_local"), NIE, compte.clone(), n("anciennete")],
             Dits { anciennete: Some(Aucune), ..rien },
@@ -66,23 +67,23 @@ fn phrases() -> Vec<(Vec<Lu>, Dits)> {
         (vec![n("avoir_droit"), n("conge_sabbatique"), n("contrat_de_travail"), n("suspension")], rien),
         (
             vec![n("conge"), n("non_remunere"), LORSQUE, n("maladie"), n("accident"), n("certificat_medical"), n("enfant"), Lu::Regle(Regle::InferieurA)],
-            Dits { remunere: Some(false), ..rien },
+            Dits { remunere: Some(Remunere::si(false)), ..rien },
         ),
-        (vec![n("conge_de_formation_syndicale"), n("avoir_droit"), n("maintien"), REMUNERATION], Dits { remunere: Some(true), ..rien }),
+        (vec![n("conge_de_formation_syndicale"), n("avoir_droit"), n("maintien"), REMUNERATION], Dits { remunere: Some(Remunere::si(true)), ..rien }),
         (
             vec![n("assimile"), n("travail_effectif"), n("conge"), n("droits"), n("prestation"), n("assurances_sociales"), n("prestations_familiales"), n("contrat_de_travail")],
-            Dits { acquiert_conges: Some(true), anciennete: Some(Entiere), ..rien },
+            Dits { acquiert_conges: Some(AcquiertConges::si(true)), anciennete: Some(Entiere), ..rien },
         ),
-        (vec![n("conge"), NIE, n("reduction"), REMUNERATION, n("compter"), n("indemnite"), n("assimile"), n("travail_effectif")], Dits { remunere: Some(true), acquiert_conges: Some(true), ..rien }),
-        (vec![n("projet_de_transition"), n("assimile"), Lu::DesSeuils(MotDesSeuils::PeriodeDeTravail), n("droits"), n("conge"), n("anciennete")], Dits { acquiert_conges: Some(true), anciennete: Some(Entiere), ..rien }),
-        (vec![n("heures_chomees"), compte.clone(), n("acquis"), n("droits"), n("conge")], Dits { acquiert_conges: Some(true), ..rien }),
+        (vec![n("conge"), NIE, n("reduction"), REMUNERATION, n("compter"), n("indemnite"), n("assimile"), n("travail_effectif")], Dits { remunere: Some(Remunere::si(true)), acquiert_conges: Some(AcquiertConges::si(true)), ..rien }),
+        (vec![n("projet_de_transition"), n("assimile"), Lu::DesSeuils(MotDesSeuils::PeriodeDeTravail), n("droits"), n("conge"), n("anciennete")], Dits { acquiert_conges: Some(AcquiertConges::si(true)), anciennete: Some(Entiere), ..rien }),
+        (vec![n("heures_chomees"), compte.clone(), n("acquis"), n("droits"), n("conge")], Dits { acquiert_conges: Some(AcquiertConges::si(true)), ..rien }),
         (vec![n("conge_parental"), n("temps_plein"), compte.clone(), Lu::Fraction(crate::grammaire::sur(1, 2)), n("droits"), n("anciennete")], Dits { anciennete: Some(Moitie), ..rien }),
         (vec![compte.clone(), n("avantage"), n("anciennete")], Dits { anciennete: Some(Entiere), ..rien }),
         (vec![n("conge_de_presence_parentale"), compte, n("droits"), n("anciennete")], Dits { anciennete: Some(Entiere), ..rien }),
-        (vec![n("conge"), n("non_remunere")], Dits { remunere: Some(false), ..rien }),
+        (vec![n("conge"), n("non_remunere")], Dits { remunere: Some(Remunere::si(false)), ..rien }),
         (vec![n("chomage"), NIE, n("rupture"), n("contrat_de_travail")], rien),
         (vec![n("projet_de_transition"), n("conge_de_reconversion")], rien),
-        (vec![n("conge"), n("indemnise"), n("caisse_de_conges_payes")], Dits { remunere: Some(true), par_une_caisse: Some(true), ..rien }),
+        (vec![n("conge"), n("indemnise"), n("caisse_de_conges_payes")], Dits { remunere: Some(Remunere::si(true)), par_une_caisse: Some(ParUneCaisse::si(true)), ..rien }),
     ];
     noms.into_iter().chain(phrases).collect()
 }
@@ -122,9 +123,8 @@ impl Lecteur<'_> {
         let (Some(remunere), Some(acquiert_conges), Some(compte)) = (generale.and_then(|g| g.remunere), generale.and_then(|g| g.acquiert_conges), generale.and_then(|g| g.anciennete)) else {
             return Err(socle::refus!("Les textes des suspensions ne disent pas ce qu'une suspension fait du salaire, des congés et de l'ancienneté."));
         };
-        formules.push(format!("suspension : payée {}, congés acquis {}, ancienneté {:?}", remunere, acquiert_conges, compte));
+        formules.push(format!("suspension : payée {}, congés acquis {}, ancienneté {:?}", remunere.vraie(), acquiert_conges.vraie(), compte));
         let motifs = lus.into_iter().map(|(code, dits, m)| {
-            let propre = |dit: Option<bool>, general: bool| if let Some(dit) = dit { dit } else { general };
             let (anciennete, selon_l_anciennete) = match dits.anciennete {
                 Some(a) => (a, Selon::from(&m.source)),
                 None => (compte, Selon::from(&t.anciennete.source)),
@@ -132,18 +132,18 @@ impl Lecteur<'_> {
             ProprietesDeSuspension {
                 code,
                 libelle: m.libelle.as_str().to_string(),
-                remunere: propre(dits.remunere, remunere),
-                acquiert_conges: propre(dits.acquiert_conges, acquiert_conges),
+                remunere: if let Some(dit) = dits.remunere { dit } else { remunere },
+                acquiert_conges: if let Some(dit) = dits.acquiert_conges { dit } else { acquiert_conges },
                 anciennete,
                 selon_l_anciennete,
-                par_une_caisse: dits.par_une_caisse == Some(true),
+                par_une_caisse: ParUneCaisse::si(crate::fiche::cochee(dits.par_une_caisse)),
                 source: m.source.clone(),
             }
         });
         let motifs: Vec<ProprietesDeSuspension> = motifs.collect();
         formules.extend(motifs.iter().map(|m| {
-            let caisse = if m.par_une_caisse { ", payés par une caisse" } else { "" };
-            format!("suspension {} ({}) : payée {}, congés acquis {}, ancienneté {:?}{}", m.code.code(), m.libelle, m.remunere, m.acquiert_conges, m.anciennete, caisse)
+            let caisse = if m.par_une_caisse.vraie() { ", payés par une caisse" } else { "" };
+            format!("suspension {} ({}) : payée {}, congés acquis {}, ancienneté {:?}{}", m.code.code(), m.libelle, m.remunere.vraie(), m.acquiert_conges.vraie(), m.anciennete, caisse)
         }));
         Ok(motifs)
     }

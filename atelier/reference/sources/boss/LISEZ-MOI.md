@@ -113,8 +113,8 @@ Ce qu'on en lit (chapitre 9) :
   euro ; une ligne hors assiette qui n'est pas un remboursement de frais refuse (`calcul::dfs_applicable`).
 - **§ 2300, le calendrier du spectacle vivant** : à 20 % → −1 point en 2024 et 2025, −2 points de 2026 à 2028, −3 points de
   2029 à 2031, zéro au 01/01/2032 ; à 25 % → −2 points en 2024 et 2025, −3 points de 2026 à 2031, zéro au 01/01/2032. Donc
-  **2026 : 16 % et 18 %** ; 2027 : 14 % et 15 %. Même calendrier que l'arrêté du 4 septembre 2025 (annexe 1), que les barèmes
-  2025 et 2026 suivent (`_professions`, `_plafond` de `logiciel/donnees/bareme.json`).
+  **2026 : 16 % et 18 %** ; 2027 : 14 % et 15 %. Même calendrier que l'arrêté du 4 septembre 2025 (annexe 1), que le moteur lit
+  (`droit::grammaire::mesures::DeductionDesProfessions`).
 - Hors chapitre 9, pour mémoire : § 760 (chapitre 4) et § 990, le non-cumul de la DFS avec la prise en charge des
   transports et du carburant, et sa dérogation pour les 50 % obligatoires des titres de transport.
 
@@ -198,8 +198,7 @@ communiqué du 16/10/2026, imprimé par Léandre le 02/12/2026. « Le plafond an
 hebdomadaire 940 €, journalier 224 €, horaire 30 € (D. 242-17). « Un arrêté fixant le niveau du plafond sera publié
 avant la fin de l'année 2026 » : il se dépose à sa parution.
 
-Où le moteur s'en sert : nulle part encore ; il fondera les valeurs de `plafond_securite_sociale` et `plafond_journalier`
-depuis le 2027-01-01 (`logiciel/donnees/bareme.json`, à écrire quand les autres valeurs de l'année seront publiées).
+Où le moteur s'en sert : nulle part ; les plafonds de 2027 se lisent dans leur arrêté (`arrete-2026-pmss-2027/`).
 
 ## Le « i » des rubriques (02/12/2026, lot « i »)
 

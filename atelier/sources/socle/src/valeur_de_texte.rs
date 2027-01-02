@@ -1,4 +1,4 @@
-use crate::date::{Anciennete, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, UniteDeDuree};
+use crate::date::{Age, Duree, EnJours, EnMois, HEURES_D_UN_JOUR, JOURS_D_UNE_SEMAINE, Jour, DelaiEnJoursOuvrables, JoursOuvres, MOIS_D_UNE_ANNEE, UniteDeDuree};
 use crate::echec::R;
 use crate::grandeurs::{Cachets, Coefficient, Effectif, Grandeur, Heures, HeuresSupplementaires, Jours, JoursOuvrables, Minutes, MoisDeSalaire, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, Services, Taux};
 use crate::mois::{Annee, Graphie, JourDUnMois, Mois, MoisDeLAnnee};
@@ -1015,7 +1015,12 @@ impl Fois {
         m * self.0
     }
 
-    pub fn le_prix<B: Grandeur>(self, p: Par<Montant, B>) -> Montant {
+    /// Un prix, tant de fois.
+    pub fn le_prix_de<A: crate::grandeurs::EnCentimes, B: Grandeur>(self, p: Par<A, B>) -> Par<A, B> {
+        p.fois_part(self.0)
+    }
+
+    pub fn le_prix<A: crate::grandeurs::EnCentimes, B: Grandeur>(self, p: Par<A, B>) -> A {
         p.tant_de_fois(crate::grandeurs::decimal(self.0))
     }
 
@@ -1060,27 +1065,6 @@ impl NombreDeTexte for Fois {
         };
         let dit = |avant: &str, apres: &str| dit_l_operation(avant, "multipliant") || [" affecté du coefficient", " affecté d'un coefficient de"].iter().any(|m| avant.trim_end().ends_with(m)) || signe(avant, apres);
         nombre_dit_dans(texte, n, entoure, &["fois", "plafond"]) || nombre_dit_dans(texte, n, &|avant, apres| dit(avant, apres) && entoure(avant, apres), &[])
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct NombreFixe(Coefficient);
-
-impl NombreFixe {
-    pub fn nombre(self) -> Coefficient {
-        self.0
-    }
-}
-
-impl ValeurDeTexte for NombreFixe {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<NombreFixe, D::Error> {
-        crate::grandeurs::lu::court::deserialize(d).map(NombreFixe)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let dit = |avant: &str| avant.trim_end().ends_with('=') || ["fixée à", "fixé à", "est égal à", "et à"].iter().any(|m| avant.trim_end().ends_with(m));
-        let nu = |apres: &str| apres.trim_start().is_empty() || apres.trim_start().starts_with(['.', ',', ';', ')']) || apres.starts_with(" pour ");
-        nombre_dit_dans(texte, crate::grandeurs::decimal(self.0), &|avant, apres| dit(avant) && nu(apres), &[])
     }
 }
 
@@ -1245,11 +1229,6 @@ impl FractionDeTexte {
         FractionDeTexte { numerateur, denominateur }
     }
 
-    /// Tant de quarts.
-    pub fn quarts(combien: crate::grandeurs::Coefficient) -> Option<FractionDeTexte> {
-        FractionDeTexte::ecrite(&format!("{}/4", crate::texte::virgule(crate::grandeurs::courte(combien))))
-    }
-
     /// « sept cent trentième du », « dixième des », « deux tiers de » : tant de parts.
     pub fn en_lettres(mots: &[String]) -> Option<(FractionDeTexte, &[String])> {
         let tiers = |mots: &[String]| mots.first().is_some_and(|m| m == "tiers");
@@ -1297,6 +1276,19 @@ impl FractionDeTexte {
 
     pub fn de<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
         crate::grandeurs::fraction_de(g, self.numerateur, self.denominateur.get())
+    }
+
+    /// « 60/40 » : les deux parts d'un tout.
+    pub fn les_deux_parts(self) -> Option<(FractionDeTexte, FractionDeTexte)> {
+        let tout = std::num::NonZeroU32::new(self.numerateur.checked_add(self.denominateur.get())?)?;
+        let sur_le_tout = |numerateur| FractionDeTexte { numerateur, denominateur: tout };
+        Some((sur_le_tout(self.numerateur), sur_le_tout(self.denominateur.get())))
+    }
+
+    /// « 2/3 » et « 1/3 ».
+    pub fn font_un_tout(self, autre: FractionDeTexte) -> bool {
+        let (a, b) = (u64::from(self.denominateur.get()), u64::from(autre.denominateur.get()));
+        u64::from(self.numerateur) * b + u64::from(autre.numerateur) * a == a * b
     }
 
     pub fn le_tout<G: crate::grandeurs::Grandeur>(self, g: G) -> G {
@@ -1762,11 +1754,11 @@ impl Ages {
         Some((Ages::De(de, a), mots.get(mots.len().checked_sub(restent)?..)?))
     }
 
-    pub fn comprennent(self, age: Anciennete) -> bool {
+    pub fn comprennent(self, age: Age) -> bool {
         match self {
-            Ages::De(de, a) => age >= Anciennete::from(Duree::annees(de)) && age < Anciennete::from(Duree::annees(a + 1)),
+            Ages::De(de, a) => age >= Age::from(Duree::annees(de)) && age < Age::from(Duree::annees(a + 1)),
             Ages::Borne(b) => {
-                let b = b.reportee(Anciennete::from);
+                let b = b.reportee(Age::from);
                 b.retient(age) || b.accomplie(age)
             }
         }
@@ -1891,8 +1883,9 @@ pub struct Revision(Duree<EnMois>);
 impl Revision {
     pub const CHAQUE_ANNEE: Revision = Revision(Duree::annees(1));
 
-    pub fn vaut_encore(self, depuis: Jour, jour: Jour) -> R<bool> {
-        Ok(depuis <= jour && jour < depuis.apres(self.0)?)
+    /// Le dernier jour d'une valeur qui vaut `depuis` ce jour.
+    pub fn dernier_jour(self, depuis: Jour) -> R<Jour> {
+        depuis.apres(self.0)?.veille()
     }
 }
 
@@ -1992,8 +1985,6 @@ enum PriseDite {
     LeJour,
     LAnnee(Annee),
     LAnneeQuiSuit(Jour),
-    /// « le premier jour du troisieme mois suivant » : le jour dit, et le rang du mois.
-    LeMoisQuiSuit(Jour, u32),
 }
 
 impl PriseDEffet {
@@ -2010,7 +2001,6 @@ impl ValeurDeTexte for PriseDEffet {
             Le(Jour),
             LAnnee { l_annee: Annee },
             LAnneeQuiSuit { l_annee_qui_suit: Jour },
-            LeMoisQuiSuit { suit: Jour, au_mois: std::num::NonZeroU32 },
         }
         Ok(match <Ecrite as serde::Deserialize>::deserialize(d)? {
             Ecrite::Le(jour) => PriseDEffet { jour, dite: PriseDite::LeJour },
@@ -2018,10 +2008,6 @@ impl ValeurDeTexte for PriseDEffet {
             Ecrite::LAnneeQuiSuit { l_annee_qui_suit: dit } => {
                 let suivante = dit.annee().suivante().map_err(|e| serde::de::Error::custom(e.phrase))?;
                 PriseDEffet { jour: suivante.premier_jour(), dite: PriseDite::LAnneeQuiSuit(dit) }
-            }
-            Ecrite::LeMoisQuiSuit { suit: dit, au_mois } => {
-                let mois = (0..au_mois.get()).fold(dit.mois_civil(), |m, _| m.suivant());
-                PriseDEffet { jour: mois.premier_jour(), dite: PriseDite::LeMoisQuiSuit(dit, au_mois.get()) }
             }
         })
     }
@@ -2031,7 +2017,6 @@ impl ValeurDeTexte for PriseDEffet {
             PriseDite::LeJour => self.jour.se_lit_dans(texte),
             PriseDite::LAnnee(annee) => annee.se_lit_dans(texte),
             PriseDite::LAnneeQuiSuit(dit) => dit.se_lit_dans(texte) && dit_l_annee_suivante(texte),
-            PriseDite::LeMoisQuiSuit(dit, rang) => dit.se_lit_dans(texte) && dit_le_mois_suivant(texte, rang),
         }
     }
 
@@ -2039,7 +2024,6 @@ impl ValeurDeTexte for PriseDEffet {
         match self.dite {
             PriseDite::LeJour | PriseDite::LAnnee(_) => textes.iter().any(|t| self.se_lit_dans(t)),
             PriseDite::LAnneeQuiSuit(dit) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_l_annee_suivante(t)),
-            PriseDite::LeMoisQuiSuit(dit, rang) => textes.iter().any(|t| dit.se_lit_dans(t)) && textes.iter().any(|t| dit_le_mois_suivant(t, rang)),
         }
     }
 }
@@ -2085,11 +2069,6 @@ pub fn nombre_dit<G: Grandeur>(texte: &str, n: G) -> bool {
 
 fn dit_l_annee_suivante(texte: &str) -> bool {
     a_plat(texte).contains("premier jour de l'année suivant")
-}
-
-fn dit_le_mois_suivant(texte: &str, rang: u32) -> bool {
-    let plat = a_plat(texte);
-    mots_de(&plat).windows(6).any(|m| [m[0], m[1], m[2], m[4], m[5]] == ["premier", "jour", "du", "mois", "suivant"] && rang_du_mot(m[3]) == Some(rang))
 }
 
 pub(crate) fn a_plat(texte: &str) -> String {

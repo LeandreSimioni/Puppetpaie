@@ -14,10 +14,11 @@ use droit::fiche::Lue;
 use crate::calcul::{ligne_de_reduction, pile_de_la_paie, BaseDeCotisation, LigneCotisation, Paie, ReductionGenerale};
 use droit::reduction::{reduction_au_coefficient, reduction_generale};
 use droit::contexte::Contexte;
+use socle::conditions::CaisseDesConges;
 use socle::date::{Jour, Periode};
 use crate::{Engagement, LignePaie};
 use socle::echec::R;
-use socle::grandeurs::{courte, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, CotisationsDeLEmployeur, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NombreDeMois, Par, PlafondDeLaSecuriteSociale, Smic, courte};
 
 /// CE QUI PEUT COUPER LE MOIS D'UN CONTRAT PAYE AU MOIS : sa fiche (`jours_de_la_fiche`), l'avenant que la saisie date
 /// avec ses termes d'avant (`droit::periodes::jour_de_l_avenant`), et la fin de l'apprentissage par lequel commence un CDI.
@@ -92,7 +93,7 @@ pub(crate) fn jours_de_la_fiche(ctx: &Contexte, salarie: &droit::contexte::IdSal
 /// la part du mois de ses heures (`droit::periodes::part_du_mois`). Un mois d'un seul tenant en a une.
 pub(crate) struct TermesDUnePeriode {
     pub periode: Periode,
-    pub salaire: Par<Montant, NombreDeMois>,
+    pub salaire: Par<Brut, NombreDeMois>,
     pub quotite: Par<Heures, NombreDeMois>,
     pub part: droit::periodes::DecompteDuMois,
     pub heures_par_jour: socle::grandeurs::Par<socle::grandeurs::Heures, socle::grandeurs::Jours>,
@@ -104,7 +105,7 @@ impl TermesDUnePeriode {
     pub fn ligne_du_mois(&self) -> LignePaie {
         LignePaie::Composee(crate::ligne::Composee {
             rubrique: crate::conges::MOIS_PAYE.code().clone(),
-            paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire)),
+            paiement: crate::ligne::PaiementDeLigne::PartDuMois(courte(self.part.fraction), courte(self.salaire.montant())),
             heures: Some(courte(self.quotite.au_centieme()).dans_sa_case()),
             a_son_taux: None,
             precision: self.part.sur_le_bulletin(self.heures_par_jour),
@@ -115,7 +116,7 @@ impl TermesDUnePeriode {
 
     /// Le salaire que cette ligne paie, au centime (`calcul::lignes_brut`).
     pub fn salaire_paye(&self) -> Montant {
-        (courte(self.part.fraction) * courte(self.salaire)).au_centime()
+        (courte(self.part.fraction) * courte(self.salaire)).au_centime().montant()
     }
 }
 
@@ -125,14 +126,14 @@ impl TermesDUnePeriode {
 /// jours calendaires (FAQ Agirc-Arrco, exemples 1 et 2 ; CSS R. 242-2, I).
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn termes_des_periodes(
-    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Montant, NombreDeMois>, quotite: Par<Heures, NombreDeMois>, mois: socle::mois::Mois,
+    bornes: &[Periode], avenant: Option<Jour>, avant: Option<&crate::saisie::Avant>, salaire: Par<Brut, NombreDeMois>, quotite: Par<Heures, NombreDeMois>, mois: socle::mois::Mois,
     regle: droit::periodes::RegleDuMoisIncomplet, horaire: &droit::periodes::Horaire,
 ) -> R<Vec<TermesDUnePeriode>> {
     fn terme<G: Copy>(x: &Option<G>, cle: &str) -> R<G> {
         x.ok_or_else(|| socle::fichiers::absent(cle))
     }
     // Les termes d'avant l'avenant : le salaire ; la duree, en heures.
-    let d_avant: Option<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
+    let d_avant: Option<(Par<Brut, NombreDeMois>, Par<Heures, NombreDeMois>)> = avant.map(|a| -> R<_> { Ok((terme(&a.salaire_mensuel, "salaire_mensuel")?, terme(&a.quotite_contrat, "quotite_contrat")?)) }).transpose()?;
     bornes
         .iter()
         .map(|p| {
@@ -158,7 +159,7 @@ pub(crate) fn engagements_des_periodes(ctx: &Contexte, eng: &Engagement, bornes:
     for l in &eng.lignes {
         match l {
             LignePaie::Composee(crate::ligne::Composee { rubrique, paiement: crate::ligne::PaiementDeLigne::PartDuMois(_, salaire), .. })
-                if salaire_apres.is_none() && regles.de(rubrique) == crate::conges::MOIS_PAYE => salaire_apres = Some(*salaire),
+                if salaire_apres.is_none() && regles.de(rubrique) == crate::conges::MOIS_PAYE => salaire_apres = Some(Par::<Brut, NombreDeMois>::dit(*salaire)),
             _ => autres.push((periode_d_une_ligne(ctx, eng, bornes, &regles, l)?, l.clone())),
         }
     }
@@ -204,7 +205,7 @@ fn periode_d_une_ligne(ctx: &Contexte, eng: &Engagement, bornes: &[Periode], reg
     siens.dedup();
     match siens.as_slice() {
         [seule] => return Ok(*seule),
-        [_, _, ..] if r.soumis => {
+        [_, _, ..] if r.soumis.vraie() => {
             return Err(socle::refus!(
                 "{} : son contrat change le {}, et « {} » a des jours avant et après. Saisissez deux lignes : une pour les jours d'avant, une pour les autres.",
                 eng.qui(),
@@ -216,7 +217,7 @@ fn periode_d_une_ligne(ctx: &Contexte, eng: &Engagement, bornes: &[Periode], reg
     }
     use crate::heures_en_plus as en_plus;
     let heures_en_plus = [en_plus::HEURE_SUPPLEMENTAIRE, en_plus::HEURE_COMPLEMENTAIRE].contains(&regles.de(l.rubrique()));
-    if heures_en_plus || r.retabli || r.conges_pris || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(l.rubrique()) {
+    if heures_en_plus || r.retabli.vraie() || r.conges_pris.vraie() || droit::catalogue::RubriqueDuMois::IndemniteCongesPayes.nomme(l.rubrique()) {
         return Err(socle::refus!(
             "{} : son contrat change le {}, et la ligne « {} » ne dit pas si elle est d'avant ou d'après. Retirez-la, et dites-la dans la case de sa carte ou par « Imprévu… ».",
             eng.qui(),
@@ -244,13 +245,13 @@ fn poser_reduction(p: &mut Paie, rg: Option<ReductionGenerale>) {
     let p = p.ecrire();
     if let Some(i) = p.lignes.iter().position(|l| l.est(&droit::forme_bareme::REDUCTION_GENERALE)) {
         let l = p.lignes.remove(i);
-        p.total_pat -= l.montant_pat;
+        p.total_pat -= CotisationsDeLEmployeur::dit(l.montant_pat);
     }
     if let Some(r) = rg.as_ref().filter(|r| !r.montant.est_nul()) {
         p.lignes.push(ligne_de_reduction(r, p.brut));
-        p.total_pat -= r.montant;
+        p.total_pat -= CotisationsDeLEmployeur::dit(r.montant);
     }
-    p.cout_employeur = p.brut + p.total_pat;
+    p.cout_employeur = CoutEmployeur::dit(p.brut.montant() + p.total_pat.montant());
     p.reduction_generale = rg;
 }
 
@@ -296,12 +297,12 @@ n'est calculé.",
         ));
     }
     // La reduction generale du mois, puis sa part dans chaque periode.
-    let brut_mois = parts.iter().fold(Montant::ZERO, |a, p| a + p.brut);
-    let heures_mois = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_travaillees);
+    let brut_mois: Brut = parts.iter().map(|p| p.brut).sum();
+    let heures_mois = parts.iter().fold(HeuresTravaillees::ZERO, |a, p| a + p.heures_travaillees);
     let brut_cs = parts.iter().filter_map(|p| p.bases.get(&Assiette::BrutCs)).map(|b| b.en_euros(Assiette::BrutCs)).collect::<R<Vec<Montant>>>()?;
     // Les heures du SMIC de reference : ce qu'une absence en laisse dans sa periode (`Contenu::heures_de_la_reduction`).
-    let heures_de_la_reduction = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_de_la_reduction);
-    let caisse = brut_cs.iter().any(|b| *b > Montant::ZERO);
+    let heures_de_la_reduction = parts.iter().fold(HeuresRemunerees::ZERO, |a, p| a + p.heures_de_la_reduction);
+    let caisse = CaisseDesConges::si(brut_cs.iter().any(|b| *b > Montant::ZERO));
     // La remuneration de la reduction est la base de calcul des cotisations de chaque periode, comme celle d'une paie
     // d'un seul tenant (`calcul`, 7.9 ; `Paie::base_des_cotisations`) : ce qu'elle reintegre de la prevoyance compris.
     let mut base_mois = Montant::ZERO;
@@ -336,14 +337,14 @@ n'est calculé.",
         derniere.salarie.clone(),
         derniere.spectacle.clone(),
         brut_mois,
-        parts.iter().fold(Montant::ZERO, |a, p| a + p.base_csg),
-        parts.iter().fold(Montant::ZERO, |a, p| a + p.plafond),
+        parts.iter().fold(AssietteDeLaCsg::ZERO, |a, p| a + p.base_csg),
+        parts.iter().fold(Smic::ZERO, |a, p| a + p.smic_des_heures),
         // Un mois decoupe : la somme des plafonds de ses periodes (BOSS, assiette generale, § 730 : « les differentes
         // regles d'ajustement du plafond sont cumulables »).
-        parts.iter().fold(Montant::ZERO, |a, p| a + p.plafond_urssaf),
+        parts.iter().fold(PlafondDeLaSecuriteSociale::ZERO, |a, p| a + p.plafond_urssaf),
         parts.iter().fold(Montant::ZERO, |a, p| a + p.part_abattue_csg),
         derniere.smic,
-        parts.iter().fold(Heures::ZERO, |a, p| a + p.heures),
+        parts.iter().fold(HeuresRemunerees::ZERO, |a, p| a + p.heures),
         derniere.plafond_temps_partiel,
     );
     let m = paie.ecrire();
@@ -381,13 +382,12 @@ n'est calculé.",
         lignes.push(l);
     }
     m.lignes = lignes;
-    let montants = |f: &dyn Fn(&Paie) -> Montant| parts.iter().fold(Montant::ZERO, |a, p| a + f(p));
-    m.total_pat = montants(&|p| p.total_pat);
-    m.total_sal = montants(&|p| p.total_sal);
-    m.net_a_payer = montants(&|p| p.net_a_payer);
-    m.net_social = montants(&|p| p.net_social);
-    m.net_imposable = montants(&|p| p.net_imposable);
-    m.cout_employeur = montants(&|p| p.cout_employeur);
+    m.total_pat = parts.iter().map(|p| p.total_pat).sum();
+    m.total_sal = parts.iter().map(|p| p.total_sal).sum();
+    m.net_a_payer = parts.iter().map(|p| p.net_a_payer).sum();
+    m.net_social = parts.iter().map(|p| p.net_social).sum();
+    m.net_imposable = parts.iter().map(|p| p.net_imposable).sum();
+    m.cout_employeur = parts.iter().map(|p| p.cout_employeur).sum();
     let mut bases = BTreeMap::new();
     for p in &parts {
         for (k, v) in &p.bases {
@@ -402,21 +402,22 @@ n'est calculé.",
         ReductionGenerale {
             coefficient: d.coefficient,
             montant: somme(&|r| r.montant),
-            smic_reference: somme(&|r| r.smic_reference),
-            heures: rgs.iter().fold(Heures::ZERO, |a, r| a + r.heures),
+            smic_reference: rgs.iter().fold(Smic::ZERO, |a, r| a + r.smic_reference),
+            heures: rgs.iter().fold(HeuresRemunerees::ZERO, |a, r| a + r.heures),
             urssaf: somme(&|r| r.urssaf),
             chomage: somme(&|r| r.chomage),
             agirc_arrco: somme(&|r| r.agirc_arrco),
         }
     });
     m.deduction_forfaitaire = derniere.deduction_forfaitaire.clone();
-    m.salaire_de_base = montants(&|p| p.salaire_de_base);
-    m.salaire_retabli = montants(&|p| p.salaire_retabli);
-    m.assiette_chomage = montants(&|p| p.assiette_chomage);
+    let montants = |f: &dyn Fn(&Paie) -> Montant| parts.iter().fold(Montant::ZERO, |a, p| a + f(p));
+    m.salaire_de_base = parts.iter().map(|p| p.salaire_de_base).sum();
+    m.salaire_retabli = parts.iter().map(|p| p.salaire_retabli).sum();
+    m.assiette_chomage = parts.iter().map(|p| p.assiette_chomage).sum();
     m.prevoyance_reintegree = montants(&|p| p.prevoyance_reintegree);
     m.heures_travaillees = heures_mois;
     m.heures_de_la_reduction = heures_de_la_reduction;
-    m.heures_absence = parts.iter().fold(Heures::ZERO, |a, p| a + p.heures_absence);
+    m.heures_absence = parts.iter().fold(HeuresDAbsence::ZERO, |a, p| a + p.heures_absence);
     m.periodes = parts;
     Ok(paie)
 }
@@ -434,7 +435,7 @@ pub fn decoupage_dit(paie: &Paie) -> R<Option<Avis>> {
         .iter()
         .filter_map(|p| p.engagement.periode.map(|b| (p, b)))
         .map(|(p, b)| {
-            let cadre = if droit::bareme::est_cadre(&p.salarie) { "cadre" } else { "non cadre" };
+            let cadre = if droit::bareme::est_cadre(&p.salarie).vraie() { "cadre" } else { "non cadre" };
             Ok(format!(
                 "du {} au {} ({}, {} h, brut {})",
                 b.debut().jj_mm_aaaa(),

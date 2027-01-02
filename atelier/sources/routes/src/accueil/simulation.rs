@@ -27,11 +27,12 @@ use engagement::calcul::Paie;
 use engagement::ligne::{DateDeLigne, FormeSaisie, LigneDonnee, QuantiteDeLigne};
 use engagement::saisie::{Carte, RangDansLeMois, VueDuMois};
 use engagement::viser::Cible;
+use socle::conditions::{AlsaceMoselle, Cadre, CinquanteSalariesEtPlus, EmploieDesPermanents, TauxCollectif};
 use socle::date::Jour;
 use socle::ecriture::ValeurDeCase;
 use socle::echec::{Classe, Echec, R};
 use socle::forme::Nombre;
-use socle::grandeurs::{Cachets, Effectif, Jours, Montant, NonNul, ParUnite, Services, StrictementPositif, Taux, Unites};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Effectif, Grandeur, ImpotPreleve, Jours, NetApresImpot, NetAvantImpot, Montant, NonNul, ParUnite, Services, StrictementPositif, Taux, Unites};
 use socle::mois::{Graphie, Mois};
 
 use crate::catalogue::{Acte, Ecran, Fiche, Forme, Route};
@@ -77,7 +78,7 @@ charge! {
         vise: Option<Cible> = legende("Le montant est", "brut (le brut d'une unité, de base), net (le net de la paie) ou coût (ce que la compagnie paie)"),
         convention: Option<Idcc> = legende("Convention", "la convention collective de la compagnie, parmi les choix de la case ; vide : celle que la route suppose").rendue(),
         metier: Option<CodeEmploi> = legende("Métier", "le métier de la personne, parmi ceux de la convention ; vide : celui que la route suppose, s'il est de la convention").rendue(),
-        cadre: Option<bool> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit"),
+        cadre: Option<Cadre> = legende("Cadre", "coché : un emploi de cadre ; absent : ce que le métier dit"),
         mois: Option<Mois> = legende("Mois", "le mois de la paie ; vide : le mois en cours"),
         abattement: Option<ProfessionDfs> = legende("Abattement pour frais", "la profession de l'abattement pour frais professionnels, parmi les choix de la case ; vide : aucun"),
         taux_at: Option<Taux> = legende("Taux accidents du travail", "vide : le taux collectif des intermittents du spectacle"),
@@ -131,8 +132,7 @@ const NIC: &str = "00010";
 const CONVENTION_SUPPOSEE: Idcc = droit::fiche::IDCC_3090;
 const METIER_SUPPOSE: &str = "MAR010";
 
-/// LE CODE RISQUE AT/MP DES INTERMITTENTS DU SPECTACLE (« 92.3AD » de l'arrete que le bareme livre releve,
-/// `risques_atmp`) : son taux collectif est celui que la route suppose quand la case est vide.
+/// LE CODE RISQUE AT/MP DES INTERMITTENTS DU SPECTACLE (« 92.3AD » de l'arrete de tarification) : son taux collectif est celui que la route suppose quand la case est vide.
 const RISQUE_DES_INTERMITTENTS: &str = "923AD";
 
 /// Ce que rend `simuler-une-paie`.
@@ -164,20 +164,20 @@ impl Dite for PaieSimulee {
 
 /// UN MONTANT DE LA SIMULATION, tel qu'il se compte et tel qu'il se lit (« 249,16 € »).
 #[derive(Debug, Clone, Serialize)]
-pub struct MontantDit {
+pub struct MontantDit<N: Grandeur> {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::serialize")]
-    pub montant: Montant,
+    pub montant: N,
     pub dit: String,
 }
 
-impl MontantDit {
-    fn de(m: Montant) -> MontantDit {
+impl<N: Grandeur + PartialEq + socle::texte::EnEuros> MontantDit<N> {
+    fn de(m: N) -> MontantDit<N> {
         MontantDit { montant: m, dit: socle::texte::euros(m) }
     }
 
     /// Le montant, s'il n'est pas nul.
-    fn non_nul(m: Montant) -> Option<MontantDit> {
-        (!m.est_nul()).then(|| MontantDit::de(m))
+    fn non_nul(m: N) -> Option<MontantDit<N>> {
+        (m != socle::grandeurs::nulle()).then(|| MontantDit::de(m))
     }
 }
 
@@ -185,22 +185,22 @@ impl MontantDit {
 /// et le net apres impot quand le taux est dit.
 #[derive(Debug, Serialize)]
 pub struct ChiffresDeLaPaie {
-    pub net: MontantDit,
-    pub brut: MontantDit,
-    pub cout: MontantDit,
+    pub net: MontantDit<NetAvantImpot>,
+    pub brut: MontantDit<Brut>,
+    pub cout: MontantDit<CoutEmployeur>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub impot: Option<MontantDit>,
+    pub impot: Option<MontantDit<ImpotPreleve>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub net_apres_impot: Option<MontantDit>,
+    pub net_apres_impot: Option<MontantDit<NetApresImpot>>,
 }
 
 /// LES DEUX BARRES : le cout, complet, au-dessus ; dessous, ses trois parts, le net, les cotisations
 /// salariales et les cotisations patronales (le net et les salariales font le brut).
 #[derive(Debug, Serialize)]
 pub struct BarresDeLaPaie {
-    pub net: MontantDit,
-    pub salariales: MontantDit,
-    pub patronales: MontantDit,
+    pub net: MontantDit<NetAvantImpot>,
+    pub salariales: MontantDit<CotisationsDuSalarie>,
+    pub patronales: MontantDit<CotisationsDeLEmployeur>,
 }
 
 /// LE DETAIL DES COTISATIONS, famille par famille du bareme (`LigneCotisation::famille`), par total decroissant ; le
@@ -208,7 +208,7 @@ pub struct BarresDeLaPaie {
 #[derive(Debug, Serialize)]
 pub struct DetailDeLaPaie {
     pub familles: Vec<PartDUneFamille>,
-    pub net: MontantDit,
+    pub net: MontantDit<NetAvantImpot>,
     pub en_tout: EnTout,
 }
 
@@ -218,19 +218,19 @@ pub struct DetailDeLaPaie {
 pub struct PartDUneFamille {
     pub famille: droit::forme_bareme::FamilleDeCotisation,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub salariale: Option<MontantDit>,
+    pub salariale: Option<MontantDit<CotisationsDuSalarie>>,
     #[serde(skip_serializing_if = "Option::is_none")]
-    pub patronale: Option<MontantDit>,
-    pub total: MontantDit,
+    pub patronale: Option<MontantDit<CotisationsDeLEmployeur>>,
+    pub total: MontantDit<Montant>,
 }
 
 /// LA LIGNE « EN TOUT » DU DETAIL : les cotisations salariales, les cotisations patronales, et le cout (le net, et les
 /// deux).
 #[derive(Debug, Serialize)]
 pub struct EnTout {
-    pub salariale: MontantDit,
-    pub patronale: MontantDit,
-    pub total: MontantDit,
+    pub salariale: MontantDit<CotisationsDuSalarie>,
+    pub patronale: MontantDit<CotisationsDeLEmployeur>,
+    pub total: MontantDit<CoutEmployeur>,
 }
 
 /// CE QUE LA PAIE COMPTE POUR LES DROITS D'UN INTERMITTENT (`engagement::cumul::ce_que_compte_la_paie`) : ses cachets,
@@ -627,13 +627,13 @@ fn calculer(racine: &Path, catalogues: &Arc<droit::catalogue::Catalogues>, c: &C
         taux_atmp,
         code_postal: c.code_postal.clone(),
         premiere_embauche: if c.effectif.is_some() { None } else { Some(annee.premier_jour()) },
-        emploie_des_permanents: cinquante.then_some(true),
+        emploie_des_permanents: cinquante.then_some(EmploieDesPermanents::si(true)),
         date_de_versement_intermittents: Some(droit::fiche::ChoixDuVersement::FinDuMois {}),
         deduction_forfaitaire_option: c.abattement.map(|_| OptionDfs::AccordCollectif),
         ..ChampsEntreprise::default()
     };
     if let Some(cle) = entreprise.avec_permanents().filter(|_| cinquante) {
-        entreprise.avec_permanents.ouvrir_mut(&cle).cinquante_salaries_et_plus = Some(true);
+        entreprise.avec_permanents.ouvrir_mut(&cle).cinquante_salaries_et_plus = Some(CinquanteSalariesEtPlus::si(true));
     }
     let effectifs = c.effectif.map(|valeur| droit::contexte::FichierEffectifs {
         quoi: "L'effectif que la simulation suppose.".to_string(),
@@ -742,10 +742,11 @@ fn taux_at_suppose(mois: Mois) -> R<Result<Option<(Taux, String)>, droit::contex
         Err(sans) => return Ok(Err(sans)),
     };
     let code_risque = droit::bareme::CodeRisqueAt::du_moteur(RISQUE_DES_INTERMITTENTS);
-    let risque = droit::bareme::risques_de(&pile).into_iter().find(|r| r.code == code_risque);
+    let arrete = droit::bareme::arrete_de_tarification(&pile)?;
+    let risque = arrete.risques.iter().find(|r| r.code == code_risque);
     Ok(Ok(risque.and_then(|r| {
-        droit::bareme::taux_de_l_arrete(&r, false, false).map(|t| {
-            let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, droit::bareme::arrete_atmp(&pile));
+        droit::bareme::taux_de_l_arrete(r, TauxCollectif::si(false), AlsaceMoselle::si(false)).map(|t| {
+            let phrase = format!("Accidents du travail : {}, le taux collectif « {} » ({}).", socle::texte::pourcent(t), r.libelle, arrete.nom);
             (t, phrase)
         })
     })))
@@ -759,7 +760,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
         None => None,
     };
     let (impot, net_apres_impot) = match &impot_du_bulletin {
-        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer_verse() - i.montant))),
+        Some(i) => (Some(MontantDit::de(i.montant)), Some(MontantDit::de(p.net_a_payer_verse().apres(i.montant)))),
         None => (None, None),
     };
     let chiffres = ChiffresDeLaPaie {
@@ -786,7 +787,7 @@ fn ce_que_dit_la_paie(ctx: &Contexte, p: &Paie, taux_impot: Option<droit::pas::T
     parts.sort_by(|a, b| (b.1 + b.2).cmp(&(a.1 + a.2)));
     let familles = parts
         .into_iter()
-        .map(|(famille, s, q)| PartDUneFamille { famille, salariale: MontantDit::non_nul(s), patronale: MontantDit::non_nul(q), total: MontantDit::de(s + q) })
+        .map(|(famille, s, q)| PartDUneFamille { famille, salariale: MontantDit::non_nul(CotisationsDuSalarie::dit(s)), patronale: MontantDit::non_nul(CotisationsDeLEmployeur::dit(q)), total: MontantDit::de(s + q) })
         .collect();
     let detail = DetailDeLaPaie {
         familles,

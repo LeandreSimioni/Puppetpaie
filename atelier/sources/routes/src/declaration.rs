@@ -21,6 +21,7 @@
 //! // la fiche : `charge: &ChargeDeposer::CHARGE`
 //! ```
 
+use socle::conditions::Cadre;
 use std::marker::PhantomData;
 
 use crate::catalogue::{Affiche, Champ, Forme, ListeDeChoix};
@@ -173,7 +174,7 @@ formes! {
         socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::NombreDeMois>,
     ],
     Forme::Taux => [socle::grandeurs::Taux],
-    Forme::OuiNon => [bool],
+    Forme::OuiNon => [bool, Cadre],
     Forme::Date => [socle::date::Jour],
     Forme::DateOuJourEtMois => [socle::date::DateOuJourEtMois],
     Forme::Mois => [socle::mois::Mois],

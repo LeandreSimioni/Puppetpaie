@@ -27,8 +27,9 @@ use std::path::Path;
 
 use declarations::identite::{EmployeurLu, IdentiteDeclaree};
 use droit::fiche::Nir;
+use socle::conditions::Cadre;
 use socle::date::{Jour, Periode};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant};
 use crate::releve::Mesure;
 
 /// Deux mots sont sur le meme rang quand leurs milieux verticaux sont a moins de cela.
@@ -128,13 +129,13 @@ pub struct Certificat {
     pub adresse: Vec<String>,
     pub emploi: Option<String>,
     /// « OUI » ou « NON ».
-    pub cadre: Option<bool>,
+    pub cadre: Option<Cadre>,
     /// Les dates de travail (« DEBUT », « FIN »), quand la page dit l'une et l'autre, la fin pas avant le debut.
     pub periode: Option<Periode>,
     /// Le « NB JOURS OU CACHETS » (des chiffres seuls), lu une fois, a la lecture de la piece.
     pub nombre: Option<JoursOuCachetsLus>,
     pub base_conge: Option<Montant>,
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// La date de signature.
     pub signe_le: Option<Jour>,
 }
@@ -407,8 +408,8 @@ fn lire_page(p: &crate::releve::PageRelevee, page: usize) -> Option<PageCertific
                 "emploi" => c.emploi = texte(&v),
                 "cadre" => {
                     c.cadre = match jetons(&v.join(" ")).first().map(String::as_str) {
-                        Some("oui") => Some(true),
-                        Some("non") => Some(false),
+                        Some("oui") => Some(Cadre::si(true)),
+                        Some("non") => Some(Cadre::si(false)),
                         _ => None,
                     }
                 }
@@ -423,7 +424,7 @@ fn lire_page(p: &crate::releve::PageRelevee, page: usize) -> Option<PageCertific
                     }
                 }
                 "base" => c.base_conge = montant(&v),
-                "brut" => c.brut = montant(&v),
+                "brut" => c.brut = montant(&v).map(Brut::dit),
                 "date" => c.signe_le = v.first().and_then(|m| crate::bulletin_lu::lire_date(m)),
                 _ => {}
             }

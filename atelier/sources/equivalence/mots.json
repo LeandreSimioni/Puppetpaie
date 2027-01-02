@@ -1,0 +1,51 @@
+[
+  {"rust": "IndemniteDeFinDeContrat", "francais": "indemnité de fin de contrat", "sorte": "montant"},
+  {"rust": "RemunerationTotaleDuContrat", "francais": "rémunération totale brute du contrat", "sorte": "montant"},
+
+  {"rust": "NatureDeContrat", "francais": "nature du contrat", "sorte": "choix"},
+  {"rust": "NatureDeContrat::CdduSpectacle", "francais": "contrat à durée déterminée d'usage", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Cdi", "francais": "contrat à durée indéterminée", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Cdd", "francais": "contrat à durée déterminée", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Apprentissage", "francais": "contrat d'apprentissage", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Professionnalisation", "francais": "contrat de professionnalisation", "sorte": "valeur"},
+  {"rust": "NatureDeContrat::Stage", "francais": "convention de stage", "sorte": "valeur"},
+
+  {"rust": "MotifDeRupture", "francais": "motif de la rupture", "sorte": "choix"},
+  {"rust": "MotifDeRupture::RuptureAnticipeeParLeSalarie", "francais": "rupture anticipée à l'initiative du salarié", "sorte": "valeur"},
+  {"rust": "MotifDeRupture::RuptureAnticipeeFauteGrave", "francais": "rupture anticipée pour faute grave", "sorte": "valeur"},
+  {"rust": "MotifDeRupture::RuptureAnticipeeFauteLourde", "francais": "rupture anticipée pour faute lourde", "sorte": "valeur"},
+  {"rust": "MotifDeRupture::ForceMajeure", "francais": "force majeure", "sorte": "valeur"},
+
+  {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition", "du_logiciel": true},
+
+  {"rust": "TaxeBrute", "francais": "taxe brute", "sorte": "montant"},
+  {"rust": "RapportDAssujettissement", "francais": "rapport d'assujettissement", "sorte": "taux"},
+  {"rust": "LimiteDeLaPremiereTranche", "francais": "limite supérieure de la première tranche du barème de l'impôt sur le revenu", "sorte": "montant"},
+  {"rust": "AncienneLimiteDeLaPremiereTranche", "francais": "ancienne limite supérieure de la première tranche du barème de l'impôt sur le revenu", "sorte": "montant"},
+  {"rust": "MontantAnnuelDeLaTaxe", "francais": "montant annuel de la taxe sur les salaires", "sorte": "montant"},
+  {"rust": "TaxeSurLesSalairesDue", "francais": "taxe sur les salaires due", "sorte": "montant"},
+  {"rust": "TaxeSurLesSalairesExigible", "francais": "taxe sur les salaires exigible", "sorte": "montant"},
+  {"rust": "EmployeurDeLArticle1679A", "francais": "employeur nommé par l'article 1679 A", "sorte": "condition"},
+  {"rust": "DecoteDeLaTaxe", "francais": "décote", "sorte": "montant"},
+
+  {"rust": "Chacun", "francais": "chacun", "sorte": "montant"},
+  {"rust": "LuiMeme", "francais": "lui-même", "sorte": "montant"},
+
+  {"rust": "BaseImposable", "francais": "base imposable", "sorte": "famille"},
+  {"rust": "MontantNetDeLImpotDu", "francais": "montant net de l'impôt dû", "sorte": "famille"},
+  {"rust": "TaxeDueParLEmployeur", "francais": "taxe due par l'employeur", "sorte": "famille"},
+  {"rust": "LiquidationDeSommesARecevoir", "francais": "liquidation de sommes à recevoir, à quelque titre et pour quelque cause que ce soit", "sorte": "famille"},
+  {"rust": "DecompteDUnImpot", "francais": "impôt ou taxe, au niveau de son décompte", "sorte": "famille"},
+
+  {"rust": "AnneeDeLaTaxe", "francais": "année de la taxe", "sorte": "annee"},
+
+  {"rust": "RegleValableCeJour", "francais": "règle valable ce jour-là", "sorte": "condition", "du_logiciel": true},
+  {"rust": "RegleFinieAvantCeJour", "francais": "règle finie avant ce jour-là", "sorte": "condition", "du_logiciel": true},
+  {"rust": "RegleSuivanteDansLeLogiciel", "francais": "règle suivante dans le logiciel", "sorte": "condition", "du_logiciel": true},
+  {"rust": "DispositionContraire", "francais": "disposition contraire", "sorte": "condition", "du_logiciel": true},
+  {"rust": "RegleAAppliquer", "francais": "règle à appliquer", "sorte": "choix"},
+  {"rust": "RegleAAppliquer::CelleCi", "francais": "celle-ci", "sorte": "valeur"},
+  {"rust": "RegleAAppliquer::CelleCiPerimee", "francais": "celle-ci, avec un avertissement de sa péremption", "sorte": "valeur"},
+  {"rust": "RegleAAppliquer::LaSuivante", "francais": "la suivante", "sorte": "valeur"},
+  {"rust": "RegleAAppliquer::CeQueDitCetteDisposition", "francais": "ce que dit cette disposition", "sorte": "valeur"}
+]

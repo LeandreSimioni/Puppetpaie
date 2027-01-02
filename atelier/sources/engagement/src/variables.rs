@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
+use socle::conditions::SuiteDuCdd;
 use socle::echec::R;
 use socle::mois::Mois;
 
@@ -206,7 +207,7 @@ impl VariablesDeLaCompagnie {
         })
     }
 
-    pub fn suite_d_un_cdd(&self, e: &crate::saisie::Carte) -> R<Option<bool>> {
+    pub fn suite_d_un_cdd(&self, e: &crate::saisie::Carte) -> R<Option<SuiteDuCdd>> {
         crate::solde::suite_d_un_cdd(&self.objets()?, e)
     }
 
@@ -230,14 +231,14 @@ impl VariablesDeLaCompagnie {
         let mut out = std::collections::BTreeMap::new();
         let mut un_cdi = false;
         for c in crate::solde::contrats_du_salarie(objets, salarie) {
-            un_cdi |= c.nature()?.is_some_and(|n| n.duree_indeterminee);
+            un_cdi |= c.nature()?.is_some_and(|n| n.duree_indeterminee.vraie());
         }
         if !un_cdi {
             return Ok(out);
         }
         for c in crate::solde::contrats_du_salarie(objets, salarie) {
             let (Some(numero), Some(fin)) = (&c.carte.numero, c.carte.fin_lue()) else { continue };
-            if c.nature()?.is_some_and(|n| !n.duree_indeterminee) {
+            if c.nature()?.is_some_and(|n| !n.duree_indeterminee.vraie()) {
                 let cdi = crate::solde::cdi_a_l_issue(objets, c, &fin, |o| self.jour_du_dernier_paiement(o, &fin))?;
                 out.insert(numero.clone(), (fin.mois_civil(), cdi));
             }

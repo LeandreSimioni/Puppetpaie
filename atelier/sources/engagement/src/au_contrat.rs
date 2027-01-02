@@ -12,13 +12,13 @@ use crate::calcul::{LigneBrut, Paie};
 use crate::ligne::PaiementDeLigne;
 use droit::catalogue::Regles;
 use socle::date::Jour;
-use socle::grandeurs::{Montant, NonNul};
+use socle::grandeurs::{Brut, Montant, NonNul};
 
 /// Les lignes que le contrat cite, chaque frais entier, et le brut qu'il dit : celui de la paie, sans la part des frais
 /// qui depasse leur limite.
 pub struct RemunerationDuContrat {
     pub lignes: Vec<LigneBrut>,
-    pub brut: Montant,
+    pub brut: Brut,
 }
 
 /// Une ligne citee, et ses jours : ils disent quel frais une part au-dela complete.
@@ -37,13 +37,13 @@ impl RemunerationDuContrat {
         for (l, b) in p.engagement.lignes.iter().zip(&p.remuneration) {
             let jours: Vec<Jour> = l.dates().iter().map(|d| d.jour()).collect();
             // Une part dans le brut dont le frais, lui, n'y est pas (`remuneration_ensemble`) : elle rejoint celui de ses jours.
-            let est_son_frais = |c: &Citee| b.soumis && !c.ligne.soumis && remuneration(&c.ligne) == remuneration(b);
+            let est_son_frais = |c: &Citee| b.soumis.vraie() && !c.ligne.soumis.vraie() && remuneration(&c.ligne) == remuneration(b);
             let siens: Vec<usize> = (0..citees.len()).filter(|i| est_son_frais(&citees[*i]) && jours.iter().all(|j| citees[*i].jours.contains(j))).collect();
             let Some((&premier, autres)) = siens.split_first() else {
                 citees.push(Citee { ligne: b.clone(), jours });
                 continue;
             };
-            brut = brut - b.montant;
+            brut -= Brut::dit(b.montant);
             if autres.is_empty() {
                 completer(&mut citees[premier].ligne, b);
                 reunir_au_meme_prix(&mut citees, premier);

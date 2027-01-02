@@ -18,9 +18,9 @@ use crate::organismes::OrganismeDeLaDsn;
 use crate::source::{regle, regles, Fondement};
 use socle::date::Jour;
 use serde::Deserialize;
-use socle::grandeurs::{Coefficient, Heures, Jours, Kilometres, Montant, NombreDeMois, Par, Repas, Taux};
+use socle::grandeurs::{Coefficient, Jours, Montant, Par, Taux};
 use socle::mois::Annee;
-use socle::valeur_de_texte::{Borne, Designation, Fois, FractionDeTexte, Libelle, Lue, MontantDUneCase, Palier, Regle, TauxDUneCase, ValeurDeTexte};
+use socle::valeur_de_texte::{Designation, Libelle, MontantDUneCase, Regle};
 
 pub mod reduction;
 pub mod taux;
@@ -62,7 +62,7 @@ const fn est_livree<R: Regle>() {}
 pub(crate) fn assiette_de_ses_taux<'a>(base: Option<Assiette>, taux: impl IntoIterator<Item = &'a Option<TauxDeCotisation>>) -> Result<(), String> {
     for t in taux.into_iter().flatten() {
         let sur = t.porte_sur().map_err(|e| e.phrase.to_string())?;
-        if sur != Sur::NonDite && base.and_then(Assiette::prise_sur) != Some(sur) {
+        if sur != Sur::NonDite && !base.is_some_and(|b| b.se_prend_sur(sur)) {
             return Err(format!("un taux de {:?} porte sur {:?}, et sa ligne se calcule sur {:?}", t.taux(), sur, base));
         }
     }
@@ -126,7 +126,6 @@ pub struct Datee<T> {
     pub valeur: T,
     pub accord: Option<crate::minima::AccordDeSalaires>,
     pub source: Option<Fondement>,
-    pub annonce: Option<NomDUnChangement>,
 }
 
 crate::cle_opaque! {
@@ -134,28 +133,14 @@ crate::cle_opaque! {
 }
 
 /// La phrase d'un taux qui change.
-fn passe_de(nom: &NomDUnChangement, avant: socle::grandeurs::Taux, apres: socle::grandeurs::Taux) -> String {
-    format!("{} passe de {} % à {} %.", nom.as_str(), socle::texte::virgule(avant), socle::texte::virgule(apres))
-}
-
-pub(crate) trait DitUnTaux {
-    fn dit(&self) -> socle::grandeurs::Taux;
-}
-
-impl DitUnTaux for taux::TauxDit {
-    fn dit(&self) -> socle::grandeurs::Taux {
-        self.taux.taux()
-    }
-}
-
-impl DitUnTaux for CotisationSante {
-    fn dit(&self) -> socle::grandeurs::Taux {
-        self.taux.taux()
-    }
+pub(crate) fn passe_de(nom: &str, avant: socle::grandeurs::Taux, apres: socle::grandeurs::Taux) -> String {
+    format!("{} passe de {} % à {} %.", nom, socle::texte::virgule(avant), socle::texte::virgule(apres))
 }
 
 struct Lecture {
     jour: socle::date::Jour,
+    plafond: crate::plafond::Pss,
+    plafond_journalier: Par<socle::grandeurs::PlafondDeLaSecuriteSociale, Jours>,
     debut: Option<socle::date::Jour>,
     taux: Option<std::sync::Arc<taux::TableDesTaux>>,
     seuils: Option<reduction::SeuilsDeSmic>,
@@ -194,7 +179,7 @@ impl<R: Regle> Regle for Datee<R> {}
 /// Les champs qui se datent : `#[serde(deserialize_with = "datee::…")]`.
 pub(crate) mod datee {
     use std::collections::BTreeMap;
-    use super::{Datee, DitUnTaux, NomDUnChangement, LECTURE};
+    use super::{Datee, LECTURE};
     use crate::source::{FauteDeSource, Fondement};
     use serde::de::{Error, IgnoredAny, MapAccess, Visitor};
     use serde::{Deserialize, Deserializer};
@@ -210,95 +195,51 @@ pub(crate) mod datee {
     }
 
     pub fn regle_facultative<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>>(d: D) -> Result<Option<R>, D::Error> {
-        let suite = liste::<D, R, false>(d)?;
-        sans_annonce::<D::Error, _>(&suite)?;
+        let suite = liste::<D, R>(d)?;
         Ok(retenir_a_la_date::<D, Option<R>>(suite)?.flatten())
     }
 
-    pub fn regle_annoncee<'de, D: Deserializer<'de>, R: Regle + DitUnTaux + Deserialize<'de>>(d: D) -> Result<R, D::Error> {
-        match regle_annoncee_facultative::<D, R>(d)? {
-            Some(r) => Ok(r),
-            None => Err(sans_valeur::<D::Error>()),
-        }
-    }
-
-    pub fn regle_annoncee_facultative<'de, D: Deserializer<'de>, R: Regle + DitUnTaux + Deserialize<'de>>(d: D) -> Result<Option<R>, D::Error> {
-        let suite = liste::<D, R, true>(d)?;
-        let jour = jour_lu::<D::Error>()?;
-        if let Some(premiere) = suite.first() {
-            sans_annonce::<D::Error, _>(std::slice::from_ref(premiere))?;
-        }
-        for deux in suite.windows(2) {
-            let [avant, apres] = deux else { continue };
-            let Some(nom) = apres.annonce.as_ref().filter(|_| apres.depuis > jour) else { continue };
-            let (Some(a), Some(b)) = (&avant.valeur, &apres.valeur) else {
-                return Err(D::Error::custom(format!("« {} » s'annonce : ni sa valeur, ni celle d'avant ne sont nulles", nom.as_str())));
-            };
-            let phrase = super::passe_de(nom, a.dit(), b.dit());
-            LECTURE.with(|l| l.borrow_mut().iter_mut().for_each(|l| l.annonces.push((apres.depuis, phrase.clone()))));
-        }
-        Ok(retenir_a_la_date::<D, Option<R>>(suite)?.flatten())
-    }
-
-    fn sans_annonce<E: Error, R>(suite: &[Datee<R>]) -> Result<(), E> {
-        match suite.iter().any(|d| d.annonce.is_some()) {
-            true => Err(E::custom("une « annonce » se met sur un taux qui change, et cette case n'en annonce pas")),
-            false => Ok(()),
-        }
-    }
-
-    pub fn toutes<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>>(d: D) -> Result<Vec<Datee<R>>, D::Error> {
-        let suite = liste::<D, R, true>(d)?;
-        sans_annonce::<D::Error, _>(&suite)?;
-        suite
-            .into_iter()
-            .map(|d| match d.valeur {
-                Some(valeur) => Ok(Datee { depuis: d.depuis, valeur, accord: d.accord, source: d.source, annonce: d.annonce }),
-                None => Err(D::Error::custom("une valeur nulle dans une liste qui se lit entière")),
-            })
-            .collect()
-    }
-
-    fn liste<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>, const TOUTES: bool>(d: D) -> Result<Vec<Datee<Option<R>>>, D::Error> {
-        let suite = Vec::<RegleDatee<R, TOUTES>>::deserialize(d)?;
+    fn liste<'de, D: Deserializer<'de>, R: Regle + Deserialize<'de>>(d: D) -> Result<Vec<Datee<Option<R>>>, D::Error> {
+        let suite = Vec::<RegleDatee<R>>::deserialize(d)?;
         if suite.windows(2).any(|p| p[0].0.depuis >= p[1].0.depuis) {
             return Err(D::Error::custom("les valeurs d'une case vont de la plus ancienne à la plus récente, une par jour"));
         }
         Ok(suite.into_iter().map(|v| v.0).collect())
     }
 
-    struct RegleDatee<R, const TOUTES: bool>(Datee<Option<R>>);
+    struct RegleDatee<R>(Datee<Option<R>>);
 
-    impl<'de, R: Regle + Deserialize<'de>, const TOUTES: bool> Deserialize<'de> for RegleDatee<R, TOUTES> {
+    impl<'de, R: Regle + Deserialize<'de>> Deserialize<'de> for RegleDatee<R> {
         fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
             d.deserialize_map(LectureDUneRegle(std::marker::PhantomData))
         }
     }
 
-    struct LectureDUneRegle<R, const TOUTES: bool>(std::marker::PhantomData<R>);
+    struct LectureDUneRegle<R>(std::marker::PhantomData<R>);
 
-    impl<'de, R: Regle + Deserialize<'de>, const TOUTES: bool> Visitor<'de> for LectureDUneRegle<R, TOUTES> {
-        type Value = RegleDatee<R, TOUTES>;
+    impl<'de, R: Regle + Deserialize<'de>> Visitor<'de> for LectureDUneRegle<R> {
+        type Value = RegleDatee<R>;
 
         fn expecting(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
-            f.write_str("une valeur datée : son « depuis » (la première n'en a pas), sa « valeur » avec sa « source »")
+            f.write_str("une valeur datée : son « depuis » ou sa source datée (la première n'en a pas), sa « valeur » avec sa « source »")
         }
 
         fn visit_map<A: MapAccess<'de>>(self, mut m: A) -> Result<Self::Value, A::Error> {
             let mut dit: Option<PriseDEffet> = None;
             let mut lue: Option<(Jour, Option<R>)> = None;
             let mut decodee = false;
-            let (mut accord, mut source, mut annonce) = (None, None::<Fondement>, None::<NomDUnChangement>);
+            let (mut accord, mut source) = (None, None::<Fondement>);
             while let Some(cle) = m.next_key::<Cle>()? {
                 match cle {
                     Cle::Depuis if lue.is_some() => return Err(A::Error::custom("une valeur du barème dit son « depuis » avant sa « valeur »")),
                     Cle::Depuis => dit = Some(m.next_value::<Lue<PriseDEffet>>()?.0),
                     Cle::Valeur => {
-                        let depuis = match dit {
-                            Some(p) => p.jour(),
-                            None => debut_lu::<A::Error>()?,
+                        let depuis = match (dit, source.as_ref().and_then(Fondement::jour)) {
+                            (Some(p), _) => p.jour(),
+                            (None, Some(jour)) => jour,
+                            (None, None) => debut_lu::<A::Error>()?,
                         };
-                        decodee = TOUTES || depuis <= jour_lu::<A::Error>()?;
+                        decodee = depuis <= jour_lu::<A::Error>()?;
                         lue = Some(match decodee {
                             true => (depuis, m.next_value()?),
                             false => (depuis, m.next_value::<IgnoredAny>().map(|_| None)?),
@@ -309,10 +250,12 @@ pub(crate) mod datee {
                     Cle::Note => {
                         m.next_value::<IgnoredAny>()?;
                     }
-                    Cle::Annonce => annonce = m.next_value()?,
                 }
             }
             let (depuis, valeur) = lue.ok_or_else(|| A::Error::missing_field("valeur"))?;
+            if source.as_ref().and_then(Fondement::jour).is_some_and(|jour| dit.is_some() || jour != depuis) {
+                return Err(A::Error::custom("une valeur dit son jour une fois : son « depuis », ou sa « source » datée, avant sa « valeur »"));
+            }
             if let Some(dit) = dit {
                 let mots = match (&source, &valeur) {
                     (Some(s), _) => s.citations(),
@@ -323,7 +266,7 @@ pub(crate) mod datee {
                     return Err(A::Error::custom(FauteDeSource::ValeurAbsenteDuTexte("depuis")));
                 }
             }
-            Ok(RegleDatee(Datee { depuis, valeur, accord, source, annonce }))
+            Ok(RegleDatee(Datee { depuis, valeur, accord, source }))
         }
     }
 
@@ -344,8 +287,20 @@ pub(crate) mod datee {
         });
     }
 
+    fn posee<T>(prendre: impl FnOnce(&super::Lecture) -> T) -> T {
+        LECTURE.with(|l| l.borrow().as_ref().map(prendre)).expect("une pile ne se lit que par lire_le_socle, qui pose sa date")
+    }
+
     pub fn annee_lue() -> Annee {
-        LECTURE.with(|l| l.borrow().as_ref().map(|l| l.jour.annee())).expect("une pile ne se lit que par lire_le_socle, qui pose sa date")
+        posee(|l| l.jour.annee())
+    }
+
+    pub fn plafond_lu() -> crate::plafond::Pss {
+        posee(|l| l.plafond)
+    }
+
+    pub fn plafond_journalier_lu() -> super::Par<socle::grandeurs::PlafondDeLaSecuriteSociale, super::Jours> {
+        posee(|l| l.plafond_journalier)
     }
 
     pub fn conventions<'de, D: Deserializer<'de>>(d: D) -> Result<BTreeMap<crate::fiche::Idcc, super::Convention>, D::Error> {
@@ -365,7 +320,6 @@ pub(crate) mod datee {
         Accord,
         Source,
         Note,
-        Annonce,
     }
 
     fn sans_valeur<E: Error>() -> E {
@@ -440,41 +394,15 @@ ligne! {
     }
     regles {
         pub taux: TauxNommes,
-        pub niveaux_de_sante: BTreeMap<NiveauDeGarantie, TarifsDeSante>,
         pub par_organisation_patronale: BTreeMap<OrganisationPatronale, Organisation>,
-        #[serde(deserialize_with = "datee::toutes")]
-        pub smic_horaire: Vec<Datee<SmicHoraire>>,
-        #[serde(deserialize_with = "datee::regle")]
-        pub heures_d_un_jour_sans_horaire: HeuresDUnJourSansHoraire,
-        #[serde(deserialize_with = "datee::regle")]
-        pub forfait_mobilites_durables: ForfaitMobilitesDurables,
-        #[serde(deserialize_with = "datee::regle")]
-        pub bareme_kilometrique: BaremeKilometrique,
-        #[serde(deserialize_with = "datee::regle")]
-        pub frais_hors_metropole: FraisHorsMetropole,
-        pub taxe_sur_les_salaires: TaxeSurLesSalaires,
-        #[serde(deserialize_with = "datee::regle")]
-        pub taxe_apprentissage_alsace_moselle: TaxeApprentissageAlsaceMoselle,
-        pub pas_taux_par_defaut: PasParDefaut,
-        pub plafond_securite_sociale: PlafondSecuriteSociale,
-        #[serde(deserialize_with = "datee::regle")]
-        pub sante_obligatoire: SanteObligatoire,
-        pub activite_partielle: ActivitePartielle,
         #[serde(deserialize_with = "datee::regle")]
         pub regularisation_du_plafond: RegularisationDuPlafond,
-        pub majorations_des_conges: MajorationsDesConges,
-        #[serde(deserialize_with = "datee::regle")]
-        pub plafond_journalier: PlafondJournalier,
-        #[serde(deserialize_with = "datee::regle_facultative")]
-        pub limite_du_plafond_journalier: Option<LimiteDuPlafondJournalier>,
         pub reduction_generale: reduction::ReductionDuBareme,
         #[serde(deserialize_with = "vigueur::seuils")]
         pub seuils_de_smic: reduction::SeuilsDeSmic,
         #[serde(deserialize_with = "datee::regle")]
         pub majoration_chomage_cddu: MajorationChomage,
         pub deduction_forfaitaire: DfsDuBareme,
-        #[serde(deserialize_with = "datee::regle")]
-        pub risques_atmp: RisquesAtmp,
         pub seuils_effectif: Vec<SeuilEffectif>,
         pub non_residents: NonResidents,
         /// Le forfait social sur les contributions patronales de prevoyance, tel que le bareme le date : ses codes, la pile
@@ -485,8 +413,7 @@ ligne! {
         /// La contribution de l'employeur sur les indemnites de rupture.
         #[serde(deserialize_with = "datee::regle")]
         pub contribution_de_rupture: ContributionDeRupture,
-        pub retraite_t1_repartition: RetraiteT1Repartition,
-        pub formation_des_permanents: FormationDesPermanents,
+        pub retraite_t1: RetraiteT1,
         pub tarifs_conventionnels: Option<Tarifs>,
         pub contributions_dsn: Option<Vec<ContributionDsn>>,
         pub secteurs: Option<Secteurs>,
@@ -494,6 +421,10 @@ ligne! {
     poses {
         #[serde(default = "datee::annee_lue")]
         pub annee: Annee,
+        #[serde(default = "datee::plafond_lu")]
+        pub plafond_securite_sociale: crate::plafond::Pss,
+        #[serde(default = "datee::plafond_journalier_lu")]
+        pub plafond_journalier: Par<socle::grandeurs::PlafondDeLaSecuriteSociale, Jours>,
         pub declaration_de_la_reduction: Option<CodesDeLaReductionEnDsn>,
         #[serde(default = "reduction::AssietteDuFnal::sous_le_seuil")]
         pub fnal: reduction::AssietteDuFnal,
@@ -609,249 +540,6 @@ regle! {
 }
 
 regle! {
-    pub struct SmicHoraire {
-        pub montant: MontantDUneCase<Par<Montant, Heures>>,
-    }
-}
-
-regle! {
-    pub struct HeuresDUnJourSansHoraire {
-        pub heures: Par<Heures, Jours>,
-    }
-}
-
-regle! {
-    /// LES LIMITES DE L'ANNEE CIVILE D'UN FORFAIT MOBILITES DURABLES, par salarie (CGI art. 81, 19° ter, b ; CSS
-    /// L. 136-1-1, III, 4°, e ; BOSS, Frais professionnels, § 1130 et 1140) : la sienne (`par_an`), et celle du forfait
-    /// et de la prise en charge obligatoire de l'abonnement de transport ensemble (`avec_l_abonnement`), quand celle-ci
-    /// ne la depasse pas deja.
-    pub struct ForfaitMobilitesDurables {
-        pub par_an: Montant,
-        pub avec_l_abonnement: Montant,
-    }
-}
-
-regles! {
-    /// LE BAREME KILOMETRIQUE : une ligne par vehicule et par puissance.
-    pub struct BaremeKilometrique {
-        pub lignes: Vec<LigneKilometrique>,
-        pub majoration_des_electriques: MajorationDesElectriques,
-    }
-}
-
-regle! {
-    pub struct MajorationDesElectriques {
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct LigneKilometrique {
-        pub tranches: Vec<TrancheKilometrique>,
-    }
-    designe {
-        pub vehicule: crate::fiche::VehiculePersonnel,
-        pub puissance: Option<crate::fiche::PuissanceAdministrative>,
-    }
-}
-
-#[derive(Debug, Clone, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TrancheKilometrique {
-    pub jusqu_a: Option<Kilometres>,
-    pub par_km: Par<Montant, Kilometres>,
-    pub plus: Option<Montant>,
-}
-
-impl TrancheKilometrique {
-    pub fn montant(&self, d: Kilometres) -> Montant {
-        let au_kilometre = self.par_km * d;
-        match self.plus {
-            Some(plus) => au_kilometre + plus,
-            None => au_kilometre,
-        }
-    }
-}
-
-impl ValeurDeTexte for TrancheKilometrique {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TrancheKilometrique, D::Error> {
-        TrancheKilometrique::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        let texte = &texte.split_whitespace().collect::<String>();
-        let au_kilometre = format!("d*{}", socle::texte::a_virgule(socle::grandeurs::decimales_ecrites(self.par_km.dans_sa_case(), 3)));
-        let formule = match self.plus {
-            Some(plus) => format!("({})+{}", au_kilometre, socle::texte::virgule(plus)),
-            None => au_kilometre,
-        };
-        texte.match_indices(&formule).any(|(i, _)| !texte[..i].ends_with('(') && !texte[i + formule.len()..].starts_with(|c: char| c.is_ascii_digit()))
-    }
-
-    fn est_dite_par(&self, textes: &[&str]) -> bool {
-        self.jusqu_a.est_dite_par(textes) && textes.iter().any(|t| self.se_lit_dans(t))
-    }
-}
-
-regle! {
-    pub struct LogementEtRepas {
-        pub logement: MontantDUneCase,
-        pub repas: MontantDUneCase,
-    }
-}
-
-regle! {
-    pub struct SansForfait {}
-}
-
-regles! {
-    pub struct FraisHorsMetropole {
-        pub limite_du_logement: crate::minima::EnTete<Jours>,
-        pub limite_d_un_repas: crate::minima::EnTete<Repas>,
-        pub dom: LogementEtRepas,
-        pub pacifique: LogementEtRepas,
-        pub monaco: LogementEtRepas,
-        pub taaf: SansForfait,
-    }
-}
-
-regles! {
-    pub struct TaxeSurLesSalaires {
-        #[serde(deserialize_with = "datee::regle")]
-        pub plafonds_franchise: PlafondsFranchise,
-    }
-}
-
-regle! {
-    pub struct PlafondsFranchise {
-        pub prestations_de_services: MontantDUneCase<Montant>,
-        pub total: MontantDUneCase<Montant>,
-    }
-}
-
-regles! {
-    pub struct ActivitePartielle {
-        #[serde(deserialize_with = "datee::regle")]
-        pub indemnite: IndemniteDUneHeureChomee,
-        #[serde(deserialize_with = "datee::regle_facultative")]
-        pub minimum: Option<MinimumDUneHeureChomee>,
-        #[serde(deserialize_with = "datee::regle")]
-        pub remboursement: RemboursementDeLEtat,
-        #[serde(deserialize_with = "datee::regle")]
-        pub minimum_du_remboursement: MinimumDUneHeureChomee,
-        #[serde(deserialize_with = "datee::regle")]
-        pub contrat_d_usage: SpectacleAnnule,
-    }
-}
-
-regle! {
-    pub struct IndemniteDUneHeureChomee {
-        pub taux: Taux,
-        pub plafond: Fois,
-        pub moyenne_des_primes: socle::date::Duree<socle::date::EnMois>,
-    }
-}
-
-regle! {
-    pub struct MinimumDUneHeureChomee {
-        pub montant: MontantDUneCase<Montant>,
-    }
-}
-
-regle! {
-    pub struct RemboursementDeLEtat {
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct SpectacleAnnule {}
-}
-
-regle! {
-    /// La taxe d'apprentissage d'un etablissement du Bas-Rhin, du Haut-Rhin ou de la Moselle : son taux unique, sans
-    /// solde (C. trav. L. 6241-1-1, II, al. 2 ; `bareme::bareme_taxe_apprentissage_en_zone`).
-    ///
-    /// Taxe d'apprentissage en Alsace-Moselle : le taux unique, sans solde, d'un salarié d'un établissement du
-    /// Bas-Rhin, du Haut-Rhin ou de la Moselle, C. trav. L. 6241-1-1, II ; la pile le pose sur la ligne du bulletin et
-    /// la cotisation 130, `droit::bareme::bareme_taxe_apprentissage_en_zone`.
-    pub struct TaxeApprentissageAlsaceMoselle {
-        pub taux: Taux,
-    }
-}
-
-regles! {
-    pub struct PasParDefaut {
-        #[serde(deserialize_with = "datee::regle")]
-        pub abattement_contrats_courts: AbattementDUnContratCourt,
-        pub grilles: GrillesDuPas,
-    }
-}
-
-regle! {
-    pub struct AbattementDUnContratCourt {
-        pub montant: Montant,
-    }
-}
-
-regles! {
-    pub struct GrillesDuPas {
-        #[serde(deserialize_with = "datee::toutes")]
-        pub metropole: Vec<Datee<GrillePas>>,
-        #[serde(deserialize_with = "datee::toutes")]
-        pub guadeloupe_reunion_martinique: Vec<Datee<GrillePas>>,
-        #[serde(deserialize_with = "datee::toutes")]
-        pub guyane_mayotte: Vec<Datee<GrillePas>>,
-    }
-}
-
-regle! {
-    pub struct GrillePas {
-        pub tranches: Vec<TranchePas>,
-    }
-    designe {
-        #[serde(rename = "type")]
-        pub genre: crate::type_taux_pas::TypeDeTauxPas,
-    }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
-#[serde(deny_unknown_fields)]
-pub struct TranchePas {
-    pub des: Option<Lue<Borne<Montant>>>,
-    pub sous: Option<Lue<Borne<Montant>>>,
-    pub taux: Lue<Taux>,
-}
-
-impl TranchePas {
-    pub fn retient(&self, montant: Montant) -> bool {
-        self.des.is_none_or(|b| b.0.retient(montant)) && self.sous.is_none_or(|b| b.0.retient(montant))
-    }
-}
-
-impl ValeurDeTexte for TranchePas {
-    fn lue<'de, D: serde::Deserializer<'de>>(d: D) -> Result<TranchePas, D::Error> {
-        TranchePas::deserialize(d)
-    }
-
-    fn se_lit_dans(&self, texte: &str) -> bool {
-        texte.split_inclusive('%').any(|ligne| {
-            let bornes = [self.des, self.sous];
-            bornes.iter().flatten().all(|b| b.0.se_lit_dans(ligne)) && ligne.matches("euros").count() + ligne.matches('€').count() == bornes.iter().flatten().count() && self.taux.0.se_lit_dans(ligne)
-        })
-    }
-}
-
-regle! {
-    pub struct SanteObligatoire {
-        pub part_employeur_minimum: FractionDeTexte,
-    }
-}
-
-
-
-
-regle! {
     /// LES TEXTES DE LA REGULARISATION DU PLAFOND SUR L'ANNEE CIVILE (CSS R. 242-2, II ; BOSS, assiette generale,
     /// § 1220-1250), ses seules notes : la regle n'a aucune valeur a lire, elle est dans le moteur
     /// (`plafond::se_regularise`, `plafond::assiettes_plafonnees`).
@@ -860,64 +548,6 @@ regle! {
     /// est dans le moteur : toute paie qui n'est pas celle d'un artiste se régularise, permanent ou technicien
     /// intermittent, `droit::plafond::se_regularise`.
     pub struct RegularisationDuPlafond {}
-}
-
-regle! {
-    pub struct PlafondJournalier {
-        pub montant: Par<Montant, Jours>,
-    }
-}
-
-regle! {
-    /// LA LIMITE DES TRANCHES JOURNALIERES D'UN INTERMITTENT (`plafond_journalier` fois ses jours : la tranche 1 de la
-    /// retraite d'un cadre, et ses tranches au-dela, la prevoyance de tout intermittent) : Audiens, Parametres 2026 (l. 41-46),
-    /// « les plafonds applicables sont les plafonds journaliers - dans la limite du plafond mensuel » ; les Parametres 2025
-    /// ne la disent pas, et le bareme 2025 n'en a pas. Le calcul la pose a un seul endroit (`calcul::calculer_periode`).
-    ///
-    /// Limite des tranches journalières d'un intermittent : le plafond journalier par jour du contrat, « dans la limite
-    /// du plafond mensuel » : Audiens 2026, absente en 2025 ; le plafond qui limite.
-    pub struct LimiteDuPlafondJournalier {}
-    designe {
-        pub dans_la_limite_du: PlafondQuiLimite,
-    }
-}
-
-/// LE PLAFOND QUI LIMITE LES TRANCHES JOURNALIERES (`LimiteDuPlafondJournalier`) : le plafond mensuel de la Securite
-/// sociale de l'annee (`PlafondSecuriteSociale::mensuel`), le seul que le texte nomme.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
-#[serde(rename_all = "snake_case")]
-pub enum PlafondQuiLimite {
-    PlafondMensuel,
-}
-
-impl socle::valeur_de_texte::Designation for PlafondQuiLimite {}
-
-regle! {
-    pub struct PlafondMensuel {
-        pub montant: MontantDUneCase<Par<Montant, NombreDeMois>>,
-    }
-}
-
-regles! {
-    pub struct PlafondSecuriteSociale {
-        #[serde(deserialize_with = "datee::regle")]
-        pub mois: PlafondMensuel,
-    }
-}
-
-impl PlafondSecuriteSociale {
-    pub fn mensuel(&self) -> Montant {
-        self.mois.montant.montant() * NombreDeMois::UN
-    }
-
-    pub fn annuel(&self) -> socle::echec::R<Montant> {
-        self.pss().map(crate::plafond::Pss::annuel)
-    }
-
-    pub fn pss(&self) -> socle::echec::R<crate::plafond::Pss> {
-        let autres = &crate::grammaire::calculs()?.mesures.autres_plafonds;
-        Ok(crate::plafond::Pss::de(self.mensuel(), autres))
-    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Deserialize, serde::Serialize)]
@@ -1105,39 +735,22 @@ socle::noms_fermes! {
     }
 }
 
-crate::source::regle! {
-    pub struct MajorationDesConges {
-        pub taux: Taux,
-    }
-}
-
-crate::source::regles! {
-    pub struct MajorationsDesConges {
-        pub droit_commun: MajorationDesConges,
-        pub apprentissage_d_un_intermittent: MajorationDesConges,
-    }
-}
-
 impl Pile {
-    pub fn majoration_des_contributions(&self) -> Coefficient {
-        match self.conges_majores {
-            CongesMajores::DUnIntermittent | CongesMajores::DeDroitCommun => self.majorations_des_conges.droit_commun.coefficient(),
+    pub fn majoration_des_contributions(&self) -> socle::echec::R<Coefficient> {
+        let majorations = &crate::grammaire::calculs()?.mesures.majorations_des_conges;
+        Ok(match self.conges_majores {
+            CongesMajores::DUnIntermittent | CongesMajores::DeDroitCommun => Coefficient::UN + majorations.droit_commun.en_coefficient(),
             CongesMajores::Aucune => Coefficient::UN,
-        }
+        })
     }
 
-    pub fn majoration_de_l_apprentissage(&self) -> Coefficient {
-        match self.conges_majores {
-            CongesMajores::DUnIntermittent => self.majorations_des_conges.apprentissage_d_un_intermittent.coefficient(),
-            CongesMajores::DeDroitCommun => self.majorations_des_conges.droit_commun.coefficient(),
+    pub fn majoration_de_l_apprentissage(&self) -> socle::echec::R<Coefficient> {
+        let majorations = &crate::grammaire::calculs()?.mesures.majorations_des_conges;
+        Ok(match self.conges_majores {
+            CongesMajores::DUnIntermittent => Coefficient::UN + majorations.apprentissage_d_un_intermittent.en_coefficient(),
+            CongesMajores::DeDroitCommun => Coefficient::UN + majorations.droit_commun.en_coefficient(),
             CongesMajores::Aucune => Coefficient::UN,
-        }
-    }
-}
-
-impl MajorationDesConges {
-    fn coefficient(&self) -> Coefficient {
-        Coefficient::UN + self.taux.en_coefficient()
+        })
     }
 }
 
@@ -1201,7 +814,7 @@ ligne! {
 }
 
 ligne! {
-    /// Les taux patronal et salarial de la CET.
+    /// Les taux patronal et salarial d'une contribution.
     #[derive(PartialEq)]
     pub struct Cet {
         pub pat: TauxDeCotisation,
@@ -1209,20 +822,9 @@ ligne! {
     }
 }
 
-crate::source::regle! {
-    pub struct CotisationSante {
-        pub taux: socle::valeur_de_texte::TauxDUneCase,
-    }
-}
-
-crate::source::regles! {
-    pub struct TarifsDeSante {
-        #[serde(deserialize_with = "datee::regle_annoncee")]
-        pub assure: CotisationSante,
-        #[serde(deserialize_with = "datee::regle_annoncee")]
-        pub conjoint: CotisationSante,
-        #[serde(deserialize_with = "datee::regle_annoncee")]
-        pub enfant: CotisationSante,
+impl Cet {
+    pub fn total(&self) -> Taux {
+        self.pat.taux() + self.sal.taux()
     }
 }
 
@@ -1566,9 +1168,6 @@ crate::cle_opaque! {
 
 regles! {
     pub struct DfsDuBareme {
-        pub categories: BTreeMap<CategorieDfs, TauxDUneCategorie>,
-        pub plafond_annuel: PlafondDeLaDfs,
-        pub limite_reduction_generale: LimiteSousDfs,
         pub rubriques_abattues: Vec<LignesAbattues>,
         pub frais_hors_assiette: Vec<FraisHorsAssiette>,
         pub avantages_hors_assiette: Vec<AvantageHorsAssiette>,
@@ -1582,46 +1181,6 @@ regles! {
 ligne! {
     pub struct Profession {
         pub libelle: Libelle,
-        pub categorie: CategorieDfs,
-    }
-}
-
-regles! {
-    pub struct TauxDUneCategorie {
-        pub article_5: TauxDeLArticle5,
-        pub baisses: Vec<BaisseEnPoints>,
-        pub nulle: DeductionNulle,
-    }
-}
-
-regle! {
-    pub struct TauxDeLArticle5 {
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct BaisseEnPoints {
-        pub a_compter_de: Annee,
-        pub points: Taux,
-    }
-}
-
-regle! {
-    pub struct DeductionNulle {
-        pub a_compter_de: Annee,
-    }
-}
-
-regle! {
-    pub struct PlafondDeLaDfs {
-        pub montant: Montant,
-    }
-}
-
-regle! {
-    pub struct LimiteSousDfs {
-        pub taux: Taux,
     }
 }
 
@@ -1655,62 +1214,9 @@ regle! {
     }
 }
 
-impl TauxDUneCategorie {
-    fn taux(&self, an: Annee) -> Taux {
-        if an >= self.nulle.a_compter_de {
-            return Taux::ZERO;
-        }
-        let annees = self.baisses.first().map(|b| b.a_compter_de.jusqu_a(an));
-        annees.into_iter().flatten().fold(self.article_5.taux, |taux, a| match self.baisses.iter().rev().find(|b| b.a_compter_de <= a) {
-            Some(b) => taux - b.points,
-            None => taux,
-        })
-    }
-}
-
 impl DfsDuBareme {
-    pub fn taux_de(&self, p: &Profession, an: Annee) -> Option<Taux> {
-        Some(self.categories.get(&p.categorie)?.taux(an))
-    }
-
-    pub fn professions_au_taux(&self, taux: Taux, an: Annee) -> Vec<(crate::fiche::ProfessionDfs, &Profession)> {
-        self.professions.iter().filter(|(_, p)| self.taux_de(p, an) == Some(taux)).map(|(k, p)| (*k, p)).collect()
-    }
-
     pub fn frais_hors_assiette_de(&self, p: crate::fiche::ProfessionDfs) -> Vec<crate::catalogue::RegleDeRubrique> {
         self.frais_hors_assiette.iter().filter(|f| f.professions.contains(&p)).flat_map(|f| f.rubriques.iter().cloned()).collect()
-    }
-}
-
-regles! {
-    pub struct RisquesAtmp {
-        pub arrete: ArreteDeTarification,
-        pub codes: Vec<RisqueAtmp>,
-    }
-    designe {
-        pub sans_notification: Libelle,
-    }
-}
-
-regle! {
-    pub struct ArreteDeTarification {
-        pub annee: Annee,
-    }
-    designe {
-        pub nom: Libelle,
-    }
-}
-
-regle! {
-    pub struct RisqueAtmp {
-        pub code: crate::bareme::CodeDeLArrete,
-        pub taux: crate::bareme::TauxNational,
-        pub alsace_moselle: Option<crate::bareme::TauxDAlsaceMoselle>,
-        pub collectif: crate::bareme::LettresTc,
-    }
-    designe {
-        pub libelle: Libelle,
-        pub precisions: Option<Libelle>,
     }
 }
 
@@ -1868,11 +1374,13 @@ regle! {
     /// (`Assiette::ForfaitSocial`) quand son salarié va à la CSG, et la DSN le déclare si et seulement si la paie porte
     /// l'assiette.
     pub struct ForfaitSocial {
-        pub taux_pat: Taux,
         pub bloc78: BaseAssujettie,
         pub code81: CodeCotisation81,
         pub ctp_regularisation: crate::organismes::CodeCtp,
         pub qualifiant_regularisation: crate::organismes::QualifiantDAssiette,
+    }
+    designe {
+        pub taux_pat: TauxDeCotisation,
     }
 }
 
@@ -1881,10 +1389,12 @@ regle! {
     /// `atelier/reference/sources/code-de-la-securite-sociale/xml/L137-12.xml`) : `taux_pat` de la part de l'indemnite
     /// exclue des cotisations, pour les fins de contrat `motifs` ; sa base et sa cotisation au nominatif.
     pub struct ContributionDeRupture {
-        pub taux_pat: Taux,
         pub motifs: Vec<crate::natures::MotifDeRupture>,
         pub bloc78: BaseAssujettie,
         pub code81: CodeCotisation81,
+    }
+    designe {
+        pub taux_pat: TauxDeCotisation,
     }
 }
 
@@ -1920,30 +1430,12 @@ impl Pile {
 
 regles! {
     /// LES SALARIES DOMICILIES HORS DE FRANCE (`fiche::DomicileFiscal::HorsDeFrance`) : la cotisation maladie a leur
-    /// charge, a la place de la CSG et de la CRDS (`bareme::bareme_non_resident`), et la retenue a la source, a la place
-    /// du prelevement (`pas::retenue_du_mois`). Ses CTP du bordereau (206, 286) sont dans la table des CTP
+    /// charge, a la place de la CSG et de la CRDS (`bareme::bareme_non_resident`). Ses CTP du bordereau (206, 286) sont dans la table des CTP
     /// (`organismes-base.json`).
     pub struct NonResidents {
-        pub abattement_des_salaires: TauxDit,
-        pub retenue_des_artistes: RetenueDesArtistes,
-        pub cotisations_deduites: Fondement,
-        pub sans_retenue: SansRetenue,
     }
     designe {
         pub maladie: BTreeMap<Statut, TauxDeCotisation>,
-    }
-}
-
-regle! {
-    pub struct RetenueDesArtistes {
-        pub abattement: Taux,
-        pub taux: Taux,
-    }
-}
-
-regle! {
-    pub struct SansRetenue {
-        pub par_mois: Borne<Montant>,
     }
 }
 
@@ -2021,40 +1513,11 @@ regle! {
 }
 
 regles! {
-    pub struct RetraiteT1Repartition {
-        pub droit_commun: TauxDit,
-        pub arrondi: ArrondiDeLaTrancheUne,
-        pub avant_1999: RepartitionDAvant1999,
-        pub par_idcc: BTreeMap<crate::fiche::Idcc, RepartitionDeBranche>,
-    }
+    /// Les taux de la retraite complementaire en tranche 1 : sa cotisation, et la contribution d'equilibre general.
+    pub struct RetraiteT1 {}
     designe {
+        pub droit_commun: Cet,
         pub ceg: Cet,
-    }
-}
-
-regle! {
-    pub struct ArrondiDeLaTrancheUne {
-        pub de_la_part_salariale: socle::arrondi::ArrondiMontre,
-    }
-}
-
-impl RetraiteT1Repartition {
-    pub fn parts(&self, total: Taux, sal: Coefficient) -> (Taux, Taux) {
-        let part_sal = self.arrondi.de_la_part_salariale.de(total * sal);
-        (total - part_sal, part_sal)
-    }
-}
-
-regle! {
-    pub struct RepartitionDAvant1999 {
-        pub repartition: crate::bareme::RepartitionDeLaTrancheUne,
-        pub premier_salarie_avant: Annee,
-    }
-}
-
-regle! {
-    pub struct RepartitionDeBranche {
-        pub repartition: crate::bareme::RepartitionParColonne,
     }
 }
 
@@ -2359,29 +1822,6 @@ pub enum ChampDeLaFormation {
 
 impl Designation for ChampDeLaFormation {}
 
-crate::source::regles! {
-    pub struct FormationDesPermanents {
-        pub audiovisuel_et_cinema: Vec<TauxDeFormation>,
-        pub espaces_de_loisirs: Vec<TauxDeFormation>,
-    }
-}
-
-impl FormationDesPermanents {
-    pub fn de(&self, champ: ChampDeLaFormation) -> &[TauxDeFormation] {
-        match champ {
-            ChampDeLaFormation::AudiovisuelEtCinema => &self.audiovisuel_et_cinema,
-            ChampDeLaFormation::EspacesDeLoisirs => &self.espaces_de_loisirs,
-        }
-    }
-}
-
-crate::source::regle! {
-    pub struct TauxDeFormation {
-        pub effectif: Palier<socle::grandeurs::Effectif>,
-        pub taux: Option<TauxDUneCase>,
-    }
-}
-
 crate::source::regle! {
     pub struct DialogueSocial {
         pub taux: Taux,
@@ -2436,13 +1876,19 @@ pub(crate) fn lire_le_socle(jour: &socle::date::Jour, organisation: Option<&Orga
 
 fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&OrganisationPatronale>) -> socle::echec::R<Result<SocleLu, crate::contexte::SansValeur>> {
     socle::compteurs::compter(socle::compteurs::Compteur::BaremesDecodes);
-    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, debut: None, taux: None, seuils: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
+    let calculs = crate::grammaire::calculs()?;
+    let releves = &calculs.mesures.relevements;
+    let sans_valeur = |case: &str| crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(case.to_string()), jour: *jour };
+    let Some(mensuel) = releves.plafond_mensuel.au(jour) else { return Ok(Err(sans_valeur("mesures.valeurs_datees.plafonds"))) };
+    let Some(journalier) = releves.plafond_journalier.au(jour) else { return Ok(Err(sans_valeur("mesures.valeurs_datees.plafonds"))) };
+    let plafond = crate::plafond::Pss::de(mensuel.valeur, &calculs.mesures.autres_plafonds);
+    LECTURE.with(|l| *l.borrow_mut() = Some(Lecture { jour: *jour, plafond, plafond_journalier: journalier.valeur, debut: None, taux: None, seuils: None, organisation: organisation.cloned(), vues: Vec::new(), sans_valeur: false, annonces: Vec::new() }));
     let lu = socle::forme::lire_texte::<Pile>(BAREME_LIVRE, SOCLE_ILLISIBLE);
     let lecture = LECTURE.with(|l| l.borrow_mut().take()).ok_or_else(|| socle::echec::refus(socle::du_logiciel!("La lecture du barème a perdu ses dates.")))?;
     let mut pile = match lu {
         Ok(p) => p,
         Err(e) if lecture.sans_valeur => match e.a_part.as_ref().and_then(|a| a.lieu()).and_then(|l| l.cle.clone()) {
-            Some(case) => return Ok(Err(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(case), jour: *jour })),
+            Some(case) => return Ok(Err(sans_valeur(&case))),
             None => return Err(e),
         },
         Err(e) => return Err(e),
@@ -2450,25 +1896,36 @@ fn decoder_le_socle(jour: &socle::date::Jour, organisation: Option<&Organisation
     crate::bareme::modifications_qui_nomment(&pile)?;
     crate::bareme::taux_des_composants(&mut pile)?;
     let mut vues = lecture.vues;
-    vues.extend(pile.smic_horaire.iter().map(|d| d.depuis));
+    vues.extend(releves.smic.jours().chain(releves.plafond_mensuel.jours()).chain(releves.plafond_journalier.jours()));
+    vues.extend(calculs.mesures.sante_des_permanents.jours().chain(calculs.mesures.arretes_de_tarification.jours()));
+    vues.push(calculs.mesures.manieres.plafond_du_mois_d_un_intermittent.a_compter_du);
     vues.sort();
     vues.dedup();
     let mut annonces = lecture.annonces;
+    annonces.extend(calculs.mesures.sante_des_permanents.annonces(jour));
     annonces.sort();
     annonces.dedup();
     Ok(Ok(SocleLu { pile: std::sync::Arc::new(pile), vues, annonces }))
 }
 
-/// CE QUE LE BAREME LIVRE ANNONCE A `jour` : la phrase de chaque valeur a venir qui en porte une (`Datee::annonce`), avec
-/// son `depuis`, de la plus proche a la plus lointaine.
+/// CE QUE LE BAREME LIVRE ANNONCE A `jour` : la phrase de chaque taux a venir qui s'annonce, avec son jour, du plus
+/// proche au plus lointain.
 pub fn annonces_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<(socle::date::Jour, String)>, crate::contexte::SansValeur>> {
     Ok(lire_le_socle(jour, None)?.map(|lu| lu.annonces))
 }
 
+/// Le jour depuis lequel le bareme livre vaut, sa premiere cle.
+pub fn debut_du_bareme() -> socle::echec::R<socle::date::Jour> {
+    let debut = socle::forme::ValeurIllisible::des_octets(BAREME_LIVRE.as_bytes()).and_then(|b| b.sous("debut")?.lue::<socle::date::Jour>());
+    debut.ok_or_else(|| socle::echec::refus(SOCLE_ILLISIBLE))
+}
+
 /// CE QUE LA LECTURE DU BAREME LIVRE REFUSE, a chacun des jours ou il change.
 pub fn ce_que_refuse_le_bareme() -> Vec<String> {
-    let debut = socle::forme::ValeurIllisible::des_octets(BAREME_LIVRE.as_bytes()).and_then(|b| b.sous("debut")?.lue::<socle::date::Jour>());
-    let Some(debut) = debut else { return vec![SOCLE_ILLISIBLE.to_string()] };
+    let debut = match debut_du_bareme() {
+        Ok(debut) => debut,
+        Err(e) => return vec![e.en_lignes()],
+    };
     let mut fautes = Vec::new();
     let mut a_lire = std::collections::BTreeSet::from([debut]);
     let mut lus = std::collections::BTreeSet::new();
@@ -2484,14 +1941,14 @@ pub fn ce_que_refuse_le_bareme() -> Vec<String> {
 }
 
 /// LES JOURS OU LE BAREME LIVRE CHANGE, tels que sa lecture a `jour` les voit (`SocleLu::vues`) : le `depuis` de chaque
-/// valeur de chaque case, a venir comprise, du SMIC, et de ce qui se date dans les valeurs de ce jour-la. Du plus ancien
+/// valeur de chaque case, a venir comprise, du SMIC, des plafonds, et de ce qui se date dans les valeurs de ce jour-la. Du plus ancien
 /// au plus recent.
 pub fn jours_du_bareme(jour: &socle::date::Jour) -> socle::echec::R<Result<Vec<socle::date::Jour>, crate::contexte::SansValeur>> {
     Ok(lire_le_socle(jour, None)?.map(|lu| lu.vues))
 }
 
 /// UNE EPOQUE DU SOCLE LUE (`lire_le_socle`) : la pile, et le `depuis` de chaque valeur datee que la lecture a vue,
-/// appliquee ou non (chaque valeur de chaque case, le SMIC, et ce qui se date dans les valeurs appliquees) : les jours
+/// appliquee ou non (chaque valeur de chaque case, le SMIC, les plafonds, et ce qui se date dans les valeurs appliquees) : les jours
 /// ou le socle change, qui bornent les epoques. Du plus ancien au plus recent, sans doublon.
 ///
 /// Socle lu : le barème livré, `logiciel/donnees/bareme.json`, une suite de valeurs datées par case, décodé à un jour,

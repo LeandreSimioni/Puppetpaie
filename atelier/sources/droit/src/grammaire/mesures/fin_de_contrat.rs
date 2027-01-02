@@ -12,7 +12,7 @@ use crate::type_de_prime::TypeDePrime;
 use socle::anciennetes::Anciennetes;
 use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
-use socle::grandeurs::{Heures, MoisDeSalaire, Montant, Taux};
+use socle::grandeurs::{Heures, MoisDeSalaire, Montant, PlafondDeLaSecuriteSociale, Taux};
 use socle::valeur_de_texte::{Borne, Fois, FractionDeTexte};
 
 mesures! {
@@ -144,9 +144,9 @@ impl PartQueLaCsgLaisse {
 
 impl LimitesDeLImpot {
     /// Le plus haut des deux, dans la limite des plafonds.
-    pub fn limite(&self, indemnite: Montant, brut_de_l_annee: Montant, plafond_annuel: Montant) -> Montant {
+    pub fn limite(&self, indemnite: Montant, brut_de_l_annee: Montant, plafond_annuel: PlafondDeLaSecuriteSociale) -> Montant {
         let la_plus_haute = indemnite.fois_taux(self.part_de_l_indemnite).au_centime().max(self.annees_de_brut.le_montant(brut_de_l_annee).au_centime());
-        la_plus_haute.min(self.plafonds.le_montant(plafond_annuel))
+        la_plus_haute.min(self.plafonds.le_montant(plafond_annuel.montant()))
     }
 }
 
@@ -338,7 +338,7 @@ impl<'a> Lecteur<'a> {
             };
             Ok(SeuilEnPlafonds { plafonds: x.borne()?, source: textes.clone() })
         }));
-        let cotisations = f.note(self.facon(&t.cotisations.source, &[n("affiliation"), n("regime_general"), REMUNERATION, Lu::Regle(Regle::PrisEnCompte)], formules));
+        let cotisations = f.note(self.facon(&t.cotisations.source, &[n("affiliation"), n("regime_general"), REMUNERATION], formules));
         let impot = f.note(self.operation(&t.impot.source, &[Lu::Regle(Regle::AuDelaDe), PLAFOND, REMUNERATION, n("imposable")], formules));
         let tout = (|| Some(RegimeAuPlafond { ruptures: ruptures?, exoneration: exoneration?, au_premier_euro: au_premier_euro?, cotisations: cotisations?, versements: loi_de_finances?.clone(), impot: impot? }))();
         f.sinon(tout)

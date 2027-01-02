@@ -1,14 +1,5 @@
 {
   "quoi": "LA PREVOYANCE ET LA SANTE DES PERMANENTS QUE FIXE CHAQUE CONVENTION, pas ce que facture un organisme ; ce que chaque compagnie decide est sur sa fiche (`prevoyance_permanents`, `sante_permanents`). Lu par `droit::bareme::prevoyance` (`Catalogue`).",
-  "obligation_cadre": {
-    "taux": 1.5,
-    "source": {
-      "fichier": "atelier/reference/sources/boss/boss-protection-sociale-complementaire-20260101.txt",
-      "emetteur": "boss",
-      "lien": "https://boss.gouv.fr/portail/sites/siteboss/accueil/autres-elements-de-remuneration/protection-sociale-complementair.html",
-      "phrases": ["Cette dernière condition"]
-    }
-  },
   "conventions": {
     "1285": {
       "quoi": "Entreprises artistiques et culturelles (CCNEAC), article XII.2, version du 01/03/2026 : tous les permanents, des l'embauche.",
@@ -456,7 +447,7 @@
       }
     },
     "2642": {
-      "quoi": "Production audiovisuelle, article IX.2, version du 01/01/2015 : les seuls NON CADRES de droit commun, des l'embauche. Un cadre n'a que l'obligation nationale (`obligation_cadre`).",
+      "quoi": "Production audiovisuelle, article IX.2, version du 01/01/2015 : les seuls NON CADRES de droit commun, des l'embauche. Un cadre n'a que l'obligation nationale.",
       "tranche_1": {
         "non_cadres": [
           {
@@ -615,84 +606,6 @@
           }
         }
       },
-      "sante_minimum": {
-        "socle": [
-          {
-            "depuis": "2025-01-01",
-            "taux": 1.29,
-            "source": {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "phrases": ["Pour le socle la", "– 1,29 % du PMSS au 1er"]
-            }
-          },
-          {
-            "depuis": "2026-01-01",
-            "taux": 1.44,
-            "source": {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "phrases": ["Pour le socle la", "– 1,44 % du PMSS au 1er"]
-            }
-          },
-          {
-            "depuis": "2027-01-01",
-            "taux": 1.6,
-            "source": {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "phrases": ["Pour le socle la", "– 1,60 % du PMSS au 1er"]
-            }
-          },
-          {
-            "depuis": "2028-01-01",
-            "taux": 1.75,
-            "source": {
-              "idcc": "3090",
-              "emetteur": "convention",
-              "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-              "phrases": ["Pour le socle la", "– 1,75 % du PMSS au 1er"]
-            }
-          }
-        ],
-        "annexes": {
-          "2": [
-            {
-              "depuis": "2025-01-01",
-              "taux": 1.74,
-              "source": {
-                "idcc": "3090",
-                "emetteur": "convention",
-                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-                "phrases": ["Pour l'annexe II", "– 1,74 % du PMSS au 1er"]
-              }
-            },
-            {
-              "depuis": "2026-01-01",
-              "taux": 1.84,
-              "source": {
-                "idcc": "3090",
-                "emetteur": "convention",
-                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-                "phrases": ["Pour l'annexe II", "– 1,84 % du PMSS au 1er"]
-              }
-            },
-            {
-              "depuis": "2027-01-01",
-              "taux": 1.94,
-              "source": {
-                "idcc": "3090",
-                "emetteur": "convention",
-                "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050394905",
-                "phrases": ["Pour l'annexe II", "– 1,94 % du PMSS au 1er"]
-              }
-            }
-          ]
-        }
-      },
       "financement_du_paritarisme": {
         "taux": 0.1,
         "plancher": 80,
@@ -716,7 +629,7 @@
       }
     },
     "3097": {
-      "quoi": "Production cinématographique et de films publicitaires, titre IV : aucun regime de prevoyance de branche pour les permanents. Un cadre n'a que l'obligation nationale (`obligation_cadre`).",
+      "quoi": "Production cinématographique et de films publicitaires, titre IV : aucun regime de prevoyance de branche pour les permanents. Un cadre n'a que l'obligation nationale.",
       "non_cadres_sans_regime": {
         "idcc": "3097",
         "emetteur": "convention",

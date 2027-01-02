@@ -1,11 +1,12 @@
 //! L'INDEMNITE KILOMETRIQUE, au bareme de l'administration fiscale.
 
+use socle::conditions::VehiculeElectrique;
 use socle::echec::{Classe, R};
 use socle::grandeurs::{Kilometres, Montant};
 
 use crate::contexte::IdSalarie;
 use crate::fiche::{CaseARemplir, CaseSalarie, ChampsSalarie, PuissanceAdministrative, VehiculePersonnel};
-use crate::forme_bareme::BaremeKilometrique;
+use crate::grammaire::mesures::BaremeKilometrique;
 
 /// Ce que dit la ligne d'un salarie dont la fiche ne dit pas son vehicule ; la case a remplir va a part
 /// (`CaseARemplir`).
@@ -35,7 +36,7 @@ pub fn puissances_de(v: VehiculePersonnel) -> &'static [PuissanceAdministrative]
 pub struct Vehicule {
     genre: VehiculePersonnel,
     puissance: Option<PuissanceAdministrative>,
-    electrique: bool,
+    electrique: VehiculeElectrique,
 }
 
 impl Vehicule {
@@ -44,7 +45,7 @@ impl Vehicule {
         let Some(genre) = f.vehicule_personnel else {
             return Err(manque(CaseSalarie::VehiculePersonnel, VEHICULE_A_DIRE));
         };
-        let electrique = crate::fiche::cochee(f.vehicule_electrique);
+        let electrique = VehiculeElectrique::si(crate::fiche::cochee(f.vehicule_electrique));
         let possibles = puissances_de(genre);
         let puissance = match (possibles.is_empty(), f.puissance_vehicule) {
             (true, _) => None,
@@ -56,30 +57,11 @@ impl Vehicule {
     }
 }
 
+/// Ce que le bareme donne de `d` kilometres d'une annee avec ce vehicule.
 pub fn montant_au_bareme(b: &BaremeKilometrique, v: &Vehicule, d: Kilometres) -> R<Montant> {
-    let mut lignes = b.lignes.iter().filter(|l| l.vehicule == v.genre && l.puissance == v.puissance);
-    let nomme = match v.puissance {
-        Some(p) => format!("{} {}", v.genre.as_str(), p.as_str()),
-        None => v.genre.as_str().to_string(),
-    };
-    let mal_livre = |quoi: &str| socle::refus!(socle::du_logiciel!("Le barème kilométrique ({}) {}."), nomme, quoi);
-    let (Some(ligne), None) = (lignes.next(), lignes.next()) else {
-        return Err(mal_livre("n'a pas une ligne et une seule"));
-    };
-    let mut avant: Option<Kilometres> = None;
-    for (i, t) in ligne.tranches.iter().enumerate() {
-        let derniere = i + 1 == ligne.tranches.len();
-        match (t.jusqu_a, derniere) {
-            (None, false) => return Err(mal_livre("a une tranche sans fin avant la dernière")),
-            (Some(j), _) if avant.is_some_and(|a| j <= a) => return Err(mal_livre("a des tranches qui ne se suivent pas")),
-            (Some(j), _) if d > j => avant = Some(j),
-            _ => {
-                let frais = t.montant(d);
-                return Ok(if v.electrique { frais + frais.fois_taux(b.majoration_des_electriques.taux) } else { frais }.au_centime());
-            }
-        }
-    }
-    Err(mal_livre("n'a pas de tranche pour cette distance"))
+    let ligne = b.ligne(v.genre, v.puissance)?;
+    let frais = ligne.montant(d);
+    Ok(if v.electrique.vraie() { frais + frais.fois_taux(b.majoration_des_electriques.taux) } else { frais }.au_centime())
 }
 
 /// L'INDEMNITE D'UNE LIGNE DE `ici` KILOMETRES, quand l'annee en compte deja `avant` avec le meme vehicule : le bareme

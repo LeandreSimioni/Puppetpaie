@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use droit::contexte::{Contexte, IdSalarie};
 use droit::effectif::{ContratDansLEffectif, TempsDansLEffectif};
 use droit::fiche::Lue as _;
-use droit::natures::{ModaliteDuTempsDeTravail, QuotiteDuContrat};
+use droit::natures::QuotiteDuContrat;
 use socle::date::PeriodeOuverte;
 use socle::echec::R;
 use socle::grandeurs::{Effectif, Heures, NombreDeMois, Par};
@@ -45,7 +45,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     };
     let nat = nature.proprietes()?;
     let motif_recours = i.motif_recours().or(nat.motif_recours_fixe());
-    if motif_recours.is_none() && !nat.duree_indeterminee {
+    if motif_recours.is_none() && !nat.duree_indeterminee.vraie() {
         return Err(socle::refus!("aucune pièce ne dit le motif de recours du {} de {} : un CDD qui remplace un salarié absent ne compte pas", nat.libelle, qui));
     }
     let Some(contrat) = i.contrat_de_la_paie(p)? else {
@@ -58,7 +58,7 @@ fn contrat_repris(ctx: &Contexte, i: &Importe, mois: Mois, p: &PaieVersee) -> R<
     let carte = i.objet().carte();
     let temps = || {
         match nat.modalite_fixee().or(carte.modalite_temps_travail) {
-            Some(m) if m != ModaliteDuTempsDeTravail::TempsPartiel => return Ok(TempsDansLEffectif::PLEIN),
+            Some(m) if !m.partiel().vraie() => return Ok(TempsDansLEffectif::PLEIN),
             Some(_) | None => {}
         }
         let Some(heures) = heures_du_contrat(i, contrat, mois, p)? else {

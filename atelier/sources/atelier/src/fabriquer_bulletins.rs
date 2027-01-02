@@ -32,6 +32,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::path::Path;
 
 use serde::{Deserialize, Serialize};
+use socle::conditions::Soumis;
 use socle::forme::Nombre;
 
 use super::bulletins_fictifs::{m, page_a, page_b, pdf_octets, Identite, RangA, RangB, A, B};
@@ -40,7 +41,7 @@ use fabrique_pdf::forme::Mesure;
 use import::bulletin_lu::{jetons, Table};
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
-use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux};
+use socle::grandeurs::{Cachets, Heures, HeuresParUnite, Jours, Montant, MontantUnitaire, Taux, PlafondDeLaSecuriteSociale};
 // Un montant tel que le bulletin l'imprime, « 1 234,56 » : l'ecriture du socle.
 use socle::texte::chiffres_en_euros as fr;
 
@@ -149,7 +150,7 @@ fn t(ecrit: Option<&str>) -> R<Option<Taux>> {
 }
 
 /// L'ASSIETTE DE LA CSG d'un brut, pour le faux bulletin d'une annee.
-fn assiette_csg(brut: Montant, plafond: Montant, annee: socle::mois::Annee) -> R<Montant> {
+fn assiette_csg(brut: Montant, plafond: PlafondDeLaSecuriteSociale, annee: socle::mois::Annee) -> R<Montant> {
     if annee < socle::annee!("2021") && droit::contexte::socle_livre_au(&annee.premier_jour())?.is_err() {
         return Err(refus!("pas de barème livré pour {}, ni de texte déposé qui dise pour cette année l'abattement de la CSG et sa limite", annee));
     }
@@ -165,12 +166,11 @@ fn table_boss() -> std::path::PathBuf {
 }
 
 /// LE PLAFOND DE LA SECURITE SOCIALE D'UNE ANNEE (mensuel, horaire), d'un texte et non de memoire :
-/// le bareme livre du moteur au 1er janvier (`logiciel/donnees/bareme.json`, `plafond_securite_sociale`, qui cite sa
-/// source), sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
+/// la pile du moteur au 1er janvier, sinon la table des parametres du BOSS deposee (`table_boss`), sinon refus -- l'annee manque, on ne
 /// l'invente pas.
 fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
     if let Ok(pile) = droit::contexte::socle_livre_au(&annee.premier_jour())? {
-        return pile.plafond_securite_sociale.pss();
+        return Ok(pile.plafond_securite_sociale);
     }
     let chemin = table_boss();
     let octets = std::fs::read(&chemin).map_err(|e| refus!("{} : {}", chemin.display(), e))?;
@@ -182,7 +182,7 @@ fn pss(annee: socle::mois::Annee) -> R<droit::plafond::Pss> {
         };
         socle::grandeurs::lu::texte(c[2]).map(Some).ok_or_else(|| refus!("{} : {} au {} : {} ne se lit pas en nombre", chemin.display(), code, effet, c[2]))
     }
-    match valeur::<Montant>(&texte, &chemin, &effet, "PSS_M_METROP")? {
+    match valeur::<PlafondDeLaSecuriteSociale>(&texte, &chemin, &effet, "PSS_M_METROP")? {
         Some(mensuel) => Ok(droit::plafond::Pss::de(mensuel, &droit::grammaire::calculs()?.mesures.autres_plafonds)),
         None => Err(refus!(
             "pas de plafond de la Sécurité sociale pour {} : ni barème livré (logiciel/donnees/bareme.json) ni ligne \
@@ -470,7 +470,7 @@ struct Cumuls {
     heures: Heures,
     jours: Jours,
     brut: Montant,
-    plafond: Montant,
+    plafond: PlafondDeLaSecuriteSociale,
     cout: Montant,
     net_imposable: Montant,
     pas: Montant,
@@ -479,7 +479,7 @@ struct Cumuls {
 /// Ce que le faux logiciel a calcule pour un bulletin.
 struct Calcule {
     brut: Montant,
-    plafond: Montant,
+    plafond: PlafondDeLaSecuriteSociale,
     assiette_csg: Montant,
     /// (cle, base, taux employeur, montant employeur, taux salarie, montant salarie)
     cotisations: Vec<(&'static str, Montant, Option<Taux>, Option<Montant>, Option<Taux>, Option<Montant>)>,
@@ -512,7 +512,12 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
         droit::plafond::plafond_de_la_periode(&b.periode, &droit::plafond::JoursSansRemuneration::aucun(), None, &resoudre)
     } else {
         let dates: Vec<Jour> = jours_travailles.iter().copied().collect();
-        droit::plafond::plafond_urssaf(&b.periode, jetons(&b.statut).concat() == "artiste", &resoudre, &dates)
+        let statut = match jetons(&b.statut).concat().as_str() {
+            "artiste" => droit::fiche::Statut::Artiste,
+            "technicien" => droit::fiche::Statut::Technicien,
+            autre => return Err(refus!("« {} » n'est le statut ni d'un artiste ni d'un technicien", autre)),
+        };
+        droit::plafond::plafond_urssaf(&b.periode, statut, &resoudre, &dates)
     }
     .map_err(|m| m.reformuler(|p| format!("bulletin {} : {}", b.rang, p)))?;
     let assiette_csg = assiette_csg(brut, plafond, b.periode.fin().annee()).map_err(|m| m.reformuler(|p| format!("bulletin {} : {}", b.rang, p)))?;
@@ -525,7 +530,7 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
         }
         let assiette = match base {
             Base::Brut => brut,
-            Base::Plafonnee => brut.min(plafond),
+            Base::Plafonnee => brut.min(plafond.montant()),
             Base::Csg => assiette_csg,
         };
         let (me, ms) = (pct(assiette, te), pct(assiette, ts));
@@ -547,7 +552,7 @@ fn calculer(b: &Bulletin, avant: &Cumuls) -> R<Calcule> {
         Some(p) => (p.net_imposable, p.pas),
         None => {
             let n = net_social + csg_non_deductible;
-            (n, b.taux_pas.prelevement(n).au_centime())
+            (n, b.taux_pas.prelevement(n).au_centime().montant())
         }
     };
     let cout = brut + total_e + non_soumis;
@@ -635,14 +640,14 @@ fn lire_description(d: DescriptionLue, gabarit: Option<Gabarit>, racine_catalogu
         })?;
         // Le dossier de fabrication n'a pas de rubriques de la compagnie : le catalogue livre, le meme a toute date.
         let r = mur::catalogues(racine_catalogue)?.rubrique(&code, &droit::contexte::jour_reel())?;
-        if r.soumis != soumise {
+        if r.soumis != Soumis::si(soumise) {
             return Err(refus!(
                 "{} : « {} » ({}) est une ligne {} : mettez-la dans `{}`",
                 ou,
                 connu.libelle,
                 code,
-                if r.soumis { "soumise" } else { "non soumise" },
-                if r.soumis { "lignes" } else { "non_soumis" }
+                if r.soumis.vraie() { "soumise" } else { "non soumise" },
+                if r.soumis.vraie() { "lignes" } else { "non_soumis" }
             ));
         }
         // La quantite de la ligne dans l'unite de sa rubrique (`QuantiteDeLigne`), comme le lecteur de bulletins la compte
@@ -1074,7 +1079,7 @@ pub fn fabriquer(d: DescriptionLue, gabarit: Option<Gabarit>, dossier: &Path) ->
         let fin = b.periode.fin();
         let annee = cumuls.entry((b.salarie, fin.annee())).or_insert_with(|| {
             let z = Montant::ZERO;
-            Cumuls { cachets: Cachets::ZERO, heures: Heures::ZERO, jours: Jours::ZERO, brut: z, plafond: z, cout: z, net_imposable: z, pas: z }
+            Cumuls { cachets: Cachets::ZERO, heures: Heures::ZERO, jours: Jours::ZERO, brut: z, plafond: PlafondDeLaSecuriteSociale::ZERO, cout: z, net_imposable: z, pas: z }
         });
         let c = calculer(b, annee)?;
         *annee = c.annee.clone();
@@ -1152,8 +1157,8 @@ pub fn remplir(mut d: DescriptionLue, compagnie: &Path) -> R<DescriptionLue> {
         let Some(taux) = droit::pas::TauxDePas::du_taux(b.taux_pas) else {
             return Err(refus!("{} : `taux_pas` {} n'est pas un taux de PAS", ou, socle::grandeurs::ecrit::sans_zero::dit(b.taux_pas)));
         };
-        b.pas = Some(engagement::etats::pas_au_taux_imprime(&paie, taux)?.1);
-        b.net_imposable = Some(paie.net_imposable);
+        b.pas = Some(engagement::etats::pas_au_taux_imprime(&paie, taux)?.1.montant());
+        b.net_imposable = Some(paie.net_imposable.montant());
         b.cotisations = Some(
             paie.lignes
                 .iter()

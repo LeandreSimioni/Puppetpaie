@@ -15,7 +15,7 @@ use engagement::etats::RemunerationDuMois;
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::Mois;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, CotisationsDuSalarie, ImpotPreleve, Montant, NetAvantImpot};
 
 use crate::plan_comptable::{compte_du_salarie, Plan, Refus};
 use crate::tableaux_export::AvertissementSitue;
@@ -222,7 +222,7 @@ fn ecrire_les_lignes(plan: &Plan, mois: Mois, nomme: &str, parts: PartsDuJournal
     }
     // Au credit, une ligne pour le mois : la dette envers la DGFiP, qui la preleve sur la declaration du mois.
     if !pas_du_mois.est_nul() {
-        ligne(&plan.pas.compte, &plan.pas.libelle, zero, pas_du_mois, None, None);
+        ligne(&plan.pas.compte, &plan.pas.libelle, zero, pas_du_mois.montant(), None, None);
     }
     // Une retenue est negative sur le bulletin : elle passe au credit (un acompte retenu solde l'avance).
     for ((c, lib, qui), m) in &retenues {
@@ -255,7 +255,7 @@ struct PartsDuJournal {
     charge: BTreeMap<(NumeroDeCompte, String), Montant>,
     /// Ce que doit chaque compte de tiers, avec son nom (`Plan::nom_du_tiers`).
     tiers: BTreeMap<(NumeroDeCompte, String), Montant>,
-    pas_du_mois: Montant,
+    pas_du_mois: ImpotPreleve,
     /// Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     indus: std::collections::BTreeSet<String>,
     retenues: BTreeMap<(NumeroDeCompte, String, String), Montant>,
@@ -276,7 +276,7 @@ impl PartsDuJournal {
             avantages_par_spectacle: BTreeMap::new(),
             charge: BTreeMap::new(),
             tiers: BTreeMap::new(),
-            pas_du_mois: Montant::ZERO,
+            pas_du_mois: ImpotPreleve::ZERO,
             indus: std::collections::BTreeSet::new(),
             retenues: BTreeMap::new(),
             sans_compte_de_tiers: std::collections::BTreeSet::new(),
@@ -333,7 +333,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
     let mut avantages_par_spectacle: BTreeMap<String, Montant> = BTreeMap::new();
     let mut charge: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
     let mut tiers: BTreeMap<(NumeroDeCompte, String), Montant> = BTreeMap::new();
-    let mut pas_du_mois = zero;
+    let mut pas_du_mois = ImpotPreleve::ZERO;
     // Les salaries a qui un ecart reprend un trop-verse (`EcartDeclare::indu`).
     let mut indus: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     // LES RETENUES (une ligne hors assiette de nature `retenue` : acompte, avance, saisie) ne sont pas une charge : un
@@ -363,7 +363,7 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let dit = |m: Option<Montant>, quoi: &str| -> R<Montant> {
             m.map(Montant::au_centime).ok_or_else(|| refus(socle::mots!("les pièces importées ne disent pas {}.", quoi)))
         };
-        let brut = dit(p.brut(), "le brut")?;
+        let brut = dit(p.brut().map(Brut::montant), "le brut")?;
         ajouter(&mut brut_par_spectacle, titre.clone(), brut);
         // LES AVANTAGES EN NATURE : du salaire, dans le brut ou dans la franchise d'un stagiaire (au compte `brut`), que le net ne paie pas (`engagement::calcul`,
         // 7.10) ; leur valeur va au credit de leur compte (`avantages_en_nature` du plan), par spectacle, et ne se compense
@@ -372,8 +372,8 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let mut en_nature = zero;
         for r in p.remuneration() {
             let (code, montant) = match r {
-                RemunerationDuMois::Calculee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
-                RemunerationDuMois::Rattachee(l) if l.soumis || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
+                RemunerationDuMois::Calculee(l) if l.soumis.vraie() || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
+                RemunerationDuMois::Rattachee(l) if l.soumis.vraie() || catalogue::RubriqueDuMois::dans_la_franchise(&l.code) => (&l.code, l.montant),
                 _ => continue,
             };
             if ctx.lu.catalogues().and_then(|c| c.rubrique(code, &ctx.lue_au))?.nature == catalogue::NatureDeRubrique::AvantageNature {
@@ -389,11 +389,11 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
         let mut gratification = zero;
         for r in p.remuneration() {
             let (code, l_libelle, l_montant) = match r {
-                RemunerationDuMois::Calculee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
-                RemunerationDuMois::Rattachee(l) if !l.soumis => (&l.code, &l.libelle, l.montant),
+                RemunerationDuMois::Calculee(l) if !l.soumis.vraie() => (&l.code, &l.libelle, l.montant),
+                RemunerationDuMois::Rattachee(l) if !l.soumis.vraie() => (&l.code, &l.libelle, l.montant),
                 RemunerationDuMois::Calculee(_) | RemunerationDuMois::Rattachee(_) => continue,
                 // Une ligne que l'import n'a pas rattachee : sans rubrique, ou sans montant.
-                RemunerationDuMois::Imprimee(i) if !i.soumis => {
+                RemunerationDuMois::Imprimee(i) if !i.soumis.vraie() => {
                     let manque = match i.rubrique {
                         Some(_) => "son montant : rien ne dit ce qu'elle retient",
                         None => "sa rubrique : rien ne dit si c'est une retenue",
@@ -443,19 +443,19 @@ fn de_la_paie(ctx: &Contexte, plan: &Plan, p: &engagement::etats::PaieDuMois, or
                 if e.indu() {
                     indus.insert(qui.clone());
                 }
-                (net + prelevement, net)
+                (net + prelevement.montant(), net)
             }
             None => {
-                let net_a_payer = dit(p.net_a_payer(), "le net à payer")?;
+                let net_a_payer = dit(p.net_a_payer().map(NetAvantImpot::montant), "le net à payer")?;
                 let prelevement = match pas {
                     Some(v) => v.impot_retenu().au_centime(),
-                    None => zero,
+                    None => ImpotPreleve::ZERO,
                 };
                 pas_du_mois += prelevement;
-                (net_a_payer, net_a_payer - prelevement)
+                (net_a_payer, net_a_payer - prelevement.montant())
             }
         };
-        let hors_brut = net_a_payer - (brut - dit(p.total_sal(), "les cotisations salariales")?) - retenu + en_nature - gratification;
+        let hors_brut = net_a_payer - (brut - dit(p.total_sal().map(CotisationsDuSalarie::montant), "les cotisations salariales")?) - retenu + en_nature - gratification;
         if !gratification.est_nul() {
             ajouter(&mut brut_par_spectacle, titre.clone(), gratification);
         }

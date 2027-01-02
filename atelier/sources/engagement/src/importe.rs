@@ -44,11 +44,12 @@ use crate::numeros::NumeroContrat;
 use crate::saisie::Carte;
 use crate::stock::{self, Objet};
 use droit::contexte::{Contexte, IdSalarie, LuDeLaCompagnie};
+use socle::conditions::Soumis;
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
 use socle::fichiers::NomDeFichier;
 use socle::mois::Mois;
-use socle::grandeurs::{sans_zero, Cachets, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, ImpotPreleve, Jours, Montant, NetApresImpot, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial, PlafondDeLaSecuriteSociale, Taux, sans_zero};
 
 /// L'ecran ou se dit ce que les pieces reprises taisent (Configuration, « Reprendre l'historique »).
 macro_rules! reprendre_l_historique {
@@ -115,7 +116,7 @@ pub struct ContratAtteste {
     #[serde(serialize_with = "socle::grandeurs::ecrit::nombre_json::option::serialize")]
     pub heures_enseignement: Option<Heures>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// La base conge qu'un certificat Congés Spectacles porte, pour le contrat entier.
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
     pub base_conge: Option<Montant>,
@@ -213,21 +214,21 @@ pub struct PaieVersee {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub nature: Option<NatureDeContrat>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Ses nets et son prelevement a la source, que la DSN deposee (bloc 50) ou son bulletin disent.
     pub nets: Nets,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_a_payer: Option<Montant>,
+    pub net_a_payer: Option<NetApresImpot>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_avant_impot: Option<Montant>,
+    pub net_avant_impot: Option<NetAvantImpot>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_social: Option<Montant>,
+    pub net_social: Option<NetSocial>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub cotisations_salariales: Option<Montant>,
+    pub cotisations_salariales: Option<CotisationsDuSalarie>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub cotisations_patronales: Option<Montant>,
+    pub cotisations_patronales: Option<CotisationsDeLEmployeur>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub cout_employeur: Option<Montant>,
+    pub cout_employeur: Option<CoutEmployeur>,
     pub verse_le: Option<Jour>,
     /// Le depot de la DSN qui la declare, et la copie de son fichier.
     pub depose_le: Option<Jour>,
@@ -264,14 +265,14 @@ pub struct PaieVersee {
         serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
-    pub brut_dit: Option<Montant>,
+    pub brut_dit: Option<Brut>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
         serialize_with = "socle::grandeurs::ecrit::texte::option::serialize",
         deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize"
     )]
-    pub base_csg_dite: Option<Montant>,
+    pub base_csg_dite: Option<AssietteDeLaCsg>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -348,15 +349,15 @@ pub struct PaieVersee {
 #[serde(deny_unknown_fields)]
 pub struct Nets {
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_imposable: Option<Montant>,
+    pub net_imposable: Option<NetImposable>,
     /// Le net verse (50.004), qui n'est pas le net a payer.
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub net_verse: Option<Montant>,
+    pub net_verse: Option<NetDeclareEnDsn>,
     pub taux_pas: Option<droit::pas::TauxDePas>,
     pub type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     pub identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
-    pub pas: Option<Montant>,
+    pub pas: Option<ImpotPreleve>,
 }
 
 /// Une ligne de remuneration que le bulletin imprime ; `rubrique` : celle du catalogue a laquelle l'import l'a rattachee,
@@ -368,7 +369,7 @@ pub struct LigneImprimee {
     pub libelle: String,
     #[serde(default, serialize_with = "socle::grandeurs::ecrit::texte::option::serialize", deserialize_with = "socle::grandeurs::lu::nombre_ou_texte::option::deserialize")]
     pub montant: Option<Montant>,
-    pub soumis: bool,
+    pub soumis: Soumis,
     pub rubrique: Option<droit::catalogue::CodeDeRubrique>,
     pub paiement: Option<crate::ligne::PaiementDeLigne>,
     /// Les heures d'une unite que son libelle dit (« Journée(s) de 7 Heures »), d'apres la table de lecture.
@@ -473,20 +474,20 @@ pub struct GraineDUnePaie {
     #[serde(skip_serializing_if = "Option::is_none")]
     nature: Option<NatureDeContrat>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    brut: Option<Montant>,
+    brut: Option<Brut>,
     nets: GraineDesNets,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_a_payer: Option<Montant>,
+    net_a_payer: Option<NetApresImpot>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_avant_impot: Option<Montant>,
+    net_avant_impot: Option<NetAvantImpot>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_social: Option<Montant>,
+    net_social: Option<NetSocial>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    cotisations_salariales: Option<Montant>,
+    cotisations_salariales: Option<CotisationsDuSalarie>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    cotisations_patronales: Option<Montant>,
+    cotisations_patronales: Option<CotisationsDeLEmployeur>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    cout_employeur: Option<Montant>,
+    cout_employeur: Option<CoutEmployeur>,
     verse_le: Option<Jour>,
     depose_le: Option<Jour>,
     fichier: Option<NomDeFichier>,
@@ -515,14 +516,14 @@ pub struct GraineDUnePaie {
 #[derive(Serialize)]
 struct GraineDesNets {
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_imposable: Option<Montant>,
+    net_imposable: Option<NetImposable>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_verse: Option<Montant>,
+    net_verse: Option<NetDeclareEnDsn>,
     taux_pas: Option<droit::pas::TauxDePas>,
     type_pas: Option<droit::type_taux_pas::TypeDeTauxPas>,
     identifiant_pas: Option<droit::pas::IdentifiantDuTauxPas>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    pas: Option<Montant>,
+    pas: Option<ImpotPreleve>,
 }
 
 /// Une ligne de remuneration, dans la graine de sa paie (`GraineDUnePaie`) : sans les heures qu'elle imprime, que
@@ -532,7 +533,7 @@ struct GraineDUneLigne {
     libelle: String,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
     montant: Option<Montant>,
-    soumis: bool,
+    soumis: Soumis,
     rubrique: Option<droit::catalogue::CodeDeRubrique>,
     paiement: Option<crate::ligne::PaiementDeLigne>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
@@ -755,7 +756,7 @@ impl<S: Clone> PaieLue<S> {
 impl PaieVersee {
     /// SON SALAIRE BRUT : celui que ses pieces disent, qui fait foi ; sinon celui que la compagnie a dit (`brut_dit`) ;
     /// vide quand personne ne le dit.
-    pub fn brut_lu(&self) -> Option<Montant> {
+    pub fn brut_lu(&self) -> Option<Brut> {
         self.brut.or(self.brut_dit)
     }
 
@@ -769,7 +770,7 @@ impl PaieVersee {
         }
     }
 
-    pub fn base_csg_lue(&self) -> R<Option<Montant>> {
+    pub fn base_csg_lue(&self) -> R<Option<AssietteDeLaCsg>> {
         Ok(self.base_csg()?.or(self.base_csg_dite))
     }
 
@@ -785,14 +786,14 @@ impl PaieVersee {
     /// la base que son bulletin imprime sur la ligne de la CSG (`CSG_DED`, puis `CSG_CRDS_ND`, les lignes du bareme sur
     /// l'assiette de la CSG), sinon celle que sa DSN deposee declare (bloc 78, code 04). Vide : ni l'un ni l'autre ne la
     /// dit.
-    fn base_csg(&self) -> R<Option<Montant>> {
+    fn base_csg(&self) -> R<Option<AssietteDeLaCsg>> {
         use droit::forme_bareme::{CSG_CRDS_ND, CSG_DED};
         let imprimee = |id: &droit::forme_bareme::IdDeCotisation| {
             self.cotisations.iter().flatten().filter(|l| l.cotisation == Some(droit::bulletins::RegroupementDeComparaison::Cotisation(id.clone()))).find_map(|l| l.base.filter(|b| !b.est_nulle()))
         };
         match imprimee(&CSG_DED).or_else(|| imprimee(&CSG_CRDS_ND)) {
-            Some(b) => Ok(Some(b.en_euros(Assiette::Csg)?)),
-            None => Ok(self.bases.get(&BaseAssujettie::Csg).copied()),
+            Some(b) => Ok(Some(AssietteDeLaCsg::dit(b.en_euros(Assiette::Csg)?))),
+            None => Ok(self.bases.get(&BaseAssujettie::Csg).copied().map(AssietteDeLaCsg::dit)),
         }
     }
 
@@ -1137,7 +1138,7 @@ impl Importe {
             brut: p.brut_lu(),
             cotisee: match (p.base_cotisations_lue(), p.abattement) {
                 (Some(base), _) => Some(base),
-                (None, None) => p.brut_lu(),
+                (None, None) => p.brut_lu().map(Brut::montant),
                 (None, Some(_)) => socle::echec::de_cote(self.brut_abattu(ctx, mois, p))?.flatten(),
             },
             base_csg: p.base_csg_lue()?,
@@ -1159,24 +1160,24 @@ impl Importe {
         for (m, i, x) in de_l_annee {
             let Some(brut) = x.brut_lu() else { continue };
             let deduite = match (x.base_cotisations_lue(), x.abattement) {
-                (Some(base), _) => (brut - base).max(Montant::ZERO),
-                (None, Some(taux)) => match i.deduction(ctx, m, x, brut, taux, deja)? {
+                (Some(base), _) => (brut.montant() - base).max(Montant::ZERO),
+                (None, Some(taux)) => match i.deduction(m, x, brut, taux, deja)? {
                     Some(d) => d,
                     None => return Ok(None),
                 },
                 (None, None) => continue,
             };
             if m == mois && x.contrat == p.contrat {
-                return Ok(Some(brut - deduite));
+                return Ok(Some(brut.montant() - deduite));
             }
             deja += deduite;
         }
         Ok(None)
     }
 
-    fn deduction(&self, ctx: &Contexte, mois: Mois, p: &PaieVersee, brut: Montant, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
+    fn deduction(&self, mois: Mois, p: &PaieVersee, brut: Brut, taux: socle::grandeurs::Taux, deja: Montant) -> R<Option<Montant>> {
         let jour = mois.dernier_jour();
-        let limite = ctx.socle_au(&jour)??.deduction_forfaitaire.plafond_annuel.montant;
+        let limite = droit::grammaire::calculs()?.mesures.deduction_des_professions.par_annee;
         let activite = self.activite_du_mois(mois)?;
         let heures = match (activite.heures, activite.cachets, p.duree_du_travail) {
             (Some(h), ..) => h,
@@ -1184,8 +1185,8 @@ impl Importe {
             (None, None, Some(h)) => h,
             (None, None, None) => return Ok(None),
         };
-        let minimum = (heures * ctx.smic(&jour)?).au_centime();
-        Ok(Some(::calcul::deduction::retenue(taux, limite, brut, deja, minimum).retenue))
+        let minimum = (heures * droit::contexte::smic(&jour)?).au_centime();
+        Ok(Some(::calcul::deduction::retenue(taux, limite, brut.montant(), deja, minimum.montant()).retenue))
     }
 
     /// La nature dite (l'engagement) ou attestee (la piece), sinon le contrat d'usage que la derniere DSN deposee qui
@@ -1343,16 +1344,16 @@ pub struct PaieImportee {
     /// L'assiette de sa taxe d'apprentissage, que sa DSN deposee declare (`PaieVersee::assiette_taxe_apprentissage`) ;
     /// `None` : ses pieces ne la disent pas, et elle ne se devine pas (regle 1).
     pub assiette_taxe_apprentissage: Option<Montant>,
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Le plafond applique : la base plafonnee que les pieces disent, quand elle est sous le brut.
-    pub plafond: Option<Montant>,
-    pub total_sal: Option<Montant>,
-    pub total_pat: Option<Montant>,
+    pub plafond: Option<PlafondDeLaSecuriteSociale>,
+    pub total_sal: Option<CotisationsDuSalarie>,
+    pub total_pat: Option<CotisationsDeLEmployeur>,
     /// Le net avant impot : celui que le bulletin imprime, sinon le net paye ou verse plus l'impot preleve.
-    pub net_a_payer: Option<Montant>,
-    pub net_social: Option<Montant>,
-    pub net_imposable: Option<Montant>,
-    pub cout_employeur: Option<Montant>,
+    pub net_a_payer: Option<NetAvantImpot>,
+    pub net_social: Option<NetSocial>,
+    pub net_imposable: Option<NetImposable>,
+    pub cout_employeur: Option<CoutEmployeur>,
     pub numero_bulletin: Option<String>,
     /// Le prelevement a la source que les pieces disent ; `None` : elles n'en disent pas.
     pub pas: Option<PasImporte>,
@@ -1368,7 +1369,7 @@ pub struct PasImporte {
     pub taux: Option<droit::pas::TauxDePas>,
     pub type_taux: Option<droit::type_taux_pas::TypeDeTauxPas>,
     pub identifiant: Option<droit::pas::IdentifiantDuTauxPas>,
-    pub prelevement: Montant,
+    pub prelevement: ImpotPreleve,
 }
 
 impl Importe {
@@ -1423,7 +1424,7 @@ impl Importe {
         let mut lignes_lues = p.lignes.clone();
         if lignes_lues.is_empty() {
             let libelle = if p.brut.is_some() { "brut déclaré" } else { "brut dit par la compagnie" };
-            lignes_lues.push(LigneImprimee { libelle: libelle.into(), montant: brut, soumis: true, rubrique: None, paiement: None, heures: None, heures_imprimees: None });
+            lignes_lues.push(LigneImprimee { libelle: libelle.into(), montant: brut.map(Brut::montant), soumis: Soumis::si(true), rubrique: None, paiement: None, heures: None, heures_imprimees: None });
         }
         // La quotite que la DSN declare (40.013) est, pour un salarie au mois, ses heures par mois (`quotite_contrat`) ; pour
         // un contrat d'usage, ses jours, que les jours du contrat disent (`Engagement::quotite`).
@@ -1524,7 +1525,7 @@ impl Importe {
 
         let mut bases: BTreeMap<Assiette, crate::calcul::BaseDeCotisation> = BTreeMap::new();
         if let Some(b) = brut {
-            bases.insert(Assiette::Brut, crate::calcul::BaseDeCotisation::Montant(b));
+            bases.insert(Assiette::Brut, crate::calcul::BaseDeCotisation::Montant(b.montant()));
         }
         for (id, base) in p.cotisations.iter().flatten().filter_map(|l| de_cotisation(l).zip(l.base)).filter(|(_, b)| !b.est_nulle()) {
             if let Some(cle) = bar.as_ref().and_then(|b| b.rubrique(id)).and_then(|r| r.base) {
@@ -1543,19 +1544,19 @@ impl Importe {
             }
         }
         if let Some(b) = p.base_csg_lue()? {
-            bases.entry(Assiette::Csg).or_insert(crate::calcul::BaseDeCotisation::Montant(b));
+            bases.entry(Assiette::Csg).or_insert(crate::calcul::BaseDeCotisation::Montant(b.montant()));
         }
         // Le plafond applique : la base plafonnee, quand elle est sous le brut.
         let plafonnee = [Assiette::BrutPlafonne, Assiette::T1Mensuelle].into_iter().find_map(|k| bases.get(&k).map(|t| t.en_euros(k))).transpose()?;
-        let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b).then_some(t));
+        let plafond = brut.zip(plafonnee).and_then(|(b, t)| (t < b.montant()).then_some(PlafondDeLaSecuriteSociale::dit(t)));
         // Le net avant impot : celui que le bulletin imprime, sinon le net paye ou le net verse plus l'impot preleve.
         let n = &p.nets;
-        let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.or(n.net_verse).zip(n.pas).map(|(net, pas)| net + pas));
+        let net_a_payer = p.net_avant_impot.or_else(|| p.net_a_payer.map(NetApresImpot::montant).or(n.net_verse.map(NetDeclareEnDsn::montant)).zip(n.pas).map(|(net, pas)| NetAvantImpot::dit(net + pas.montant())));
         // Les cotisations de la paie : le total que le bulletin imprime, et celles qu'il imprime apres lui (`hors_total` : les
         // facultatives, la prevoyance), dont le net est ote comme des autres.
         let apres_le_total = |part: fn(&CotisationImprimee) -> Option<Montant>| cotisations.iter().filter(|c| c.hors_total).filter_map(part).sum::<Montant>();
-        let total_sal = p.cotisations_salariales.map(|t| t + apres_le_total(|c| c.montant_salarie));
-        let total_pat = p.cotisations_patronales.map(|t| t + apres_le_total(|c| c.montant_employeur));
+        let total_sal = p.cotisations_salariales.map(|t| t + CotisationsDuSalarie::dit(apres_le_total(|c| c.montant_salarie)));
+        let total_pat = p.cotisations_patronales.map(|t| t + CotisationsDeLEmployeur::dit(apres_le_total(|c| c.montant_employeur)));
 
         Ok(PaieImportee {
             le: self.le(),
@@ -2045,14 +2046,14 @@ pub enum SortDuBrut {
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct ChiffresDits {
-    pub brut: Option<Montant>,
-    pub base_csg: Option<Option<Montant>>,
+    pub brut: Option<Brut>,
+    pub base_csg: Option<Option<AssietteDeLaCsg>>,
     pub base_cotisations: Option<Option<Montant>>,
 }
 
 pub fn dire_le_brut(lu: &LuDeLaCompagnie, salarie: &IdSalarie, mois: Mois, cle: &CleDePaieVersee, dits: ChiffresDits) -> R<SortDuBrut> {
     let racine = &lu.racine;
-    for m in [dits.brut, dits.base_csg.flatten(), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
+    for m in [dits.brut.map(Brut::montant), dits.base_csg.flatten().map(AssietteDeLaCsg::montant), dits.base_cotisations.flatten()].into_iter().flatten().filter(|m| *m <= Montant::ZERO) {
         return Err(socle::refus!("« {} » n'est pas un salaire : rien n'est écrit.", socle::texte::virgule(m)));
     }
     let i = la_reprise(lu, salarie, mois, cle)?;

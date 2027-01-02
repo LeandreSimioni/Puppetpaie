@@ -35,9 +35,10 @@ use std::path::Path;
 
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::importe::Importe;
+use socle::conditions::EmploieDesPermanents;
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, R};
-use socle::grandeurs::{Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Montant, NombreDeMois, Par};
 
 use crate::declaration::{charge, dit, legendes};
 
@@ -116,7 +117,7 @@ const TOUTES: [Demande; 6] = [Demande::Debut, Demande::Fin, Demande::Numero, Dem
 /// dont la contribution CPF-CDD depend (`droit::cpf_cdd`).
 fn demande(n: &droit::natures::Nature, en_cours: bool) -> Vec<Demande> {
     use Demande::*;
-    let mut d = match (en_cours && n.mensuelle(), n.duree_indeterminee) {
+    let mut d = match (en_cours && n.mensuelle(), n.duree_indeterminee.vraie()) {
         // Un stage n'a ni salaire du mois ni duree du travail : sa gratification se dit sur sa carte.
         (true, false) if n.stage() => vec![Debut, Fin, Numero],
         (false, true) | (false, false) => vec![],
@@ -182,7 +183,7 @@ fn contrat_identifie<'i>(importes: &'i [Importe], salarie: &IdSalarie) -> Option
 struct DeclareParLaDsn {
     contrat: declarations::dsn_lue::ContratDeclare,
     nature: Option<std::sync::Arc<droit::natures::Nature>>,
-    salaire: Result<Par<Montant, NombreDeMois>, &'static str>,
+    salaire: Result<Par<Brut, NombreDeMois>, &'static str>,
 }
 
 impl DeclareParLaDsn {
@@ -216,7 +217,7 @@ impl DeclareParLaDsn {
             Err(" Son salaire mensuel ne s'y lit pas : le contrat déclaré ne couvre pas tout le mois de sa dernière paie déclarée.")
         } else {
             match p.paie.mesures.salaire_habituel_du_mois(mois) {
-                Some(m) => Ok(m.par(socle::grandeurs::NonNul::une())),
+                Some(m) => Ok(Brut::dit(m).par(socle::grandeurs::NonNul::une())),
                 None => Err(" Son salaire mensuel ne s'y lit pas : sa dernière paie déclarée ne le paie pas sur un mois entier, d'une seule ligne de salaire de base."),
             }
         };
@@ -242,7 +243,7 @@ impl DeclareParLaDsn {
         self.contrat.numero.as_ref()
     }
 
-    fn salaire(&self) -> Option<Par<Montant, NombreDeMois>> {
+    fn salaire(&self) -> Option<Par<Brut, NombreDeMois>> {
         self.salaire.ok()
     }
 
@@ -270,7 +271,7 @@ impl DeclareParLaDsn {
     /// carte demande.
     fn alternance_a_dire(&self) -> &'static str {
         use droit::natures::NatureDeContrat as N;
-        if !self.nature.as_ref().is_some_and(|n| n.duree_indeterminee) {
+        if !self.nature.as_ref().is_some_and(|n| n.duree_indeterminee.vraie()) {
             return "";
         }
         match self.contrat.dispositif.and_then(droit::natures::de_l_alternance) {
@@ -703,7 +704,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
         debut: charge.debut.or(d.map(DeclareParLaDsn::debut)),
         fin: charge.fin.or(d.and_then(DeclareParLaDsn::fin)),
         numero: charge.numero.clone().or(d.and_then(|d| d.numero().cloned())),
-        salaire: charge.salaire.or(d.and_then(DeclareParLaDsn::salaire)),
+        salaire: charge.salaire.or(d.and_then(|d| d.salaire().map(Par::montant))),
         quotite: charge.quotite.or(d.and_then(DeclareParLaDsn::quotite)),
         motif: charge.motif.or(d.and_then(|d| d.contrat.motif_recours)),
     };
@@ -748,7 +749,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
                 if salaire <= Par::zero() {
                     return Err(refus(socle::mots!("« {} » n'est pas un salaire mensuel brut : rien n'a été écrit.", socle::texte::virgule(salaire))));
                 }
-                contrat.salaire_mensuel = Some(socle::grandeurs::courte(salaire));
+                contrat.salaire_mensuel = Some(Par::<Brut, NombreDeMois>::dit(socle::grandeurs::courte(salaire)));
             }
             Demande::Quotite => {
                 let h = charge.quotite.ok_or_else(manque)?;
@@ -818,7 +819,7 @@ fn dire_lu(ctx: &Contexte, charge: &ChargeNature, dsn: &DsnReprises) -> R<Nature
     // Une nature qui n'est pas payee au mois (un contrat d'usage) ne dit rien d'un permanent.
     let permanents_declares = nat.mensuelle() && !ctx.emploie_des_permanents_pendant(&Periode::du_jour(depuis));
     if permanents_declares {
-        crate::fiches::poser_entreprise(ctx, droit::fiche::ChangementEntreprise::EmploieDesPermanents(Some(true)), Some(depuis))?;
+        crate::fiches::poser_entreprise(ctx, droit::fiche::ChangementEntreprise::EmploieDesPermanents(Some(EmploieDesPermanents::si(true))), Some(depuis))?;
     }
     // Les contrats de prevoyance et de sante des permanents que l'ecran attend maintenant : ceux que les DSN reprises
     // declarent (S21.G00.15) se posent, lus sous la fiche telle qu'elle vient d'etre ecrite.

@@ -1,27 +1,19 @@
-//! LA MAJORATION DE LA CONTRIBUTION CHOMAGE D'UN CDD D'USAGE COURT. Circulaire Unedic 2025-05, § 2.1.1
-//! (`atelier/reference/sources/plafond-intermittents/unedic-circulaire-2025-05-contributions-20250501.txt`) : « La
-//! majoration de 0,5 % des contributions dues par les employeurs au titre des CDD visés à l'article L. 1242-2 3° du code
-//! du travail (CDD dits « d'usage »), excepté pour les emplois à caractère saisonnier, d'une durée inférieure ou égale à
-//! 3 mois, est applicable pour l'emploi [...] des salariés intermittents du spectacle ». Le bareme la porte sur la ligne du
-//! chomage et sa cotisation 041 (`majoration_chomage_cddu`) ; la pile la retire d'un contrat qui ne la doit pas
-//! (`bareme::bareme_majoration_chomage`).
-//!
-//! « La majoration n'est pas due [...] dès lors que le salarié est embauché par l'employeur en contrat à durée
-//! indéterminée à l'issue du contrat » : le moteur ne le sait qu'a l'embauche du CDI, apres la paie du contrat ; il ne le
-//! porte pas.
+//! LA MAJORATION DE LA CONTRIBUTION CHOMAGE D'UN CDD D'USAGE COURT (`Calculs::due_pour_le_contrat`).
 
+use socle::conditions::MajorationChomage;
 use socle::date::PeriodeOuverte;
 use socle::echec::R;
 
+use crate::mots::{NomDeCotisation, NomDeDefinition};
 use crate::natures::Nature;
 
-pub fn due(nat: &Nature, motif_recours: Option<crate::natures::MotifDeRecours>, contrat: &PeriodeOuverte) -> R<bool> {
+const ASSURANCE_CHOMAGE: NomDeCotisation = NomDeCotisation::du_moteur("assurance_chomage");
+const MAJORATION_DES_CDDU: NomDeDefinition = NomDeDefinition::du_moteur("majoration_des_cddu");
+
+pub fn due(nat: &Nature, motif_recours: Option<crate::natures::MotifDeRecours>, contrat: &PeriodeOuverte) -> R<MajorationChomage> {
     let (nature, _, motif) = crate::cpf_cdd::codes_de(nat, motif_recours)?;
-    if nature != Some(crate::natures::NatureDuContratDsn::CddDroitPrive) || motif != Some(crate::natures::MotifDeRecours::ContratDUsage) {
-        return Ok(false);
-    }
-    match contrat.fin() {
-        Some(fin) => crate::grammaire::calculs()?.mesures.majoration_du_chomage.duree.retient_du_au(&contrat.debut(), &fin),
-        None => Ok(false),
+    match motif {
+        Some(motif) if nature == Some(crate::natures::NatureDuContratDsn::CddDroitPrive) => Ok(MajorationChomage::si(crate::grammaire::calculs()?.due_pour_le_contrat(&ASSURANCE_CHOMAGE, &MAJORATION_DES_CDDU, motif, contrat)?)),
+        _ => Ok(MajorationChomage::si(false)),
     }
 }

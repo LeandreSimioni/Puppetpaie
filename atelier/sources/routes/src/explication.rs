@@ -176,10 +176,10 @@ fn explication(ctx: &Contexte, c: ChargeDeLExplication) -> R<Explication> {
             }
             if let Some(dans) = case.strip_prefix(champ.cle.nom()).and_then(|r| r.strip_prefix('.')) {
                 if let Some(s) = champ.champs.iter().flatten().find(|s| s.cle.to_string() == dans) {
-                    // Les plafonds de la franchise de TVA et les recettes a leur comparer sont ceux de l'annee, lus au bareme.
+                    // Les plafonds de la franchise de TVA et les recettes a leur comparer sont ceux de l'annee.
                     let des_plafonds = champ.cle == CaseDeFiche::from(CaseEntreprise::TaxeSurLesSalaires) && s.cle == Chemin::de(documents::taxe_sur_les_salaires::CaseDeLaTaxe::SousFranchise);
                     let lus = if des_plafonds {
-                        let (q, _) = crate::fiches::regime_de_la_taxe(ctx, &ctx.entreprise, ctx.aujourdhui.annee())?;
+                        let (q, _) = crate::fiches::regime_de_la_taxe(&ctx.entreprise, ctx.aujourdhui.annee())?;
                         q.aide.lines().map(str::to_string).collect()
                     } else {
                         Vec::new()

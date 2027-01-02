@@ -1,0 +1,5 @@
+SELON BOFiP, BOI-TPS-TS-30, § 250
+LIEN https://bofip.impots.gouv.fr/bofip/6686-PGP.html/identifiant=BOI-TPS-TS-30-20200624
+VALABLE à partir du 24/06/2020
+montant annuel de la taxe sur les salaires IL FAUT taxe brute ; rapport d'assujettissement
+TOUJOURS montant annuel de la taxe sur les salaires = rapport d'assujettissement × taxe brute

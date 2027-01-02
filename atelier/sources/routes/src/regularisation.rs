@@ -15,7 +15,7 @@ use engagement::numeros::NumeroContrat;
 use droit::avis::Avis;
 use droit::contexte::Contexte;
 use socle::echec::R;
-use socle::grandeurs::{ecrit, Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, Jours, Montant, NetAvantImpot, NetImposable, ecrit};
 use socle::mois::{Graphie, Mois};
 use crate::etapes::Moteur;
 
@@ -25,17 +25,17 @@ use crate::etapes::Moteur;
 #[derive(Debug, Serialize)]
 pub(crate) struct Resume {
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    brut: Montant,
+    brut: Brut,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    net_a_payer: Montant,
+    net_a_payer: NetAvantImpot,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    net_imposable: Montant,
+    net_imposable: NetImposable,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    cotisations_salariales: Montant,
+    cotisations_salariales: CotisationsDuSalarie,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    cotisations_patronales: Montant,
+    cotisations_patronales: CotisationsDeLEmployeur,
     #[serde(serialize_with = "ecrit::centimes::serialize")]
-    cout_employeur: Montant,
+    cout_employeur: CoutEmployeur,
     #[serde(serialize_with = "ecrit::entier::serialize")]
     cachets: Cachets,
     /// Les heures au centieme ; `None` : un engagement qui ne compte pas d'heures.
@@ -50,27 +50,22 @@ pub(crate) struct Resume {
 #[derive(Debug, Serialize)]
 pub(crate) struct Ecart {
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    brut: Montant,
+    brut: Brut,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    net_a_payer: Montant,
+    net_a_payer: NetAvantImpot,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    net_imposable: Montant,
+    net_imposable: NetImposable,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    cotisations_salariales: Montant,
+    cotisations_salariales: CotisationsDuSalarie,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    cotisations_patronales: Montant,
+    cotisations_patronales: CotisationsDeLEmployeur,
     #[serde(serialize_with = "ecrit::texte::serialize")]
-    cout_employeur: Montant,
+    cout_employeur: CoutEmployeur,
     #[serde(serialize_with = "ecrit::entier::serialize")]
     cachets: Cachets,
     /// `None` : l'une des deux paies ne compte pas d'heures.
     #[serde(serialize_with = "ecrit::sans_zero::option::serialize")]
     heures: Option<Heures>,
-}
-
-/// Les montants que verse une paie, au centime, dans l'ordre de `Resume`.
-fn montants(p: &Paie) -> [Montant; 6] {
-    [p.brut_verse(), p.net_a_payer_verse(), p.net_imposable_verse(), p.cotisations_salariales_versees(), p.cotisations_patronales_versees(), p.cout_employeur_verse()].map(Montant::au_centime)
 }
 
 /// Les heures d'une paie au centieme : la somme flottante des lignes (151,67 - 63) ne se montre pas avec ses residus.
@@ -79,14 +74,13 @@ fn heures(p: &Paie) -> Option<Heures> {
 }
 
 fn resume(p: &Paie) -> Resume {
-    let [brut, net_a_payer, net_imposable, cotisations_salariales, cotisations_patronales, cout_employeur] = montants(p);
     Resume {
-        brut,
-        net_a_payer,
-        net_imposable,
-        cotisations_salariales,
-        cotisations_patronales,
-        cout_employeur,
+        brut: p.brut_verse().au_centime(),
+        net_a_payer: p.net_a_payer_verse().au_centime(),
+        net_imposable: p.net_imposable_verse().au_centime(),
+        cotisations_salariales: p.cotisations_salariales_versees().au_centime(),
+        cotisations_patronales: p.cotisations_patronales_versees().au_centime(),
+        cout_employeur: p.cout_employeur_verse().au_centime(),
         cachets: p.engagement.cachets,
         heures: heures(p),
         jours: p.engagement.jours,
@@ -96,13 +90,21 @@ fn resume(p: &Paie) -> Resume {
 
 /// L'ecart de `avant` a `apres` : la page le montre sans le calculer (regle 2).
 fn ecart(avant: &Paie, apres: &Paie) -> Ecart {
-    let (a, b) = (montants(avant), montants(apres));
-    let [brut, net_a_payer, net_imposable, cotisations_salariales, cotisations_patronales, cout_employeur] = std::array::from_fn(|i| b[i] - a[i]);
-    let heures = match (heures(avant), heures(apres)) {
+    let (a, b) = (resume(avant), resume(apres));
+    let heures = match (a.heures, b.heures) {
         (Some(x), Some(y)) => Some(y - x),
         _ => None,
     };
-    Ecart { brut, net_a_payer, net_imposable, cotisations_salariales, cotisations_patronales, cout_employeur, cachets: apres.engagement.cachets - avant.engagement.cachets, heures }
+    Ecart {
+        brut: b.brut - a.brut,
+        net_a_payer: b.net_a_payer - a.net_a_payer,
+        net_imposable: b.net_imposable - a.net_imposable,
+        cotisations_salariales: b.cotisations_salariales - a.cotisations_salariales,
+        cotisations_patronales: b.cotisations_patronales - a.cotisations_patronales,
+        cout_employeur: b.cout_employeur - a.cout_employeur,
+        cachets: b.cachets - a.cachets,
+        heures,
+    }
 }
 
 /// Ce que la page dit d'une correction qui change les dates du contrat : les dates declarees, les corrigees, ce que la
@@ -301,8 +303,8 @@ fn avant_apres(mois: Mois, avant: Option<&Paie>, apres: &Paie) -> R<Correction> 
     };
     let dit = socle::texte::euros::<Montant>;
     let montants = match &r_avant {
-        Some(a) => format!("brut {} → {}, net {} → {}", dit(a.brut), dit(r_apres.brut), dit(a.net_a_payer), dit(r_apres.net_a_payer)),
-        None => format!("ajouté : brut {}, net {}", dit(r_apres.brut), dit(r_apres.net_a_payer)),
+        Some(a) => format!("brut {} → {}, net {} → {}", dit(a.brut.montant()), dit(r_apres.brut.montant()), dit(a.net_a_payer.montant()), dit(r_apres.net_a_payer.montant())),
+        None => format!("ajouté : brut {}, net {}", dit(r_apres.brut.montant()), dit(r_apres.net_a_payer.montant())),
     };
     Ok(Correction {
         infos_dit: format!("{} — {}", contrat, montants),

@@ -2,7 +2,7 @@
 
 use super::fin_de_contrat::{Fautes, DANS_LA_LIMITE_DE};
 use super::paquet::{Montree, Paquet};
-use super::{notion, Rapport, ANNUEL, LORSQUE, NIE, REMUNERATION};
+use super::{notion, MoisDeDeclaration, Rapport, ANNUEL, LORSQUE, NIE, REMUNERATION};
 use crate::code_cotisation::CodeCotisation81;
 use crate::fiche::MotifNonAssujettissement;
 use crate::grammaire::arrondis::MotDesArrondis;
@@ -102,7 +102,7 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    pub(super) fn sources_de<'t, const N: usize>(&self, textes: &'t Fondement) -> R<[&'t Source; N]> {
+    pub(in crate::grammaire) fn sources_de<'t, const N: usize>(&self, textes: &'t Fondement) -> R<[&'t Source; N]> {
         <[&Source; N]>::try_from(textes.sources()).map_err(|_| socle::fichiers::absent("une phrase d'une règle générale"))
     }
 
@@ -131,9 +131,9 @@ impl<'a> Lecteur<'a> {
             Some(Regles {
                 effectifs: SeuilsDEffectif { contrats_exclus: contrats_exclus?, versement_mobilite: versement_mobilite? },
                 emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes { declaration: declaration? },
-                taxe_sur_les_salaires: TaxeSurLesSalaires { hors_de_la_taxe: hors_de_la_taxe?, rapport_reduit: rapport_reduit? },
+                taxe_sur_les_salaires: PartTaxeeDesSalaires { hors_de_la_taxe: hors_de_la_taxe?, rapport_reduit: rapport_reduit? },
                 nationalites: Nationalites { union_europeenne: union_europeenne?, hors_des_traites: hors_des_traites?, espace_economique_europeen: espace? },
-                cddu_audiovisuel_2642: CdduAudiovisuel { grille: grille? },
+                grille_audiovisuelle_2642: grille?,
                 taxe_d_apprentissage_des_associations: associations?,
                 garanties_maintenues: garanties_maintenues?,
                 indemnite_au_dela_du_du: indemnite_au_dela_du_du?,
@@ -209,7 +209,7 @@ impl<'a> Lecteur<'a> {
         }
     }
 
-    fn mois_de_la_declaration(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<MoisDUneDeclaration> {
+    fn mois_de_la_declaration(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<MoisDeDeclaration> {
         let n = notion;
         let sujets = [ASSUJETTI, Lu::DesSeuils(MotDesSeuils::EmploiDesTravailleursHandicapes), n("renseignement"), n("declaration"), n("annee_suivante"), r(Regle::Effectue)];
         let a_dire = [
@@ -217,7 +217,7 @@ impl<'a> Lecteur<'a> {
             n("aide_par_le_travail"), n("independants_handicapes"), n("portage_salarial"), LORSQUE, n("salarie_porte"), n("reconnu"), n("depenses_deductibles"), n("aptitude_particuliere"), super::SI, n("accord_agree"),
         ];
         let mois = self.selon(textes, &[&sujets[..], &a_dire].concat(), formules, |x| x.posee(Rapport::Vaut))?;
-        Ok(MoisDUneDeclaration { mois, source: textes.clone() })
+        Ok(MoisDeDeclaration { mois, source: textes.clone() })
     }
 
     fn hors_de_la_taxe(&self, textes: &Fondement, formules: &mut Vec<String>) -> R<PartSoumiseALaTva> {
@@ -425,7 +425,7 @@ impl Regles {
             format!("[Union européenne] = {}", etats(&n.union_europeenne)),
             format!("[hors des traités] = {}", etats(&n.hors_des_traites)),
             format!("[Espace économique européen] = {}", etats(&n.espace_economique_europeen)),
-            format!("[grille des CDDU 2642] = {:?}, {:?}", self.cddu_audiovisuel_2642.grille.semaine, self.cddu_audiovisuel_2642.grille.journee),
+            format!("[grille des CDDU 2642] = {:?}, {:?}", self.grille_audiovisuelle_2642.semaine, self.grille_audiovisuelle_2642.journee),
             format!("[taxe d'apprentissage des associations] = motifs {}, depuis {}", self.taxe_d_apprentissage_des_associations.motifs.iter().map(|m| m.as_str()).collect::<Vec<_>>().join(", "), self.taxe_d_apprentissage_des_associations.depuis),
             format!("[garanties perdues] = {}", self.garanties_maintenues.sauf.iter().map(|m| m.code()).collect::<Vec<_>>().join(", ")),
             format!("[au-delà du dû] = {}, exonéré {}", self.indemnite_au_dela_du_du.tout.code(), self.indemnite_au_dela_du_du.exoneree.code()),

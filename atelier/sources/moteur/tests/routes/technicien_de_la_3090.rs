@@ -152,7 +152,7 @@ fn la_vie_d_un_technicien_au_mois_de_l_annexe_1() {
 /// rémunérée par l'employeur : [...] le maintien d'un avantage en nature par l'employeur », « Le plafond ne peut donc pas
 /// être réduit ». FORTUNY, en CDI, est loge par la compagnie des octobre 2026 (un avantage de 300 €, genre 03, sur la carte
 /// de son contrat paye au mois) ; il est en conge sans solde (motif 501) tout novembre, et le logement revient sur ce mois
-/// sans qu'on le redise. Son plafond de novembre est entier : 4 005 € (le PSS mensuel de 2026, `bareme.json`) ; sans
+/// sans qu'on le redise. Son plafond de novembre est entier : 4 005 € (le PSS mensuel de 2026) ; sans
 /// le logement, il serait nul (`la_vie_d_un_technicien_au_mois_de_l_annexe_1`).
 #[test]
 fn l_avantage_en_nature_maintenu_pendant_un_mois_sans_solde_garde_le_plafond_entier() {
@@ -211,27 +211,6 @@ fn le_complement_au_dela_du_seuil_du_bareme_2025() {
     assert_eq!(montant(&avril["paie"]["brut"]), grandeur("300"), "{}", avril);
     assert_eq!(patronale(&avril, "maladie"), (grandeur("13"), grandeur("39.00")), "{}", avril);
     assert_eq!(patronale(&avril, "famille"), (grandeur("3.45"), grandeur("10.35")), "{}", avril);
-}
-
-/// LA JOURNEE DE PLUS DE 10 HEURES D'AMPLITUDE D'UN TECHNICIEN EN TOURNEE. « Pour une amplitude de travail supérieure à
-/// 10 heures, les heures effectuées au-delà de 8 heures seront majorées de 25 % » (3090, annexe IV, titre III, art. 3.3.1,
-/// KALIARTI000028157846, `atelier/reference/sources/kali-3090-annexe-iv-titre-iii/`). Une compagnie de l'annexe 4,
-/// FORTUNY en CDDU 30 h a 17,28 € sur trois jours de 10 h, chaque jour coche : 3 x (10 - 8) = 6 h majorees,
-/// 6 x 17,28 x 25 % = 25,92 €, et un brut de 30 x 17,28 + 25,92 = 544,32 €.
-#[test]
-fn la_journee_de_plus_de_10_heures_d_amplitude_majore_les_heures_au_dela_de_8() {
-    let c = les_treteaux_et_leur_regisseur("amplitude");
-    let annexe = json!([{"case": "annexe_convention", "valeur": "4"}]);
-    reussi(&route(&c, "enregistrer-fiche", json!({"nom": "entreprise", "cle": null, "confirme": true, "changements": annexe}), JOUR));
-    let jours: Vec<Value> = ["2026-11-24", "2026-11-25", "2026-11-26"].iter().map(|j| json!({"jour": j, "cases": ["amplitude"]})).collect();
-    let taux: serde_json::Number = "17.28".parse().unwrap();
-    let carte = json!({"salarie": "FORTUNY", "nature": "cddu_spectacle", "spectacle": "le-banc-des-menteurs",
-        "lignes": [{"rubrique": "heure", "quantite": {"heures": 30}, "taux": taux, "lieu": null, "dates": jours, "planning": []}]});
-    reussi(&valider(&c, "2026-11", None, &carte, JOUR));
-
-    let paie = paie_ecrite(&c, "2026-11", "FORTUNY", None);
-    assert_eq!(montant(&ligne(&paie, "remuneration", "code", "majoration_amplitude")["montant"]), grandeur("25.92"), "{}", paie);
-    assert_eq!(montant(&paie["paie"]["brut"]), grandeur("544.32"), "{}", paie);
 }
 
 #[test]

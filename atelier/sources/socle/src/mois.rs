@@ -358,8 +358,7 @@ impl<'de> serde::Deserialize<'de> for MoisDeLAnnee {
     }
 }
 
-/// UNE ANNEE CIVILE, de 0001 a 9999 : la cle d'une annee de salaires (la CASC-SVP se regularise et se taxe par annee,
-/// `donnees/casc-svp-base.json`). Elle se lit une fois (`serde`) et s'ecrit en nombre dans le JSON (`2025`) ; cle d'un
+/// UNE ANNEE CIVILE, de 0001 a 9999 : la cle d'une annee de salaires. Elle se lit une fois (`serde`) et s'ecrit en nombre dans le JSON (`2025`) ; cle d'un
 /// objet, en texte, comme toute cle (`"2025"`) ; l'ordre est celui du calendrier.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct Annee(i32);

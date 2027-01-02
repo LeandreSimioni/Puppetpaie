@@ -1,0 +1,47 @@
+SELON code général des impôts, article 1679 A
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000051764500
+VALABLE pour année de la taxe : 2025
+RENVOIE à l'article L. 6162-1 du code de la santé publique pour : centres de lutte contre le cancer
+RENVOIE au titre III du livre Ier de la deuxième partie du code du travail pour : syndicats professionnels et leurs unions
+RENVOIE à l'article 239 quater D pour : groupements
+RENVOIE au BOFiP, BOI-TPS-TS-30, § 560, pour : taxe due après la franchise et la décote
+RENVOIE à la notice du formulaire 2502-SD, année 2025, II, C, 4, pour : somme de l'année 2025
+QUI employeur nommé par l'article 1679 A : associations régies par la loi du 1er juillet 1901, fondations reconnues d'utilité publique, centres de lutte contre le cancer, syndicats professionnels et leurs unions, mutuelles régies par le code de la mutualité lorsqu'elles emploient moins de trente salariés ou lorsqu'elles relèvent du livre III du même code et emploient au moins trente salariés, groupements mentionnés à l'article 239 quater D lorsqu'ils sont exclusivement constitués de personnes morales mentionnées au présent article ; et la mutuelle qui, entre le 1er janvier 2015 et le 31 décembre 2018, constate un dépassement de ce seuil d'effectif, pour l'année du franchissement et les trois années suivantes
+taxe sur les salaires exigible IL FAUT taxe sur les salaires due ; employeur nommé par l'article 1679 A
+SI employeur nommé par l'article 1679 A ET taxe sur les salaires due ≤ 24 041 €
+  ALORS rien n'est dû
+SI employeur nommé par l'article 1679 A
+  ALORS taxe sur les salaires exigible = taxe sur les salaires due − 24 041 €
+SINON taxe sur les salaires exigible = taxe sur les salaires due
+
+SELON code général des impôts, article 1679 A
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373070
+VALABLE pour année de la taxe : 2026
+RENVOIE à l'article L. 6162-1 du code de la santé publique pour : centres de lutte contre le cancer
+RENVOIE au titre III du livre Ier de la deuxième partie du code du travail pour : syndicats professionnels et leurs unions
+RENVOIE à l'article 239 quater D pour : groupements
+RENVOIE au BOFiP, BOI-TPS-TS-30, § 560, pour : taxe due après la franchise et la décote
+RENVOIE à la notice du formulaire 2501-SD, année 2026, IV, Abattement, pour : somme de l'année 2026
+QUI employeur nommé par l'article 1679 A : associations régies par la loi du 1er juillet 1901, fondations reconnues d'utilité publique, fonds de dotation, centres de lutte contre le cancer, syndicats professionnels et leurs unions, mutuelles régies par le code de la mutualité lorsqu'elles emploient moins de trente salariés ou lorsqu'elles relèvent du livre III du même code et emploient au moins trente salariés, groupements mentionnés à l'article 239 quater D lorsqu'ils sont exclusivement constitués de personnes morales mentionnées au présent article ; et la mutuelle qui, entre le 1er janvier 2015 et le 31 décembre 2018, constate un dépassement de ce seuil d'effectif, pour l'année du franchissement et les trois années suivantes
+taxe sur les salaires exigible IL FAUT taxe sur les salaires due ; employeur nommé par l'article 1679 A
+SI employeur nommé par l'article 1679 A ET taxe sur les salaires due ≤ 24 256 €
+  ALORS rien n'est dû
+SI employeur nommé par l'article 1679 A
+  ALORS taxe sur les salaires exigible = taxe sur les salaires due − 24 256 €
+SINON taxe sur les salaires exigible = taxe sur les salaires due
+
+SELON code général des impôts, article 1679 A
+LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000054373070
+VALABLE pour année de la taxe : 2027
+RENVOIE à l'article L. 6162-1 du code de la santé publique pour : centres de lutte contre le cancer
+RENVOIE au titre III du livre Ier de la deuxième partie du code du travail pour : syndicats professionnels et leurs unions
+RENVOIE à l'article 239 quater D pour : groupements
+RENVOIE au BOFiP, BOI-TPS-TS-30, § 560, pour : taxe due après la franchise et la décote
+RENVOIE à l'article 1724 pour : 50 centimes comptant pour un euro
+QUI employeur nommé par l'article 1679 A : associations régies par la loi du 1er juillet 1901, fondations reconnues d'utilité publique, fonds de dotation, centres de lutte contre le cancer, syndicats professionnels et leurs unions, mutuelles régies par le code de la mutualité lorsqu'elles emploient moins de trente salariés ou lorsqu'elles relèvent du livre III du même code et emploient au moins trente salariés, groupements mentionnés à l'article 239 quater D lorsqu'ils sont exclusivement constitués de personnes morales mentionnées au présent article ; et la mutuelle qui, entre le 1er janvier 2015 et le 31 décembre 2018, constate un dépassement de ce seuil d'effectif, pour l'année du franchissement et les trois années suivantes
+taxe sur les salaires exigible IL FAUT taxe sur les salaires due ; employeur nommé par l'article 1679 A ; limite supérieure de la première tranche du barème de l'impôt sur le revenu ; ancienne limite supérieure de la première tranche du barème de l'impôt sur le revenu
+SI employeur nommé par l'article 1679 A ET taxe sur les salaires due ≤ arrondi de (24 256 € × limite supérieure de la première tranche du barème de l'impôt sur le revenu / ancienne limite supérieure de la première tranche du barème de l'impôt sur le revenu) à l'euro le plus proche, 50 centimes comptant pour un euro
+  ALORS rien n'est dû
+SI employeur nommé par l'article 1679 A
+  ALORS taxe sur les salaires exigible = taxe sur les salaires due − arrondi de (24 256 € × limite supérieure de la première tranche du barème de l'impôt sur le revenu / ancienne limite supérieure de la première tranche du barème de l'impôt sur le revenu) à l'euro le plus proche, 50 centimes comptant pour un euro
+SINON taxe sur les salaires exigible = taxe sur les salaires due

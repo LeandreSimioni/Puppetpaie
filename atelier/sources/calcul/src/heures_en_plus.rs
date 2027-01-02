@@ -45,12 +45,12 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
     // La reduction salariale.
     let vieillesse = sal(&|l| l.famille == droit::forme_bareme::FAMILLE_RETRAITE);
     // Le brut n'est pas nul : une paie aux heures en plus en a un (`engagement::heures_en_plus::de_la_paie`).
-    let entier = NonNul::de(a.brut).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
+    let entier = NonNul::de(a.brut.montant()).ok_or_else(|| socle::refus!("le brut d'une paie aux heures en plus est nul"))?;
     let moyen = vieillesse.par(entier).en_taux();
     let taux = moyen.min(droit::heures_en_plus::taux_maximum_de_reduction()?).a_deux_decimales();
     let de_base = sal(&|l| l.est(&VIEIL_PLAF) || l.est(&VIEIL_DEPLAF));
     let (cotisee, de_base) = match apprenti {
-        Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut))?),
+        Some(e) => (e.heures_en_plus_au_dela(remuneration, entier).au_centime(), de_base - de_base_exoneree(lignes, e.exonere(a.brut.montant()))?),
         None => (remuneration, de_base),
     };
     let reduction = droit::regles::cotisation(cotisee, taux)?.min(de_base).max(Montant::ZERO);
@@ -99,11 +99,11 @@ pub(crate) fn apres_les_cotisations(e: &Entrees, h: &HeuresEnPlus, lignes: &[Lig
         .map(|l| l.taux_sal.ok_or_else(|| socle::refus!("la ligne de CSG déductible n'a pas de taux salarial")))
         .sum::<R<Taux>>()?;
     let calculs = droit::grammaire::calculs()?;
-    let abattue = a.brut_csg - calculs.abattement_de_la_csg.de_la_part(a.abattue);
+    let abattue = a.qui_s_abat - calculs.abattement_de_la_csg.de_la_part(a.abattue);
     let assiette_csg = match apprenti {
         Some(e) if !e.csg_due(a.brut) => Montant::ZERO,
         Some(_) => abattue.par(entier) * remuneration,
-        None => match NonNul::de(a.brut_csg) {
+        None => match NonNul::de(a.qui_s_abat) {
             Some(s_abat) => abattue.par(s_abat) * remuneration,
             None => remuneration,
         },

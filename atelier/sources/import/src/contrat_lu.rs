@@ -36,7 +36,7 @@ use engagement::minima::ManqueAuMinimum;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::forme::Nombre;
-use socle::grandeurs::{Montant, MontantUnitaire};
+use socle::grandeurs::{Brut, Montant, MontantUnitaire};
 
 use crate::bulletin_lu::{self, jetons, lire_date, lire_nombre};
 
@@ -159,7 +159,7 @@ pub struct ContratImprime {
     /// Le travail, dans l'ordre du contrat : chaque ligne de salaire qu'il imprime, primes comprises.
     pub travail: Vec<TravailImprime>,
     /// Le brut total.
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
 }
 
 /// UNE SORTE DE TRAVAIL QU'UN CONTRAT IMPRIME (« 3 cachets de représentation à 150,00 € ») : la rubrique dont il est
@@ -506,7 +506,7 @@ impl LecteurDeContrats {
             debut,
             fin,
             travail: uniques,
-            brut: self.brut(&mots, &prix_lus),
+            brut: self.brut(&mots, &prix_lus).map(Brut::dit),
         })
     }
 
@@ -718,7 +718,7 @@ impl LecteurDeContrats {
                 return Err(socle::refus!(socle::du_logiciel!("La table de lecture des lignes rend la rubrique {}, que le catalogue livré n'a pas."), code).reclasser(socle::echec::Classe::DefautDuLogiciel));
             };
             // Une ligne de salaire : ni un defraiement, ni un pourcentage.
-            if !r.soumis {
+            if !r.soumis.vraie() {
                 i = f;
                 continue;
             }

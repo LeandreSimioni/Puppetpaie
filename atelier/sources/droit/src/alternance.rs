@@ -9,7 +9,8 @@ use crate::contrat_d_apprentissage::Formation;
 use crate::dit;
 use crate::natures::DispositifDePolitiquePublique;
 use crate::source::{regles as groupe, Fondement};
-use socle::date::{Anciennete, Jour};
+use socle::conditions::{BacPro, DejaCeNiveau};
+use socle::date::{Age, Jour};
 use socle::echec::R;
 use socle::grandeurs::Taux;
 
@@ -33,15 +34,15 @@ pub struct Alternance {
 pub enum ContratDAlternance {
     Apprentissage(Formation),
     /// `bac_pro` : il est « titulaire d'une qualification au moins égale à celle d'un baccalauréat professionnel » (D. 6325-15).
-    Professionnalisation { bac_pro: bool },
+    Professionnalisation { bac_pro: BacPro },
 }
 
 impl Alternance {
     pub fn sans_son_diplome(self) -> Alternance {
         Alternance {
             contrat: match self.contrat {
-                ContratDAlternance::Apprentissage(f) => ContratDAlternance::Apprentissage(Formation { majoree: false, ..f }),
-                ContratDAlternance::Professionnalisation { bac_pro: _ } => ContratDAlternance::Professionnalisation { bac_pro: false },
+                ContratDAlternance::Apprentissage(f) => ContratDAlternance::Apprentissage(Formation { deja_ce_niveau: DejaCeNiveau::si(false), ..f }),
+                ContratDAlternance::Professionnalisation { bac_pro: _ } => ContratDAlternance::Professionnalisation { bac_pro: BacPro::si(false) },
             },
             jusqu_au: self.jusqu_au,
         }
@@ -72,25 +73,25 @@ impl ContratDAlternance {
     /// age est celui qu'il avait la veille du premier jour du mois (D. 6222-31, D. 6325-16 : « à partir du premier jour du
     /// mois suivant le jour où le titulaire du contrat a atteint l'âge indiqué »).
     pub fn minimum(&self, naissance: &Jour, debut: &Jour, jour: &Jour) -> R<Minimum> {
-        let age = Anciennete::age(naissance, &jour.mois_civil().precedent().dernier_jour());
+        let age = Age::au(naissance, &jour.mois_civil().precedent().dernier_jour());
         match self {
             ContratDAlternance::Apprentissage(f) => {
                 let annee = crate::contrat_d_apprentissage::annee_au(f.annee_au_debut, debut, jour)?;
-                crate::contrat_d_apprentissage::minimum(age, annee, f.majoree)
+                crate::contrat_d_apprentissage::minimum(age, annee, f.deja_ce_niveau)
             }
             ContratDAlternance::Professionnalisation { bac_pro } => {
                 let regles = &crate::grammaire::calculs()?.mesures.professionnalisation;
                 let pourquoi = dit!("à son âge et avec son diplôme");
                 let adultes = &regles.adultes;
-                if adultes.age.reportee(Anciennete::from).retient(age) {
+                if adultes.age.reportee(Age::from).retient(age) {
                     return Ok(Minimum { part_du_smic: Taux::CENT_POUR_CENT, part_du_conventionnel: Some(adultes.part_du_conventionnel), majoree: None, pourquoi: Raison::de(pourquoi, &adultes.source) });
                 }
                 let jeunes = &regles.jeunes;
-                let part = match jeunes.avant.reportee(Anciennete::from).retient(age) {
+                let part = match jeunes.avant.reportee(Age::from).retient(age) {
                     true => jeunes.part_avant,
                     false => jeunes.part_ensuite,
                 };
-                let part_du_smic = match bac_pro {
+                let part_du_smic = match bac_pro.vraie() {
                     true => part.au_bac_pro,
                     false => part.sans,
                 };

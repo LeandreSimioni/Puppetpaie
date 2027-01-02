@@ -2,7 +2,7 @@
 
 use super::loi::{LORSQUE, REMUNERATION};
 use super::operations::*;
-use super::{notion, Rapport, NIE};
+use super::{notion, Rapport, NIE, ValeurDatee};
 use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::frais::MotDesFrais;
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
@@ -42,7 +42,7 @@ pub struct Manieres {
     pub heures_majorees: SurLesHeuresFaites,
     pub prix_d_une_heure: Rapportee,
     pub au_dela_du_dernier_palier: PourLesSuivantes,
-    pub plafond_du_mois_d_un_intermittent: DansLaLimite,
+    pub plafond_du_mois_d_un_intermittent: ValeurDatee<DansLaLimite>,
     pub deduction_de_la_prevoyance_reintegree: Comprise,
     pub majoration_de_la_prevoyance_reintegree: AssietteMajoree,
     pub conges_a_l_entier: AuSuperieur,
@@ -64,6 +64,12 @@ const PLAFOND: Lu = Lu::Mot(MotDeLaPaie::Plafond);
 const CELLE_CI: Lu = Lu::Regle(Regle::CelleCi);
 
 impl<'a> Lecteur<'a> {
+    /// Ce que dit un texte date.
+    fn de_sa_date<V>(&self, valeur: V, textes: &Fondement) -> R<ValeurDatee<V>> {
+        let a_compter_du = textes.sources().iter().find_map(|s| s.date).map(|d| d.jour()).ok_or_else(|| socle::fichiers::absent("la date d'un texte"))?;
+        Ok(ValeurDatee { a_compter_du, valeur, source: textes.clone() })
+    }
+
     pub(super) fn facon(&self, textes: &Fondement, sujets: &[Lu], formules: &mut Vec<String>) -> R<FaconDeFaire> {
         self.selon(textes, sujets, formules, |_| Ok(())).map(|()| FaconDeFaire { source: textes.clone() })
     }
@@ -135,11 +141,11 @@ impl<'a> Lecteur<'a> {
                 })?;
                 self.dite(textes, &sujets, textes.clone())?
             },
-            plafond_du_mois_d_un_intermittent: self.operation(
+            plafond_du_mois_d_un_intermittent: self.de_sa_date(self.operation(
                 &t.plafond_du_mois_d_un_intermittent,
                 &[Lu::Regle(Regle::Colonne(ColonneDeTaux::Prevoyance)), Lu::Pour(Pour::Intermittent), Lu::Pour(Pour::Cadre), Lu::Regle(Regle::Non), PLAFOND, n("quotidienne"), Lu::Regle(Regle::DansLaLimiteDe), n("mensuel")],
                 formules,
-            )?,
+            )?, &t.plafond_du_mois_d_un_intermittent)?,
             deduction_de_la_prevoyance_reintegree: self.operation(
                 &t.deduction_de_la_prevoyance_reintegree,
                 &[

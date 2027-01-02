@@ -8,7 +8,6 @@
 //! remplacement (`cp1252`). Une zone ne se coupe jamais : un libelle ou un intitule trop long prend la valeur courte que
 //! la compagnie a validee (`libelles_courts`), sinon l'export se refuse et dit combien en raccourcir.
 
-use droit::grammaire::taxe_sur_les_salaires::Allegement;
 use droit::fiche::Lue as _;
 use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
@@ -27,7 +26,7 @@ use crate::libelles_courts::{Courts, Depasse, FormatBorne, Quoi};
 use crate::plan_comptable::{EtatDExport, FormatDExport, Logiciel, LogicielComptable, Plan};
 use socle::texte::euros;
 use socle::grandeurs::ecrit::texte;
-use socle::grandeurs::{JoursOuvrables, Montant};
+use socle::grandeurs::{Brut, JoursOuvrables, Montant};
 use crate::tableaux_export::{
     SourcesDeLEtat,
     ecrire as ecrire_tableau, format_possible, jj, libelle_mois, nom_compagnie, refus, totaliser, totaliser_general, colonne as C, AvertissementSitue, Ligne, Section, Tableau,
@@ -1387,7 +1386,7 @@ fn provision_d_une_annee_importee(
         for &mois in importes.iter().filter(|x| **x >= du.mois_civil() && **x <= au.mois_civil()) {
             for q in lecture.paies(mois)?.iter().filter_map(engagement::etats::PaieDuMois::importee).filter(|q| q.salarie.id == *cle) {
                 let Some(brut) = q.brut else { return Ok(None) };
-                total += brut;
+                total += brut.montant();
             }
         }
         Ok(Some((total, premier_importe <= du.mois_civil())))
@@ -1456,7 +1455,7 @@ fn provision_d_une_annee_importee(
         }
         let dit = sa_reprise.and_then(|r| r.salaire_du_mois.dite()).copied();
         let salaire = match dit {
-            Some(s) => Some(s),
+            Some(s) => Some(Brut::dit(s)),
             None => engagement::conges::salaire_a_la_reprise(ctx, &cle, &lendemain).map_err(|x| x.reclasser(Classe::Refuse))?,
         };
         let Some(salaire) = salaire else {
@@ -1619,11 +1618,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     // NE PAS SAVOIR N'EST PAS UNE ERREUR : l'etat le dit, et dit quoi repondre.
     let jour = annee.premier_jour();
     let bar = ctx.bareme(&jour)?;
-    // Les plafonds de la franchise, que la conclusion nomme : ceux du bareme de l'annee.
-    let plafonds = crate::taxe_sur_les_salaires::plafonds_franchise(Some(&*bar));
+    // Les plafonds de la franchise, que la conclusion nomme : ceux de l'annee.
+    let calculs = droit::grammaire::calculs()?;
+    let plafonds = calculs.mesures.franchise_de_tva.au(jour);
     // La fiche telle qu'elle est au 31 decembre de l'annee : celle qu'`exports-periodes` lit pour proposer l'etat.
     let fin = annee.dernier_jour();
-    let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), plafonds)?;
+    let regime = crate::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(&ctx.entreprise_au(&fin), Some(plafonds))?;
     let p = Periode::nouvelle(ctx, d, None, Some(annee), false, true)?;
     let mut avert: Vec<String> = Vec::new();
     use crate::taxe_sur_les_salaires::Decision;
@@ -1643,11 +1643,10 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let calculs = droit::grammaire::calculs()?;
     let taxe_lue = &calculs.taxe_sur_les_salaires;
     let majores = taxe_lue.taux_majores(annee.premier_jour())?;
-    let abattement = taxe_lue.abattement(annee.premier_jour())?;
     let zero = Montant::ZERO;
     // cle -> (salarie, brut, base, mois) dans l'ordre d'insertion
     let mut ordre: Vec<String> = Vec::new();
-    let mut par: BTreeMap<String, (String, Montant, Montant, BTreeSet<Mois>)> = BTreeMap::new();
+    let mut par: BTreeMap<String, (String, Brut, Montant, BTreeSet<Mois>)> = BTreeMap::new();
     // Un mois qui ne se charge pas, une paie importee que l'etat ne compte pas (ni ses pieces ni la compagnie ne disent son
     // brut) : le total est alors incomplet, et, la ou un montant se calcule (une part taxee dite), le calcul comme sa
     // conclusion le redisent.
@@ -1655,7 +1654,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let compagnie = &engagement::variables::variables_de_la_compagnie(&ctx.lu);
     for m in p.mois.clone() {
         // (cle, nom du salarie, brut, assiette) de chaque paie que l'etat compte.
-        let mut comptees: Vec<(String, String, Montant, Montant)> = Vec::new();
+        let mut comptees: Vec<(String, String, Brut, Montant)> = Vec::new();
         let paies = match engagement::etats::verses_du_mois(ctx, compagnie, m, &d.departs, &d.porteurs) {
             Ok(engagement::etats::VersesDuMois { paies, de_cote }) => {
                 for dc in de_cote {
@@ -1721,7 +1720,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         for (cle, nom, brut, base) in comptees {
             if !par.contains_key(&cle) {
                 ordre.push(cle.clone());
-                par.insert(cle.clone(), (nom, zero, zero, BTreeSet::new()));
+                par.insert(cle.clone(), (nom, Brut::ZERO, zero, BTreeSet::new()));
             }
             let x = par.get_mut(&cle).expect("insere");
             x.1 += brut;
@@ -1742,47 +1741,28 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let m2 = droit::regles::cotisation(au_dela_2, majores.second.taux)?;
         let taxe = normal + m1 + m2;
         let mut l = Ligne::nouvelle();
-        l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).montant(C::Brut, *brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
+        l.t(C::Salarie, nom.clone()).compte(C::NombreDeMois, mois.len()).de_la_paie(*brut).montant(C::BaseDeLaTaxe, b).montant(C::TauxNormal, normal).montant(C::MajorationUn, m1).montant(C::MajorationDeux, m2).montant(C::Taxe, taxe);
         brute += taxe;
         lignes.push(l);
     }
+    let mut a_lire: Vec<AvertissementSitue> = Vec::new();
+    // Les textes dont le compte de cette annee s'est servi, et eux seuls.
+    let mut suivis: Vec<&'static str> = Vec::new();
     if let Some(pct_a) = part {
-        let due = droit::regles::due_au_fisc(brute.fois_taux(pct_a))?;
+        use droit::regles_typees as typees;
         let incomplet = ecartees;
-        let mut etapes = vec![format!(
-            "taxe brute {} × {} % taxés = {}",
-            euros(brute),
-            socle::texte::virgule(pct_a),
-            euros(due)
-        )];
-        let mut net;
-        match taxe_lue.allegement(due) {
-            Allegement::Franchise => {
-                net = zero;
-                let rien = if incomplet { "" } else { " — rien à payer" };
-                etapes.push(format!("franchise : {} n'excède pas {}{}", euros(due), euros(taxe_lue.franchise), rien));
-            }
-            Allegement::Decote(decote) => {
-                let decote = droit::regles::due_au_fisc(decote)?;
-                net = due - decote;
-                etapes.push(format!(
-                    "décote : ({} − {}) × {} = {}, reste {}",
-                    euros(taxe_lue.limite_de_la_decote),
-                    euros(due),
-                    taxe_lue.part_de_la_decote,
-                    euros(decote),
-                    euros(net)
-                ));
-            }
-            Allegement::Aucun => net = due,
-        }
-        if regime.association && net > zero {
-            let reste = net - abattement.montant;
-            let reste = if reste > zero { reste } else { zero };
-            etapes.push(format!("abattement des associations : {}, reste {}", euros(abattement.montant), euros(reste)));
-            net = reste;
-        }
-        etapes.push(format!("taxe nette due : {}", euros(net)));
+        let (net, compte) = typees::taxe_sur_les_salaires_exigible(
+            typees::AnneeDeLaTaxe(annee),
+            typees::EmployeurDeLArticle1679A(regime.association),
+            typees::RapportDAssujettissement(pct_a),
+            typees::Calcule::par_la_paie(brute),
+        )?;
+        suivis.extend(compte.etapes.iter().map(|e| e.selon.1));
+        let etapes: Vec<String> = compte.etapes.iter().filter(|e| !e.sans_effet).map(|e| format!("{} : {}", e.nom, e.dit)).collect();
+        a_lire.extend(compte.perimees.into_iter().map(|p| AvertissementSitue {
+            lire: vec![(p.nom, p.lien).into(), p.selon.into()],
+            ..AvertissementSitue::sans_case(format!("Un texte de la taxe sur les salaires n'est plus à jour depuis le {} ; il s'applique tant que le nouveau n'est pas arrivé.", p.depuis.jj_mm_aaaa()))
+        }));
         let sans = if incomplet { ", sans ce qui est écarté ci-dessus" } else { "" };
         avert.push(format!("Calcul {}{} : {}.", annee, sans, etapes.join(" ; ")));
         if incomplet {
@@ -1811,11 +1791,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     let mut t = Tableau::nouveau(EtatDExport::TaxeSurLesSalaires, format!("Taxe sur les salaires {}", annee), p.libelle.clone());
     t.mois = p.mois.clone();
     t.avertissements = avert;
+    t.a_completer = a_lire;
     t.sections = vec![Section::nouvelle("", lignes)];
     t.colonnes = vec![
         C::Salarie.colonne(),
         C::NombreDeMois.colonne(),
-        C::Brut.colonne(),
+        C::DeLaNotion(socle::grandeurs::Notion::Brut).colonne(),
         C::BaseDeLaTaxe.colonne(),
         C::TauxNormal.titree(format!("{} %", socle::texte::virgule(taxe_lue.taux))),
         C::MajorationUn.titree(titre(majores.premier)),
@@ -1826,9 +1807,13 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
         .selon(&regle.hors_de_la_taxe.source)
         .selon(&regle.rapport_reduit.source)
-        .selon(&droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires.source)
-        .selon(&textes.abattement_des_associations);
-    for source in taxe_lue.sources().chain([&majores.source, &abattement.source]) {
+        .selon(&droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires.source);
+    for source in textes.liquidation_de_la_taxe_sur_les_salaires.source.sources() {
+        if suivis.contains(&source.page().texte()) {
+            t.sources = t.sources.selon(source);
+        }
+    }
+    for source in taxe_lue.sources().chain([&majores.source]) {
         t.sources = t.sources.selon(source);
     }
     finir(ctx, &mut t, Some(&p), "taxe-sur-les-salaires", d.format,false)?;

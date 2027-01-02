@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 
 use socle::date::{Jour, PeriodeOuverte};
 use socle::echec::R;
-use socle::grandeurs::{Kilometres, Montant};
+use socle::grandeurs::{Brut, ImpotPreleve, Kilometres, Montant, NetImposable};
 
 use crate::calcul::Paie;
 
@@ -67,26 +67,28 @@ pub struct ApportALAnnee {
 #[serde(deny_unknown_fields)]
 pub struct Impose {
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
-    pub net_imposable: Option<Montant>,
+    pub net_imposable: Option<NetImposable>,
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
-    pub impot: Option<Montant>,
+    pub impot: Option<ImpotPreleve>,
 }
 
 impl Impose {
-    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(Montant::ZERO), impot: Some(Montant::ZERO) };
+    pub(crate) const RIEN: Impose = Impose { net_imposable: Some(NetImposable::ZERO), impot: Some(ImpotPreleve::ZERO) };
     pub(crate) const NON_DIT: Impose = Impose { net_imposable: None, impot: None };
 
     pub(crate) fn plus(self, autre: Impose) -> Impose {
-        let somme = |a: Option<Montant>, b: Option<Montant>| Some(a? + b?);
+        fn somme<N: std::ops::Add<Output = N>>(a: Option<N>, b: Option<N>) -> Option<N> {
+            Some(a? + b?)
+        }
         Impose { net_imposable: somme(self.net_imposable, autre.net_imposable), impot: somme(self.impot, autre.impot) }
     }
 
-    pub(crate) fn d_une_paie(net_imposable: Montant, rappels: &[crate::rappel::RappelCotise], pas: Option<&droit::pas::Versement>) -> Impose {
+    pub(crate) fn d_une_paie(net_imposable: NetImposable, rappels: &[crate::rappel::RappelCotise], pas: Option<&droit::pas::Versement>) -> Impose {
         let net_imposable = net_imposable + crate::rappel::RappelCotise::net_imposable_de(rappels);
         let impot = match pas {
             Some(v) => Some(v.impot_retenu()),
             // Un mois sans paie n'a pas de prelevement.
-            None => net_imposable.est_nul().then_some(Montant::ZERO),
+            None => net_imposable.est_nul().then_some(ImpotPreleve::ZERO),
         };
         Impose { net_imposable: Some(net_imposable), impot }
     }
@@ -178,7 +180,7 @@ impl EcritALaLimite {
     /// deduction forfaitaire specifique), sans ce qu'elle a reintegre (§ 100 : « la part des contributions de l'employeur
     /// [...] qui excède les limites de l'exclusion d'assiette » n'est pas prise en compte).
     fn d_une_part(
-        lignes: &[crate::calcul::LigneCotisation], brut: Montant, bases: &std::collections::BTreeMap<droit::assiette::Assiette, crate::calcul::BaseDeCotisation>,
+        lignes: &[crate::calcul::LigneCotisation], brut: Brut, bases: &std::collections::BTreeMap<droit::assiette::Assiette, crate::calcul::BaseDeCotisation>,
         sous_dfs: bool, reintegree: Montant,
     ) -> R<EcritALaLimite> {
         let remuneration = match sous_dfs {
@@ -186,7 +188,7 @@ impl EcritALaLimite {
                 let a = droit::assiette::Assiette::BrutDfs;
                 bases.get(&a).ok_or_else(|| socle::echec::paie_illisible(a.nom()))?.en_euros(a)? - reintegree
             }
-            false => brut,
+            false => brut.montant(),
         };
         Ok(EcritALaLimite { parts: vec![lignes.to_vec()], remuneration, reintegree })
     }

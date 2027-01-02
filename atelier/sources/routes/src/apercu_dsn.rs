@@ -27,7 +27,7 @@ use envois::etats;
 use socle::echec::{Echec, R};
 use socle::mode::Mode;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant};
+use socle::grandeurs::{Cachets, Heures, Jours};
 
 use crate::depots::lire_octets;
 use socle::fichiers::NomDeFichier;
@@ -73,7 +73,7 @@ fn ecarts_a_la_paie(p: &Paie, m: &Mesures, c: &ContratDeclare) -> R<Vec<String>>
     // deux decimales.
     let brut = declarations::dsn::brut_du_51(p)?.au_centime();
     let dit = socle::grandeurs::ecrit::norme::montant;
-    match m.brut.map(Montant::au_centime) {
+    match m.brut.map(|b| b.montant().au_centime()) {
         Some(f) if f == brut => {}
         Some(f) => ecarts.push(format!("brut : la paie dit {}, le fichier {}", dit(brut), dit(f))),
         None => ecarts.push(format!("brut : la paie dit {}, le fichier n'en déclare pas", dit(brut))),

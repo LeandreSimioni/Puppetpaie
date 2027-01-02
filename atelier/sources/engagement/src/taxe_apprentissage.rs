@@ -123,7 +123,7 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         let mut masse = Montant::ZERO;
         for p in &ici {
             for e in p.elementaires() {
-                occupe |= e.engagement.en_apprentissage()?;
+                occupe |= e.engagement.en_apprentissage()?.vraie();
                 masse += remuneration_cotisee(e)?;
             }
             for r in &p.rappels {
@@ -139,8 +139,8 @@ impl<'c> MoisExoneresDeTaxe<'c> {
         if !occupe {
             return Ok(Decision::Due);
         }
-        let smic = droit::contrat_d_apprentissage::smic_mensuel(ctx.smic(&avant.dernier_jour())?)?;
-        Ok(match droit::grammaire::calculs()?.mesures.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| fois.le_montant(smic)).retient(masse) {
+        let smic = droit::contrat_d_apprentissage::smic_mensuel(droit::contexte::smic(&avant.dernier_jour())?)?;
+        Ok(match droit::grammaire::calculs()?.mesures.exoneration_de_la_taxe_d_apprentissage.smic_mensuels.reportee(|fois| fois.le_montant(smic.montant())).retient(masse) {
             true => Decision::Exoneree,
             false => Decision::Due,
         })

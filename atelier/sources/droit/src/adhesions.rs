@@ -3,7 +3,7 @@
 //! Thalie Sante des intermittents, par exemple, n'existe qu'a partir du 01/01/2026 : la fiche de parametrage Audiens
 //! version 139 le dit (`ParametresContrats DateDebutValidite="01012026"`, contrat `TSINTERMITTENTS` ;
 //! `atelier/reference/fiches-parametrage/audiens-2025-12-13-fiche139-expurgee.xml`, l. 305-307), et
-//! `logiciel/donnees/organismes-base.json` le porte (`depuis`).
+//! `logiciel/donnees/organismes-base.json` l'y lit (`datee`).
 //!
 //! UN SEUL CRITERE, partout : un contrat vaut pour une periode qu'il couvre, au moins un jour. Le calcul et la DSN
 //! d'un mois ne lisent que ceux-la, une affiliation (bloc S21.G00.70) ne rattache qu'a eux, et la Configuration ne
@@ -30,7 +30,6 @@ pub fn en_vigueur(depuis: Option<Jour>, jusqu_a: Option<Jour>, p: &Periode) -> b
 regles! {
     /// `casc-svp-base.json`, entier : la CASC-SVP de la 3090, ce que la DSN en declare et sa regularisation hors DSN.
     pub struct CascSvp {
-        pub taux: Vec<TauxCasc>,
         pub dsn: CascDsn,
         pub regularisation: RegularisationCasc,
     }
@@ -39,18 +38,12 @@ regles! {
     }
 }
 
-regle! {
-    pub struct TauxCasc {
-        pub depuis: socle::mois::Annee,
-        pub taux: Taux,
-    }
-}
-
-impl TauxCasc {
-    pub fn de(taux: &[TauxCasc], an: socle::mois::Annee) -> Option<Taux> {
-        taux.iter().filter(|t| t.depuis <= an).max_by_key(|t| t.depuis).map(|t| t.taux)
-    }
-
+/// LE TAUX DE LA CASC-SVP ce jour-la ; `None` : aucun texte ne le dit.
+pub fn taux_de_la_casc(jour: Jour) -> R<Option<Taux>> {
+    const ACTIVITES_SOCIALES: crate::mots::NomDeCotisation = crate::mots::NomDeCotisation::du_moteur("activites_sociales");
+    const DE_LA_3090: crate::mots::NomDeDefinition = crate::mots::NomDeDefinition::du_moteur("de_la_3090");
+    let designee = crate::grammaire::PartDesignee { pour: None, colonne: None, sur: None, qui: None, prelevee_au: None };
+    Ok(crate::grammaire::calculs()?.taux(&ACTIVITES_SOCIALES, &DE_LA_3090, designee, jour)?.map(|t| t.taux()))
 }
 
 regle! {
@@ -74,7 +67,6 @@ regle! {
     pub struct CascDsn {
         pub contrat: crate::organismes::ReferenceDeContrat,
         pub organisme: crate::organismes::IdentifiantDOrganisme,
-        pub depuis: Jour,
     }
     designe {
         pub identifiant: crate::organismes::ReferenceDAdhesion,
@@ -82,10 +74,17 @@ regle! {
     }
 }
 
+impl CascDsn {
+    /// Le mois depuis lequel la DSN la porte.
+    pub fn depuis(&self) -> R<socle::mois::Mois> {
+        self.source.jour().map(|j| j.mois_civil()).ok_or_else(|| socle::fichiers::absent("le jour depuis lequel la DSN porte la CASC-SVP"))
+    }
+}
+
 /// LA LECTURE DE `casc-svp-base.json`, rangé dans le programme, la seule, une fois par processus.
 pub fn casc_svp_base() -> R<Arc<CascSvp>> {
     static CACHE: OnceLock<Arc<CascSvp>> = OnceLock::new();
-    socle::forme::livree(&CACHE, crate::donnee!("casc-svp-base.json"), socle::du_logiciel!("La table livrée de la CASC-SVP ne se lit pas."), Ok)
+    socle::forme::livree(&CACHE, crate::donnee!("casc-svp-base.json"), socle::du_logiciel!("La table livrée de la CASC-SVP ne se lit pas."), |lue: CascSvp| lue.dsn.depuis().map(|_| lue))
 }
 
 /// L'ADHESION CASC-SVP d'une compagnie de la 3090 qui n'en est pas exemptee (`bareme::casc_exemptee`), ou `None`.

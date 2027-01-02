@@ -21,7 +21,7 @@ sociale, texte `artistes-1975`), et déposés à côté.
   jours de la période pendant laquelle les personnes sont employées. » C'est le prorata calendaire de `plafond.rs`.
 - **D. 242-17 à D. 242-19** : valeurs journalière (IV de D. 242-17) et horaire (D. 242-19 : « la valeur horaire est
   égale à la valeur mensuelle multipliée par 12 et divisée par le nombre d'heures annuelles de travail »), arrondies à
-  l'euro. Le plafond horaire 2026 (30 €) est dans `logiciel/donnees/bareme.json`, `plafond_securite_sociale`.
+  l'euro. Le plafond horaire 2026 (30 €) se calcule du plafond mensuel (`mesures.autres_plafonds` du vocabulaire).
 
 ### Arrêté du 24 janvier 1975 (`../arrete-1975-artistes-du-spectacle/`, JORFTEXT000000310494, relevé LEGI du 10/10/2026)
 

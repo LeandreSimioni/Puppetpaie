@@ -1266,9 +1266,7 @@ fois l'embauche commencée.
    (nature 34) : le relevé l'archive et l'ouverture le rappelle.
 
    **Si vous éditez le socle** (c'est notre cas, pas celui d'une compagnie) :
-   partir du précédent — SMIC horaire, taux de cotisations, **plafond de
-   Sécurité sociale** (`plafond_securite_sociale`, table des paramètres du
-   BOSS), taux de la déduction forfaitaire, paramètres de la réduction
+   partir du précédent — taux de cotisations, taux de la déduction forfaitaire, paramètres de la réduction
    générale. Un taux qui change en cours d'année s'écrit
    daté : `[{"depuis": "2027-01-01", "valeur": …}, {"depuis": "2027-07-01",
    "valeur": …}]`.

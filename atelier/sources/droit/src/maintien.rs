@@ -2,6 +2,7 @@ use crate::avis::{Raison, Selon};
 use crate::dit;
 use crate::natures::Nature;
 use crate::clauses;
+use socle::conditions::AvecSubrogation;
 use socle::date::{Anciennete, Duree, EnJours, EnMois};
 use socle::echec::R;
 use socle::grandeurs::{Coefficient, Taux};
@@ -170,7 +171,7 @@ pub struct MaintienDeSalaire {
     pub tranches: Vec<Tranche>,
     /// « un montant total superieur a la remuneration nette qu'il aurait effectivement percue » est exclu.
     pub plafond_net: bool,
-    pub subrogation: bool,
+    pub subrogation: AvecSubrogation,
     pub deja_indemnises: Option<JoursDejaIndemnises>,
     pub selon: Selon,
 }
@@ -249,7 +250,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
                 carence: Duree::NULLE,
                 tranches: vec![Tranche { duree: DureeDUneTranche::PendantLeConge, taux: PartMaintenue::Entier(Entier::Entier) }],
                 plafond_net: false,
-                subrogation: true,
+                subrogation: AvecSubrogation::si(true),
                 deja_indemnises: None,
                 selon: Selon::from(deuil),
             }));
@@ -261,7 +262,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         return Ok(Droit::PasDu(refus));
     }
     let selon = section.tranches.iter().fold(Selon::from(&section.droit.source).avec(&section.carence.source), |s, t| s.avec(&t.source)).avec(&section.allongement.source);
-    let carence = crate::permanents::jours_de_carence(origine.professionnelle(), origine == Origine::Trajet)?;
+    let carence = crate::permanents::jours_de_carence(origine)?;
     let tranches = crate::permanents::duree_du_maintien(anciennete)?;
     Ok(Droit::Du(MaintienDeSalaire {
         texte: "la loi".into(),
@@ -269,7 +270,7 @@ pub fn legal(nature: &Nature, anciennete: Anciennete, origine: Origine) -> R<Dro
         carence,
         tranches,
         plafond_net: false,
-        subrogation: false,
+        subrogation: AvecSubrogation::si(false),
         deja_indemnises: Some(JoursDejaIndemnises::AvantLaPaie(crate::grammaire::calculs()?.mesures.indemnites_deja_percues.durant)),
         selon,
     }))
@@ -322,7 +323,7 @@ pub fn conventionnel(idcc: Option<&crate::fiche::Idcc>, anciennete: Anciennete, 
         },
         tranches,
         plafond_net: m.plafond_net.is_some(),
-        subrogation: m.subrogation.is_some(),
+        subrogation: AvecSubrogation::si(m.subrogation.is_some()),
         deja_indemnises: m.deja_indemnises.as_ref().map(JoursDejaIndemnises::de).transpose()?,
         selon,
     })))

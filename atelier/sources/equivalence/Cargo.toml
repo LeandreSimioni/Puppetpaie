@@ -1,0 +1,17 @@
+[lints]
+workspace = true
+
+[package]
+name = "equivalence"
+version = "0.1.0"
+edition = "2021"
+description = "Le francais type et le code Rust, l'un pour l'autre, dans les deux sens (atelier/docs/COMPILATEUR.md). Il n'interprete rien et ne lit aucun texte de loi."
+license = "EUPL-1.2"
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+# Le Rust d'une formule, lu par la grammaire de Rust.
+syn = { version = "2", features = ["full"] }
+quote = "1"

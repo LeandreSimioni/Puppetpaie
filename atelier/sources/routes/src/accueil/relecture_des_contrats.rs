@@ -45,7 +45,7 @@ use import::contrat_lu::{ContratImprime, LecteurDeContrats, TravailImprime};
 use socle::date::{Jour, Periode};
 use socle::echec::{Classe, R};
 use socle::fichiers::NomDeFichier;
-use socle::grandeurs::{Cachets, Montant, MontantUnitaire, ParUnite, Unites};
+use socle::grandeurs::{Brut, Cachets, Montant, MontantUnitaire, ParUnite, Unites};
 use socle::mois::Mois;
 use socle::texte::{euros, euros_du_taux};
 
@@ -698,8 +698,8 @@ fn relire(
     }
     // Le brut se partage quand le contrat n'imprime qu'une sorte de travail, toutes lignes comprises, lue entiere, et pas
     // son prix.
-    let partage: Option<(Montant, MontantUnitaire)> = match (c.lu.travail.as_slice(), c.lu.brut) {
-        ([t], Some(brut)) if t.declaree && t.prix.is_none() && t.quantite.is_ok() => t.quantite.ok().and_then(|q| q.prix_de_chacune(brut)).map(|prix| (brut, prix.dans_sa_case())),
+    let partage: Option<(Brut, MontantUnitaire)> = match (c.lu.travail.as_slice(), c.lu.brut) {
+        ([t], Some(brut)) if t.declaree && t.prix.is_none() && t.quantite.is_ok() => t.quantite.ok().and_then(|q| q.prix_de_chacune(brut.montant())).map(|prix| (brut, prix.dans_sa_case())),
         _ => None,
     };
     let prix_de = |t: &TravailImprime| -> Option<MontantUnitaire> {
@@ -825,8 +825,7 @@ fn relire(
         demande = Some(ManqueAuContrat::MetierHorsDeLaGrille);
     }
     let pourquoi_d_une_piece = compare.manques.iter().find(|(r, _)| r.is_none()).map(|(_, m)| *m);
-    let lu_pour = LuPour::Contrat { catalogues: &catalogues, idcc: &idcc, jour };
-    let smic = lu_pour.smic(&jour)?;
+    let smic = droit::contexte::smic_au(&jour)?;
     let mut lignes = Vec::new();
     let mut manque_total = Montant::ZERO;
     for t in &travail {
@@ -850,7 +849,7 @@ fn relire(
         };
         // Le SMIC par-dessus le minimum d'une ligne horaire, comme l'aide le met.
         let par_dessus = match smic {
-            Some(s) => engagement::minima::smic_par_dessus(m.minimum, s).map(ParUnite::Heure),
+            Some(s) => engagement::minima::smic_par_dessus(m.minimum, s).map(|s| ParUnite::Heure(s.montant())),
             None => None,
         };
         let (minimum, quel) = match par_dessus {

@@ -1930,7 +1930,7 @@ impl<'a> LigneLue<'a> {
                 repris_dit: repris_dit(v),
                 numero_dit: numero_dit(v),
                 validee_dit: v.valide.map(|q| format!("validée le {}", q.dit())),
-                net_paye_dit: super::mois::NET_PAYE,
+                net_paye_dit: socle::grandeurs::Notion::NetApresImpot.nom(),
                 voir: GesteDUneLigne { route: Route::Apercu, charge, libelle: "Voir l'engagement" },
                 copier: GesteDUneLigne { route: Route::CopierEngagement, charge, libelle: "Copier l'engagement" },
             };
@@ -2831,7 +2831,7 @@ impl<'a> Moteur<'a> {
             if !p.engagement.sans_paie() {
                 pieces.push("bulletin");
             }
-            if matches!(place, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier) && p.declaree_a_la_caisse_des_conges()? {
+            if matches!(place, engagement::PlaceDuMois::Seul | engagement::PlaceDuMois::Dernier) && p.declaree_a_la_caisse_des_conges()?.vraie() {
                 pieces.push("certificat_cs");
             }
             if documents::aer::due(p)? {
@@ -2887,7 +2887,7 @@ impl<'a> Moteur<'a> {
                 (signature.fait, signature.par) = contrat_parti_en_saisie(departs, &cle, n);
             }
             // UN CDI EN COURS N'A PAS D'ETAT DE CONTRAT MENSUEL.
-            if nat.mensuelle() && nat.duree_indeterminee && matches!(place, engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu) {
+            if nat.mensuelle() && nat.duree_indeterminee.vraie() && matches!(place, engagement::PlaceDuMois::Dernier | engagement::PlaceDuMois::Milieu) {
                 let signe_en = match signature.recu {
                     Some(r) => r.jour_de_paris().mois_civil(),
                     None => depuis,

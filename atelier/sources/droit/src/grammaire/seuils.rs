@@ -86,7 +86,6 @@ pub struct Effectifs {
     pub paie_d_un_apprenti: SeuilDEffectif,
     pub forfait_social: SeuilDEffectif,
     pub comite: ComiteSocialEtEconomique,
-    pub deduction_des_heures_supplementaires: SeuilDEffectif,
     pub travailleurs_handicapes: SeuilDEffectif,
     pub echeance_de_la_dsn: EcheanceDeLaDsn,
     pub hors_de_la_casc: SeuilDEffectif,
@@ -131,7 +130,7 @@ impl Calculs {
     }
 }
 
-const TAXE_D_APPRENTISSAGE: NomDeCotisation = NomDeCotisation::du_moteur("taxe_d_apprentissage");
+pub(super) const TAXE_D_APPRENTISSAGE: NomDeCotisation = NomDeCotisation::du_moteur("taxe_d_apprentissage");
 const ACTIVITES_SOCIALES: NomDeCotisation = NomDeCotisation::du_moteur("activites_sociales");
 
 impl Lecteur<'_> {
@@ -142,7 +141,6 @@ impl Lecteur<'_> {
         let mut seuil = |textes: &Fondement, objet: Objet, conditions: &[Cas], du_a_partir: bool| self.seuil(textes, objet, conditions, du_a_partir, &mut formules);
         let paie_d_un_apprenti = seuil(&t.paie_d_un_apprenti, Objet::Cotisation(TAXE_D_APPRENTISSAGE), &[Cas::Apprenti], true)?.0;
         let forfait_social = seuil(&t.forfait_social, Objet::Mot(M::PrevoyanceComplementaire), &[], true)?.0;
-        let deduction_des_heures_supplementaires = seuil(&t.deduction_des_heures_supplementaires, Objet::Mot(M::DeductionDesHeuresSupplementaires), &[Cas::DuChampDeLaReduction], true)?.0;
         let travailleurs_handicapes = seuil(&t.travailleurs_handicapes, Objet::Mot(M::EmploiDesTravailleursHandicapes), &[], true)?.0;
         let effort_de_construction = seuil(&t.effort_de_construction, Objet::Mot(M::EffortDeConstruction), &[Cas::AssujettiALaTaxeSurLesSalaires], true)?.0;
         let hors_de_la_casc = seuil(&t.hors_de_la_casc, Objet::Mot(M::DispositifDActivitesSociales), &[Cas::AvecUnCse, Cas::VerseAutantAuxActivites], false)?.0;
@@ -175,7 +173,7 @@ impl Lecteur<'_> {
             echeance_de_la_dsn.jour.a_ecrire(),
             echeance_de_la_dsn.jour_sinon.a_ecrire()
         ));
-        Ok(Effectifs { franchissement, paie_d_un_apprenti, forfait_social, comite, deduction_des_heures_supplementaires, travailleurs_handicapes, echeance_de_la_dsn, hors_de_la_casc, effort_de_construction, formules })
+        Ok(Effectifs { franchissement, paie_d_un_apprenti, forfait_social, comite, travailleurs_handicapes, echeance_de_la_dsn, hors_de_la_casc, effort_de_construction, formules })
     }
 
     /// LE SEUIL QUE TOUS CES TEXTES DISENT de cet objet, et la duree pendant laquelle il se tient. Le calcul connait les

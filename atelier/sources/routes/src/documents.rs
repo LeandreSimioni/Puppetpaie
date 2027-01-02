@@ -481,7 +481,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
     use socle::ecran::{ColonneRendue, RangeeRendue, SorteDeRangee};
     use socle::grandeurs::Montant;
     let pile = engagement::calcul::pile_de_la_paie(ctx, p)?;
-    let annee = p.engagement.periode_payee()?.fin().annee();
+    let jour = p.engagement.periode_payee()?.fin();
     let du_contrat = engagement::calcul::garanties_de_prevoyance(ctx, p)?.into_iter().chain([droit::forme_bareme::MUTUELLE]).collect::<Vec<_>>();
     let euros = |m: Montant| (!m.est_nul()).then(|| socle::texte::euros(m));
     let taux = |t: socle::grandeurs::Taux| format!("{} %", socle::texte::taux_au_millieme(t));
@@ -510,7 +510,7 @@ pub(crate) fn bulletin_en_clair(ctx: &Contexte, p: &engagement::calcul::Paie, im
     // autre convention se dit tel. Ses mots, et chaque texte a ouvrir.
     let fondee = |rangee: RangeeRendue, f: &droit::source::Fondement| {
         let lus = f.pour_la_convention(ctx.entreprise.idcc.dite());
-        let sources = droit::source::Source::de_l_annee(lus.sources(), annee);
+        let sources = droit::source::Source::du_jour(lus.sources(), jour);
         let textes = sources.iter().map(|s| s.recopie()).collect::<Vec<_>>().join("\n");
         let dit = match lus {
             droit::source::PassagesLus::SesTextes(_) => textes,

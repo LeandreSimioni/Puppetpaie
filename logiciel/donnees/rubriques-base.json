@@ -796,7 +796,7 @@
         }
       },
       "part_perdue_aux_conges_spectacles": {
-        "part": 0.8,
+        "oui": true,
         "source": {
           "fichier": "atelier/reference/sources/audiens-dsn/audiens-fiche-pratique-arret-de-travail-conges-spectacles-202504.txt",
           "emetteur": "audiens",

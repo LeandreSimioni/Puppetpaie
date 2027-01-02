@@ -1,0 +1,19 @@
+[lints]
+workspace = true
+
+[package]
+name = "compilateur"
+version = "0.1.0"
+edition = "2021"
+description = "Le compilateur des textes : une phrase entre, une regle entiere en sort (atelier/docs/COMPILATEUR.md). Ses mots et ses liens sont dans `langue/` ; il ne connait aucun sujet de paie."
+license = "EUPL-1.2"
+publish = false
+
+[dependencies]
+serde = { workspace = true }
+serde_json = { workspace = true }
+rust_decimal = { workspace = true }
+# Les articles officiels, tels que leurs fichiers les portent.
+officiel = { path = "../officiel" }
+# Les jours du calendrier.
+socle = { path = "../socle" }

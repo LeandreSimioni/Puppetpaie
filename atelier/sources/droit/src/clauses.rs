@@ -6,13 +6,14 @@ use crate::minima::CleDeGrille;
 use crate::natures::MotifDeRupture;
 use crate::mois_de_salaire::{Bareme, ParAnnee};
 use crate::permanents::{Fondee, ParMotif, TrancheDePreavis};
-use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
+use socle::conditions::{DureeIndeterminee, MotifEconomique};
+use socle::date::{Age, Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use crate::source::{regle, regles};
 use socle::anciennetes::{Anciennetes, HeuresDeLaSemaine};
 use socle::valeur_de_texte::{Ages, Borne, FractionDeTexte, Mots, Rang};
 use socle::forme::AuMoinsUn;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, NombreDeMois, Par, Taux};
+use socle::grandeurs::{Coefficient, Heures, Jours, MoisDeSalaire, Montant, NombreDeMois, Par, SalaireDeReferenceDeLaRupture, Taux};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -143,8 +144,8 @@ regle! {
 /// l'accord de sa convention la lie (`applique`, la case de sa fiche) : celui que l'accord ecrit pour cet emploi.
 /// `None` : la compagnie ne le dit pas (la base reste le brut : Audiens, « À défaut, il convient d'appliquer la règle
 /// générale »), la convention n'a pas de plafond releve, ou l'accord n'ecrit pas de montant pour cet emploi.
-pub fn plafond_conges_spectacles(idcc: Option<&Idcc>, applique: Option<bool>, code: Option<&CodeEmploiFt>) -> R<Option<Par<Montant, Jours>>> {
-    if applique != Some(true) {
+pub fn plafond_conges_spectacles(idcc: Option<&Idcc>, applique: Option<socle::conditions::PlafondCongesSpectacles>, code: Option<&CodeEmploiFt>) -> R<Option<Par<Montant, Jours>>> {
+    if !crate::fiche::cochee(applique) {
         return Ok(None);
     }
     let (Some(conv), Some(code)) = (releve(idcc)?, code) else { return Ok(None) };
@@ -870,7 +871,7 @@ pub struct PreavisDit {
     pub selon: Selon,
 }
 
-pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, contrat: &Periode, motif: Option<MotifDeRupture>, age: Option<Anciennete>) -> R<PreavisDit> {
+pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>, contrat: &Periode, (motif, duree_indeterminee): (Option<MotifDeRupture>, DureeIndeterminee), age: Option<Age>) -> R<PreavisDit> {
     let anciennete = contrat.anciennete();
     let rien = |pourquoi: Detail, selon: Selon| PreavisDit { releve: true, duree: None, pourquoi: Some(pourquoi), selon };
     let par_la_loi_seule = |pourquoi: Detail, selon: Selon| PreavisDit { releve: false, ..rien(pourquoi, selon) };
@@ -886,7 +887,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
     };
     let hors = match motif.and_then(|m| sec.motifs_hors_preavis.as_ref().and_then(|l| l.get(&m))) {
         Some(raison) => Some(raison.clone()),
-        None => crate::permanents::raison_sans_preavis(motif, false)?,
+        None => crate::permanents::raison_sans_preavis(motif, duree_indeterminee)?,
     };
     if let Some(raison) = hors {
         return Ok(PreavisDit { releve: true, duree: Some(TempsDePreavis::AUCUN), pourquoi: Some(detail!("{}", raison.dit())), selon: (&raison).into() });
@@ -947,7 +948,7 @@ pub fn preavis(idcc: Option<&Idcc>, categorie: Option<&CategorieConventionnelle>
 // ----------------------------------------------- l'indemnite de licenciement
 /// La clause d'annexe qui s'applique a ce salarie, ou `None`. Le personnel technique de l'annexe I se lit sur la
 /// GRILLE du metier.
-fn clause_d_annexe<'l>(sec: &'l Licenciement, annexe: Option<AnnexeConvention>, prof: &Profil, economique: bool) -> Option<&'l ClauseDAnnexe> {
+fn clause_d_annexe<'l>(sec: &'l Licenciement, annexe: Option<AnnexeConvention>, prof: &Profil, economique: MotifEconomique) -> Option<&'l ClauseDAnnexe> {
     let par = sec.par_annexe.as_ref().zip(annexe).and_then(|(m, a)| m.get(&a))?;
     let cat = prof.categorie.as_ref();
     let choix = match (&par.cadre_de_direction, &par.technicien, &par.artiste) {
@@ -956,7 +957,7 @@ fn clause_d_annexe<'l>(sec: &'l Licenciement, annexe: Option<AnnexeConvention>, 
         (_, _, Some(c)) if cat == Some(&CategorieConventionnelle::Artiste) => Some(c),
         _ => None,
     };
-    choix.filter(|c| !(economique && c.economique_a_la_loi.is_some()))
+    choix.filter(|c| !(economique.vraie() && c.economique_a_la_loi.is_some()))
 }
 
 /// L'indemnite CONVENTIONNELLE de licenciement. `bas` et `haut` sont egaux quand le texte n'a qu'une lecture ; quand
@@ -996,8 +997,8 @@ impl MoisLus {
         MoisLus { lectures: vec![(Lecture::Convention, mois)], pourquoi: None, selon }
     }
 
-    fn en_montants(&self, reference: &mut dyn FnMut() -> R<Montant>) -> R<Vec<(Lecture, Montant)>> {
-        self.lectures.iter().map(|(l, mois)| Ok((*l, if *mois > MoisDeSalaire::ZERO { (reference()? * *mois)? } else { Montant::ZERO }))).collect()
+    fn en_montants(&self, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<Vec<(Lecture, Montant)>> {
+        self.lectures.iter().map(|(l, mois)| Ok((*l, if *mois > MoisDeSalaire::ZERO { (reference()?.montant() * *mois)? } else { Montant::ZERO }))).collect()
     }
 }
 
@@ -1026,7 +1027,7 @@ impl MajorationDAge {
 }
 
 impl Licenciement {
-    fn mois(&self, anciennete: Anciennete, economique: bool, age: Option<Anciennete>) -> Option<MoisLus> {
+    fn mois(&self, anciennete: Anciennete, economique: MotifEconomique, age: Option<Age>) -> Option<MoisLus> {
         if !self.anciennete.anciennete.atteintes(anciennete) {
             return None;
         }
@@ -1037,7 +1038,7 @@ impl Licenciement {
                 crate::mois_de_salaire::par_tranches([avant], anciennete)
             }
             None => {
-                let bareme = match self.economique.as_ref().filter(|_| economique) {
+                let bareme = match self.economique.as_ref().filter(|_| economique.vraie()) {
                     Some(e) => e,
                     None => &self.bareme,
                 };
@@ -1082,9 +1083,9 @@ pub fn indemnite_licenciement(
     annexe: Option<AnnexeConvention>,
     prof: &Profil,
     anciennete: Anciennete,
-    reference: &mut dyn FnMut() -> R<Montant>,
+    reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>,
     motif: Option<MotifDeRupture>,
-    age: Option<Anciennete>,
+    age: Option<Age>,
 ) -> R<Indemnite> {
     let t = table()?;
     let Some(conv) = t.convention(idcc) else {
@@ -1103,7 +1104,7 @@ pub fn indemnite_licenciement(
     if let Some(raison) = sans {
         return Ok(Indemnite::aucune(true, detail!("{}", raison.dit()), (&raison).into()));
     }
-    let economique = motif.is_some_and(|m| t.motifs_economiques.motifs.contains(&m));
+    let economique = MotifEconomique::si(motif.is_some_and(|m| t.motifs_economiques.motifs.contains(&m)));
     let annexe = clause_d_annexe(sec, annexe, prof, economique);
     let demandee = match annexe {
         Some(c) => c.anciennete.as_ref(),
@@ -1144,7 +1145,7 @@ impl Retraite {
     }
 }
 
-pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: Anciennete, age: Option<Anciennete>, reference: &mut dyn FnMut() -> R<Montant>) -> R<Retraite> {
+pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: Anciennete, age: Option<Age>, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<Retraite> {
     let t = table()?;
     let Some(conv) = t.convention(idcc) else {
         return Ok(Retraite::sans_montant(false, non_relevees(idcc), par_la_loi()?));
@@ -1182,8 +1183,8 @@ pub fn indemnite_de_retraite(idcc: Option<&Idcc>, section: Section, anciennete: 
 }
 
 impl Convention {
-    fn mois_de_retraite(&self, indemnite: &IndemniteDeRetraite, anciennete: Anciennete, age: Option<Anciennete>) -> R<MoisLus> {
-        let comme_le_licenciement = |renvoi: &Fondee, economique: bool| -> R<MoisLus> {
+    fn mois_de_retraite(&self, indemnite: &IndemniteDeRetraite, anciennete: Anciennete, age: Option<Age>) -> R<MoisLus> {
+        let comme_le_licenciement = |renvoi: &Fondee, economique: MotifEconomique| -> R<MoisLus> {
             let sec = self.indemnite_licenciement.as_ref().ok_or_else(|| manque("indemnite_licenciement"))?;
             let selon = Selon::from(&renvoi.source);
             Ok(match sec.mois(anciennete, economique, age) {
@@ -1193,8 +1194,8 @@ impl Convention {
         };
         match indemnite {
             IndemniteDeRetraite::Bareme(b) => Ok(MoisLus::seule(b.mois(anciennete), b.selon())),
-            IndemniteDeRetraite::CommeLeLicenciement(renvoi) => comme_le_licenciement(renvoi, false),
-            IndemniteDeRetraite::CommeLeLicenciementEconomique(renvoi) => comme_le_licenciement(renvoi, true),
+            IndemniteDeRetraite::CommeLeLicenciement(renvoi) => comme_le_licenciement(renvoi, MotifEconomique::si(false)),
+            IndemniteDeRetraite::CommeLeLicenciementEconomique(renvoi) => comme_le_licenciement(renvoi, MotifEconomique::si(true)),
             IndemniteDeRetraite::CommeLeDepart(renvoi) => {
                 let depart = self.depart_a_la_retraite.as_ref().ok_or_else(|| manque("depart_a_la_retraite"))?;
                 match &depart.indemnite {

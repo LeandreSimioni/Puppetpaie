@@ -105,9 +105,6 @@ mesures! {
     pub struct MoisDeDeclaration {
         pub mois: MoisDeLAnnee,
     }
-    pub struct MajorationDuChomage {
-        pub duree: Borne<Duree<EnMois>>,
-    }
     pub struct ContratCourt {
         pub duree: Borne<Duree<EnMois>>,
         pub abattement: FractionDeTexte,
@@ -503,21 +500,5 @@ impl<'a> Lecteur<'a> {
             x.posee::<JourDUneAnnee>(Rapport::Vaut).map(drop)
         })?;
         Ok(CessationDActivite { delai, source })
-    }
-
-    /// La duree du contrat que la majoration du chomage frappe, dans la phrase qui dit son taux.
-    pub(super) fn majoration_du_chomage(&self, formules: &mut Vec<String>) -> R<MajorationDuChomage> {
-        let chomage = crate::mots::NomDeCotisation::du_moteur("assurance_chomage");
-        let textes = self.mots.cotisations.get(&chomage).and_then(|c| c.taux.get(&crate::mots::NomDeDefinition::du_moteur("majoration_des_cddu"))).ok_or_else(|| socle::fichiers::absent("la majoration du chômage"))?;
-        for s in textes.sources() {
-            for lu in self.lire(s)? {
-                if let Lu::Cas(Cas::DUneDureeAuPlus(mois), true) = lu {
-                    let duree = mois.en_mois_entiers().map_err(|_| self.faute(s, "elle ne dit pas des mois entiers"))?;
-                    formules.push(format!("[majoration du chômage] ≤ {}", duree));
-                    return Ok(MajorationDuChomage { duree: Borne::au_plus(duree), source: textes.clone() });
-                }
-            }
-        }
-        Err(socle::fichiers::absent("la durée des contrats dont le chômage est majoré"))
     }
 }

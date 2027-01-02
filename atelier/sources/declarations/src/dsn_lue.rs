@@ -18,7 +18,7 @@ use droit::nature_declaration::NatureDeLaDeclaration;
 use droit::natures::{DispositifDePolitiquePublique, Fraction, IdentifiantDeDeclaration, ListeDeLaNorme, ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NumeroDOrdre, RubriqueDeLaNorme, TypeDActivite, TypeDeRemuneration, UniteDeMesure, VersionDeLaNorme};
 use droit::type_taux_pas::TypeDeTauxPas;
 use droit::pas::TauxDePas;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, Taux};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, Montant, NetDeclareEnDsn, NetImposable, Taux};
 use droit::organismes::IdentifiantDOrganisme;
 use droit::type_declaration::TypeDeLaDeclaration;
 use engagement::importe::Nets;
@@ -593,7 +593,7 @@ pub struct Adhesion {
 /// type 01).
 #[derive(Clone, Debug)]
 pub struct Mesures {
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Les remunerations de type 010 qui disent leur montant, chacune avec sa periode (51.001, .002).
     salaires_de_base: Vec<Remuneration>,
     pub jours: Jours,
@@ -754,7 +754,7 @@ impl DsnLue {
             if let Some(montant) = r.montant {
                 m.remunere = true;
                 match r.genre {
-                    Some(TypeDeRemuneration::Brute) => m.brut = Some(m.brut.into_iter().sum::<Montant>() + montant),
+                    Some(TypeDeRemuneration::Brute) => m.brut = Some(m.brut.into_iter().sum::<Brut>() + Brut::dit(montant)),
                     Some(TypeDeRemuneration::SalaireDeBase) => m.salaires_de_base.push(r.clone()),
                     _ => {}
                 }
@@ -1614,11 +1614,11 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
                 taxe_apprentissage = false;
             }
             S21_50_002 => {
-                let m = non_lues.euros(rub, &v);
+                let m = non_lues.euros(rub, &v).map(NetImposable::dit);
                 versement.into_iter().for_each(|x| x.nets.net_imposable = m);
             }
             S21_50_004 => {
-                let m = non_lues.euros(rub, &v);
+                let m = non_lues.euros(rub, &v).map(NetDeclareEnDsn::dit);
                 versement.into_iter().for_each(|x| x.nets.net_verse = m);
             }
             // Un taux ecrit en decimal simple (« 7 », « 7.5 », « 7.50 ») se lit, ses deux decimales ecrites
@@ -1643,7 +1643,7 @@ pub fn lire(octets: &[u8], fichier: Option<&NomDeFichier>) -> R<DsnLue> {
             }
             S21_50_009 => {
                 let m = non_lues.euros(rub, &v);
-                versement.into_iter().for_each(|x| x.nets.pas = m);
+                versement.into_iter().for_each(|x| x.nets.pas = m.map(socle::grandeurs::ImpotPreleve::dit));
             }
             S21_51_001 => {
                 let Some(x) = versement else { continue };
@@ -1802,8 +1802,8 @@ mod tests {
         let numero = NumeroContrat::lire("FA1.26.13").unwrap();
         let (mois, rappel) = (d.mesures(0, &numero, false), d.mesures(0, &numero, true));
         let dit = socle::grandeurs::ecrit::sans_zero::dit::<socle::grandeurs::Cachets>;
-        assert_eq!((socle::grandeurs::ecrit::norme::montant(mois.brut.unwrap()), dit(mois.cachets), mois.remunere), ("200.00".to_string(), "2".to_string(), true));
-        assert_eq!((socle::grandeurs::ecrit::norme::montant(rappel.brut.unwrap()), dit(rappel.cachets)), ("30.00".to_string(), "1".to_string()));
+        assert_eq!((socle::grandeurs::ecrit::norme::montant(mois.brut.unwrap().montant()), dit(mois.cachets), mois.remunere), ("200.00".to_string(), "2".to_string(), true));
+        assert_eq!((socle::grandeurs::ecrit::norme::montant(rappel.brut.unwrap().montant()), dit(rappel.cachets)), ("30.00".to_string(), "1".to_string()));
         assert_eq!(d.contrats[0].fin_declaree.map(|j| j.iso()).as_deref(), Some("2026-08-31"));
         let faux = "S20.G00.05.005,'01082026'\nS21.G00.30.001,'1850575123456'\nS21.G00.50.001,'31082026'\nS21.G00.51.001,'01082026'\nS21.G00.51.010,'FA1.26.13'\nS21.G00.51.013,'12,5'\n";
         let faux = lire(faux.as_bytes(), None).unwrap();
@@ -1846,7 +1846,7 @@ mod tests {
                  S21.G00.78.001,'02'\nS21.G00.78.004,'350.00'\nS21.G00.78.006,'MO4.25.17'\n\
                  S21.G00.78.001,'31'\nS21.G00.78.004,'875.00'\n";
         let p = lire(f.as_bytes(), None).unwrap().paies();
-        let dit = |i: usize| (p[i].numero.as_str(), p[i].mesures.brut.map(socle::grandeurs::ecrit::norme::montant), p[i].bases.get(&BaseAssujettie::BrutePlafonnee).copied().map(socle::grandeurs::ecrit::norme::montant), p[i].bases.len(), p[i].nets.is_some(), p[i].avec.iter().map(ToString::to_string).collect::<Vec<String>>());
+        let dit = |i: usize| (p[i].numero.as_str(), p[i].mesures.brut.map(|b| socle::grandeurs::ecrit::norme::montant(b.montant())), p[i].bases.get(&BaseAssujettie::BrutePlafonnee).copied().map(socle::grandeurs::ecrit::norme::montant), p[i].bases.len(), p[i].nets.is_some(), p[i].avec.iter().map(ToString::to_string).collect::<Vec<String>>());
         assert_eq!(dit(0), ("MO4.25.16", Some("525.00".into()), Some("525.00".into()), 1, false, vec!["MO4.25.17".to_string()]));
         assert_eq!(dit(1), ("MO4.25.17", Some("350.00".into()), Some("350.00".into()), 1, false, vec!["MO4.25.16".to_string()]));
     }

@@ -14,7 +14,7 @@ use droit::grammaire::{RetenuesDUnRevenuDeRemplacement, RevenuDeRemplacement};
 use socle::date::{Jour, Periode};
 use socle::echec::R;
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Coefficient, Heures, Jours, Montant, NonNul, nulle, Par, sans_zero};
+use socle::grandeurs::{Brut, Coefficient, Heures, Jours, Montant, NonNul, Par, PlafondDeLaSecuriteSociale, Smic, nulle, sans_zero};
 use droit::catalogue::CodeDeRubrique;
 
 /// La rubrique des indemnites journalieres brutes que la compagnie subrogee deduit ; les nettes qu'elle reverse sont de la
@@ -235,7 +235,7 @@ pub fn subrogation(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &Arr
     }
     // Le choix de la compagnie est une case des permanents : seul un contrat paye au mois le lit.
     let choisie = nat.au_mois().is_some_and(|au_mois| ctx.entreprise.permanent.ouvrir(&au_mois).subrogation_ij.dite() == Some(&droit::fiche::Subrogation::Oui));
-    let donnee = regimes.iter().any(|r| r.subrogation);
+    let donnee = regimes.iter().any(|r| r.subrogation.vraie());
     if !choisie && !donnee {
         return Ok(None);
     }
@@ -482,7 +482,7 @@ pub(crate) fn ajouter(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 (Origine::Maternite | Origine::Adoption | Origine::DeuilDEnfant, Some((_, r, ..))) => droit::avis::Selon::from(&r.selon),
                 _ => droit::avis::Selon::from(&droit::avis::textes()?.indemnites_deduites),
             };
-            let detail = match subroge || garanties.iter().any(|(_, r, ..)| r.subrogation) {
+            let detail = match subroge || garanties.iter().any(|(_, r, ..)| r.subrogation.vraie()) {
                 true => detail!("Sans leur montant, cette paie retire l'absence. Le salaire maintenu, et les indemnités que la caisse verse à la compagnie, restent dus au salarié."),
                 false => detail!("Le complément se calcule après elles : sans leur montant, cette paie retire l'absence et ne verse pas de complément."),
             };
@@ -721,7 +721,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
     let panier = |lus: std::collections::BTreeSet<Mois>| -> R<crate::variables::VariablesDUnePaie> { Ok(crate::variables::panier(ctx, compagnie, &ctx.fiche_de(&salarie)?.id, lus)) };
     let paie = |v: &crate::variables::VariablesDUnePaie, mois: Mois| -> R<Result<Montant, IjDePrincipe>> {
         Ok(match crate::conges::brut_verse(v, mois)? {
-            Some(brut) if brut > Montant::ZERO => Ok(brut),
+            Some(brut) if brut > Brut::ZERO => Ok(brut.montant()),
             Some(_) => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : aucune paie en {}.", mois.libelle(Graphie::Accentuee)))),
             None => Err(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}.", crate::conges::brut_non_dit(mois)))),
         })
@@ -747,7 +747,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
         Origine::Maladie => {
             let p = &regles.principe;
             // Le SMIC du plafond, au bareme de son annee : sans lui, rien ne se propose.
-            let smic = match ctx.smic(&veille) {
+            let smic = match droit::contexte::smic(&veille) {
                 Ok(s) => s,
                 Err(pourquoi) => return Ok(AuReleve(format!("Le montant d'un jour se lit sur le relevé de la CPAM : {}", pourquoi.phrase))),
             };
@@ -802,7 +802,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
                 Ok(b) => b,
                 Err(au_releve) => return Ok(au_releve),
             };
-            let journalier = au_plafond(&bruts, plafond, p);
+            let journalier = au_plafond(&bruts, plafond.montant(), p);
             let brute = (journalier - journalier.fois_taux(regles.principe_accident.taux_forfaitaire.taux)).au_centime();
             Ok(IjDePrincipe::Calculee(IjCalculee {
                 brute,
@@ -815,7 +815,7 @@ pub fn ij_de_principe(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, imp: &
 }
 
 /// L'indemnite brute d'un jour de maladie, des paies `bruts`, au SMIC horaire du plafond.
-fn montant_de_principe(bruts: &[Montant], smic: Par<Montant, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
+fn montant_de_principe(bruts: &[Montant], smic: Par<Smic, Heures>, p: &Principe) -> R<Par<Montant, Jours>> {
     let plafond = p.plafond_du_mois(smic)?;
     Ok(p.indemnite_d_un_jour(au_plafond(bruts, plafond, p), plafond))
 }
@@ -825,10 +825,10 @@ fn au_plafond(bruts: &[Montant], plafond: Montant, p: &Principe) -> Par<Montant,
     total.par(p.salaire_journalier.diviseur.nombre())
 }
 
-fn montants_d_accident(brut: Montant, pass: Montant, ij: &IndemnitesDeLaCaisse) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
+fn montants_d_accident(brut: Montant, pass: PlafondDeLaSecuriteSociale, ij: &IndemnitesDeLaCaisse) -> R<(Par<Montant, Jours>, Par<Montant, Jours>)> {
     let p = &ij.principe_accident;
     let journalier = brut.par(p.salaire_journalier.diviseur.nombre());
-    let base = journalier.dans(pass.fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
+    let base = journalier.dans(pass.montant().fois_taux(p.plafond.part_du_plafond_annuel).au_centime());
     let gain_net = journalier - journalier.fois_taux(p.taux_forfaitaire.taux);
     let au_taux = |part: socle::grandeurs::Taux| base.fois_taux(part).min(gain_net).au_centime();
     Ok((au_taux(p.indemnite.part), au_taux(ij.majoration_d_un_accident.part)))
@@ -948,8 +948,8 @@ pub fn au_net(
         Ok(out)
     };
     let sans_absence: Vec<LignePaie> = avec(None)?.into_iter().filter(|l| !l.est_retenue_arret()).collect();
-    let net0 = paie(sans_absence, &spec.arrets)?.net_a_payer;
-    let net_abs = paie(avec(None)?, &spec.arrets)?.net_a_payer;
+    let net0 = paie(sans_absence, &spec.arrets)?.net_a_payer.montant();
+    let net_abs = paie(avec(None)?, &spec.arrets)?.net_a_payer.montant();
     let aucun = std::collections::BTreeSet::new();
     let autres = spec.hors_du_net;
     let retire = parts.iter().map(|p| p.0).sum::<Montant>() + autres.retire;
@@ -974,7 +974,7 @@ pub fn au_net(
     let mut calculs = 2usize;
     let mut recu = |a: Montant, calculs: &mut usize| -> R<Montant> {
         *calculs += 1;
-        Ok(paie(avec(Some(a))?, &aucun)?.net_a_payer + hors_bulletin + autres.ij_nettes_hors_bulletin)
+        Ok(paie(avec(Some(a))?, &aucun)?.net_a_payer.montant() + hors_bulletin + autres.ij_nettes_hors_bulletin)
     };
     let resoudre = |cible: Montant, recu: &mut dyn FnMut(Montant, &mut usize) -> R<Montant>, calculs: &mut usize| -> R<Option<Montant>> {
         let (mut lo, mut flo) = (plancher, recu(plancher, calculs)? - cible);
@@ -1085,12 +1085,12 @@ mod tests {
         let p = &ij.principe;
         let m = |t: &str| socle::grandeurs::lu::en_texte::<Montant>(t).unwrap();
         let j = |t: &str| socle::grandeurs::lu::en_texte::<Par<Montant, Jours>>(t).unwrap();
-        let smic = socle::grandeurs::lu::en_texte::<Par<Montant, Heures>>("12.02").unwrap();
+        let smic = socle::grandeurs::lu::en_texte::<Par<Smic, Heures>>("12.02").unwrap();
         let sous = montant_de_principe(&[m("2487.39"); 3], smic, p).unwrap();
         assert_eq!((sous, calculs.retenues_d_un_revenu_de_remplacement(RevenuDeRemplacement::Accident, ij.principe_accident.plafond.depuis).unwrap().nette(sous)), (j("40.89"), j("38.15")));
         // 4 000 par mois : chaque paie retenue au plafond.
         assert_eq!(montant_de_principe(&[m("4000"); 3], smic, p).unwrap(), j("41.95"));
-        let pass = m("48060");
+        let pass = socle::grandeurs::lu::en_texte::<PlafondDeLaSecuriteSociale>("48060").unwrap();
         // 2 487,39 : 81,77 par jour ; 60 % = 49,06 ; 80 % = 65,41, ramené au gain net de 79 % = 64,60.
         assert_eq!(montants_d_accident(m("2487.39"), pass, ij).unwrap(), (j("49.06"), j("64.60")));
         // 5 000 : le salaire journalier pris au plafond, 108,62.

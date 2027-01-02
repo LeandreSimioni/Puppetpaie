@@ -3,12 +3,13 @@
 //! les salaires » (`etats_compta`), la base de chaque salarie de chaque DSN mensuelle (`declarations::dsn`, composant 91)
 //! et le bloc S21.G00.44 de la DSN de decembre (`declarations::assujettissement`) lisent les memes fonctions.
 
+use droit::grammaire::mesures::PlafondsDeLaFranchise;
 use droit::fiche::Lue as _;
 use socle::echec::R;
 use droit::avis::{Avis, Detail, Selon};
 use droit::{detail, dit};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, Brut, Montant, Taux};
 
 /// Le champ de la fiche Employeur qui dit la taxe sur les salaires.
 pub const CHAMP_TAXE_SUR_LES_SALAIRES: droit::fiche::CaseEntreprise = droit::fiche::CaseEntreprise::TaxeSurLesSalaires;
@@ -33,7 +34,7 @@ pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie) -> R<Montant
     Ok(p.elementaires()
         .into_iter()
         .filter(|p| !p.bases.contains_key(&droit::assiette::Assiette::ApprentiSansTaxes))
-        .map(|p| (p.base_csg + abattement.de_la_part(p.part_abattue_csg)).au_centime())
+        .map(|p| (p.base_csg.montant() + abattement.de_la_part(p.part_abattue_csg)).au_centime())
         .sum())
 }
 
@@ -46,7 +47,7 @@ pub fn assiette_taxe_sur_les_salaires(p: &engagement::calcul::Paie) -> R<Montant
 /// les salaires » (`assiette_d_une_paie_du_mois`) et le bloc 44 de decembre (`declarations::assujettissement`).
 pub fn assiette_avec_les_rappels(p: &engagement::calcul::Paie) -> R<Montant> {
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
-    Ok(p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p)?, |a, r| a + (r.base_csg + abattement.de_la_part(r.part_abattue_csg)).au_centime()))
+    Ok(p.rappels.iter().fold(assiette_taxe_sur_les_salaires(p)?, |a, r| a + (r.base_csg.montant() + abattement.de_la_part(r.part_abattue_csg)).au_centime()))
 }
 
 pub fn base_au_taux_normal(p: &engagement::calcul::Paie, part: Taux) -> R<Montant> {
@@ -64,12 +65,12 @@ pub fn assiette_d_une_paie_du_mois(p: &engagement::etats::PaieDuMois, bar: &droi
     }
 }
 
-pub fn assiette_d_une_reprise(brut: Option<Montant>, base_csg: Option<Montant>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
+pub fn assiette_d_une_reprise(brut: Option<Brut>, base_csg: Option<AssietteDeLaCsg>, bar: &droit::forme_bareme::Pile) -> R<Option<Montant>> {
     let Some(brut) = brut else { return Ok(None) };
-    let Some(base) = base_csg else { return Ok(Some(brut)) };
+    let Some(base) = base_csg else { return Ok(Some(brut.montant())) };
     let abattement = &droit::grammaire::calculs()?.abattement_de_la_csg;
-    let abattue = abattement.assiette.sous(brut, bar.plafond_securite_sociale.mensuel());
-    Ok(Some((base + abattement.de_la_part(abattue)).au_centime()))
+    let abattue = abattement.assiette.sous(brut.montant(), bar.plafond_securite_sociale.mensuel());
+    Ok(Some((base.montant() + abattement.de_la_part(abattue)).au_centime()))
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -91,9 +92,8 @@ pub enum Decision {
 }
 
 /// `taxe_sur_les_salaires` de la fiche Employeur `ent`, et ce que le moteur en conclut (CGI art. 231, 1). `plafonds` :
-/// ceux de la franchise en base de TVA, lus au bareme de l'annee (`plafonds_franchise`) ; la conclusion les nomme quand
-/// on les a, elle dit « les plafonds » sinon. Ils ne changent rien a la decision.
-pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafonds: Option<(Montant, Montant)>) -> R<RegimeTaxeSalaires> {
+/// ceux de la franchise de TVA de l'annee ; la conclusion les nomme quand on les donne, elle dit « les plafonds » sinon. Ils ne changent rien a la decision.
+pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafonds: Option<&PlafondsDeLaFranchise>) -> R<RegimeTaxeSalaires> {
     let textes = droit::avis::textes()?;
     let regles = droit::regles::regles()?;
     let hors_de_la_taxe = &regles.taxe_sur_les_salaires.hors_de_la_taxe;
@@ -101,10 +101,10 @@ pub fn regime_taxe_sur_les_salaires(ent: &droit::fiche::ChampsEntreprise, plafon
     let due_par = || Selon::from(&hors_de_la_taxe.source);
     // Les deux plafonds, en mots de compagnie, pour la conclusion.
     let les_plafonds = match plafonds {
-        Some((services, total)) => format!(
+        Some(p) => format!(
             "les deux plafonds de la franchise en base de TVA, {} de spectacles vendus et {} de recettes en tout",
-            euros(services),
-            euros(total)
+            euros(p.prestations_de_services),
+            euros(p.total)
         ),
         None => "les plafonds de la franchise en base de TVA".to_string(),
     };
@@ -186,7 +186,7 @@ paies ne se fait pas."
         true => due_par(),
         false => due_par().avec(&rapport_reduit.source),
     };
-    match fiche.and_then(|f| f.sous_franchise.dite().copied()) {
+    match fiche.and_then(|f| f.sous_franchise.dite().map(|f| f.vraie())) {
         Some(true) => {
             return Ok(non_due(
                 &[],
@@ -224,40 +224,22 @@ paies ne se fait pas."
     })
 }
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub struct QuestionFranchise {
     /// L'aide de la question, avec les montants de l'annee : un paragraphe par ligne (`\n`).
     pub aide: String,
-    /// Son survol : les deux montants. `None` si le bareme de l'annee ne les porte pas.
-    pub survol: Option<String>,
+    /// Son survol : les deux montants.
+    pub survol: String,
     /// La reponse « sous les plafonds » (`sous_franchise` vrai), et « au-dessus » (faux).
     pub sous: String,
     pub dessus: String,
-    /// Les plafonds lus au bareme : prestations de services, total. `None` si le bareme de l'annee ne les porte pas.
-    pub plafonds: Option<(Montant, Montant)>,
+    pub plafonds: PlafondsDeLaFranchise,
 }
 
-pub fn plafonds_franchise(bar: Option<&droit::forme_bareme::Pile>) -> Option<(Montant, Montant)> {
-    let pf = &bar?.taxe_sur_les_salaires.plafonds_franchise;
-    Some((pf.prestations_de_services.montant(), pf.total.montant()))
-}
-
-pub fn question_franchise(bar: Option<&droit::forme_bareme::Pile>, annee: socle::mois::Annee) -> R<QuestionFranchise> {
+pub fn question_franchise(annee: socle::mois::Annee) -> R<QuestionFranchise> {
     let avant = annee.precedente()?;
-    let lus = plafonds_franchise(bar);
-    let Some((services, total)) = lus else {
-        return Ok(QuestionFranchise {
-            aide: format!(
-                "Le barème {} du logiciel ne porte pas les plafonds de la franchise en base de TVA : ils se lisent dans le texte, \
-pour le chiffre d'affaires de {}.",
-                annee, avant
-            ),
-            survol: None,
-            sous: "Sous les deux plafonds".to_string(),
-            dessus: "Au-dessus d'un des plafonds".to_string(),
-            plafonds: None,
-        });
-    };
+    let plafonds = droit::grammaire::calculs()?.mesures.franchise_de_tva.au(annee.premier_jour()).clone();
+    let (services, total) = (plafonds.prestations_de_services, plafonds.total);
     Ok(QuestionFranchise {
         aide: format!(
             "Les deux plafonds se comparent aux recettes de l'année civile {avant} (du 1er janvier au 31 décembre), pour \
@@ -268,16 +250,16 @@ Ces montants sont dans le compte de résultat {avant} (ses produits), ou chez vo
             t = euros(total),
             annee = annee,
         ),
-        survol: Some(format!(
+        survol: format!(
             "Les deux plafonds, pour {} : {} de spectacles vendus (cessions, billetterie, ateliers…), et {} de recettes en tout, \
 subventions comprises. Sous les deux, la compagnie ne doit pas la taxe sur les salaires.",
             avant,
             euros(services),
             euros(total)
-        )),
+        ),
         sous: format!("Sous les deux plafonds en {}", avant),
         dessus: format!("Au-dessus d'un plafond en {}", avant),
-        plafonds: Some((services, total)),
+        plafonds,
     })
 }
 

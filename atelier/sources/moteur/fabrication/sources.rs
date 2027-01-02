@@ -133,11 +133,13 @@ fn periode_de_la_valeur(livre: &Value, ou: &str) -> Option<(String, Option<Strin
     let (case, rang) = (parties.next()?, parties.next()?.parse::<usize>().ok()?);
     let suite = livre[case].as_array().filter(|l| l.iter().all(|v| v.get("valeur").is_some()))?;
     let jour = |i: usize| {
-        let depuis = suite.get(i).map(|v| match v.get("depuis") {
-            Some(d) => d,
-            None => &livre["debut"],
-        })?;
-        PriseDEffet::lue(depuis).ok().map(|p| p.jour().iso().to_string())
+        let v = suite.get(i)?;
+        let de_sa_source = || socle::forme::lire::<Fondement>(v.get("source")?, "source illisible").unwrap_or_else(|e| panic!("{} : {}", ou, e.en_lignes())).jour();
+        let jour = match v.get("depuis") {
+            Some(d) => PriseDEffet::lue(d).ok()?.jour(),
+            None => de_sa_source().or_else(|| PriseDEffet::lue(&livre["debut"]).ok().map(|p| p.jour()))?,
+        };
+        Some(jour.iso().to_string())
     };
     Some((jour(rang)?, jour(rang + 1)))
 }

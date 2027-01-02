@@ -6,12 +6,13 @@ use crate::emplois::AnnexeChomage;
 use crate::plafond::Pss;
 use crate::permanents::Fondee;
 use crate::source::{regles, Fondement};
+use socle::conditions::DroitOuvert;
 use socle::date::{Duree, EnJours, EnMois, Jour, Periode};
 use socle::mois::Annee;
 use socle::arrondi::Arrondi;
 use socle::echec::R;
 use socle::valeur_de_texte::{Borne, Diviseur, Fois, FractionDeTexte};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NombreDeMois, NonNul, Par, Semaines, Taux};
+use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, NonNul, Par, PlafondDeLaSecuriteSociale, SalaireDeReferenceDuChomage, Semaines, Smic, Taux};
 
 #[derive(Debug, Clone)]
 pub struct Allocation {
@@ -299,9 +300,9 @@ impl Allocation {
     }
 
     /// Le plafond de l'allocation, sous le plafond annuel de la Securite sociale `pss_annuel`, au centime.
-    pub fn plafond(&self, pss_annuel: Montant) -> Montant {
+    pub fn plafond(&self, pss_annuel: PlafondDeLaSecuriteSociale) -> Montant {
         let p = &self.plafond;
-        p.par_jour.de(p.plafonds_de_la_securite_sociale.le_montant(pss_annuel).fois_taux(p.part)).au_centime()
+        p.par_jour.de(p.plafonds_de_la_securite_sociale.le_montant(pss_annuel.montant()).fois_taux(p.part)).au_centime()
     }
 
     pub fn sur_douze_mois(&self, annexe: AnnexeChomage) -> FormuleAppliquee {
@@ -309,15 +310,16 @@ impl Allocation {
         FormuleAppliquee { annexe, diviseur_du_salaire: f.diviseur_du_salaire.nombre(), diviseur_des_heures: f.diviseur_des_heures.nombre() }
     }
 
-    pub fn a_l_affiliation(&self, annexe: AnnexeChomage, a: &Affiliation, smic: Option<Par<Montant, Heures>>) -> Option<FormuleAppliquee> {
+    pub fn a_l_affiliation(&self, annexe: AnnexeChomage, a: &Affiliation, smic: Option<Par<Smic, Heures>>) -> Option<FormuleAppliquee> {
         let douze_mois = self.sur_douze_mois(annexe);
         if a.periodes_en_plus.est_nul() {
             return Some(douze_mois);
         }
-        Some(FormuleAppliquee { diviseur_du_salaire: NonNul::de(a.heures_exigees * smic?)?, diviseur_des_heures: NonNul::de(a.heures_exigees)?, ..douze_mois })
+        Some(FormuleAppliquee { diviseur_du_salaire: NonNul::de(a.heures_exigees * smic?.montant())?, diviseur_des_heures: NonNul::de(a.heures_exigees)?, ..douze_mois })
     }
 
-    fn partie_a(&self, applique: &FormuleAppliquee, sr: Montant) -> Montant {
+    fn partie_a(&self, applique: &FormuleAppliquee, sr: SalaireDeReferenceDuChomage) -> Montant {
+        let sr = sr.montant();
         let (f, diviseur) = (self.formule(applique.annexe), applique.diviseur_du_salaire);
         let (bas, haut) = (sr.min(f.seuil_du_salaire), (sr - f.seuil_du_salaire).max(Montant::ZERO));
         self.arrondi.de_chaque_partie.de(self.aj_minimale.montant.par(diviseur) * (f.part_du_salaire.le_montant(bas) + f.part_du_salaire_au_dela.le_montant(haut)))
@@ -334,7 +336,7 @@ impl Allocation {
         self.arrondi.de_chaque_partie.de(f.part_fixe.le_montant(self.aj_minimale.montant))
     }
 
-    pub fn estimer(&self, applique: &FormuleAppliquee, sr: Montant, nht: Heures, plafond: Montant) -> Estimation {
+    pub fn estimer(&self, applique: &FormuleAppliquee, sr: SalaireDeReferenceDuChomage, nht: Heures, plafond: Montant) -> Estimation {
         let f = self.formule(applique.annexe);
         let (a, b) = (self.partie_a(applique, sr), self.partie_b(applique, nht));
         let c = self.partie_c(f);
@@ -364,13 +366,13 @@ impl Allocation {
             return Ok(Visee::SansSalaire);
         }
         let aj = self.aj_minimale.montant;
-        let du_seuil = self.partie_a(applique, f.seuil_du_salaire);
+        let du_seuil = self.partie_a(applique, SalaireDeReferenceDuChomage::dit(f.seuil_du_salaire));
         // Le salaire qu'une partie A demande, a la part `p` du salaire.
         let salaire = |reste: Montant, p: Fois| -> R<Montant> {
             aj.par(applique.diviseur_du_salaire).fois_part(p.nombre()).combien_font(reste).ok_or_else(|| socle::fichiers::absent("part_du_salaire"))
         };
         let sr = if a <= du_seuil { salaire(a, f.part_du_salaire)? } else { f.seuil_du_salaire + salaire(a - du_seuil, f.part_du_salaire_au_dela)? };
-        Ok(Visee::Salaire(sr.au_centime()))
+        Ok(Visee::Salaire(SalaireDeReferenceDuChomage::dit(sr).au_centime()))
     }
 
     pub fn limite_des_paies(&self, periodes: &[Periode], pss: &dyn Fn(Annee) -> R<Option<Pss>>) -> R<Result<Montant, Annee>> {
@@ -382,10 +384,10 @@ impl Allocation {
         let mut limite = Montant::ZERO;
         for (mois, jours) in par_mois {
             let Some(pss) = pss(mois.annee())? else { return Ok(Err(mois.annee())) };
-            let mensuel = regle.plafonds_par_paie.le_montant(pss.mensuel());
+            let mensuel = regle.plafonds_par_paie.le_montant(pss.mensuel().montant());
             limite += match Periode::du_mois(mois).jours().all(|j| jours.contains(&j)) {
                 true => mensuel,
-                false => (mensuel.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE).par(regle.jours_de_l_annee.nombre()) * Jours::du_compte(socle::compte::Compte::de(jours)),
+                false => regle.plafonds_par_paie.le_montant(pss.annuel().montant()).par(regle.jours_de_l_annee.nombre()) * Jours::du_compte(socle::compte::Compte::de(jours)),
             };
         }
         Ok(Ok(limite.au_centime()))
@@ -425,7 +427,7 @@ pub enum BorneDeLAllocation {
 /// CE QU'UNE ALLOCATION VISEE DEMANDE.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Visee {
-    Salaire(Montant),
+    Salaire(SalaireDeReferenceDuChomage),
     DesLePlancher,
     SansSalaire,
     AuDelaDuPlafond,
@@ -509,12 +511,12 @@ impl SalaireAnnuel {
     }
 
     /// Le salaire de reference `sr` ramene a l'annee.
-    pub fn du_salaire(&self, sr: Montant) -> Montant {
+    pub fn du_salaire(&self, sr: SalaireDeReferenceDuChomage) -> SalaireDeReferenceDuChomage {
         self.arrondi.de(sr.par(self.hors_conges) * self.de_la_periode.grandeur())
     }
 
     /// LE SALAIRE DE REFERENCE QUE DEMANDE le salaire annuel `sar`.
-    pub fn salaire_pour(&self, sar: Montant) -> Montant {
+    pub fn salaire_pour(&self, sar: SalaireDeReferenceDuChomage) -> SalaireDeReferenceDuChomage {
         (sar.par(self.de_la_periode) * self.hors_conges.grandeur()).au_centime()
     }
 
@@ -561,7 +563,7 @@ pub fn affiliation(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes
         Some(p) => lignes.iter().filter(|l| l.fin > p).cloned().collect(),
         None => lignes.to_vec(),
     };
-    let droit_ouvert = precedente.is_some();
+    let droit_ouvert = DroitOuvert::si(precedente.is_some());
     let heures_par_jour = NonNul::de(r.jours_par_periode.en_jours_comptes()).map(|jours| r.heures_par_periode.par(jours)).ok_or_else(|| socle::fichiers::absent("jours_par_periode"))?;
     let mut meilleure: Option<Affiliation> = None;
     let mut k = socle::compte::Compte::AUCUN;
@@ -598,7 +600,7 @@ pub struct Butoir {
 pub fn butoir(c: &Constantes, r: &Readmission, lignes: &[Declare], periodes: &[PeriodeIndemnisee], salarie: &IdSalarie, naissance: Option<Jour>, a_la_fin: &Affiliation) -> R<Option<Butoir>> {
     let fin = a_la_fin.position.periode.fin();
     let precedente = a_la_fin.precedente;
-    let droit_ouvert = precedente.is_some();
+    let droit_ouvert = DroitOuvert::si(precedente.is_some());
     // Les jours qui sortent de la fenetre.
     let premiers = lignes.iter().map(|l| l.fin).chain(
         periodes

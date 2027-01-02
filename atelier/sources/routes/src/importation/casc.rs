@@ -4,7 +4,7 @@ use socle::echec::Classe;
 use std::path::Path;
 
 use engagement::importe::ActiviteDuMois;
-use socle::grandeurs::{nulle, Montant, Taux};
+use socle::grandeurs::{Brut, Montant, Taux, nulle};
 
 use droit::contexte::Contexte;
 use socle::date::{Jour, PeriodeOuverte};
@@ -38,7 +38,7 @@ fn versees_du_mois(ctx: &Contexte, mois: Mois) -> R<Vec<Versee>> {
         let Some(p) = i.paies_lues()?.into_iter().find(|p| p.mois == mois && !p.paie.contrat.d_un_bulletin()) else { continue };
         let cle = &p.salarie;
         let plafonnee = p.paie.bases.get(&droit::base_assujettie::BaseAssujettie::BrutePlafonnee).copied();
-        let Some(tranche_a) = plafonnee.or_else(|| p.paie.brut_lu()) else {
+        let Some(tranche_a) = plafonnee.or_else(|| p.paie.brut_lu().map(Brut::montant)) else {
             return Err(refus(socle::mots!(
                 "La paie reprise {} de {} ne dit pas son salaire brut : la masse des salaires du mois ne se compte pas sans lui. Le donner : {}.",
                 socle::texte::de(&mois.libelle(socle::mois::Graphie::Accentuee)),
@@ -205,7 +205,7 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
     }
     let eff = ctx.effectif().map_err(|e| e.reclasser(Classe::Refuse))?;
     let faits = declarations::casc::mois_regularises(ctx).map_err(|m| m.reclasser(Classe::Disque))?;
-    let depuis = base.dsn.depuis.mois_civil();
+    let depuis = base.dsn.depuis()?;
     let mut candidats: Vec<Mois> = import::mois::mois_importes(&ctx.lu)?.into_iter().filter(|m| *m >= depuis && !faits.contains(m)).collect();
     let annee_de = |m: &Mois| m.annee();
     if let Some(m) = d.mois {
@@ -342,12 +342,8 @@ pub fn regularisation(ctx: &Contexte, d: &Demande) -> R<ARegulariser> {
                 tranche_a: p.tranche_a,
             });
         }
-        let taux = droit::adhesions::TauxCasc::de(&base.taux, an).ok_or_else(|| {
-            socle::echec::refus_avec(
-                socle::mots!("Aucun texte ne dit le taux de la CASC-SVP pour {}.", an),
-                socle::echec::Lieu { fichier: Some(const { socle::fichiers::CheminRelatif::du_moteur("donnees/casc-svp-base.json") }), cle: Some(format!("taux.{}", an)), ..Default::default() },
-            )
-            .reclasser(Classe::Refuse)
+        let taux = droit::adhesions::taux_de_la_casc(m.premier_jour()).map_err(|e| e.reclasser(Classe::DefautDuLogiciel))?.ok_or_else(|| {
+            socle::refus!("Aucun texte ne dit le taux de la CASC-SVP pour {}.", an).reclasser(Classe::Refuse)
         })?;
         let cot = droit::regles::cotisation(masse, taux)?;
         par_mois.push(MoisReg { mois: *m, libelle: m.libelle(socle::mois::Graphie::Accentuee), masse, taux, cotisation: cot, source });

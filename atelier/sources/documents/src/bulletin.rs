@@ -364,8 +364,8 @@ pub struct Rectificatif {
 /// de la difference, et ce qui reste a verser, ou a recuperer sur le salarie.
 fn rectificatif_lignes(r: &engagement::etats::EcartDeNet, colonnes: usize) -> R<Vec<Ligne>> {
     let lignes = [
-        ("Net à payer avant impôt du bulletin rectifié", r.net_avant),
-        ("Net à payer avant impôt rectifié", r.net_apres),
+        ("Net à payer avant impôt du bulletin rectifié", r.net_avant.montant()),
+        ("Net à payer avant impôt rectifié", r.net_apres.montant()),
         ("Différence de net à payer", r.difference_net()),
         ("Différence de net imposable", r.difference_net_imposable),
     ];
@@ -441,6 +441,11 @@ pub enum LigneChangee {
 }
 
 impl LigneChangee {
+    /// Un montant de la paie qui change, sous le nom de sa notion.
+    fn d_une_notion<N: socle::grandeurs::DeLaPaie>(avant: N, apres: N) -> LigneChangee {
+        LigneChangee::Change { libelle: N::NOTION.nom().to_string(), avant: avant.en_montant(), apres: apres.en_montant() }
+    }
+
     /// « 3 cachets de représentation à 150,000 : 420,00 € → 450,00 € », « Repas : en plus (17,85 €) »,
     /// « Nuitée : en moins (70,28 €) », « Net à verser : 22,69 € ».
     pub fn dit(&self) -> String {
@@ -493,7 +498,7 @@ pub fn lignes_changees(ctx: &Contexte, avant: Option<&Paie>, apres: Option<&Paie
 /// C'est le net d'un bulletin refait qui remplace en entier celui qui est parti (`Rectificatif::ecart` vide).
 pub fn net_paye_change(avant: &Paie, pas_avant: &Versement, apres: &Paie, pas_apres: &Versement) -> Option<LigneChangee> {
     let (a, b) = (avant.net_paye(pas_avant), apres.net_paye(pas_apres));
-    (a != b).then(|| LigneChangee::Change { libelle: "Net à payer".to_string(), avant: a, apres: b })
+    (a != b).then(|| LigneChangee::d_une_notion(a, b))
 }
 
 /// LES NETS D'UN BULLETIN RECTIFICATIF qui porte l'ecart (`rectificatif_lignes`, le meme `EcartDeNet`) : le net a payer
@@ -502,7 +507,7 @@ pub fn net_paye_change(avant: &Paie, pas_avant: &Versement, apres: &Paie, pas_ap
 pub fn nets_du_rectificatif(r: &engagement::etats::EcartDeNet) -> Vec<LigneChangee> {
     let mut out = Vec::new();
     if r.net_avant != r.net_apres {
-        out.push(LigneChangee::Change { libelle: "Net à payer avant impôt".to_string(), avant: r.net_avant, apres: r.net_apres });
+        out.push(LigneChangee::d_une_notion(r.net_avant, r.net_apres));
     }
     match r.a_verser() {
         Some(a) if a > Montant::ZERO => out.push(LigneChangee::Seul { libelle: "Net à verser", montant: a }),
@@ -873,12 +878,12 @@ fn tableau_modele(modele: &ModeleDuBulletin, p: &Paie, garanties: &[IdDeCotisati
     let (fac_sal, fac_pat) = somme_de_la_partie(&rangees, PartieDuBulletin::Facultatives);
     let (all_sal, all_pat) = somme_de_la_partie(&rangees, PartieDuBulletin::Exonerations);
     let (total_sal, total_pat) = (p.total_sal, p.total_pat);
-    if oblig_sal + fac_sal + all_sal != total_sal || oblig_pat + fac_pat + all_pat != total_pat {
+    if oblig_sal + fac_sal + all_sal != total_sal.montant() || oblig_pat + fac_pat + all_pat != total_pat.montant() {
         let e = socle::texte::euros;
         return Err(socle::refus!(
             "Le bulletin ne retrouve pas les totaux de la paie : salarié {} + {} + {} pour {}, employeur {} + {} + {} \
              pour {}. Une ligne de cotisation n'a pas trouvé sa place dans le modèle.",
-            e(oblig_sal), e(fac_sal), e(all_sal), e(total_sal), e(oblig_pat), e(fac_pat), e(all_pat), e(total_pat)
+            e(oblig_sal), e(fac_sal), e(all_sal), e(total_sal.montant()), e(oblig_pat), e(fac_pat), e(all_pat), e(total_pat.montant())
         ));
     }
     let porte = |partie: PartieDuBulletin| rangees.iter().any(|(r, _)| r.partie() == partie);
@@ -992,7 +997,7 @@ fn bases_dites(p: &Paie, pile: &Pile, rangees: &[RangeeDuDetail]) -> R<Vec<Strin
     let mut dites: Vec<String> = Vec::new();
     for r in rangees {
         let RangeeDuDetail::Cotisation(l) = r else { continue };
-        if l.base.est_nulle() || l.base == engagement::calcul::BaseDeCotisation::Montant(p.brut) {
+        if l.base.est_nulle() || l.base == engagement::calcul::BaseDeCotisation::Montant(p.brut.montant()) {
             continue;
         }
         let Some(rubrique) = pile.rubrique(&l.id).filter(|_| !l.masquer_base_et_taux) else { continue };
@@ -1079,7 +1084,7 @@ pub struct ImpotDuBulletin {
     pub libelle: String,
     pub base: Option<Montant>,
     pub taux: Option<droit::pas::TauxDePas>,
-    pub montant: Montant,
+    pub montant: socle::grandeurs::ImpotPreleve,
 }
 
 impl ImpotDuBulletin {
@@ -1092,7 +1097,7 @@ impl ImpotDuBulletin {
     }
 
     /// Le prelevement au taux `taux` sur le montant soumis `base` (`engagement::etats::pas_au_taux_imprime`).
-    pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, Montant)) -> R<ImpotDuBulletin> {
+    pub fn au_taux(taux: droit::pas::TauxDePas, (base, montant): (Montant, socle::grandeurs::ImpotPreleve)) -> R<ImpotDuBulletin> {
         let regles = droit::regles::regles()?;
         Ok(ImpotDuBulletin { libelle: regles.lignes_du_bulletin.modele.libelles.du_total(TotalDuBulletin::Impot)?.to_string(), base: Some(base), taux: Some(taux), montant })
     }
@@ -1699,7 +1704,7 @@ pub fn description(jeux: &[Jeu], ent: &droit::contexte::EntrepriseDuDocument) ->
 pub fn remboursements(ctx: &Contexte, p: &Paie) -> R<Vec<usize>> {
     let mut out = Vec::new();
     for (i, l) in p.remuneration.iter().enumerate() {
-        if !l.soumis && ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
+        if !l.soumis.vraie() && ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.hors_assiette()? != droit::catalogue::HorsAssiette::Revenu {
             out.push(i);
         }
     }

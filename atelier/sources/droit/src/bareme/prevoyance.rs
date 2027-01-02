@@ -3,12 +3,13 @@
 //! processus (`socle::forme::livree`). Le catalogue porte le minimum de la branche ; ce que la compagnie souscrit se dit sur sa fiche
 //! (`prevoyance_permanents`), et le moteur le confronte a ce minimum.
 
-use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, Pile, SalarieDuContrat};
+use super::{alsace_moselle, nom_du_salarie, ChampsEntreprise, Jour, Mutuelle, SalarieDuContrat};
+use socle::conditions::Cadre;
 use socle::date::{Anciennete, Duree, EnMois};
 use socle::echec::{Classe, Lieu, R};
 use crate::assiette::Assiette;
 use crate::fiche::Lue as _;
-use crate::fiche::{AnnexeConvention, CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc};
+use crate::fiche::{AnnexeConvention, CaseARemplir, CasePieceEntreprise, CasePieceSalarie, ExtensionT2, Idcc, IDCC_3090};
 use crate::forme_bareme::Composant79;
 use crate::natures::AuMois;
 use crate::avis::Avis;
@@ -21,18 +22,12 @@ use socle::valeur_de_texte::{FractionDeTexte, Lue as ValeurLue, PriseDEffet, Val
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
+use crate::grammaire::mesures::PrevoyanceDesCadres;
 use crate::source::{regle, regles};
 
 regles! {
     pub struct Catalogue {
-        pub obligation_cadre: ObligationCadre,
         pub conventions: BTreeMap<Idcc, Regime>,
-    }
-}
-
-regle! {
-    pub struct ObligationCadre {
-        pub taux: Taux,
     }
 }
 
@@ -47,7 +42,6 @@ regles! {
         pub non_cadres_sans_regime: Option<Fondement>,
         pub ouverture_des_non_cadres: Option<Ouverture>,
         pub sante: Option<Sante>,
-        pub sante_minimum: Option<SanteMinimum>,
         pub financement_du_paritarisme: Option<Financement>,
     }
 }
@@ -116,13 +110,6 @@ regle! {
     }
 }
 
-regles! {
-    pub struct SanteMinimum {
-        pub socle: Vec<TauxDeSante>,
-        pub annexes: Option<BTreeMap<AnnexeConvention, Vec<TauxDeSante>>>,
-    }
-}
-
 regle! {
     pub struct Financement {
         pub taux: Taux,
@@ -155,19 +142,19 @@ impl TauxDePrevoyance {
 }
 
 impl ParStatut {
-    fn du(&self, cadre: bool, an: Option<Annee>) -> Option<&TauxDePrevoyance> {
-        let siens = if cadre { &self.cadres } else { &self.non_cadres };
+    fn du(&self, cadre: Cadre, an: Option<Annee>) -> Option<&TauxDePrevoyance> {
+        let siens = if cadre.vraie() { &self.cadres } else { &self.non_cadres };
         TauxDePrevoyance::de_l_annee(siens.as_ref().or(self.tous.as_ref())?, an)
     }
 }
 
 impl Regime {
-    fn du<'a>(&'a self, tranche: &'a Option<ParStatut>, cadre: bool, an: Option<Annee>) -> Option<&'a TauxDePrevoyance> {
+    fn du<'a>(&'a self, tranche: &'a Option<ParStatut>, cadre: Cadre, an: Option<Annee>) -> Option<&'a TauxDePrevoyance> {
         [tranche, &self.tranches_1_et_2].into_iter().flatten().find_map(|p| p.du(cadre, an))
     }
 
-    fn ouverture(&self, cadre: bool) -> Option<(Anciennete, &Ouverture)> {
-        self.ouverture_des_non_cadres.as_ref().filter(|_| !cadre).map(|o| (Anciennete::from(o.anciennete), o))
+    fn ouverture(&self, cadre: Cadre) -> Option<(Anciennete, &Ouverture)> {
+        self.ouverture_des_non_cadres.as_ref().filter(|_| !cadre.vraie()).map(|o| (Anciennete::from(o.anciennete), o))
     }
 }
 
@@ -194,14 +181,14 @@ pub fn a_un_regime_de_sante(ent: &ChampsEntreprise) -> R<bool> {
 
 /// La complementaire sante que la CONVENTION fixe, quand elle en fixe une ; `None` si la convention n'a pas de section
 /// `sante`.
-pub(crate) fn sante_conventionnelle(bar: &Pile, ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &socle::date::Periode, fin: Option<&Jour>) -> R<Option<Mutuelle>> {
+pub(crate) fn sante_conventionnelle(ent: &ChampsEntreprise, sal: &SalarieDuContrat, au_mois: &AuMois, du_contrat: &socle::date::Periode, fin: Option<&Jour>) -> R<Option<Mutuelle>> {
     let c = catalogue()?;
     let Some(idcc) = ent.idcc.dite() else { return Ok(None) };
     let Some(sante) = c.conventions.get(idcc).and_then(|r| r.sante.as_ref()) else { return Ok(None) };
     if super::sans_sante(sal, au_mois, du_contrat) {
         return Ok(Some(Mutuelle::Sans));
     }
-    let suite = if alsace_moselle(ent, sal) { &sante.alsace_moselle } else { &sante.taux };
+    let suite = if alsace_moselle(ent, sal).vraie() { &sante.alsace_moselle } else { &sante.taux };
     let Some(t) = dernier(suite, fin) else {
         return Err(socle::refus!(
             "Complémentaire santé des permanents, convention {} : aucun taux \
@@ -213,7 +200,7 @@ en vigueur au {} dans le catalogue de branche.",
             }
         ));
     };
-    let (pat, sous_un_minimum) = super::part_de_l_employeur_a_la_sante(bar, ent.permanent.ouvrir(au_mois).sante_permanents.dite())?;
+    let (pat, sous_un_minimum) = super::part_de_l_employeur_a_la_sante(ent.permanent.ouvrir(au_mois).sante_permanents.dite())?;
     Ok(Some(Mutuelle::Pose { total: t.taux, pat, source: t.source.clone(), sous_un_minimum }))
 }
 
@@ -227,14 +214,20 @@ pub struct MinimumDeSante {
 
 /// `super::minimum_sante`.
 pub fn minimum_sante(ent: &ChampsEntreprise, jour: Option<&Jour>) -> R<Option<MinimumDeSante>> {
-    let c = catalogue()?;
-    let Some(m) = ent.idcc.dite().and_then(|i| c.conventions.get(i)).and_then(|r| r.sante_minimum.as_ref()) else { return Ok(None) };
-    let annexe = ent.annexe_convention.dite();
-    let (table, qui) = match annexe.and_then(|n| m.annexes.as_ref().and_then(|a| a.get(n)).map(|t| (n, t))) {
-        Some((n, t)) => (t, format!("annexe {}", n)),
-        None => (&m.socle, "socle".to_string()),
+    if ent.idcc.dite().is_none_or(|i| *i != IDCC_3090) {
+        return Ok(None);
+    }
+    let calculs = crate::grammaire::calculs()?;
+    let Some(clause) = calculs.mesures.sante_des_permanents.minimum(ent.annexe_convention.dite()) else { return Ok(None) };
+    let qui = match &clause.annexe {
+        Some(n) => format!("annexe {}", n),
+        None => "socle".to_string(),
     };
-    Ok(dernier(table, jour).map(|t| MinimumDeSante { taux: t.taux, origine: format!("{}, depuis le {}", qui, t.depuis.jour().jj_mm_aaaa()), source: t.source.clone() }))
+    let taux = match jour {
+        Some(j) => clause.taux.au(j),
+        None => clause.taux.toutes().last(),
+    };
+    Ok(taux.map(|t| MinimumDeSante { taux: t.valeur, origine: format!("{}, depuis le {}", qui, t.a_compter_du.jj_mm_aaaa()), source: t.source.clone() }))
 }
 
 fn regime<'a>(c: &'a Catalogue, idcc: &Idcc) -> R<&'a Regime> {
@@ -303,7 +296,7 @@ impl Minimum {
     }
 }
 
-fn minimum_t1(reg: &Regime, obligation: &ObligationCadre, annexe: Option<&AnnexeConvention>, cadre: bool, an: Option<Annee>) -> R<Option<Minimum>> {
+fn minimum_t1(reg: &Regime, obligation: &PrevoyanceDesCadres, annexe: Option<&AnnexeConvention>, cadre: Cadre, an: Option<Annee>) -> R<Option<Minimum>> {
     let convention = match reg.du(&reg.tranche_1, cadre, an) {
         Some(t) => Minimum::de(t, "la convention".to_string())?,
         None => None,
@@ -317,7 +310,7 @@ fn minimum_t1(reg: &Regime, obligation: &ObligationCadre, annexe: Option<&Annexe
         (None, a) => a,
         (c, _) => c,
     };
-    if !cadre || retenu.as_ref().is_some_and(|m| obligation.taux <= m.taux) {
+    if !cadre.vraie() || retenu.as_ref().is_some_and(|m| obligation.taux <= m.taux) {
         return Ok(retenu);
     }
     let origine = match &retenu {
@@ -358,7 +351,7 @@ fn repartir(taux: Taux, part: Coefficient, base: Assiette, obligatoire: bool, so
 }
 
 /// Ce qu'un permanent cotise en prevoyance ce mois-la.
-pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
+pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: Cadre, fin: Option<&Jour>, entreprise: &ChampsEntreprise) -> R<Cotisation> {
     let c = catalogue()?;
     let idcc = super::la_convention(entreprise)?;
     let reg = regime(&c, idcc)?;
@@ -367,8 +360,8 @@ pub fn cotisation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: Op
     let contrat = ent.is_some_and(|p| p.regime.est_dite());
     let ent_taux = ent.and_then(|p| p.taux.dite());
     let part_du_contrat = ent_taux.and_then(|t| t.part_patronale.dite()).map(|p| socle::grandeurs::courte(*p).en_coefficient());
-    let pour = if cadre { "cadres" } else { "non-cadres" };
-    if !cadre && reg.non_cadres_sans_regime.is_some() && !contrat {
+    let pour = if cadre.vraie() { "cadres" } else { "non-cadres" };
+    if !cadre.vraie() && reg.non_cadres_sans_regime.is_some() && !contrat {
         return Ok(Cotisation::SansRegime);
     }
     let du_texte = reg.du(&reg.tranche_1, cadre, an);
@@ -386,10 +379,11 @@ le contrat ou l'appel de cotisations.",
         }
     }
 
-    let minimum = minimum_t1(reg, &c.obligation_cadre, entreprise.annexe_convention.dite(), cadre, an)?;
+    let obligation = &crate::grammaire::calculs()?.mesures.parts.prevoyance_des_cadres;
+    let minimum = minimum_t1(reg, obligation, entreprise.annexe_convention.dite(), cadre, an)?;
     let mut sous_un_minimum = Vec::new();
     let (taux, part, source) = if contrat {
-        let Some(t1_contrat) = ent_taux.and_then(|t| if cadre { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
+        let Some(t1_contrat) = ent_taux.and_then(|t| if cadre.vraie() { t.t1_cadre.dite() } else { t.t1_non_cadre.dite() }) else {
             return Err(socle::refus!(
                 "Fiche Employeur, « Prévoyance des permanents » : le régime \
 est « contrat d'entreprise » mais son taux {} manque. Un contrat \
@@ -409,7 +403,7 @@ minimum de la branche.",
                 .en_detail(crate::detail!("Ce minimum : {}.", m.origine)),
             );
         }
-        let seul = c.obligation_cadre.taux.rapportee_a(propose).filter(|_| cadre).map(|p| p.en_coefficient().min(Coefficient::UN));
+        let seul = obligation.taux.rapportee_a(propose).filter(|_| cadre.vraie()).map(|p| p.en_coefficient().min(Coefficient::UN));
         let part = match (part_du_contrat, du_texte, seul) {
             (Some(p), _, _) => p,
             (None, Some(t), Some(seul)) => t.part()?.max(seul),
@@ -436,11 +430,11 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
     };
 
     let de_l_employeur = taux * part;
-    let exigee = c.obligation_cadre.taux;
-    if cadre && de_l_employeur < exigee {
+    let exigee = obligation.taux;
+    if cadre.vraie() && de_l_employeur < exigee {
         sous_un_minimum.push(Avis::avertir(
             dit!("Pour un cadre, la compagnie paie {} de prévoyance sur la tranche 1, elle en doit au moins {} (fiche Employeur).", pourcent(de_l_employeur), pourcent(exigee)),
-            &c.obligation_cadre.source,
+            &obligation.source,
         ));
     }
 
@@ -451,7 +445,7 @@ la compagnie se dit dans la fiche Employeur, « Prévoyance des permanents ».",
         t2 = Some((repartir(taux, t.part()?, TRANCHE_2, true, Some(t.source.clone())), composant()?));
     }
     let ext = ent.and_then(|p| p.extension_t2.dite());
-    if let Some(ext) = ext.filter(|e| **e == ExtensionT2::Tous || cadre) {
+    if let Some(ext) = ext.filter(|e| **e == ExtensionT2::Tous || cadre.vraie()) {
         let propre = reg.extension_a_la_tranche_2.as_ref().map(|o| match ext {
             ExtensionT2::Tous => &o.tous,
             ExtensionT2::Cadres => &o.cadres,
@@ -473,7 +467,7 @@ convention {}.",
     Ok(Cotisation::Due { t1, t2, sous_un_minimum })
 }
 
-pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: bool, fin: &Jour, entreprise: &ChampsEntreprise) -> R<super::AffiliationPrevoyance> {
+pub fn affiliation(sal: &SalarieDuContrat, au_mois: &AuMois, cadre: Cadre, fin: &Jour, entreprise: &ChampsEntreprise) -> R<super::AffiliationPrevoyance> {
     use super::AffiliationPrevoyance as A;
     match cotisation(sal, au_mois, cadre, Some(fin), entreprise)? {
         Cotisation::SansRegime | Cotisation::PasDue { .. } => return Ok(A::NonAffilie),

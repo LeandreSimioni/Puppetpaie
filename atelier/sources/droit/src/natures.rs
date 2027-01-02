@@ -4,6 +4,7 @@
 //! valeurs.
 
 use serde::{Deserialize, Serialize};
+use socle::conditions::{CaisseDesConges, ContratCourt, DureeIndeterminee, EnApprentissage, FauteGrave, InaptitudeProfessionnelle, TempsPartiel};
 use socle::fichiers::{repr, CheminRelatif, NomDeFichier};
 
 /// Les natures de contrat livrees, sous `donnees/`.
@@ -964,7 +965,27 @@ pub enum NatureDeContrat {
     Stage,
 }
 
+impl MotifDeRupture {
+    pub fn faute_grave(self) -> FauteGrave {
+        FauteGrave::si(matches!(self, MotifDeRupture::LicenciementFauteGrave | MotifDeRupture::RuptureAnticipeeFauteGrave))
+    }
+
+    pub fn inaptitude_professionnelle(self) -> InaptitudeProfessionnelle {
+        InaptitudeProfessionnelle::si(self == MotifDeRupture::InaptitudeProfessionnelle)
+    }
+}
+
+impl ModaliteDuTempsDeTravail {
+    pub fn partiel(self) -> TempsPartiel {
+        TempsPartiel::si(self == ModaliteDuTempsDeTravail::TempsPartiel)
+    }
+}
+
 impl NatureDeContrat {
+    pub fn en_apprentissage(self) -> EnApprentissage {
+        EnApprentissage::si(self == NatureDeContrat::Apprentissage)
+    }
+
     pub const TOUTES: [NatureDeContrat; 6] = [
         NatureDeContrat::CdduSpectacle,
         NatureDeContrat::Cdi,
@@ -1059,7 +1080,7 @@ socle::donnee_livree! {
         #[serde(rename = "quoi")]
         _quoi: String,
         pub paie: Paie,
-        pub duree_indeterminee: bool,
+        pub duree_indeterminee: DureeIndeterminee,
         bareme: Bareme,
         unite_quotite: QuotiteDeLaNature,
         #[serde(rename = "quotite_reference_defaut")]
@@ -1335,7 +1356,7 @@ socle::donnee_livree! {
         pub code: MotifDeRupture,
         pub libelle: String,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub en_apprentissage: Option<bool>,
+        pub en_apprentissage: Option<EnApprentissage>,
     }
 }
 
@@ -1617,7 +1638,7 @@ socle::donnee_livree! {
         #[serde(skip_serializing_if = "Option::is_none")]
         pub si_non_nul: Option<bool>,
         #[serde(skip_serializing_if = "Option::is_none")]
-        pub si_caisse_conges: Option<bool>,
+        pub si_caisse_conges: Option<CaisseDesConges>,
     }
 }
 
@@ -1770,7 +1791,7 @@ impl Nature {
     /// alternance. Un CDI garde sa nature sous tous : il commence par l'alternance (C. trav. L. 6222-7, L. 6325-11).
     pub fn du_dispositif(&self, dispositif: Option<DispositifDePolitiquePublique>) -> bool {
         let Some(d) = dispositif else { return true };
-        self.duree_indeterminee
+        self.duree_indeterminee.vraie()
             || match de_l_alternance(d) {
                 Some(n) => self.cle == n,
                 None => !matches!(self.cle, NatureDeContrat::Apprentissage | NatureDeContrat::Professionnalisation),
@@ -1851,13 +1872,13 @@ impl Nature {
 
     /// Les motifs de rupture que la nature admet ; `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel
     /// il commence.
-    pub fn motifs_rupture(&self, en_apprentissage: bool) -> Vec<&RuptureOfferte> {
-        self.fin_de_contrat.motifs.iter().filter(|m| en_apprentissage || m.en_apprentissage != Some(true)).collect()
+    pub fn motifs_rupture(&self, en_apprentissage: EnApprentissage) -> Vec<&RuptureOfferte> {
+        self.fin_de_contrat.motifs.iter().filter(|m| en_apprentissage.vraie() || m.en_apprentissage != Some(EnApprentissage::si(true))).collect()
     }
 
     /// Ce motif rompt-il l'apprentissage par lequel commence un contrat de cette nature ?
     pub fn rompt_l_apprentissage(&self, motif: MotifDeRupture) -> bool {
-        self.fin_de_contrat.motifs.iter().any(|m| m.code == motif && m.en_apprentissage == Some(true))
+        self.fin_de_contrat.motifs.iter().any(|m| m.code == motif && m.en_apprentissage == Some(EnApprentissage::si(true)))
     }
 
     /// Cette nature declare-t-elle un motif de rupture ?
@@ -1870,7 +1891,7 @@ impl Nature {
     /// 2026.1, p. 270-273, `norme-dsn/texte/bloc-S21.G00.62.txt`) : un motif hors de la liste serait rejete (091 et 092,
     /// l'inaptitude, ne valent que pour les natures 01, 07, 08, 09, 50, 53, 54, 82, 91 ; un CDD rompu pour inaptitude
     /// est en 033). Le CDDU, de nature 02, a la liste du CDD. Une nature sans liste n'est pas controlee.
-    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: bool, numero: impl std::fmt::Display) -> R<Option<socle::echec::Echec>> {
+    pub fn motif_rupture_refuse(&self, motif: MotifDeRupture, en_apprentissage: EnApprentissage, numero: impl std::fmt::Display) -> R<Option<socle::echec::Echec>> {
         let motifs = self.motifs_rupture(en_apprentissage);
         if motifs.is_empty() || motifs.iter().any(|m| m.code == motif) {
             return Ok(None);
@@ -1910,7 +1931,7 @@ impl Nature {
 
     /// Ce que la DSN de `mois` sait d'un contrat de cette nature commence le `debut`. `a_la_caisse` : il est declare a la
     /// caisse des Conges Spectacles, lu seulement quand il decide.
-    pub fn connu_de_la_dsn(&self, debut: socle::date::Jour, mois: socle::mois::Mois, a_la_caisse: impl FnOnce() -> R<bool>) -> R<ConnuDeLaDsn> {
+    pub fn connu_de_la_dsn(&self, debut: socle::date::Jour, mois: socle::mois::Mois, a_la_caisse: impl FnOnce() -> R<CaisseDesConges>) -> R<ConnuDeLaDsn> {
         if debut >= mois.premier_jour() {
             return Ok(ConnuDeLaDsn::InfraDsn);
         }
@@ -1997,9 +2018,9 @@ impl Nature {
 
 use socle::date::{Jour, PeriodeOuverte};
 
-pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool> {
-    if nat.duree_indeterminee {
-        return Ok(false);
+pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<ContratCourt> {
+    if nat.duree_indeterminee.vraie() {
+        return Ok(ContratCourt::si(false));
     }
     let duree = crate::grammaire::calculs()?.mesures.contrat_court.duree;
     let debut = contrat.debut();
@@ -2007,7 +2028,7 @@ pub fn contrat_court(nat: &Nature, contrat: &PeriodeOuverte, le: Jour) -> R<bool
         Some(fin) => duree.retient_du_au(&debut, &fin)?,
         None => true,
     };
-    Ok(du_contrat && duree.retient_du_au(&debut, &le)?)
+    Ok(ContratCourt::si(du_contrat && duree.retient_du_au(&debut, &le)?))
 }
 
 // ------------------------------------------------------------------- lecture

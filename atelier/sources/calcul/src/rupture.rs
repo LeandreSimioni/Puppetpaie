@@ -11,11 +11,11 @@ use crate::entrees::Entrees;
 /// LA CONTRIBUTION de la paie `e` et son assiette, « leur part exclue de l'assiette des cotisations » (CSS L137-12) ;
 /// `None` : la paie n'en verse pas.
 pub(crate) fn contribution(e: &Entrees) -> R<Option<(LigneCotisation, Montant)>> {
-    let assiette: Montant = e.remuneration.iter().filter(|l| l.contribution_de_rupture).map(|l| l.montant).sum();
+    let assiette: Montant = e.remuneration.iter().filter(|l| l.contribution_de_rupture.vraie()).map(|l| l.montant).sum();
     if assiette.est_nul() {
         return Ok(None);
     }
-    let taux = e.bareme.contribution_de_rupture.taux_pat;
+    let taux = e.bareme.contribution_de_rupture.taux_pat.taux();
     let ligne = LigneCotisation {
         id: CONTRIBUTION_DE_RUPTURE,
         famille: FAMILLE_DE_L_EMPLOYEUR,

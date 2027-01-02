@@ -37,6 +37,9 @@
 #                   aucun document
 #     calcul        le calcul d'une paie, de ses entrées typées à ses chiffres ; sans la bibliothèque du système : il
 #                   n'ouvre rien
+#     compilateur   une phrase entre, une règle entière en sort (`atelier/docs/COMPILATEUR.md`) ; ses mots et ses liens sont
+#                   dans `compilateur/langue/` ; ne connaît aucun sujet de paie
+#     equivalence   le français typé et le code Rust, l'un pour l'autre, dans les deux sens ; n'interprète rien
 #     droit         barèmes datés, conventions, natures de contrat, règles ; lit tout à une date ; ne connaît pas
 #                   l'engagement
 #     disque        les fichiers, le verrou, ce que le système impose, le garde-fou réseau ; ni `droit` ni `calcul` ne le
@@ -60,7 +63,7 @@
 # que rien ne prend, qui ne se construit que pour le navigateur (`wasm32-wasip1`, profil `navigateur`).
 
 [workspace]
-members = ["socle", "disque", "officiel", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "textes", "atelier", "onglet"]
+members = ["socle", "disque", "officiel", "compilateur", "equivalence", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur", "textes", "atelier", "onglet"]
 default-members = ["socle", "disque", "officiel", "droit", "calcul", "engagement", "mur", "documents", "declarations", "envois", "compagnie", "import", "routes", "moteur"]
 exclude = ["fenetre", "fabrique-pdf"]
 resolver = "2"

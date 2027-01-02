@@ -1,0 +1,16 @@
+SELON notice du formulaire 2502-SD, année 2025, II, B, 2
+LIEN https://www.impots.gouv.fr/formulaire/2502-sd/declaration-annuelle-de-liquidation-et-de-regularisation-de-la-taxe-sur-les-salaires
+VALABLE pour année de la taxe : 2025
+taxe sur les salaires due EST montant net de l'impôt dû (II, C, 3 : Taxe nette due, case M)
+POUR CHAQUE base imposable, montant net de l'impôt dû
+AVANT LE CALCUL SUIVANT
+chacun IL FAUT lui-même
+TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro
+
+SELON notice du formulaire 2501-SD, année 2026, III, Les arrondis fiscaux
+LIEN https://www.impots.gouv.fr/formulaire/2501-sd/declaration-de-taxe-sur-les-salaires
+VALABLE pour année de la taxe : 2026
+POUR CHAQUE base imposable, montant net de l'impôt dû
+AVANT LE CALCUL SUIVANT
+chacun IL FAUT lui-même
+TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro

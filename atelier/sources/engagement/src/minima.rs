@@ -7,6 +7,7 @@ use droit::fiche::{CasePieceSalarie, GenreAudiovisuel, Lue, Statut};
 use crate::calcul::{LigneBrut, Paie};
 use droit::catalogue::{RegleDeRubrique, Regles, Unite};
 use droit::contexte::Contexte;
+use socle::conditions::EmissionTv1734;
 use socle::date::{repr_texte, Duree, EnJours, Jour};
 use droit::emplois;
 use crate::Engagement;
@@ -14,14 +15,14 @@ use droit::avis::{Avis, PhraseCourte, Selon};
 use droit::{detail, dit};
 use droit::minima::{grille_au, plancher, plus_bas, signataire, table, Conditions, Convention, Grille, Minimum, Plancher, SpectacleDuContrat, Table};
 use socle::texte::{euros, virgule};
-use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, Semaines, Taux};
+use socle::grandeurs::{Cachets, Heures, Montant, MontantUnitaire, NombreDeMois, NonNul, Par, ParUnite, Semaines, Smic, Taux};
 use socle::echec::{refus, Echec, R};
 use crate::ligne::QuantiteDeLigne;
 /// L'IDCC d'un contrat (`droit::minima::idcc_du_contrat`) : celui de la compagnie, sauf pour l'emission de television du
 /// spectacle `sp` (un contrat paye au mois n'en a pas), pour le metier de la paie `metier`.
 pub fn idcc_du_contrat(idcc: &droit::fiche::Idcc, sp: Option<&droit::fiche::Spectacle>, sal: &droit::fiche::ChampsSalarie, metier: Option<&emplois::Metier>) -> R<droit::fiche::Idcc> {
-    let Some(sp) = sp.filter(|s| s.emission_tv_1734.dite() == Some(&true)) else { return Ok(idcc.clone()) };
-    droit::minima::idcc_du_contrat(idcc, &SpectacleDuContrat { emission_tv_1734: true, cle: &sp.cle }, sal, metier)
+    let Some(sp) = sp.filter(|s| s.emission_tv_1734.oui()) else { return Ok(idcc.clone()) };
+    droit::minima::idcc_du_contrat(idcc, &SpectacleDuContrat { emission_tv_1734: EmissionTv1734::si(true), cle: &sp.cle }, sal, metier)
 }
 
 /// Les rubriques que les minima savent comparer (`rubriques-base.json`).
@@ -485,8 +486,7 @@ impl<'a> Cx<'a> {
         };
         let semaine = semaine.montant;
         let jours = jours_du_contrat(&self.paie.engagement);
-        let regle = &droit::regles::regles()?.cddu_audiovisuel_2642;
-        let grille = &regle.grille;
+        let grille = &droit::regles::regles()?.grille_audiovisuelle_2642;
         let droit::grammaire::mesures::CdduAudiovisuel { court, au_mois } = &droit::grammaire::calculs()?.mesures.cddu_audiovisuel_2642;
         let long = match self.paie.engagement.contrat().fermee() {
             Some(c) => au_mois.contrat.retient_depuis(&c.debut(), &c.fin().lendemain()?)?,
@@ -496,12 +496,12 @@ impl<'a> Cx<'a> {
         let au_mois_dit = |quoi: String| format!("{} : la semaine x {} par mois", quoi, au_mois.semaines);
         let (h, regle, dite) = match jours {
             Some(j) if court.contrat.retient(j) => (
-                par_heure(ParUnite::Jour((semaine * Semaines::UNE).par(court.diviseur.nombre())), grille.journee, "cddu_audiovisuel_2642.grille")?,
+                par_heure(ParUnite::Jour((semaine * Semaines::UNE).par(court.diviseur.nombre())), grille.journee, "grille_audiovisuelle_2642")?,
                 format!("contrat de {} ou moins : la semaine / {} par journée de {} h", court.contrat.nombre(), virgule(court.diviseur.nombre().grandeur()), virgule(grille.journee)),
                 &court.source,
             ),
             Some(_) if long => {
-                let smic = self.paie.smic.fois_taux(au_mois.part_du_smic);
+                let smic = self.paie.smic.fois_taux(au_mois.part_du_smic).montant();
                 (
                     if smic > au_mois_a_l_heure { smic } else { au_mois_a_l_heure },
                     format!("{} de {}, pas moins de {} % du SMIC", au_mois_dit(format!("contrat de {} ou plus", au_mois.contrat.nombre())), socle::texte::heures(heures_du_mois * socle::grandeurs::NombreDeMois::UN), virgule(au_mois.part_du_smic)),
@@ -509,7 +509,7 @@ impl<'a> Cx<'a> {
                 )
             }
             None => (au_mois_a_l_heure, "durée du contrat inconnue : la base mensuelle, la plus basse".to_string(), &au_mois.source),
-            Some(_) => (par_heure(ParUnite::Semaine(semaine), grille.semaine, "cddu_audiovisuel_2642.grille")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
+            Some(_) => (par_heure(ParUnite::Semaine(semaine), grille.semaine, "grille_audiovisuelle_2642")?, format!("la semaine de {} h", virgule(grille.semaine)), &grille.source),
         };
         textes.push(dite);
         Ok(plancher(
@@ -565,7 +565,7 @@ impl<'a> Cx<'a> {
             let heures = &techniciens.heures;
             let mut textes = vec![&semaine.source, &techniciens.en_tete.source, &heures.source];
             let reference = semaine.montant.du_tableau(techniciens.en_tete.prix_de) * Semaines::UNE;
-            let (semaine, quoi) = if spec.is_some_and(|s| s.champs.derogation_annexe_iii_3097 == Some(true)) {
+            let (semaine, quoi) = if spec.is_some_and(|s| droit::fiche::cochee(s.champs.derogation_annexe_iii_3097)) {
                 textes.push(&techniciens.annexe_iii.source);
                 (techniciens.annexe_iii.garanti(reference), "film sous dérogation de l'annexe III")
             } else {
@@ -1072,8 +1072,8 @@ pub(crate) fn au_plus_le_minimum(ctx: &Contexte, paie: &Paie, i: usize) -> R<boo
     let Some(l) = paie.remuneration.get(i) else { return Ok(false) };
     let au_forfait = ctx.lu.catalogues()?.rubrique(&l.code, &ctx.lue_au)?.heures_forfait.is_some();
     if !au_forfait {
-        let smic = ctx.smic(&paie.engagement.periode_payee()?.fin())?;
-        if paye_a_l_heure(l).is_some_and(|x| x <= smic) {
+        let smic = droit::contexte::smic(&paie.engagement.periode_payee()?.fin())?;
+        if paye_a_l_heure(l).is_some_and(|x| x <= smic.montant()) {
             return Ok(true);
         }
     }
@@ -1543,18 +1543,18 @@ pub(crate) fn jours_chomes_de_droit_travailles(ctx: &Contexte, paie: &Paie) -> R
                 // que l'aide lui donne (`RubriqueDUnPersonnel::libelle_dans_l_annexe`).
                 let regle = rub.regle();
                 for r in releve.generales_de(&regle) {
-                    for g in r.regles.iter().filter(|g| g.chome_de_droit) {
+                    for g in r.regles.iter().filter(|g| g.chome_de_droit.vraie()) {
                         dire(r.libelle_dans_la_convention(), g)?;
                     }
                 }
                 for a in releve.annexes_de(cx.annexe.as_ref()) {
                     let partie = cx.partie_dite(&a.annexe)?;
                     for r in a.rubriques.iter().filter(|r| r.rubrique == regle) {
-                        for g in r.regles.iter().filter(|g| g.chome_de_droit) {
+                        for g in r.regles.iter().filter(|g| g.chome_de_droit.vraie()) {
                             dire(format!("Convention, {} ({}) :", partie, a.nom), g)?;
                         }
                         for p in &r.du_personnel {
-                            for g in p.regles.iter().filter(|g| g.chome_de_droit) {
+                            for g in p.regles.iter().filter(|g| g.chome_de_droit.vraie()) {
                                 dire(format!("Convention, {}. {}", partie, p.libelle_dans_l_annexe()), g)?;
                             }
                         }
@@ -1599,7 +1599,7 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     }
     let jour = paie.engagement.periode_payee()?.fin();
     let loi = &droit::avis::textes()?.le_smic_vaut_pour_tous;
-    let smic = ctx.smic(&jour)?;
+    let smic = droit::contexte::smic(&jour)?;
     use crate::apprentissage::MinimumDuContrat;
     let alternance = match crate::apprentissage::minimum(&paie.engagement, paie.salarie.date_naissance.dite())? {
         MinimumDuContrat::DeLAlternance(a) => Some(a),
@@ -1618,8 +1618,8 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
             continue;
         }
         let du = match &alternance {
-            Some(a) => (heures * smic).fois_taux(a.part_du_smic).au_centime(),
-            None => (heures * smic).au_centime(),
+            Some(a) => (heures * smic).montant().fois_taux(a.part_du_smic).au_centime(),
+            None => (heures * smic).au_centime().montant(),
         };
         let paye = l.montant;
         if paye >= du {
@@ -1645,8 +1645,8 @@ pub(crate) fn sous_le_smic(ctx: &Contexte, paie: &Paie) -> R<Vec<Avis>> {
     Ok(avis)
 }
 
-pub fn smic_par_dessus(montant: ParUnite, smic: Par<Montant, Heures>) -> Option<Par<Montant, Heures>> {
-    montant.par_heure().filter(|m| *m < smic).map(|_| smic)
+pub fn smic_par_dessus(montant: ParUnite, smic: Par<Smic, Heures>) -> Option<Par<Smic, Heures>> {
+    montant.par_heure().filter(|m| *m < smic.montant()).map(|_| smic)
 }
 
 /// LES CASES DE LA FICHE D'UN SALARIE QUE LE MINIMUM DE SON METIER LIT, pour un engagement de metier `m` (le metier de
@@ -2108,15 +2108,6 @@ impl LuPour<'_> {
         match self {
             LuPour::Compagnie(ctx) => ctx.tarifs_conventionnels(jour),
             LuPour::Contrat { idcc, .. } => droit::contexte::tarifs_conventionnels_livres(idcc, jour),
-        }
-    }
-
-    /// Le SMIC horaire du calcul a `jour` (`Contexte::smic_livre` ; sans compagnie, `droit::contexte::smic_livre_au`) ;
-    /// `None` : le bareme livre n'a pas de valeur ce jour-la, et rien ne se compare a lui.
-    pub fn smic(&self, jour: &Jour) -> R<Option<socle::grandeurs::Par<Montant, socle::grandeurs::Heures>>> {
-        match self {
-            LuPour::Compagnie(ctx) => Ok(ctx.smic_livre(jour)?.ok().flatten()),
-            LuPour::Contrat { .. } => droit::contexte::smic_livre_au(jour),
         }
     }
 }

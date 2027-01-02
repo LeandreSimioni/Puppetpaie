@@ -20,8 +20,8 @@ ne servent pas le moteur.
 
 ## Où le moteur s'en sert
 
-Le `t` daté (0,3194 jusqu'au 30/04/2025, 0,3193 ensuite) de `par_statut.technicien.reduction_generale` du barème 2025
-(`logiciel/donnees/bareme.json`, depuis le 2025-01-01), avec D. 241-7 en ses versions du 31/12/2023 et du 07/04/2025
+La valeur T (0,3194 jusqu'au 30/04/2025, 0,3193 ensuite) de la règle `reduction_de_la_loi`
+(`logiciel/donnees/vocabulaire.json`), avec D. 241-7 en ses versions du 31/12/2023 et du 07/04/2025
 (`../legifrance-versions-datees/`). La date des seuils de la maladie et des allocations familiales de 2025
 (`rubriques_bulletin` `maladie` et `famille`, et leurs compléments, CTP 635 et 430, du même barème).
 

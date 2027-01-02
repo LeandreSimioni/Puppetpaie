@@ -1,3 +1,4 @@
+use socle::conditions::AvecSubrogation;
 use socle::echec::Classe;
 use std::path::PathBuf;
 
@@ -538,7 +539,7 @@ pub struct Obligation {
     destinataire: String,
     pub(crate) selon: Selon,
     pieces: Vec<Mots>,
-    subrogation: Option<bool>,
+    subrogation: Option<AvecSubrogation>,
     suites: Vec<Suite>,
     pub delai: Option<String>,
     depart: Option<DepartDit>,
@@ -699,7 +700,7 @@ impl Obligation {
             _ => None,
         };
         self.connaissance = match (connaissance, &self.depart) {
-            (Some((de, titre)), Some(depart)) if self.subrogation != Some(true) => {
+            (Some((de, titre)), Some(depart)) if !droit::fiche::cochee(self.subrogation) => {
                 let accident = self.cle == CleDObligation::DeclarationAccident;
                 let sans_heure = matches!(depart.quand, InstantOuJour::Jour(_));
                 let quand = match (accident, depart.quand) {
@@ -916,7 +917,7 @@ fn signalement_dsn(
             base.delais.signalement
         )));
     };
-    m.subrogation = Some(subrogation == droit::arrets::SubrogationDeLArret::Oui);
+    m.subrogation = Some(AvecSubrogation::si(subrogation == droit::arrets::SubrogationDeLArret::Oui));
     match subrogation {
         droit::arrets::SubrogationDeLArret::Oui => {
             let echeance = declarations::echeance_dsn::de_la_compagnie(ctx, evenement.mois_civil())?;

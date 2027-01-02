@@ -10,7 +10,7 @@ use serde::{Deserialize, Serialize};
 use socle::date::Jour;
 use socle::echec::R;
 use socle::mois::Mois;
-use socle::grandeurs::{Cachets, Heures, Montant, NombreDeMois, Par};
+use socle::grandeurs::{AssietteDeLaCsg, AssietteDuChomage, Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NetAvantImpot, NetImposable, NetSocial, NombreDeMois, Par, PlafondDeLaSecuriteSociale, SalaireDeBase, SalaireRetabli, Smic};
 
 use crate::calcul::{BaseDeCotisation, LigneBrut, LigneCotisation};
 use crate::{Avis, ContratEcrit, LignePaie};
@@ -219,52 +219,53 @@ impl FormeDEngagement {
 #[serde(deny_unknown_fields)]
 pub struct FormeDePaie<A> {
     #[serde(with = "nombre")]
-    pub assiette_chomage: Montant,
+    pub assiette_chomage: AssietteDuChomage,
     pub avertissements: Vec<A>,
     #[serde(with = "nombre")]
-    pub base_csg: Montant,
+    pub base_csg: AssietteDeLaCsg,
     #[serde(with = "bases")]
     pub bases: BTreeMap<droit::assiette::Assiette, BaseDeCotisation>,
     #[serde(with = "nombre")]
-    pub brut: Montant,
+    pub brut: Brut,
     #[serde(with = "nombre")]
-    pub cout_employeur: Montant,
+    pub cout_employeur: CoutEmployeur,
     pub deduction_forfaitaire: Option<crate::calcul::DeductionForfaitaire>,
     pub engagement: FormeDEngagement,
     #[serde(with = "nombre")]
-    pub heures: Heures,
+    pub heures: HeuresRemunerees,
     #[serde(with = "nombre")]
-    pub heures_absence: Heures,
+    pub heures_absence: HeuresDAbsence,
     #[serde(with = "nombre")]
-    pub heures_travaillees: Heures,
+    pub heures_travaillees: HeuresTravaillees,
     #[serde(deserialize_with = "lignes_relues")]
     pub lignes: Vec<LigneCotisation>,
     #[serde(with = "nombre")]
-    pub net_a_payer: Montant,
+    pub net_a_payer: NetAvantImpot,
     #[serde(with = "nombre")]
-    pub net_imposable: Montant,
+    pub net_imposable: NetImposable,
     #[serde(with = "nombre")]
-    pub net_social: Montant,
+    pub net_social: NetSocial,
     pub numero_bulletin: Option<crate::numeros::NumeroDeBulletin>,
     pub reduction_generale: Option<droit::reduction::ReductionGenerale>,
     pub remuneration: Vec<LigneBrut>,
     #[serde(with = "nombre")]
-    pub salaire_de_base: Montant,
+    pub salaire_de_base: SalaireDeBase,
     #[serde(with = "nombre")]
-    pub salaire_retabli: Montant,
+    pub salaire_retabli: SalaireRetabli,
     pub salarie: Cle<droit::contexte::IdSalarie>,
     /// Le SMIC horaire de la periode.
     #[serde(with = "nombre")]
-    pub smic: Par<Montant, Heures>,
+    pub smic: Par<Smic, Heures>,
     pub spectacle: Option<Cle<droit::contexte::IdSpectacle>>,
     #[serde(with = "nombre")]
-    pub total_pat: Montant,
+    pub total_pat: CotisationsDeLEmployeur,
     #[serde(with = "nombre")]
-    pub total_sal: Montant,
+    pub total_sal: CotisationsDuSalarie,
+    /// Le SMIC de ses heures.
+    #[serde(rename = "plafond", with = "nombre")]
+    pub smic_des_heures: Smic,
     #[serde(with = "nombre")]
-    pub plafond: Montant,
-    #[serde(with = "nombre")]
-    pub plafond_urssaf: Montant,
+    pub plafond_urssaf: PlafondDeLaSecuriteSociale,
     /// La part du brut que l'abattement de la CSG a abattue (`calcul::Contenu::part_abattue_csg`), toujours ecrite par le
     /// calcul ; absente, la paie a abattu tout son brut soumis. Elle se lit par `part_abattue_csg()`, nulle part ailleurs.
     #[serde(default, with = "nombre::option")]
@@ -294,7 +295,7 @@ impl<A> FormeDePaie<A> {
     pub fn part_abattue_csg(&self) -> Montant {
         match self.part_abattue_csg {
             Some(m) => m,
-            None => self.brut,
+            None => self.brut.montant(),
         }
     }
 }

@@ -61,6 +61,9 @@ montants dans `xml/293_B.xml`.
 B, d'une retenue à la source effectuée par le débiteur lors du paiement de ces revenus ». `xml/204_H.xml`, III, 4 : la DGFiP
 « transmet le taux au débiteur ».
 
+Le III, 1, a) à c), dans ses versions de `xml-versions/`, donne les grilles de qui n'a pas de taux transmis : le moteur les lit
+(`mesures.prelevement_sans_taux_transmis` de `logiciel/donnees/vocabulaire.json`).
+
 Ce que dit l'article 1671 (`articles-20261021.md`, l. 132 et 135) : la retenue est « effectuée par le débiteur lors du
 paiement », et le débiteur « applique le taux calculé par l'administration fiscale, au plus tard le deuxième mois suivant
 sa transmission » ; le BOFiP (`../bofip/BOI-IR-PAS-30-10-20-extrait-taux.md`, § 70 et 80) : le taux est applicable jusqu'à

@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, HashMap, HashSet};
 use serde::{Deserialize, Serialize};
 
 use crate::fiches::{CaseDeLaFiche, PartieDeLaFiche};
+use socle::conditions::{EnApprentissage, PreavisNonEffectue, PrecariteDue, PrimeAnciennete, SuiteDuCdd};
 use socle::ecriture::ValeurDeCase;
 use crate::enveloppe::{en_json, Charge, Dite, Phrase, Porte, Rendu};
 use crate::ouverture::SousUnRepli;
@@ -25,7 +26,7 @@ use engagement::{self, LignePaie, PlaceDuMois};
 use socle::date::{Jour, Periode};
 use socle::echec::{erreur, Classe, Echec, R};
 use socle::mois::{Graphie, Mois};
-use socle::grandeurs::{Cachets, Coefficient, Heures, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Cachets, Coefficient, CoutEmployeur, DeLaPaie, Heures, Jours, Montant, MontantUnitaire, NetApresImpot, NetAvantImpot, NombreDeMois, Notion, Par};
 
 use crate::catalogue::{Acte, Forme, Fiche};
 use crate::catalogue::Route;
@@ -612,7 +613,7 @@ struct TauxQuiChange {
 struct CeQuiChange {
     index: RangDansLeMois,
     #[serde(skip_serializing_if = "Option::is_none", serialize_with = "salaire_qui_change")]
-    salaire_mensuel: Option<Option<Par<Montant, NombreDeMois>>>,
+    salaire_mensuel: Option<Option<Par<Brut, NombreDeMois>>>,
     lignes: Vec<TauxQuiChange>,
 }
 
@@ -2255,7 +2256,7 @@ fn ce_qui_a_change(avant: &SaisieCarte, depart: &SaisieCarte, apres: &SaisieCart
 }
 
 /// Le salaire du mois qui change, ecrit en nombre (`null` : il n'en dit plus).
-fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<Par<Montant, NombreDeMois>>>, ser: S) -> Result<S::Ok, S::Error> {
+fn salaire_qui_change<S: serde::Serializer>(s: &Option<Option<Par<Brut, NombreDeMois>>>, ser: S) -> Result<S::Ok, S::Error> {
     match s {
         Some(x) => socle::grandeurs::ecrit::nombre_json::option::serialize(x, ser),
         None => ser.serialize_none(),
@@ -2796,7 +2797,7 @@ fn rupture_de(ctx: &Contexte, e: &engagement::Engagement, brut: &SaisieCarte, na
     }
     let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, brut, nat, e.contrat().debut(), e.mois)?;
     // Un contrat paye au mois (CDI, CDD) dit sa fin dans sa case : elle se tape, le mois ou elle a lieu.
-    if nat.duree_indeterminee || nat.mensuelle() {
+    if nat.duree_indeterminee.vraie() || nat.mensuelle() {
         return Ok(Some(rupture_pour(nat, connu, e.contrat().fin())));
     }
     // Un contrat aux cachets se rompt le mois de son dernier jour joue, que son planning continue apres ou non : sa fin se
@@ -2830,11 +2831,11 @@ fn rupture_en_saisie(ctx: &Contexte, e: &SaisieCarte, id: &AdresseDeLaCarte, moi
     if !nat.se_rompt() {
         return Ok(None);
     }
-    if !nat.duree_indeterminee && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
+    if !nat.duree_indeterminee.vraie() && !nat.mensuelle() && e.motif_rupture.is_none() && !se_rompt_ce_mois(ctx, mois, e, id)? {
         return Ok(None);
     }
     let connu = engagement::calcul::carte_connue_de_la_dsn(ctx, e, &nat, debut, mois)?;
-    let fin = if nat.duree_indeterminee || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
+    let fin = if nat.duree_indeterminee.vraie() || nat.mensuelle() { e.fin } else { e.fin_que_la_rupture_prend() };
     Ok(Some(rupture_pour(&nat, connu, fin)))
 }
 
@@ -2846,7 +2847,7 @@ const SANS_CACHET_DIT: &str = "Pas de bulletin, la DSN porte le contrat.";
 /// La rupture d'un contrat de nature `nat`, que la DSN connait comme `connu`, qui finit le `fin`. Sans motif, il va a son
 /// terme quand cette fin part dans la mensuelle (`Nature::signalement_fctu`) ; celle qui se signale en veut un.
 fn rupture_pour(nat: &droit::natures::Nature, connu: droit::natures::ConnuDeLaDsn, fin: Option<Jour>) -> Rupture {
-    let porte = if nat.duree_indeterminee { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
+    let porte = if nat.duree_indeterminee.vraie() { "La fin du contrat (licenciement, démission…)" } else { "Une rupture avant terme" };
     let motif_vide_dit = match nat.motif_rupture_par_defaut() {
         Some(_) if !nat.signalement_fctu(None, connu) => "— à son terme —",
         _ => crate::fiches::A_CHOISIR,
@@ -4408,14 +4409,14 @@ pub(crate) struct Prerempli {
     /// (`avec_la_precarite`) : sa case ne s'ouvre que pour un CDD dont la nature et le motif de la rupture la laissent due
     /// (`droit::permanents::precarite_due`, L1243-8 et L1243-10), et le solde de tout compte la paie tant que la carte ne
     /// dit pas non (`engagement::solde`). La case se montre cochee ; decochee, elle s'ecrit non.
-    precarite_due: Option<bool>,
-    suite_du_cdd: Option<bool>,
-    prime_anciennete: Option<bool>,
+    precarite_due: Option<PrecariteDue>,
+    suite_du_cdd: Option<SuiteDuCdd>,
+    prime_anciennete: Option<PrimeAnciennete>,
     /// LE SALAIRE RECONSTITUE DE L'INDEMNITE SPECIALE (L1226-16), quand sa case est ouverte et que la carte ne le dit pas
     /// (`avec_le_salaire_reconstitue`) : celui que le moteur propose et prend pour elle vide
     /// (`engagement::solde::salaire_reconstitue_propose`, le salaire mensuel du contrat).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    salaire_reconstitue: Option<Par<Montant, NombreDeMois>>,
+    salaire_reconstitue: Option<Par<Brut, NombreDeMois>>,
 }
 
 impl Prerempli {
@@ -4440,7 +4441,7 @@ impl Prerempli {
     fn avec_la_precarite(self, e: &SaisieCarte, cases: &[engagement::carte::CaseOuverte]) -> Prerempli {
         use engagement::saisie::Champ;
         let ouverte = cases.iter().any(|c| c.cle == Champ::PrecariteDue);
-        Prerempli { precarite_due: (ouverte && e.precarite_due != Some(false)).then_some(true), ..self }
+        Prerempli { precarite_due: (ouverte && e.precarite_due != Some(PrecariteDue::si(false))).then_some(PrecariteDue::si(true)), ..self }
     }
 
     /// LE SALAIRE RECONSTITUE QUE LE MOTEUR PREND POUR LA CARTE `e`, dont les cases ouvertes sont `cases` : celui qu'il
@@ -4757,7 +4758,7 @@ fn carte_rendue(ctx: &Contexte, cartes: &[SaisieCarte], rang: RangDansLeMois, mo
         droit::natures::NatureDeContrat::CdduSpectacle => socle::echec::de_cote(engagement::presence::prime_due(ctx, &variables_de_la_compagnie(&ctx.lu), e, mois))? == Some(true),
         _ => false,
     };
-    let prerempli = Prerempli { suite_du_cdd, prime_anciennete: prime.then_some(true), ..prerempli };
+    let prerempli = Prerempli { suite_du_cdd, prime_anciennete: prime.then_some(PrimeAnciennete::si(true)), ..prerempli };
     let dite = |avant: Option<String>| -> Option<String> {
         let toutes: Vec<String> = avant.into_iter().chain(ne_se_preremplit.iter().cloned()).collect();
         (!toutes.is_empty()).then(|| toutes.join(" "))
@@ -4861,7 +4862,7 @@ fn carte_lue(
     let plusieurs = crate::ouverture::choix_d_etablissement(ctx)?.is_some();
     let non_effectue = match &e.preavis {
         Some(p) => declarations::fctu::preavis_non_effectue(p.genre)?,
-        None => false,
+        None => PreavisNonEffectue::si(false),
     };
     // Le temps partiel (modalite 20) dit des heures complementaires (L. 3123-20) ; les autres modalites, des heures
     // supplementaires, comme le calcul les lit (`engagement::heures_en_plus::lignes`).
@@ -4883,7 +4884,7 @@ fn carte_lue(
             F::FinCeMois => fin_ce_mois,
             F::MotifAvantTerme => fin_ce_mois && nat.rompu_avant_terme(e.motif_rupture),
             F::DuMotif(fait) => fin_ce_mois && faits.contains(&fait),
-            F::PreavisNonEffectue => fin_ce_mois && non_effectue,
+            F::PreavisNonEffectue => fin_ce_mois && non_effectue.vraie(),
             F::TempsPlein => plein,
             F::HeuresDecompteesParSemaine => par_semaine,
             F::TempsPartiel => partiel,
@@ -4923,7 +4924,7 @@ fn carte_lue(
 
 /// LES MOTIFS DE RUPTURE QU'UNE CARTE DE NATURE `nat` OFFRE (`ListeLongue::MotifsDeRupture`) ;
 /// `en_apprentissage` : le contrat est rompu pendant l'apprentissage par lequel il commence.
-pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: bool) -> Vec<crate::ouverture::Choix> {
+pub(crate) fn motifs_de_rupture(nat: &droit::natures::Nature, en_apprentissage: EnApprentissage) -> Vec<crate::ouverture::Choix> {
     nat.motifs_rupture(en_apprentissage).into_iter().map(|m| crate::ouverture::Choix::de(m.code, &m.libelle)).collect()
 }
 
@@ -5121,28 +5122,31 @@ pub(crate) struct VuePaie {
 /// pas. Le premier, son net, se lit en tete ; puis le net paye quand il se connait, le brut, le cout employeur.
 #[derive(Debug, Clone, Serialize)]
 pub(crate) struct MontantDeLaCarte {
+    /// Le nom de sa notion.
     libelle: &'static str,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
     montant: Montant,
     se_vise: Option<Cible>,
 }
 
-/// Le nom du net paye : sous la carte ouverte, et au survol du net de la carte fermee. Le mot du bulletin (« MONTANT NET
-/// À PAYER », `documents::bulletin`) et des exports.
-pub(crate) const NET_PAYE: &str = "Net à payer";
+impl MontantDeLaCarte {
+    fn de<N: DeLaPaie>(montant: N, se_vise: Option<Cible>) -> MontantDeLaCarte {
+        MontantDeLaCarte { libelle: N::NOTION.en_bref(), montant: montant.en_montant(), se_vise }
+    }
+}
 
 /// LES MONTANTS D'UNE CARTE : son net, son net paye quand le prelevement a la source est connu (a la validation), son
 /// brut et son cout employeur. Se visent ceux que la carte offre (`engagement::viser::DE_LA_CARTE`), quand elle a de
 /// quoi faire varier (`la_carte_se_vise`, `engagement::viser::la_carte_se_vise`) ; le net paye jamais : il depend du
 /// prelevement a la source du salarie.
-fn montants_de_la_carte(net: Montant, net_paye: Option<Montant>, brut: Montant, cout: Montant, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
+fn montants_de_la_carte(net: NetAvantImpot, net_paye: Option<NetApresImpot>, brut: Brut, cout: CoutEmployeur, la_carte_se_vise: bool) -> Vec<MontantDeLaCarte> {
     let si = |c: Cible| (la_carte_se_vise && engagement::viser::DE_LA_CARTE.contains(&c)).then_some(c);
-    let mut out = vec![MontantDeLaCarte { libelle: "Net", montant: net, se_vise: si(Cible::Net) }];
+    let mut out = vec![MontantDeLaCarte::de(net, si(Cible::Net))];
     if let Some(m) = net_paye {
-        out.push(MontantDeLaCarte { libelle: NET_PAYE, montant: m, se_vise: None });
+        out.push(MontantDeLaCarte::de(m, None));
     }
-    out.push(MontantDeLaCarte { libelle: "Brut", montant: brut, se_vise: si(Cible::Brut) });
-    out.push(MontantDeLaCarte { libelle: "Coût employeur", montant: cout, se_vise: si(Cible::Cout) });
+    out.push(MontantDeLaCarte::de(brut, si(Cible::Brut)));
+    out.push(MontantDeLaCarte::de(cout, si(Cible::Cout)));
     out
 }
 
@@ -5484,9 +5488,9 @@ pub(crate) fn archives_employees(paies: &[Paie]) -> R<Vec<String>> {
 #[derive(Debug, Clone)]
 struct Trois {
     /// Vide tant que le net paye d'une de ces paies ne l'est (`Chiffres::net_paye`).
-    net_paye: Option<Montant>,
-    brut: Montant,
-    cout_employeur: Montant,
+    net_paye: Option<NetApresImpot>,
+    brut: Brut,
+    cout_employeur: CoutEmployeur,
     engagements: usize,
 }
 
@@ -5497,12 +5501,12 @@ struct Chiffres {
     salarie: SalarieVu,
     /// Le nom du salarie tel que la colonne « Le mois » l'ecrit.
     nom: String,
-    brut: Montant,
+    brut: Brut,
     /// CE QUE LA COMPAGNIE VIRE : la somme effectivement recue par le salarie (C. trav. R. 3243-1, 10°,
     /// `atelier/reference/sources/code-du-travail/articles-20261029.md`), le « MONTANT NET À PAYER » du bulletin : le net
     /// a payer moins l'impot preleve a la source. Une paie que rien n'a encore validee n'en a pas (`Paie::pas`) : vide.
-    net_paye: Option<Montant>,
-    cout_employeur: Montant,
+    net_paye: Option<NetApresImpot>,
+    cout_employeur: CoutEmployeur,
 }
 
 impl Chiffres {
@@ -5558,14 +5562,13 @@ impl Rendues<'_> {
 }
 
 /// Le net paye de `chiffres` : leur somme, quand chacun est connu ; vide sinon.
-fn net_paye_de<'a>(chiffres: impl Iterator<Item = &'a Chiffres>) -> Option<Montant> {
-    chiffres.map(|c| c.net_paye).sum::<Option<Montant>>().map(Montant::au_centime)
+fn net_paye_de<'a>(chiffres: impl Iterator<Item = &'a Chiffres>) -> Option<NetApresImpot> {
+    chiffres.map(|c| c.net_paye).sum::<Option<NetApresImpot>>().map(NetApresImpot::au_centime)
 }
 
 impl Trois {
     fn de(chiffres: &[&Chiffres]) -> Trois {
-        let somme = |f: fn(&Chiffres) -> Montant| chiffres.iter().fold(Montant::ZERO, |t, c| t + f(c)).au_centime();
-        Trois { net_paye: net_paye_de(chiffres.iter().copied()), brut: somme(|c| c.brut), cout_employeur: somme(|c| c.cout_employeur), engagements: chiffres.len() }
+        Trois { net_paye: net_paye_de(chiffres.iter().copied()), brut: chiffres.iter().map(|c| c.brut).sum::<Brut>().au_centime(), cout_employeur: chiffres.iter().map(|c| c.cout_employeur).sum::<CoutEmployeur>().au_centime(), engagements: chiffres.len() }
     }
 }
 
@@ -5578,7 +5581,7 @@ struct ParSalarie {
     salarie: IdSalarie,
     nom: String,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_paye: Option<Montant>,
+    net_paye: Option<NetApresImpot>,
     engagements_dit: String,
     survol_dit: String,
 }
@@ -5646,7 +5649,7 @@ pub(crate) struct PaieFermee {
     #[serde(skip_serializing_if = "Option::is_none")]
     bulletin_dit: Option<String>,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    net_paye: Option<Montant>,
+    net_paye: Option<NetApresImpot>,
     #[serde(skip_serializing_if = "Chevrons::aucun")]
     chevrons: Chevrons,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -5707,9 +5710,9 @@ struct Calcul {
     paies: Vec<Option<PaieVue>>,
     /// Les cartes a completer, rendues ou non : elles ne comptent pas dans les chiffres (`phrase_du_mois`).
     a_completer: usize,
-    total_cout: Montant,
+    total_cout: CoutEmployeur,
     /// Vide tant qu'un net paye du mois ne l'est (`Chiffres::net_paye`).
-    total_net: Option<Montant>,
+    total_net: Option<NetApresImpot>,
     /// Au rang de chaque carte, ses chiffres ; vide pour une carte a completer. Ceux du mois s'en somment (`compter`).
     chiffres: Vec<Option<Chiffres>>,
     /// Au rang de chaque carte validee qu'on modifie, les chiffres de sa paie validee : la carte montre son brouillon, le
@@ -5729,10 +5732,10 @@ pub(crate) struct Apercu {
     #[serde(skip)]
     fermees: PaiesFermees,
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::serialize")]
-    total_cout: Montant,
+    total_cout: CoutEmployeur,
     /// Vide tant qu'un net paye du mois ne l'est (`Chiffres::net_paye`).
     #[serde(serialize_with = "socle::grandeurs::ecrit::texte::option::serialize")]
-    total_net: Option<Montant>,
+    total_net: Option<NetApresImpot>,
     /// Ce que disent les deux nombres du mois : le net des paies du mois (les virements y ajoutent les
     /// ecarts des rectificatifs et en retirent ce qui est deja verse), le cout employeur.
     total_net_dit: &'static str,
@@ -5868,8 +5871,8 @@ fn apercu(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, mois: Mois, rendue
         fermees,
         total_cout: r.total_cout,
         total_net: r.total_net,
-        total_net_dit: "Net à payer",
-        total_cout_dit: "Coût employeur",
+        total_net_dit: Notion::NetApresImpot.nom(),
+        total_cout_dit: Notion::CoutEmployeur.nom(),
         par_salarie: r.par_salarie,
         gestes,
     })
@@ -6180,7 +6183,7 @@ fn apercu_de(
             })
             .collect(),
         a_completer: 0,
-        total_cout: Montant::ZERO,
+        total_cout: CoutEmployeur::ZERO,
         total_net: None,
         chiffres: chiffres.into_iter().map(Some).collect(),
         sous_les_brouillons: sous_les_brouillons.iter().map(|p| p.as_ref().map(Chiffres::de).transpose()).collect::<R<Vec<_>>>()?,
@@ -6211,7 +6214,7 @@ impl Calcul {
                 _ => c.as_ref(),
             })
             .collect();
-        self.total_cout = comptees.iter().fold(Montant::ZERO, |t, c| t + c.cout_employeur).au_centime();
+        self.total_cout = comptees.iter().map(|c| c.cout_employeur).sum::<CoutEmployeur>().au_centime();
         self.total_net = net_paye_de(comptees.iter().copied());
         let mut salaries: Vec<Vec<&Chiffres>> = Vec::new();
         for c in &comptees {

@@ -1,15 +1,16 @@
 //! CE QUI SE RELEVE CHAQUE ANNEE COMME LA PREMIERE TRANCHE DE L'IMPOT : les limites de la taxe sur les salaires, et le tarif de la retenue a la source d'un non-resident.
 
 use super::{notion, Rapport};
-use crate::grammaire::taxe_sur_les_salaires::{AbattementDesAssociations, MotDeLaTaxe, TauxMajore, TauxMajores};
+use crate::grammaire::taxe_sur_les_salaires::{MotDeLaTaxe, TauxMajore, TauxMajores};
 use crate::grammaire::seuils::{Effet, MotDesSeuils};
+use crate::grammaire::frais::MotDesFrais;
 use crate::grammaire::{Calculs, Lecteur, Lu, MotDeLaPaie, Regle};
-use crate::mots::{NomDeDefinition, TextesDeLAbattement, TextesDeLaRetenue, TextesDUnReleve, TextesDUnTarif, TextesDUneTranche};
+use crate::mots::{NomDeDefinition, TextesDeLaRetenue, TextesDUnReleve, TextesDUnTarif, TextesDUneTranche};
 use crate::source::Fondement;
 use socle::arrondi::Arrondi;
 use socle::date::{Duree, EnMois, Jour};
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Effectif, Montant, NonNul, Taux};
+use socle::grandeurs::{Coefficient, Montant, NonNul, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::Fois;
 use std::collections::BTreeMap;
@@ -56,6 +57,17 @@ pub struct TarifDeLaRetenue {
 #[derive(Debug, Clone)]
 pub struct RetenueDesNonResidents {
     tarifs: Vec<TarifDeLaRetenue>,
+    pub abattement_des_salaires: Taux,
+    pub des_artistes: RetenueDesArtistes,
+    /// Une retenue d'un mois qui ne depasse pas ce montant ne se fait pas.
+    pub sans_retenue_jusqu_a: Montant,
+}
+
+/// La retenue d'un artiste : ce qui s'en abat, puis son taux.
+#[derive(Debug, Clone, Copy)]
+pub struct RetenueDesArtistes {
+    pub abattement: Taux,
+    pub taux: Taux,
 }
 
 impl RetenueDesNonResidents {
@@ -67,13 +79,20 @@ impl RetenueDesNonResidents {
 impl Calculs {
     /// Le tarif de la retenue que la grammaire a lu.
     pub fn formules_de_la_retenue_des_non_residents(&self) -> Vec<String> {
-        self.retenue_des_non_residents.tarifs.iter().map(|t| {
+        let dite = &self.retenue_des_non_residents;
+        let hors_du_tarif = [
+            format!("[retenue à la source d'un non-résident, abattement des salaires] = {} %", socle::texte::virgule(dite.abattement_des_salaires)),
+            format!("[retenue à la source d'un artiste non-résident] = {} % après un abattement de {} %", socle::texte::virgule(dite.des_artistes.taux), socle::texte::virgule(dite.des_artistes.abattement)),
+            format!("[retenue à la source d'un non-résident, par mois] nulle jusqu'à {}", socle::texte::euros(dite.sans_retenue_jusqu_a)),
+        ];
+        let tarifs = dite.tarifs.iter().map(|t| {
             let tranches = t.tranches.iter().map(|x| match x.jusqu_a {
                 Some(limite) => format!("{} % jusqu'à {}", socle::texte::virgule(x.taux), socle::texte::euros(limite)),
                 None => format!("{} % au-delà", socle::texte::virgule(x.taux)),
             });
             format!("[retenue à la source d'un non-résident, par mois] à compter du {} : {}", t.a_compter_du.jj_mm_aaaa(), tranches.collect::<Vec<_>>().join(", "))
-        }).collect()
+        });
+        tarifs.chain(hors_du_tarif).collect()
     }
 }
 
@@ -121,7 +140,16 @@ impl Lecteur<'_> {
             let source = Fondement::reunis([&t.tarif.montant, &t.par_mois, &t.tarif.proportion, &t.tarif.arrondi, &tranche.source].to_vec()).ok_or_else(|| socle::fichiers::absent("le texte d'un montant relevé"))?;
             tarifs.push(TarifDeLaRetenue { a_compter_du: tranche.a_compter_du(), d_un_an, tranches: loi.tranches(loi.d_un_mois(d_un_an)), source });
         }
-        Ok(RetenueDesNonResidents { tarifs })
+        let (n, frais, formules) = (notion, Lu::DesFrais(MotDesFrais::FraisProfessionnels), &mut Vec::new());
+        let sujets = [n("retenue_a_la_source"), n("net"), n("impot_sur_le_revenu"), n("apres"), n("abattement"), frais.clone()];
+        let abattement_des_salaires = self.selon(&t.abattement_des_salaires, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        let sujets = [n("brut"), n("apres"), n("deduction"), n("abattement"), frais];
+        let abattement = self.selon(&t.des_artistes.base, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        self.selon(&t.des_artistes.sans_les_cotisations, &[n("exclu_du_calcul")], formules, |_| Ok(()))?;
+        let taux = self.selon(&t.des_artistes.taux, &[], formules, |x| x.posee(Rapport::Vaut))?;
+        let sujets = [n("retenue_a_la_source"), Lu::Regle(Regle::NEst), Lu::Regle(Regle::Ni), n("tresor"), Lu::Regle(Regle::Lorsque), n("mois"), n("pensionne"), n("credirentier"), n("donner_lieu")];
+        let sans_retenue_jusqu_a = self.selon(&t.sans_retenue, &sujets, formules, |x| x.posee(Rapport::AuPlus))?;
+        Ok(RetenueDesNonResidents { tarifs, abattement_des_salaires, des_artistes: RetenueDesArtistes { abattement, taux }, sans_retenue_jusqu_a })
     }
 
     fn tarif_de_la_loi(&self, t: &TextesDeLaRetenue) -> R<TarifDeLaLoi> {
@@ -237,39 +265,6 @@ impl Lecteur<'_> {
             majores.push(neuf);
         }
         Ok(())
-    }
-
-    pub(in crate::grammaire) fn abattements(&self, t: &TextesDeLAbattement, tranches: &[PremiereTranche], formules: &mut Vec<String>) -> R<Vec<AbattementDesAssociations>> {
-        let n = notion;
-        let associations = ["association", "syndicat", "union", "mutuelle", "groupements_de_collectivites", "exclusivement", "personne_morale"].map(n).to_vec();
-        let mut lus = Vec::new();
-        for textes in t.de_l_annee.values() {
-            let sujets = [&associations[..], &[n("abattement"), Lu::Regle(Regle::Lorsque), Lu::Regle(Regle::CelleCi)]].concat();
-            let (annee, montant) = self.selon(textes, &sujets, formules, |x| {
-                x.posee::<Effectif>(Rapport::InferieurA)?;
-                Ok((x.posee::<Annee>(Rapport::Vaut)?, x.posee(Rapport::Vaut)?))
-            })?;
-            lus.push(AbattementDesAssociations { a_compter_du: annee.premier_jour(), montant, source: textes.clone() });
-        }
-        lus.sort_by_key(|a| a.a_compter_du);
-        let autres = ["fondation", "reconnu", "utilite_publique", "fonds_de_dotation", "centre_de_lutte_contre_le_cancer", "exigible"].map(n);
-        let sujets = [&associations[..], &autres, &[TAXE, Lu::Mot(MotDeLaPaie::Remuneration), Lu::Regle(Regle::ALaChargeDe), Lu::Regle(Regle::Lorsque), Lu::Regle(Regle::CelleCi), Lu::Regle(Regle::NEst)]].concat();
-        let dit: Montant = self.selon(&t.releve.montant, &sujets, formules, |x| {
-            if x.posee::<Effectif>(Rapport::InferieurA)? != x.posee::<Effectif>(Rapport::AuMoins)? {
-                return Err(x.faute("elle oublie des mutuelles entre deux effectifs"));
-            }
-            x.posee(Rapport::AuDela)
-        })?;
-        let arrondi = self.se_releve(&t.releve, &[Lu::Regle(Regle::DeLaTaxe(MotDeLaTaxe::CeMontant))], formules)?;
-        if lus.last().is_none_or(|a| a.montant != dit) {
-            return Err(self.pas_l_annee_d_avant(&t.releve.montant));
-        }
-        for tranche in tranches {
-            let Some(avant) = lus.last().filter(|a| a.a_compter_du < tranche.a_compter_du()) else { return Err(self.pas_l_annee_d_avant(&t.releve.montant)) };
-            let neuf = AbattementDesAssociations { a_compter_du: tranche.a_compter_du(), montant: tranche.releve(avant.montant, arrondi), source: self.ensemble_d_un_releve(&t.releve, tranche)? };
-            lus.push(neuf);
-        }
-        Ok(lus)
     }
 
     fn ensemble_d_un_releve(&self, t: &TextesDUnReleve, tranche: &PremiereTranche) -> R<Fondement> {

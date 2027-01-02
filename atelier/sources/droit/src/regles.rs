@@ -52,9 +52,9 @@ pub fn textes() -> R<Arc<TextesDesRegles>> {
 pub struct Regles {
     pub effectifs: SeuilsDEffectif,
     pub emploi_des_travailleurs_handicapes: EmploiDesTravailleursHandicapes,
-    pub taxe_sur_les_salaires: TaxeSurLesSalaires,
+    pub taxe_sur_les_salaires: PartTaxeeDesSalaires,
     pub nationalites: Nationalites,
-    pub cddu_audiovisuel_2642: CdduAudiovisuel,
+    pub grille_audiovisuelle_2642: HeuresDeLaGrille,
     pub taxe_d_apprentissage_des_associations: TaxeDApprentissageDesAssociations,
     pub garanties_maintenues: GarantiesMaintenues,
     pub indemnite_au_dela_du_du: IndemniteAuDelaDuDu,
@@ -74,11 +74,11 @@ pub struct SeuilsDEffectif {
 
 #[derive(Debug, Clone)]
 pub struct EmploiDesTravailleursHandicapes {
-    pub declaration: MoisDUneDeclaration,
+    pub declaration: crate::grammaire::mesures::MoisDeDeclaration,
 }
 
 #[derive(Debug, Clone)]
-pub struct TaxeSurLesSalaires {
+pub struct PartTaxeeDesSalaires {
     pub hors_de_la_taxe: PartSoumiseALaTva,
     pub rapport_reduit: RapportReduit,
 }
@@ -88,11 +88,6 @@ pub struct Nationalites {
     pub union_europeenne: ListeDEtats,
     pub hors_des_traites: ListeDEtats,
     pub espace_economique_europeen: ListeDEtats,
-}
-
-#[derive(Debug, Clone)]
-pub struct CdduAudiovisuel {
-    pub grille: HeuresDeLaGrille,
 }
 
 #[derive(Debug, Clone)]
@@ -117,9 +112,6 @@ regle! {
 }
 
 crate::grammaire::mesures::mesures! {
-    pub struct MoisDUneDeclaration {
-        pub mois: MoisDeLAnnee,
-    }
     pub struct PartSoumiseALaTva {
         pub part: Borne<Taux>,
     }

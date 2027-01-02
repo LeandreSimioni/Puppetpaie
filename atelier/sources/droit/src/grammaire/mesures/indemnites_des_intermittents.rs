@@ -59,7 +59,7 @@ impl Lecteur<'_> {
         p.source();
 
         let mut p = paquet!(&t.cachets);
-        let sujets = [Lu::Cas(Cas::Artiste, true), n("musiciens"), n("remplir"), SI, n("cachet")];
+        let sujets = [Lu::Cas(Cas::Artiste, true), n("musicien"), n("remplir"), SI, n("cachet")];
         let (de_la_courte, de_la_longue) = (p.dit(&sujets, cachets), p.dit(&sujets, cachets));
         p.source();
 

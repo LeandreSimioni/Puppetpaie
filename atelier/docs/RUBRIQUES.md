@@ -265,7 +265,7 @@ Ceux qui, à côté, sont appliqués et qu'on pourrait croire décoratifs :
 | champ | ce qu'il fait |
 |---|---|
 | `dsn_autres_bruts` | un bloc 54 par ligne qui le porte, code vérifié contre la norme (`engagement/src/calcul.rs`, `declarations/src/dsn.rs`) |
-| `conges_spectacles` | l'assiette `brut_cs`, un sous-ensemble du brut ligne par ligne, que le barème nomme ; une maladie ordinaire n'en retire que la part que son régime dit (`part_perdue_aux_conges_spectacles`) |
+| `conges_spectacles` | l'assiette `brut_cs`, un sous-ensemble du brut ligne par ligne, que le barème nomme ; une maladie ordinaire n'en retire que la part que son texte dit (`mesures::SalairePerduAuxConges`), quand son régime le veut (`part_perdue_aux_conges_spectacles`) |
 | `arret_de_travail` | la ligne d'un permanent se tire de l'arrêt saisi (`engagement/src/imprevus.rs`) ; une telle ligne écrite à la main sans arrêt est refusée |
 
 **Pourquoi c'est grave et pas seulement inélégant.** Celui qui construit une

@@ -166,7 +166,7 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
     let reference = crate::maternite::mois_du_gain(debut)?;
     // Le SMIC en vigueur le dernier jour du mois civil qui precede l'arret (R. 323-4, al. 5).
     let veille = reference.fin();
-    let Some(smic) = crate::contexte::smic_livre_au(&veille)? else { return Ok(Err(ManqueDuGain::Smic(veille))) };
+    let Some(smic) = crate::contexte::smic_au(&veille)? else { return Ok(Err(ManqueDuGain::Smic(veille))) };
     let plafond = p.plafond_du_mois(smic)?;
     let mut par_mois: BTreeMap<Mois, Montant> = BTreeMap::new();
     let (mut combien, mut sans_brut, mut bruts) = (0, 0, Montant::ZERO);
@@ -174,8 +174,8 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         match d.brut {
             Some(brut) => {
                 combien += 1;
-                bruts += brut;
-                *par_mois.entry(Mois::du_jour(&d.fin)).or_insert(Montant::ZERO) += brut;
+                bruts += brut.montant();
+                *par_mois.entry(Mois::du_jour(&d.fin)).or_insert(Montant::ZERO) += brut.montant();
             }
             None => sans_brut += 1,
         }
@@ -189,5 +189,5 @@ fn gain(debut: &Jour, paies: &[Declare], periodes: &[PeriodeIndemnisee], jft: Jo
         let brute = p.indemnite_d_un_jour(g, plafond);
         (brute, retenues.nette(brute))
     });
-    Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond.smic, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
+    Ok(Ok(GainDeMaladie { reference, plafond, fois_le_smic: p.plafond.fois, paies: combien, sans_brut, bruts, total, jours, par_jour, maximum, retenue, indemnite }))
 }

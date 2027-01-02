@@ -6,8 +6,9 @@ use droit::assiette::Assiette;
 use droit::forme_bareme::IdDeCotisation;
 use droit::avis::{textes, Avis};
 use droit::{detail, dit};
+use socle::conditions::CotiserSurLesFrais;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Montant, Taux};
+use socle::grandeurs::{Brut, Coefficient, Montant, Taux};
 use socle::texte::euros;
 
 use crate::entrees::Entrees;
@@ -38,7 +39,7 @@ pub struct DfsDuSalarie {
     pub plafond_annuel: Montant,
     pub frais_hors_assiette: Vec<droit::catalogue::RegleDeRubrique>,
     pub frais_non_cumules: Vec<droit::catalogue::RegleDeRubrique>,
-    pub cotise_sur_les_frais: bool,
+    pub cotise_sur_les_frais: CotiserSurLesFrais,
     /// Les avantages que l'annexe 2, II, laisse hors de l'assiette pour toute profession, par le type d'autre element de
     /// revenu brut de leur rubrique (`DfsDuBareme::avantages_hors_assiette`).
     pub avantages_hors_assiette: Vec<droit::autre_revenu_brut::AutreElementDeRevenuBrut>,
@@ -46,7 +47,7 @@ pub struct DfsDuSalarie {
 
 impl DfsDuSalarie {
     pub fn reintegre(&self, regle: &droit::catalogue::RegleDeRubrique) -> bool {
-        self.frais_non_cumules.contains(regle) || (self.cotise_sur_les_frais && !self.frais_hors_assiette.contains(regle))
+        self.frais_non_cumules.contains(regle) || (self.cotise_sur_les_frais.vraie() && !self.frais_hors_assiette.contains(regle))
     }
 }
 
@@ -78,10 +79,10 @@ pub struct DeductionForfaitaire {
 }
 
 pub fn abattement_dfs(
-    o: &DfsDuSalarie, brut: Montant, reintegres: Montant, deja: Montant, assiette_minimale: Montant, avis: &mut Vec<Avis>,
+    o: &DfsDuSalarie, brut: Brut, reintegres: Montant, deja: Montant, assiette_minimale: Montant, avis: &mut Vec<Avis>,
 ) -> R<(DeductionForfaitaire, Montant)> {
-    let brut = brut + reintegres;
-    let Retenue { pleine, dans_l_annee, retenue } = retenue(o.taux, o.plafond_annuel, brut, deja, assiette_minimale);
+    let assiette = brut.montant() + reintegres;
+    let Retenue { pleine, dans_l_annee, retenue } = retenue(o.taux, o.plafond_annuel, assiette, deja, assiette_minimale);
     if dans_l_annee < pleine {
         avis.push(
             Avis::info(dit!("Déduction pour frais : {} au lieu de {}, le plafond de l'année est atteint.", euros(dans_l_annee), euros(pleine)), &textes()?.deduction_par_annee)
@@ -103,7 +104,7 @@ pub fn abattement_dfs(
         frais_reintegres: (!reintegres.est_nul()).then_some(reintegres),
         deja,
     };
-    Ok((deduction, brut - retenue))
+    Ok((deduction, assiette - retenue))
 }
 
 pub struct Retenue {
@@ -112,11 +113,11 @@ pub struct Retenue {
     pub retenue: Montant,
 }
 
-pub fn retenue(taux: Taux, plafond_annuel: Montant, brut: Montant, deja: Montant, assiette_minimale: Montant) -> Retenue {
+pub fn retenue(taux: Taux, plafond_annuel: Montant, assiette: Montant, deja: Montant, assiette_minimale: Montant) -> Retenue {
     let zero = Montant::ZERO;
-    let pleine = brut - (brut * (Coefficient::UN - taux.en_coefficient())).au_centime();
+    let pleine = assiette - (assiette * (Coefficient::UN - taux.en_coefficient())).au_centime();
     let dans_l_annee = pleine.min(zero.max(plafond_annuel - deja));
-    Retenue { pleine, dans_l_annee, retenue: dans_l_annee.min(zero.max(brut - assiette_minimale)) }
+    Retenue { pleine, dans_l_annee, retenue: dans_l_annee.min(zero.max(assiette - assiette_minimale)) }
 }
 
 /// La deduction forfaitaire specifique abat-elle la retraite complementaire ?
@@ -124,26 +125,27 @@ pub fn retraite_abattue(dfs: Option<&DeductionForfaitaire>) -> bool {
     dfs.is_some_and(|d| d.rubriques.contains(&droit::forme_bareme::RETRAITE_T1))
 }
 
-/// LA REMUNERATION QUE LA RETRAITE COMPLEMENTAIRE D'UN INTERMITTENT COMPTE SUR L'ANNEE : son brut soumis `brut`, ou le
-/// brut abattu `abattu` quand la deduction forfaitaire specifique `dfs` abat la retraite (`retraite_abattue`). Le calcul
+/// LA REMUNERATION QUE LA RETRAITE COMPLEMENTAIRE D'UN INTERMITTENT COMPTE SUR L'ANNEE : sa remuneration `soumise`, ou ce
+/// qu'il en reste, `abattu`, quand la deduction forfaitaire specifique `dfs` abat la retraite (`retraite_abattue`). Le calcul
 /// (7.5 ter) et la relecture d'une paie d'avant (`ajouter_a_la_retraite_de_l_annee`) la prennent ici.
-pub fn remuneration_de_la_retraite(brut: Montant, abattu: Option<Montant>, dfs: Option<&DeductionForfaitaire>) -> R<Montant> {
+pub fn remuneration_de_la_retraite(soumise: Montant, abattu: Option<Montant>, dfs: Option<&DeductionForfaitaire>) -> R<Montant> {
     if retraite_abattue(dfs) {
         return abattu.ok_or_else(|| socle::fichiers::absent(Assiette::BrutDfs.nom()));
     }
-    Ok(brut)
+    Ok(soumise)
 }
 
 /// Ce que la deduction laisse d'une paie.
 pub(crate) struct Abattue {
     pub deduction: DeductionForfaitaire,
-    pub brut: Montant,
+    /// Le brut et les frais reintegres, la deduction otee.
+    pub assiette: Montant,
     pub avis: Vec<Avis>,
 }
 
-pub(crate) fn abattre(e: &Entrees, brut: Montant, plancher: Montant) -> R<Option<Abattue>> {
+pub(crate) fn abattre(e: &Entrees, brut: Brut, plancher: Montant) -> R<Option<Abattue>> {
     let Some(d) = e.deduction.as_ref() else { return Ok(None) };
     let mut avis = Vec::new();
-    let (deduction, brut) = abattement_dfs(&d.dfs, brut, d.reintegres, d.deja, plancher, &mut avis)?;
-    Ok(Some(Abattue { deduction, brut, avis }))
+    let (deduction, assiette) = abattement_dfs(&d.dfs, brut, d.reintegres, d.deja, plancher, &mut avis)?;
+    Ok(Some(Abattue { deduction, assiette, avis }))
 }

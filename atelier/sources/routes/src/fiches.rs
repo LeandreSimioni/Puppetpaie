@@ -542,19 +542,10 @@ fn cases_des_metiers(ctx: &Contexte, nom: NomDeFiche, cle: Option<&IdSalarie>, d
 
 /// LA QUESTION DE LA FRANCHISE ET LA CONCLUSION DU MOTEUR pour la fiche `ent` (CGI art. 231, 1), les salaires de
 /// `annee` : la case de la taxe que rend la route `fiche`.
-pub(crate) fn regime_de_la_taxe(ctx: &Contexte, ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
-    let jour = annee.premier_jour();
-    // Le bareme avant son controle : les plafonds de la franchise n'attendent pas l'effectif. Un bareme sans valeur au
-    // 1er janvier n'en dit aucun.
-    let bar = match ctx.bareme_fondu(&jour) {
-        Ok(Ok(b)) => Some(b),
-        Ok(Err(_sans_valeur)) => None,
-        Err(e) if e.dit_un_manque() => None,
-        Err(e) => return Err(e),
-    };
-    let q = documents::taxe_sur_les_salaires::question_franchise(bar.as_ref(), annee).map_err(|m| m.reclasser(Classe::Illisible))?;
+pub(crate) fn regime_de_la_taxe(ent: &ChampsEntreprise, annee: Annee) -> R<(documents::taxe_sur_les_salaires::QuestionFranchise, documents::taxe_sur_les_salaires::RegimeTaxeSalaires)> {
+    let q = documents::taxe_sur_les_salaires::question_franchise(annee).map_err(|m| m.reclasser(Classe::Illisible))?;
     // La conclusion nomme les deux plafonds.
-    let r = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, q.plafonds)?;
+    let r = documents::taxe_sur_les_salaires::regime_taxe_sur_les_salaires(ent, Some(&q.plafonds))?;
     Ok((q, r))
 }
 
@@ -1147,27 +1138,29 @@ pub fn exemple_dfs() -> R<Option<fq::ExempleDfs>> {
     };
     let bareme = ctx.bareme(&jour)?;
     let dfs = &bareme.deduction_forfaitaire;
+    let calculs = droit::grammaire::calculs()?;
+    let deduction = &calculs.mesures.deduction_des_professions;
     let (profession, nulle_en) = dfs
         .professions
         .get(&d.profession)
-        .and_then(|p| Some((p.libelle.to_string(), dfs.categories.get(&p.categorie)?.nulle.a_compter_de)))
+        .and_then(|p| Some((p.libelle.to_string(), deduction.de(d.profession)?.nulle_en)))
         .ok_or_else(|| socle::echec::livree(&droit::contexte::BAREME, "deduction_forfaitaire.professions"))?;
     // Ce qui reste compte sur le brut entier : la base que le calcul a posee sur la ligne, sous la deduction.
     let au_brut = |id: &droit::forme_bareme::IdDeCotisation| {
-        avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut))
+        avec.lignes.iter().any(|l| l.est(id) && l.base == engagement::calcul::BaseDeCotisation::Montant(avec.brut.montant()))
     };
     Ok(Some(fq::ExempleDfs {
         annee: mois.annee(),
         profession,
         taux: d.taux,
-        plafond_annuel: dfs.plafond_annuel.montant,
+        plafond_annuel: deduction.par_annee,
         nulle_en,
-        brut: avec.brut,
-        net_sans: sans.net_a_payer,
-        net_avec: avec.net_a_payer,
-        cout_sans: sans.cout_employeur,
-        cout_avec: avec.cout_employeur,
-        base_abattue: avec.brut - d.montant,
+        brut: avec.brut.montant(),
+        net_sans: sans.net_a_payer.montant(),
+        net_avec: avec.net_a_payer.montant(),
+        cout_sans: sans.cout_employeur.montant(),
+        cout_avec: avec.cout_employeur.montant(),
+        base_abattue: avec.brut.montant() - d.montant,
         chomage_au_brut: au_brut(&droit::forme_bareme::CHOMAGE),
         conges_spectacles_au_brut: au_brut(&droit::forme_bareme::CONGES_SPEC),
     }))
@@ -1833,7 +1826,7 @@ fn couts(ctx: &Contexte, annee: Annee) -> R<CoutsEnPhrases> {
     };
     let mut total = socle::grandeurs::Montant::ZERO;
     for (_, x) in &couts.spectacles {
-        total += x.cout;
+        total += x.cout.montant();
     }
     // Ce que le cout ne compte pas (`engagement::etats::PaieDeCote`) se dit a sa suite, court : leur nombre et les
     // contrats ; la ligne de chaque salarie dit les siennes et ce qui leur manque. Une paie dont l'engagement ne dit pas

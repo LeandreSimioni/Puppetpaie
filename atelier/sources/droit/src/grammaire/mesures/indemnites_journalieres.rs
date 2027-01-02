@@ -1,6 +1,6 @@
 //! LES INDEMNITES JOURNALIERES DE LA CAISSE : des quand elle les verse, combien, et ce qui s'en retient.
 
-use super::ACompterDu;
+use super::{ACompterDu, FoisLeSmic};
 use super::fin_de_contrat::{Fautes, ANNUEL, DANS_LA_LIMITE_DE, PLAFOND};
 use super::{notion, Rapport, ValeurLue, LORSQUE, NIE, REMUNERATION, SI};
 use crate::grammaire::arrondis::MotDesArrondis;
@@ -11,8 +11,8 @@ use crate::permanents::TextesDesIndemnitesJournalieres;
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Jours, Montant, NombreDeMois, NonNul, Par, Taux};
-use socle::valeur_de_texte::{DernieresPaies, Diviseur, Fois, FractionDeTexte, Rang};
+use socle::grandeurs::{Heures, Jours, Montant, NonNul, Par, Smic, Taux};
+use socle::valeur_de_texte::{DernieresPaies, Diviseur, FractionDeTexte, Rang};
 
 mesures! {
     /// Le premier jour que la caisse paie, compte depuis l'arret.
@@ -34,9 +34,6 @@ mesures! {
     pub struct SalaireJournalierDUneMaladie {
         pub paies: DernieresPaies,
         pub diviseur: Diviseur<Jours>,
-    }
-    pub struct PlafondEnSmic {
-        pub smic: Fois,
     }
     pub struct PartDuSalaireJournalier {
         pub part: FractionDeTexte,
@@ -64,7 +61,7 @@ mesures! {
 #[derive(Debug, Clone)]
 pub struct Principe {
     pub salaire_journalier: SalaireJournalierDUneMaladie,
-    pub plafond: PlafondEnSmic,
+    pub plafond: FoisLeSmic,
     pub indemnite: PartDuSalaireJournalier,
     pub maximum: MaximumDUnJour,
 }
@@ -97,8 +94,8 @@ impl PartAuPas {
 }
 
 impl Principe {
-    pub fn plafond_du_mois(&self, smic: Par<Montant, Heures>) -> R<Montant> {
-        Ok(self.plafond.smic.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?).au_centime())
+    pub fn plafond_du_mois(&self, smic: Par<Smic, Heures>) -> R<Montant> {
+        Ok(self.plafond.fois.le_montant(crate::contrat_d_apprentissage::smic_mensuel(smic)?.montant()).au_centime())
     }
 
     /// L'indemnite d'un jour, d'un salaire journalier et du plafond d'un mois.
@@ -107,7 +104,7 @@ impl Principe {
     }
 
     pub fn maximum_d_un_jour(&self, plafond: Montant) -> Par<Montant, Jours> {
-        let annuel = plafond.par(NonNul::<NombreDeMois>::une()) * NombreDeMois::D_UNE_ANNEE;
+        let annuel = plafond.d_un_mois_a_l_annee();
         self.maximum.part.de(annuel.par(NonNul::<Jours>::une())).au_centime()
     }
 }
@@ -187,11 +184,11 @@ impl Lecteur<'_> {
             n("dernier"), n("jour"), n("mois_civil"), n("interruption"), n("duree_legale"),
         ];
         let plafond = f.note(self.selon(textes, &sujets, formules, |x| {
-            let smic = x.posee(Rapport::Vaut)?;
+            let fois = x.posee(Rapport::Vaut)?;
             if x.posee::<Duree<EnMois>>(Rapport::Vaut)? != Duree::UN_MOIS {
                 return Err(x.faute("son plafond n'est pas celui d'un mois"));
             }
-            Ok(PlafondEnSmic { smic, source: textes.clone() })
+            Ok(FoisLeSmic { fois, source: textes.clone() })
         }));
         let textes = &p.indemnite.source;
         let indemnite = f.note(self.selon(textes, &[ij.clone(), REMUNERATION, n("avant")], formules, |x| Ok(PartDuSalaireJournalier { part: x.posee(Rapport::Vaut)?, source: textes.clone() })));

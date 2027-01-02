@@ -1,5 +1,6 @@
 use crate::avis::Selon;
 use crate::source::{regle, regles, Fondement};
+use socle::forme::AuMoinsUn;
 use socle::echec::R;
 use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Par, Semaines};
 use socle::date::{Jour, Periode};
@@ -86,7 +87,8 @@ regles! {
         pub taxe_sur_les_salaires: TextesDeLaTaxe,
         pub premieres_tranches: BTreeMap<NomDeDefinition, TextesDUneTranche>,
         pub retenue_des_non_residents: TextesDeLaRetenue,
-        pub valeurs_de_la_reduction: Fondement,
+        /// Ses redactions, de la plus ancienne a la plus recente.
+        pub reduction_de_la_loi: AuMoinsUn<RedactionDeLaReduction>,
         pub revenus_de_remplacement: TextesDesRevenusDeRemplacement,
         pub tarif_des_artistes: Fondement,
         pub cotisations: BTreeMap<NomDeCotisation, UneCotisation>,
@@ -254,7 +256,6 @@ regles! {
         pub paie_d_un_apprenti: Fondement,
         pub forfait_social: Fondement,
         pub comite: TextesDuComite,
-        pub deduction_des_heures_supplementaires: Fondement,
         pub travailleurs_handicapes: Fondement,
         pub echeance_de_la_dsn: Fondement,
         pub hors_de_la_casc: Fondement,
@@ -276,8 +277,6 @@ regles! {
         pub taux: Fondement,
         pub taux_majores: BTreeMap<NomDeDefinition, Fondement>,
         pub limites: TextesDUnReleve,
-        pub allegements: Fondement,
-        pub abattement: TextesDeLAbattement,
     }
 }
 
@@ -287,13 +286,6 @@ regles! {
         pub montant: Fondement,
         pub proportion: Fondement,
         pub arrondi: Fondement,
-    }
-}
-
-regles! {
-    pub struct TextesDeLAbattement {
-        pub de_l_annee: BTreeMap<NomDeDefinition, Fondement>,
-        pub releve: TextesDUnReleve,
     }
 }
 
@@ -311,6 +303,17 @@ regles! {
         pub tarif: TextesDUnReleve,
         pub par_mois: Fondement,
         pub de_l_annee: BTreeMap<NomDeDefinition, TextesDUnTarif>,
+        pub abattement_des_salaires: Fondement,
+        pub des_artistes: TextesDeLaRetenueDesArtistes,
+        pub sans_retenue: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaRetenueDesArtistes {
+        pub base: Fondement,
+        pub sans_les_cotisations: Fondement,
+        pub taux: Fondement,
     }
 }
 
@@ -320,6 +323,44 @@ regles! {
         pub a_compter_du: Fondement,
         pub d_un_an: Fondement,
         pub d_un_mois: Fondement,
+    }
+}
+
+regles! {
+    /// LES TEXTES DE LA REDUCTION GENERALE a compter d'un jour : ceux qui changent, les autres restant.
+    pub struct RedactionDeLaReduction {
+        pub a_compter_du: Fondement,
+        pub formule: Option<Fondement>,
+        pub valeurs: Option<Fondement>,
+        /// Les deux taux de la contribution au logement, que les valeurs nomment par leur numero.
+        pub logement: Option<Fondement>,
+        pub puissance: Option<Fondement>,
+        pub plafond: Option<Fondement>,
+        pub smic: Option<Fondement>,
+        /// Pour un salarie dont une caisse paie les conges : la formule, et ses valeurs.
+        pub caisse: Option<Fondement>,
+        pub retraite: Option<Fondement>,
+        /// Ce que chaque organisme en recoit.
+        pub partage: Option<Fondement>,
+    }
+}
+
+impl RedactionDeLaReduction {
+    pub(crate) fn par_dessus(&self, avant: &RedactionDeLaReduction) -> RedactionDeLaReduction {
+        let sur = |neuf: &Option<Fondement>, ancien: &Option<Fondement>| neuf.as_ref().or(ancien.as_ref()).cloned();
+        RedactionDeLaReduction {
+            a_compter_du: self.a_compter_du.clone(),
+            formule: sur(&self.formule, &avant.formule),
+            valeurs: sur(&self.valeurs, &avant.valeurs),
+            logement: sur(&self.logement, &avant.logement),
+            puissance: sur(&self.puissance, &avant.puissance),
+            plafond: sur(&self.plafond, &avant.plafond),
+            smic: sur(&self.smic, &avant.smic),
+            caisse: sur(&self.caisse, &avant.caisse),
+            retraite: sur(&self.retraite, &avant.retraite),
+            partage: sur(&self.partage, &avant.partage),
+            _quoi: self._quoi.clone(),
+        }
     }
 }
 
@@ -431,6 +472,174 @@ regles! {
         pub preavis: TextesDuPreavis,
         pub decisions: TextesDesDecisions,
         pub manieres: TextesDesManieres,
+        pub parts: TextesDesParts,
+        pub transports: TextesDesTransports,
+        pub activite_partielle: TextesDeLActivitePartielle,
+        pub franchise_de_tva: TextesDeLaFranchise,
+        pub valeurs_datees: TextesDesValeursDatees,
+        pub prelevement_sans_taux_transmis: TextesDuPrelevement,
+        pub deduction_des_professions: TextesDeLaDeduction,
+        pub arretes_de_tarification: Vec<TextesDUnArrete>,
+        pub sante_des_permanents: BTreeMap<crate::forme_bareme::NiveauDeGarantie, TextesDUnNiveauDeSante>,
+        pub repartition_de_la_retraite: BTreeMap<crate::fiche::Idcc, Fondement>,
+        pub formation_des_permanents: TextesDeLaFormation,
+        pub paiement_a_audiens: Fondement,
+        pub majorations_des_conges: TextesDesMajorationsDesConges,
+        pub frais_hors_metropole: TextesDesFraisHorsMetropole,
+    }
+}
+
+regles! {
+    /// Le SMIC et les plafonds : la ligne d'une table, puis chaque texte qui les releve.
+    pub struct TextesDesValeursDatees {
+        pub smic_du_boss: Fondement,
+        pub smic: Vec<Fondement>,
+        pub plafond_du_boss: Fondement,
+        pub plafond_journalier_d_audiens: Fondement,
+        pub plafonds: Vec<TextesDUnPlafond>,
+    }
+}
+
+regles! {
+    pub struct TextesDUnPlafond {
+        pub mensuel: Fondement,
+        pub journalier: Fondement,
+    }
+}
+
+regles! {
+    /// Le prelevement a la source sans taux transmis : les grilles de chaque zone, et l'abattement d'un contrat court.
+    pub struct TextesDuPrelevement {
+        pub metropole: Vec<TextesDUneGrille>,
+        pub guadeloupe_reunion_martinique: Vec<TextesDUneGrille>,
+        pub guyane_mayotte: Vec<TextesDUneGrille>,
+        pub abattement_d_un_contrat_court: Vec<Fondement>,
+    }
+}
+
+regles! {
+    /// La deduction forfaitaire specifique : les professions d'un meme taux, et ses deux limites.
+    pub struct TextesDeLaDeduction {
+        pub categories: BTreeMap<crate::forme_bareme::CategorieDfs, TextesDUneCategorie>,
+        pub annee_par_annee: Fondement,
+        pub par_annee: Fondement,
+        pub de_la_reduction: Fondement,
+    }
+}
+
+regles! {
+    /// La contribution conventionnelle a la formation des permanents : les lignes du tableau de chaque champ.
+    pub struct TextesDeLaFormation {
+        pub audiovisuel_et_cinema: Fondement,
+        pub espaces_de_loisirs: Fondement,
+    }
+}
+
+regles! {
+    /// Un niveau de complementaire sante : les fiches de l'organisme pour chaque personne, et la clause que ce niveau suit.
+    pub struct TextesDUnNiveauDeSante {
+        pub assure: Fondement,
+        pub conjoint: Fondement,
+        pub enfant: Fondement,
+        pub de_la_convention: Option<Fondement>,
+    }
+}
+
+regles! {
+    /// L'arrete de tarification d'une annee : son titre, la colonne qu'il ajoute au taux national, ses rangees et leurs notes.
+    pub struct TextesDUnArrete {
+        pub titre: Fondement,
+        pub seconde_colonne: Option<Fondement>,
+        pub risques: Fondement,
+        pub notes: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDUneCategorie {
+        pub professions: Fondement,
+        pub suppression: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDUneGrille {
+        pub a_compter_du: Fondement,
+        pub tableau: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesMajorationsDesConges {
+        pub droit_commun: Fondement,
+        pub apprentissage_d_un_intermittent: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesParts {
+        pub jour_sans_horaire: Fondement,
+        pub sante: Fondement,
+        pub apprentissage_en_alsace_moselle: Fondement,
+        pub sans_solde_en_alsace_moselle: Fondement,
+        pub prevoyance_des_cadres: Fondement,
+        pub salaire_perdu: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesTransports {
+        pub forfait_mobilites: Fondement,
+        pub forfait_et_abonnement: Fondement,
+        pub bareme_kilometrique: TextesDuBaremeKilometrique,
+    }
+}
+
+regles! {
+    pub struct TextesDuBaremeKilometrique {
+        pub tarifs: Fondement,
+        pub distance: Fondement,
+        pub electriques: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLActivitePartielle {
+        pub indemnite: Fondement,
+        pub plafond: Fondement,
+        pub duree_du_contrat: Fondement,
+        pub moyenne_des_primes: Fondement,
+        pub remboursement: Fondement,
+        pub minimum_au_tableau: Fondement,
+        pub minimum_releve: Fondement,
+        pub jour_du_minimum_releve: Fondement,
+        pub minimum_du_remboursement_au_tableau: Fondement,
+        pub minimum_du_remboursement: Fondement,
+        pub jour_du_minimum_du_remboursement: Fondement,
+        pub spectacle_annule: Fondement,
+        pub rupture_anticipee: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDesFraisHorsMetropole {
+        pub par_jour: Fondement,
+        pub dom: Fondement,
+        pub pacifique: Fondement,
+        pub monaco: Fondement,
+        pub exoneration_a_monaco: Fondement,
+        pub terres_australes: Fondement,
+    }
+}
+
+regles! {
+    pub struct TextesDeLaFranchise {
+        pub exoneration: Fondement,
+        pub plafonds: Fondement,
+        pub exoneration_de_2027: Fondement,
+        pub total_de_2027: Fondement,
+        pub services_de_2027: Fondement,
+        pub entree_en_vigueur: Fondement,
     }
 }
 
@@ -455,7 +664,6 @@ regles! {
         pub personnel_du_spectacle: Fondement,
         pub emplois_du_mois: Fondement,
         pub taux_lu_dans_une_dsn: Fondement,
-        pub periode_finie: Fondement,
         pub absence_dans_l_anciennete: Fondement,
         pub mois_commence: Fondement,
         pub somme_partagee: Fondement,

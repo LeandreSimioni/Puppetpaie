@@ -24,7 +24,7 @@ use socle::echec::R;
 use socle::ecran::{ColonneRendue, EtatDEcran, QuandDeLaCarte, RangeeRendue, SorteDeRangee, TableauRendu};
 use crate::reponse::Source;
 use socle::fichiers::{CheminRelatif, NomDeFichier};
-use socle::grandeurs::Cachets;
+use socle::grandeurs::{Brut, Cachets, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, DeLaPaie, ImpotPreleve, NetApresImpot, NetDeclareEnDsn, NetImposable, Notion};
 use socle::mois::{Graphie, Mois};
 use socle::grandeurs::Montant;
 use crate::proposee::A_COMPLETER;
@@ -366,29 +366,34 @@ fn carte(
 
     // Les montants, chacun sa case et d'ou il vient : le bulletin fait foi sur ceux qu'il imprime
     // (`import::bulletins::completer`).
-    let lus: [(&str, &'static str, fn(&PaieVersee) -> Option<Montant>); 8] = [
-        ("brut", "Brut", |p| p.brut),
-        ("net_imposable", "Net imposable", |p| p.nets.net_imposable),
-        ("net_a_payer", "Net à payer", |p| p.net_a_payer),
-        ("pas", "Prélèvement à la source", |p| p.nets.pas),
-        ("net_verse", "Net versé (DSN)", |p| p.nets.net_verse),
-        ("cotisations_salariales", "Cotisations salariales", |p| p.cotisations_salariales),
-        ("cotisations_patronales", "Cotisations patronales", |p| p.cotisations_patronales),
-        ("cout_employeur", "Coût employeur", |p| p.cout_employeur),
+    macro_rules! lu {
+        ($notion:ident: $($champ:ident).+) => {
+            ($notion::NOTION, |p: &PaieVersee| p.$($champ).+.map($notion::montant))
+        };
+    }
+    let lus: [(Notion, fn(&PaieVersee) -> Option<Montant>); 8] = [
+        lu!(Brut: brut),
+        lu!(NetImposable: nets.net_imposable),
+        lu!(NetApresImpot: net_a_payer),
+        lu!(ImpotPreleve: nets.pas),
+        lu!(NetDeclareEnDsn: nets.net_verse),
+        lu!(CotisationsDuSalarie: cotisations_salariales),
+        lu!(CotisationsDeLEmployeur: cotisations_patronales),
+        lu!(CoutEmployeur: cout_employeur),
     ];
-    let montants: Vec<(&str, &'static str, Option<(Montant, Source)>)> = lus
+    let montants: Vec<(Notion, Option<(Montant, Source)>)> = lus
         .into_iter()
-        .map(|(k, libelle, lu)| {
+        .map(|(n, lu)| {
             // Le montant que la paie porte ; sans paie, le brut que l'AEM atteste.
-            let porte = match (p, k == "brut") {
-                (Some(p), _) => lu(p).map(|d| (d, if bulletin.is_some() && k != "net_verse" { Source::Bulletin } else { declaree_par(p) })),
-                (None, true) => c.and_then(|c| c.brut).map(|b| (b, Source::Aem)),
+            let porte = match (p, n == Notion::Brut) {
+                (Some(p), _) => lu(p).map(|d| (d, if bulletin.is_some() && n != Notion::NetDeclareEnDsn { Source::Bulletin } else { declaree_par(p) })),
+                (None, true) => c.and_then(|c| c.brut).map(|b| (b.montant(), Source::Aem)),
                 (None, false) => None,
             };
-            (k, libelle, porte)
+            (n, porte)
         })
         .collect();
-    let montant = |k: &str| montants.iter().find(|(x, _, _)| *x == k).and_then(|(_, _, m)| m.map(|(v, _)| v));
+    let montant = |n: Notion| montants.iter().find(|(x, _)| *x == n).and_then(|(_, m)| m.map(|(v, _)| v));
 
     // CE QUI MANQUE, case par case, et ce qui l'aurait donne.
     let mut manques: Vec<Manque> = Vec::new();
@@ -431,23 +436,23 @@ fn carte(
             },
         ));
     }
-    for (k, libelle, porte, pourquoi) in [
-        ("brut", "brut", montant("brut").is_some(), "aucune pièce importée ne le porte"),
-        ("net_imposable", "net imposable", montant("net_imposable").is_some(), "aucune pièce importée ne le porte"),
+    for (n, libelle, porte, pourquoi) in [
+        (Notion::Brut, "brut", montant(Notion::Brut).is_some(), "aucune pièce importée ne le porte"),
+        (Notion::NetImposable, "net imposable", montant(Notion::NetImposable).is_some(), "aucune pièce importée ne le porte"),
         (
-            "net_a_payer",
+            Notion::NetApresImpot,
             "net à payer",
-            montant("net_a_payer").is_some(),
+            montant(Notion::NetApresImpot).is_some(),
             if declare_par == Some(Source::Dsn) {
                 "la DSN ne le déclare pas (son 50.004 est le net versé) ; le bulletin de cette paie le donnerait"
             } else {
                 "aucune pièce importée ne le porte ; le bulletin de cette paie le donnerait"
             },
         ),
-        ("pas", "prélèvement à la source", montant("pas").is_some(), "aucune pièce importée ne le porte"),
+        (Notion::ImpotPreleve, "prélèvement à la source", montant(Notion::ImpotPreleve).is_some(), "aucune pièce importée ne le porte"),
     ] {
         if !porte {
-            manques.push(manque(k, libelle, pourquoi.into()));
+            manques.push(manque(n.cle(), libelle, pourquoi.into()));
         }
     }
 
@@ -508,7 +513,7 @@ fn carte(
         }
     };
     // LE MONTANT : le net a payer ; sans lui (une DSN seule ne le declare pas), le brut, et la carte le dit.
-    let (montant_dit, montant_mot) = match (montant("net_a_payer"), montant("brut")) {
+    let (montant_dit, montant_mot) = match (montant(Notion::NetApresImpot), montant(Notion::Brut)) {
         (Some(n), _) => (Some(socle::texte::euros(n)), None),
         (None, Some(b)) => (Some(socle::texte::euros(b)), Some("brut")),
         (None, None) => (None, None),
@@ -524,7 +529,7 @@ fn carte(
             PastilleDeLaCarte { titre: "Contrat", etat: etats.signature.clone() },
             PastilleDeLaCarte { titre: "Documents", etat: etats.documents.clone() },
         ],
-        montant_titre: if montant("net_a_payer").is_some() { "net à payer" } else { BRUT_SEUL },
+        montant_titre: if montant(Notion::NetApresImpot).is_some() { "net à payer" } else { BRUT_SEUL },
         montant: montant_dit,
         montant_mot,
     };
@@ -571,8 +576,8 @@ fn carte(
         case("Cachets", cachets.map(socle::grandeurs::ecrit::sans_zero::dit), atteste.clone(), "cachets"),
         case("Heures", heures.map(socle::grandeurs::ecrit::sans_zero::dit), atteste, "cachets"),
     ];
-    for &(k, libelle, porte) in &montants {
-        cases.push(case(libelle, porte.map(|(v, _)| socle::texte::euros(v)), porte.map(|(_, s)| piece_dite(s)), k));
+    for &(n, porte) in &montants {
+        cases.push(case(n.nom(), porte.map(|(v, _)| socle::texte::euros(v)), porte.map(|(_, s)| piece_dite(s)), n.cle()));
     }
     // CE QUE L'ANCIEN LOGICIEL A APPLIQUE AUTREMENT QUE LE TEXTE, deja releve (`engagement::ecarts_connus`) : la carte
     // dit l'explication et l'ecart chiffre.

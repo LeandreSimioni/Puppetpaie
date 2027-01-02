@@ -745,8 +745,8 @@ fn ecrire(
     changes: &[&ChangeLegi],
     jour: Jour,
 ) -> R<()> {
-    // Le plus ancien jour d'une valeur du bareme livre : une version finie avant, aucune paie ne la lit.
-    let depuis = crate::releve::plus_ancien_jour_du_bareme(&jour)?;
+    // Le debut du bareme livre : une version finie avant, aucune paie ne la lit.
+    let depuis = droit::forme_bareme::debut_du_bareme()?;
     for texte in TEXTES {
         let dossier = racine.join(texte.dossier);
         // Le XML de chaque article dans `xml/`, le releve a cote : c'est la piece justificative qui reste a cote du compte

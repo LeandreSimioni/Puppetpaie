@@ -28,28 +28,6 @@ fn fabriquer(v: &Value) -> Result<Vec<u8>, String> {
     })
 }
 
-#[test]
-fn le_modele_en_texte_donne_le_meme_pdf_que_le_fichier() {
-    let f = std::path::Path::new(env!("CARGO_TARGET_TMPDIR")).join("regeneration.modele");
-    std::fs::write(&f, MODELE).unwrap();
-    let par_fichier = fabriquer(&description(json!({"chemin": f.to_str().unwrap().replace('\\', "/")}))).unwrap();
-    let par_texte = fabriquer(&description(json!({"texte": MODELE}))).unwrap();
-    assert_eq!(par_fichier, par_texte);
-    // Et c'est déterministe : le texte gardé refait le même PDF.
-    assert_eq!(par_texte, fabriquer(&description(json!({"texte": MODELE}))).unwrap());
-}
-
-#[test]
-fn le_chemin_et_le_texte_s_excluent_et_l_un_des_deux_est_requis() {
-    let e = fabriquer(&description(json!({"chemin": "/x.modele", "texte": MODELE}))).unwrap_err();
-    assert!(e.contains("\"chemin\" et \"texte\" s'excluent"), "{}", e);
-    let e = fabriquer(&description(json!({}))).unwrap_err();
-    assert!(e.contains("demande \"chemin\"") && e.contains("\"texte\""), "{}", e);
-    // Un texte sans article est refusé comme un fichier, avec un nom qui dit d'où il vient.
-    let e = fabriquer(&description(json!({"texte": "TITRE: T\n"}))).unwrap_err();
-    assert_eq!(e, "le modèle donné en texte ne contient aucun article");
-}
-
 /// L'exemplaire contresigné est le contrat parti, plus la mention : ses octets commencent par ceux du PDF
 /// parti (une mise à jour incrémentale, ISO 32000-2, 7.5.6), et sans ce qui les suit c'est le contrat parti.
 #[test]

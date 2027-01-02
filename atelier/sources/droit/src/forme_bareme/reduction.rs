@@ -1,11 +1,11 @@
 use super::{datee, Pile, TauxDeCotisation};
 use crate::grammaire::calculs;
-use crate::grammaire::reduction_generale::ValeursDeLaReduction;
+use crate::grammaire::reduction_generale::{RecouvrementDuChomage, ReductionDeLaLoi};
 use crate::mots::{NomDeCotisation, NomDeDefinition};
-use crate::source::{regle, regles, Fondement};
+use crate::source::{regles, Fondement};
+use socle::conditions::CaisseDesConges;
 use socle::echec::R;
-use socle::grandeurs::{Coefficient, Heures, Montant, Par};
-use socle::valeur_de_texte::{Diviseur, NombreFixe, Fois, FractionDeTexte, TauxDUneCase};
+use socle::grandeurs::{Coefficient, Heures, Montant, NonNul, Par, Smic};
 
 socle::noms_fermes! {
     AssietteDuFnal, "assiette du FNAL" {
@@ -72,176 +72,52 @@ impl SeuilsDeSmic {
     }
 }
 
-regle! {
-    pub struct NombreDeLaFormule {
-        pub valeur: NombreFixe,
-    }
+/// LA REDUCTION GENERALE QUE LA GRAMMAIRE LIT, au jour du bareme, et sur quoi elle s'impute.
+#[derive(Debug, Clone)]
+pub struct ReductionDuBareme {
+    pub loi: ReductionDeLaLoi,
+    chomage: TauxDeCotisation,
 }
 
-regles! {
-    pub struct SelonLeFnal {
-        pub plafonnee: NombreDeLaFormule,
-        pub deplafonnee: NombreDeLaFormule,
-    }
-}
+impl socle::valeur_de_texte::Regle for ReductionDuBareme {}
 
-/// Tmin ET Tdelta QUE LA GRAMMAIRE LIT, au jour du bareme.
-fn valeurs_lues<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ValeursDeLaReduction, D::Error> {
-    #[derive(serde::Deserialize)]
-    #[serde(deny_unknown_fields)]
-    struct Ecrite {
-        /// Le numero du taux de la contribution au logement.
-        taux_du: Coefficient,
-    }
-    let e = <Ecrite as serde::Deserialize>::deserialize(d)?;
-    let jour = datee::jour_lu::<D::Error>()?;
-    calculs()
-        .and_then(|c| {
-            datee::vues(c.jours_de_la_reduction());
-            c.valeurs_de_la_reduction(e.taux_du, jour).cloned()
-        })
-        .map_err(serde::de::Error::custom)
-}
-
-regles! {
-    pub struct ValeursSelonLeFnal {
-        #[serde(deserialize_with = "valeurs_lues")]
-        pub plafonnee: ValeursDeLaReduction,
-        #[serde(deserialize_with = "valeurs_lues")]
-        pub deplafonnee: ValeursDeLaReduction,
-    }
-}
-
-impl ValeursSelonLeFnal {
-    pub fn de(&self, fnal: AssietteDuFnal) -> &ValeursDeLaReduction {
-        match fnal {
-            AssietteDuFnal::Plafonnee => &self.plafonnee,
-            AssietteDuFnal::Deplafonnee => &self.deplafonnee,
+impl<'de> serde::Deserialize<'de> for ReductionDuBareme {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> Result<ReductionDuBareme, D::Error> {
+        regles! {
+            pub struct Ecrite {} designe {
+                pub chomage: TauxDeCotisation,
+            }
         }
-    }
-}
-
-impl SelonLeFnal {
-    pub fn de(&self, fnal: AssietteDuFnal) -> &NombreDeLaFormule {
-        match fnal {
-            AssietteDuFnal::Plafonnee => &self.plafonnee,
-            AssietteDuFnal::Deplafonnee => &self.deplafonnee,
-        }
-    }
-}
-
-regle! {
-    pub struct CalculParT {
-        pub diviseur: Diviseur<Coefficient>,
-        pub plafond: Fois,
-    }
-}
-
-regles! {
-    pub struct FormuleParT {
-        pub calcul: CalculParT,
-        #[serde(deserialize_with = "datee::regle")]
-        pub t: SelonLeFnal,
-    }
-}
-
-regle! {
-    pub struct CalculParTdelta {
-        pub fraction: FractionDeTexte,
-        pub plafond: Fois,
-    }
-}
-
-regles! {
-    pub struct FormuleParTdelta {
-        pub calcul: CalculParTdelta,
-        pub valeurs: ValeursSelonLeFnal,
-        pub puissance: NombreDeLaFormule,
-    }
-}
-
-regles! {
-    pub enum FormuleDeLaReduction {
-        ParT(FormuleParT),
-        ParTdelta(FormuleParTdelta),
-    }
-}
-
-regle! {
-    pub struct SmicDeLaReduction {
-        pub au: socle::date::Jour,
-    }
-}
-
-regle! {
-    pub struct PointsImputes {
-        pub points: TauxDUneCase,
-    }
-}
-
-regles! {
-    pub struct ImputationDeLaReduction {
-        #[serde(deserialize_with = "datee::regle")]
-        pub agirc_arrco: PointsImputes,
-        pub partage: Fondement,
-    }
-    designe {
-        pub chomage: TauxDeCotisation,
-    }
-}
-
-regle! {
-    pub struct MajorationDesCaisses {
-        pub fraction: FractionDeTexte,
-    }
-}
-
-regles! {
-    pub struct ReductionDuBareme {
-        #[serde(deserialize_with = "datee::regle")]
-        pub formule: FormuleDeLaReduction,
-        #[serde(deserialize_with = "datee::regle")]
-        pub smic: SmicDeLaReduction,
-        pub imputation: ImputationDeLaReduction,
-        #[serde(deserialize_with = "datee::regle")]
-        pub majoration_des_caisses: MajorationDesCaisses,
+        let e = <Ecrite as serde::Deserialize>::deserialize(d)?;
+        let jour = datee::jour_lu::<D::Error>()?;
+        let loi = calculs()
+            .and_then(|c| {
+                datee::vues(c.jours_de_la_reduction());
+                c.reduction_de_la_loi(jour).cloned()
+            })
+            .map_err(serde::de::Error::custom)?;
+        Ok(ReductionDuBareme { loi, chomage: e.chomage })
     }
 }
 
 impl ReductionDuBareme {
-    pub fn plafond(&self) -> Fois {
-        match &self.formule {
-            FormuleDeLaReduction::ParT(f) => f.calcul.plafond,
-            FormuleDeLaReduction::ParTdelta(f) => f.calcul.plafond,
-        }
+    pub fn coefficient(&self, fnal: AssietteDuFnal, smic: Smic, remuneration: NonNul<Montant>, caisse: CaisseDesConges) -> R<Coefficient> {
+        self.loi.coefficient(fnal, smic, remuneration, caisse)
     }
 
-    pub fn coefficient_maximal(&self, fnal: AssietteDuFnal) -> Coefficient {
-        match &self.formule {
-            FormuleDeLaReduction::ParT(f) => f.t.de(fnal).valeur.nombre(),
-            FormuleDeLaReduction::ParTdelta(f) => f.valeurs.de(fnal).ensemble(),
-        }
+    /// Ce que l'Urssaf, l'assurance chomage et la retraite en recoivent.
+    pub fn parts(&self, fnal: AssietteDuFnal, montant: Montant, recouvre: RecouvrementDuChomage) -> R<[Montant; 3]> {
+        self.loi.parts(fnal, montant, self.chomage.taux(), recouvre)
     }
 
-    pub fn textes(&self, fnal: AssietteDuFnal, caisse: bool) -> Option<Fondement> {
-        let mut textes = match &self.formule {
-            FormuleDeLaReduction::ParT(f) => vec![&f.calcul.source, &f.t.de(fnal).source],
-            FormuleDeLaReduction::ParTdelta(f) => vec![&f.calcul.source, &f.valeurs.de(fnal).source, &f.puissance.source],
-        };
-        textes.push(&self.smic.source);
-        if caisse {
-            textes.push(&self.majoration_des_caisses.source);
-        }
-        Fondement::reunis(textes)
+    pub fn textes(&self, fnal: AssietteDuFnal, caisse: CaisseDesConges) -> R<Option<Fondement>> {
+        self.loi.sources(fnal, caisse)
     }
 }
 
 impl Pile {
-    pub fn smic_de_la_reduction(&self) -> R<Par<Montant, Heures>> {
-        match crate::contexte::smic_en_vigueur(&self.smic_horaire, &self.reduction_generale.smic.au) {
-            Some((_, smic)) => Ok(smic),
-            None => Err(socle::fichiers::absent("smic_horaire")),
-        }
+    pub fn smic_de_la_reduction(&self) -> R<Par<Smic, Heures>> {
+        crate::contexte::smic(&self.reduction_generale.loi.smic_au)
     }
 
     pub fn seuil_de_smic(&self, seuil: SeuilDeSmic) -> R<Coefficient> {

@@ -20,7 +20,7 @@ use socle::mois::Mois;
 use socle::texte::euros;
 use socle::echec::R;
 use socle::echec::{erreur, Classe};
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial};
 use socle::echec::Echec;
 use crate::versement_declare::{self, VersementDeclare};
 
@@ -41,7 +41,7 @@ pub struct Reg {
     pub declare: VersementDeclare,
     /// Le net a payer avant impot deja verse au salarie pour le contrat, lu dans la derniere paie declaree : celle du
     /// mois d'origine, ou celle de la derniere correction deja portee (`versement_declare::dernier_declare`).
-    pub net_deja_verse: Montant,
+    pub net_deja_verse: NetAvantImpot,
     /// La paie corrigee : celle que la version presente de l'engagement valide a ecrite pour le mois d'origine.
     pub apres: Paie,
 }
@@ -282,20 +282,20 @@ fn ajout(mois: Mois, version: VersionDeLEngagement, decidee_le: Option<Jour>, ap
     }
     let declare = VersementDeclare {
         declaree: None,
-        net_imposable: Montant::ZERO,
+        net_imposable: NetImposable::ZERO,
         non_imposable: Montant::ZERO,
-        net_verse: Montant::ZERO,
-        net_social: Montant::ZERO,
-        rappels_net_social: Montant::ZERO,
+        net_verse: NetDeclareEnDsn::ZERO,
+        net_social: NetSocial::ZERO,
+        rappels_net_social: NetSocial::ZERO,
         rappels_en_net: Default::default(),
         frais: Montant::ZERO,
-        brut: Montant::ZERO,
+        brut: Brut::ZERO,
         lignes: Vec::new(),
         affiliations: Vec::new(),
         taux_pas: None,
         debut_contrat: None,
     };
-    Ok(Reg { mois, version, decidee_le, avant: apres.clone(), declare, net_deja_verse: Montant::ZERO, apres })
+    Ok(Reg { mois, version, decidee_le, avant: apres.clone(), declare, net_deja_verse: NetAvantImpot::ZERO, apres })
 }
 
 /// `resume_regularisations` : une ligne lisible par correction embarquee.

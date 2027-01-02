@@ -5,9 +5,10 @@ use std::collections::BTreeMap;
 use crate::fiche::Lue;
 use crate::contexte::{Contexte, IdSalarie};
 use crate::emplois::AnnexeChomage;
-use socle::date::{Anciennete, Duree, EnJours, Jour, Periode};
+use socle::conditions::DroitOuvert;
+use socle::date::{Age, Duree, EnJours, Jour, Periode};
 use socle::echec::R;
-use socle::grandeurs::{Cachets, Heures, Jours, Montant, NonNul, Par};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours, NonNul, Par};
 use socle::mois::Mois;
 use socle::valeur_de_texte::Borne;
 
@@ -19,7 +20,7 @@ pub struct Constantes {
     pub plafond_formation: Heures,
     pub plafond_enseignement: Heures,
     pub plafond_enseignement_des_plus_ages: Heures,
-    pub age_du_plafond_haut: Borne<Anciennete>,
+    pub age_du_plafond_haut: Borne<Age>,
     pub fenetre_jours: Duree<EnJours>,
     pub limite_heures: Heures,
     pub limite_heures_plusieurs_employeurs: Heures,
@@ -39,7 +40,7 @@ impl Constantes {
             plafond_formation: t.formation.part.de(t.affiliation.heures.nombre()),
             plafond_enseignement: t.enseignement.limite,
             plafond_enseignement_des_plus_ages: t.enseignement.limite_des_plus_ages,
-            age_du_plafond_haut: t.enseignement.age.reportee(Anciennete::from),
+            age_du_plafond_haut: t.enseignement.age.reportee(Age::from),
             fenetre_jours: t.periode_de_reference.duree,
             limite_heures: l.heures,
             limite_heures_plusieurs_employeurs: l.heures_plusieurs_employeurs,
@@ -51,7 +52,7 @@ impl Constantes {
 
     pub fn plafond_enseignement(&self, date_naissance: Option<Jour>, a_la_date: Jour) -> Heures {
         match date_naissance {
-            Some(n) if self.age_du_plafond_haut.retient(Anciennete::age(&n, &a_la_date)) => self.plafond_enseignement_des_plus_ages,
+            Some(n) if self.age_du_plafond_haut.retient(Age::au(&n, &a_la_date)) => self.plafond_enseignement_des_plus_ages,
             _ => self.plafond_enseignement,
         }
     }
@@ -65,7 +66,7 @@ pub struct Declare {
     pub heures: Heures,
     pub cachets: Cachets,
     /// Son brut.
-    pub brut: Option<Montant>,
+    pub brut: Option<Brut>,
     /// Part de `heures` qui est de l'enseignement.
     pub heures_enseignement: Heures,
     /// Les heures de formation suivies.
@@ -274,11 +275,11 @@ pub enum RegleDeLaPeriode {
 
 impl NatureDeLaPeriode {
     /// CE QU'ELLE COMPTE, `droit_ouvert`.
-    pub fn regle(self, droit_ouvert: bool) -> RegleDeLaPeriode {
+    pub fn regle(self, droit_ouvert: DroitOuvert) -> RegleDeLaPeriode {
         match self {
             NatureDeLaPeriode::Maladie | NatureDeLaPeriode::Paternite => RegleDeLaPeriode::AllongeLaPeriode,
             NatureDeLaPeriode::Maternite | NatureDeLaPeriode::Adoption => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
-            NatureDeLaPeriode::AffectionDeLongueDuree if droit_ouvert => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
+            NatureDeLaPeriode::AffectionDeLongueDuree if droit_ouvert.vraie() => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: true },
             NatureDeLaPeriode::AffectionDeLongueDuree => RegleDeLaPeriode::SansDroitOuvert,
             NatureDeLaPeriode::AccidentDuTravail | NatureDeLaPeriode::ArretPendantUnContrat => RegleDeLaPeriode::CinqHeuresParJour { salaire_annuel: false },
         }
@@ -302,7 +303,7 @@ pub struct CompteDeLaPeriode {
 }
 
 /// LES JOURS DE `dans` QUE LES PERIODES `periodes` DE REGLE `garder` COUVRENT, chacun une fois.
-fn jours_couverts(dans: &Periode, periodes: &[PeriodeIndemnisee], droit_ouvert: bool, garder: impl Fn(RegleDeLaPeriode) -> bool) -> std::collections::BTreeSet<Jour> {
+fn jours_couverts(dans: &Periode, periodes: &[PeriodeIndemnisee], droit_ouvert: DroitOuvert, garder: impl Fn(RegleDeLaPeriode) -> bool) -> std::collections::BTreeSet<Jour> {
     periodes
         .iter()
         .filter(|p| garder(p.nature.regle(droit_ouvert)))
@@ -317,7 +318,7 @@ fn en_duree(jours: &std::collections::BTreeSet<Jour>) -> Duree<EnJours> {
 }
 
 /// LES JOURS QUI ALLONGENT LA PERIODE de `jours` jours qui finit a `fin`.
-pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> R<Duree<EnJours>> {
+pub fn jours_qui_allongent(fin: Jour, jours: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: DroitOuvert) -> R<Duree<EnJours>> {
     let mut n = Duree::NULLE;
     loop {
         let p = jours_jusqu_au(fin, jours.plus(n))?;
@@ -344,12 +345,12 @@ pub struct Position {
     /// Les periodes indemnisees de la personne.
     pub periodes: Vec<PeriodeIndemnisee>,
     /// Un droit deja ouvert sous l'une des annexes.
-    pub droit_ouvert: bool,
+    pub droit_ouvert: DroitOuvert,
 }
 
 impl Position {
     /// LA MEME, AVEC LES PERIODES INDEMNISEES `periodes` de la personne, qui a deja eu un droit ouvert quand `droit_ouvert`.
-    pub fn avec_les_periodes(self, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> Position {
+    pub fn avec_les_periodes(self, periodes: &[PeriodeIndemnisee], droit_ouvert: DroitOuvert) -> Position {
         Position { periodes: periodes.to_vec(), droit_ouvert, ..self }
     }
 
@@ -527,8 +528,8 @@ impl Position {
     }
 
     /// Le brut des lignes qui le disent.
-    pub fn brut(&self) -> Montant {
-        self.engagements.iter().filter_map(|e| e.brut).fold(Montant::ZERO, |a, b| a + b)
+    pub fn brut(&self) -> Brut {
+        self.engagements.iter().filter_map(|e| e.brut).fold(Brut::ZERO, |a, b| a + b)
     }
 
     /// Heures restant a acquerir pour atteindre le seuil.
@@ -568,7 +569,7 @@ pub fn fenetre_allongee(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>) -> R
 }
 
 /// LA FENETRE DES DROITS A LA FIN DE CONTRAT `fin`.
-pub fn fenetre_des_droits(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: bool) -> R<Fenetre> {
+pub fn fenetre_des_droits(c: &Constantes, fin: Jour, en_plus: Duree<EnJours>, periodes: &[PeriodeIndemnisee], droit_ouvert: DroitOuvert) -> R<Fenetre> {
     let allongee = jours_qui_allongent(fin, c.fenetre_jours.plus(en_plus), periodes, droit_ouvert)?;
     match (en_plus.nulle(), allongee.nulle()) {
         (true, true) => fenetre_douze_mois(c, fin),
@@ -598,7 +599,7 @@ pub fn position(
         engagements: engagements.iter().filter(|e| e.salarie == *salarie && periode.contient(&e.fin)).cloned().collect(),
         date_naissance,
         periodes: Vec::new(),
-        droit_ouvert: false,
+        droit_ouvert: DroitOuvert::si(false),
     }
 }
 
@@ -634,7 +635,7 @@ pub struct Colonne {
     pub cachets: Cachets,
     pub heures: Heures,
     pub heures_equivalentes: Heures,
-    pub brut: Montant,
+    pub brut: Brut,
     pub enseignement: Heures,
     pub heures_ouverture: Option<Heures>,
 }

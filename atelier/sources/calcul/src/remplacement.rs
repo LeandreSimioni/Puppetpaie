@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 use droit::assiette::Assiette;
 use droit::forme_bareme::{IdDeCotisation, CSG_CRDS_ND_REMPLACEMENT, CSG_DED_REMPLACEMENT, FAMILLE_CSG};
 use socle::echec::R;
-use socle::grandeurs::{Montant, NonNul, Taux};
+use socle::grandeurs::{Brut, CotisationsDuSalarie, Montant, NonNul, Taux};
 
 use crate::cotisation::{BaseDeCotisation, LigneCotisation};
 use crate::entrees::Entrees;
@@ -18,8 +18,8 @@ pub(crate) struct DuRemplacement {
     pub ecretement: Montant,
 }
 
-pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montant) -> R<Option<DuRemplacement>> {
-    let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement).map(|l| l.montant).sum();
+pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Brut, salariales: CotisationsDuSalarie) -> R<Option<DuRemplacement>> {
+    let indemnite: Montant = e.remuneration.iter().filter(|l| l.revenu_de_remplacement.vraie()).map(|l| l.montant).sum();
     if indemnite.est_nul() || !e.salarie.domicile.assujetti_a_la_csg() {
         return Ok(None);
     }
@@ -29,7 +29,7 @@ pub(crate) fn csg_du_remplacement(e: &Entrees, brut: Montant, salariales: Montan
     let due_deductible = droit::regles::cotisation(assiette, csg.csg_deductible)?;
     let due_non_deductible = droit::regles::cotisation(assiette, non_deductible)?;
     let due = due_deductible + due_non_deductible;
-    let au_plus = (brut - salariales + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?).max(Montant::ZERO);
+    let au_plus = (brut.montant() - salariales.montant() + indemnite - droit::contrat_d_apprentissage::smic_mensuel(e.smic)?.montant()).max(Montant::ZERO);
     let retenue = due.min(au_plus);
     let ecretee = retenue < due;
     let de_la_non_deductible = match NonNul::de(csg.csg_deductible + non_deductible).filter(|_| ecretee) {

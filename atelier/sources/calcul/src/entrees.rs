@@ -1,13 +1,15 @@
 //! CE QUI ENTRE DANS LE CALCUL D'UNE PAIE, et rien d'autre : une variable typee par fait. Ce qui n'est pas ici, le calcul ne
 //! le sait pas ; `engagement::calcul` les rassemble.
 
+use socle::conditions::{AuMoinsVingtSalaries, AuSalaireDeBase, Cadre, CaisseDesConges, ContributionDeRupture, CsgSansAbattement, EnNature, Imposable, MoinsDeOnzeSalaries, Retabli, RevenuDeRemplacement, Soumis};
+use socle::grandeurs::SorteDHeures as _;
 use alloc::string::String;
 use droit::fiche::{DomicileFiscal, Statut};
 use droit::forme_bareme::Pile;
 use droit::natures::Nature;
 use droit::plafond::{AnneeAnterieure, CumulDeLaPrevoyance, Plafonnement};
 use socle::echec::R;
-use socle::grandeurs::{Heures, HeuresSupplementaires, Jours, Montant, Par};
+use socle::grandeurs::{Brut, Heures, HeuresRemunerees, HeuresSupplementaires, HeuresTravaillees, Jours, Montant, Par, PlafondDeLaSecuriteSociale, Smic};
 
 use crate::deduction::DfsDuSalarie;
 
@@ -20,19 +22,20 @@ pub struct Entrees<'a> {
     /// Les jours du contrat, que les plafonds journaliers et les heures d'un cachet multiplient.
     pub jours: Jours,
     /// Declare a la caisse des Conges Spectacles (`droit::caisse_conges::affilie`).
-    pub caisse_des_conges: bool,
+    pub caisse_des_conges: CaisseDesConges,
     pub salarie: SalarieDeLaPaie,
     /// Ce que paie chaque ligne de la carte.
     pub remuneration: &'a [Remuneration],
     // Le droit du jour.
     pub bareme: &'a Pile,
-    pub smic: Par<Montant, Heures>,
+    pub heures_d_un_jour_sans_horaire: Par<Heures, Jours>,
+    pub smic: Par<Smic, Heures>,
     // Les plafonds.
     /// Le plafond de la paie, corrige a la quotite d'un temps partiel.
-    pub plafond_urssaf: Montant,
+    pub plafond_urssaf: PlafondDeLaSecuriteSociale,
     /// Le plafond que la sante d'un salarie paye au mois prend, sans la correction du temps partiel ; `None` : il n'est pas
     /// paye au mois.
-    pub plafond_sante: Option<Montant>,
+    pub plafond_sante: Option<PlafondDeLaSecuriteSociale>,
     /// Le plafond journalier de l'assiette des Conges Spectacles, quand un accord lie la compagnie.
     pub plafond_des_conges: Option<Par<Montant, Jours>>,
     pub perdu_aux_conges: Option<Montant>,
@@ -60,27 +63,27 @@ pub struct Entrees<'a> {
 impl<'a> Entrees<'a> {
     /// Les lignes soumises a cotisations.
     pub(crate) fn soumises(&self) -> impl Iterator<Item = &'a Remuneration> {
-        self.remuneration.iter().filter(|l| l.soumis)
+        self.remuneration.iter().filter(|l| l.soumis.vraie())
     }
 
     /// LE BRUT de la paie : la somme de ses lignes soumises.
-    pub fn brut(&self) -> Montant {
+    pub fn brut(&self) -> Brut {
         brut(self.remuneration)
     }
 
     /// Celui que l'abattement de la CSG compte : sans les lignes qui n'en ont pas (`Remuneration::csg_sans_abattement`).
-    pub(crate) fn brut_qui_s_abat(&self) -> Montant {
-        self.soumises().filter(|l| !l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant)
+    pub(crate) fn qui_s_abat(&self) -> Montant {
+        self.soumises().filter(|l| !l.csg_sans_abattement.vraie()).fold(Montant::ZERO, |a, l| a + l.montant)
     }
 
     /// Les heures des annexes 8 et 10 que ses lignes comptent.
-    pub(crate) fn heures(&self) -> Heures {
-        self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes)
+    pub(crate) fn heures(&self) -> HeuresTravaillees {
+        HeuresTravaillees::dites(self.remuneration.iter().fold(Heures::ZERO, |a, l| a + l.heures_annexes))
     }
 
-    pub(crate) fn heures_du_smic(&self) -> Heures {
+    pub(crate) fn heures_du_smic(&self) -> HeuresRemunerees {
         let hors_cachets = self.heures_hors_cachets();
-        Heures::ZERO.max(hors_cachets + (self.heures() - hors_cachets).min(self.bareme.heures_d_un_jour_sans_horaire.heures * self.jours))
+        HeuresRemunerees::dites(Heures::ZERO.max(hors_cachets + (self.heures().en_heures() - hors_cachets).min(self.heures_d_un_jour_sans_horaire * self.jours)))
     }
 
     pub(crate) fn heures_hors_cachets(&self) -> Heures {
@@ -94,8 +97,8 @@ impl<'a> Entrees<'a> {
 }
 
 /// Le brut soumis que paient les lignes `lignes`.
-pub fn brut(lignes: &[Remuneration]) -> Montant {
-    lignes.iter().filter(|l| l.soumis).fold(Montant::ZERO, |a, l| a + l.montant)
+pub fn brut(lignes: &[Remuneration]) -> Brut {
+    Brut::dit(lignes.iter().filter(|l| l.soumis.vraie()).fold(Montant::ZERO, |a, l| a + l.montant))
 }
 
 /// Ce que le calcul lit du salarie : son statut, son domicile fiscal, s'il est cadre.
@@ -103,7 +106,7 @@ pub fn brut(lignes: &[Remuneration]) -> Montant {
 pub struct SalarieDeLaPaie {
     pub statut: Option<Statut>,
     pub domicile: DomicileFiscal,
-    pub cadre: bool,
+    pub cadre: Cadre,
 }
 
 /// CE QUE LE CALCUL LIT D'UNE LIGNE DE REMUNERATION : son montant, ses heures, et ce que sa rubrique en fait.
@@ -112,29 +115,29 @@ pub struct Remuneration {
     pub montant: Montant,
     pub heures_annexes: Heures,
     pub au_cachet: bool,
-    pub soumis: bool,
-    pub imposable: bool,
+    pub soumis: Soumis,
+    pub imposable: Imposable,
     pub aux_conges_spectacles: Montant,
-    pub salaire_de_base: bool,
+    pub salaire_de_base: AuSalaireDeBase,
     /// Une absence, son maintien : ce que le salaire retabli ne compte pas.
-    pub retabli: bool,
+    pub retabli: Retabli,
     /// Une prime que la DSN declare a part (bloc 52).
     pub prime_declaree: bool,
     /// Recue en nature, pas en argent.
-    pub en_nature: bool,
+    pub en_nature: EnNature,
     /// Un revenu qui ne cotise pas (une indemnite), que le montant net social compte ; ni frais, ni tresorerie.
     pub revenu_hors_du_brut: bool,
     /// L'indemnite d'activite partielle : elle a sa CSG et sa CRDS (`remplacement`).
-    pub revenu_de_remplacement: bool,
+    pub revenu_de_remplacement: RevenuDeRemplacement,
     /// La gratification d'un stagiaire dans la franchise, en argent ou en nature.
     pub gratification: bool,
     /// L'assiette du prelevement a la source des indemnites journalieres que la compagnie subrogee reverse par cette ligne.
     pub ij_subrogees: Option<Montant>,
     /// La CSG et la CRDS s'y prennent sans abattement, qu'elle cotise ou non (`RubriqueDuMois::csg_sans_abattement`).
-    pub csg_sans_abattement: bool,
+    pub csg_sans_abattement: CsgSansAbattement,
     /// L'indemnite d'une rupture conventionnelle ou d'une mise a la retraite, exclue des cotisations : l'employeur y paie sa
     /// contribution (`rupture`).
-    pub contribution_de_rupture: bool,
+    pub contribution_de_rupture: ContributionDeRupture,
 }
 
 /// CE QUE LES CONTRATS PRECEDENTS DU MEME MOIS ONT COTISE, tranche par tranche, au plafond journalier.
@@ -164,7 +167,7 @@ pub struct DeductionDuSalarie {
 #[derive(Debug, Clone, Copy)]
 pub struct Apprenti {
     pub exoneration: droit::contrat_d_apprentissage::Exoneration,
-    pub moins_de_onze: bool,
+    pub moins_de_onze: MoinsDeOnzeSalaries,
 }
 
 /// LES HEURES EN PLUS QUE LA PAIE REMUNERE, supplementaires et complementaires.
@@ -174,7 +177,7 @@ pub struct HeuresEnPlus {
     pub heures: Heures,
     pub supplementaires: HeuresSupplementaires,
     /// La compagnie a-t-elle vingt salaries ou plus ?
-    pub au_moins_vingt: bool,
+    pub au_moins_vingt: AuMoinsVingtSalaries,
     /// Ce que l'annee a deja exonere d'impot avant ce mois.
     pub deja: Montant,
 }

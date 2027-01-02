@@ -23,7 +23,7 @@ use droit::contexte::{IdSalarie, IdSpectacle};
 use droit::contrat_d_apprentissage::{AnneeDApprentissage, DiplomePrepare};
 use droit::natures::{ModaliteDuTempsDeTravail, MotifDeRecours, MotifDeRupture, NatureDeContrat};
 use socle::date::{Duree, EnJours, Jour};
-use socle::grandeurs::{Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Heures, HeuresComplementaires, HeuresSupplementaires, Jours, Montant, MontantUnitaire, NombreDeMois, Par};
 use socle::echec::R;
 
 use crate::ligne::{LigneDonnee, LignePaie};
@@ -231,7 +231,7 @@ fn essai_ecrit(c: &Carte) -> bool {
 }
 
 pub fn essai_possible(c: &Carte, nat: &droit::natures::Nature) -> R<bool> {
-    if essai_ecrit(c) || nat.duree_indeterminee || nat.rompu_avant_terme(c.motif_rupture) {
+    if essai_ecrit(c) || nat.duree_indeterminee.vraie() || nat.rompu_avant_terme(c.motif_rupture) {
         return Ok(true);
     }
     Ok(socle::echec::de_cote(c.contrat())?.flatten().is_none_or(|p| droit::essai::possible(&p)))
@@ -397,7 +397,7 @@ nature! {
             emploi: droit::emplois::EmploiEcrit = Emploi + PcsEse + CodeEmploiFt + Statut + StatutConventionnel + StatutCategorielRc lue("droit::emplois::EmploiEcrit::dit") si TOUJOURS => Rendue,
             emploi_affichage: String = EmploiAffichage si TOUJOURS => Rendue,
             periode_essai_jours: Duree<EnJours> = PeriodeEssaiJours ecrite("socle::date::Duree::ecrite_en_jours_opt") lue("socle::date::Duree::en_jours_opt") si Ouverture::Si(F::EssaiAEcrire) => Avance,
-            prime_anciennete: bool = PrimeAnciennete si Ouverture::Si(F::PrimeDAnciennete) => Base,
+            prime_anciennete: socle::conditions::PrimeAnciennete = PrimeAnciennete si Ouverture::Si(F::PrimeDAnciennete) => Base,
             clauses_particulieres: String = ClausesParticulieres si Ouverture::Si(F::ContratEcrit) => Avance,
             modele_contrat: IdDeModele = ModeleContrat si Ouverture::Si(F::ModelesAuChoix) => Base,
             date_paiement: Jour = DatePaiement si TOUJOURS => Avance,
@@ -421,7 +421,7 @@ nature! {
         obligatoire {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             debut: Jour = Debut si TOUJOURS => Base,
-            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Brut, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
@@ -430,7 +430,7 @@ nature! {
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
             niveau: droit::minima::CleDeGrille = Niveau si Ouverture::Si(F::NiveauADire) => Base,
-            suite_du_cdd: bool = SuiteDuCdd si Ouverture::Si(F::ApresUnCdd) => Base,
+            suite_du_cdd: socle::conditions::SuiteDuCdd = SuiteDuCdd si Ouverture::Si(F::ApresUnCdd) => Base,
             lieu: String = Lieu si TOUJOURS => Avance,
             quotite_reference: Par<Heures, NombreDeMois> = QuotiteReference ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Avance,
             modalite_temps_travail: ModaliteDuTempsDeTravail = ModaliteTempsTravail si TOUJOURS => Avance,
@@ -451,7 +451,7 @@ nature! {
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: HeuresSupplementaires = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
-            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: socle::conditions::FauteGrave = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
             engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
@@ -459,19 +459,19 @@ nature! {
             preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
             transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
-            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
-            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            en_droit_a_la_retraite: socle::conditions::EnDroitALaRetraite = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: socle::conditions::PreavisNonEffectue = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
-            precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
+            precarite_due: socle::conditions::PrecariteDue = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
-            salaire_reconstitue: Par<Montant, NombreDeMois> = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
+            salaire_reconstitue: Par<Brut, NombreDeMois> = SalaireReconstitue ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::SalaireReconstitue)) => Imprevu,
             conge_parental_partiel: Jour = CongeParentalPartiel si Ouverture::Si(F::DuMotif(D::CongeParentalPartiel)) => Imprevu,
             fin_d_apprentissage: Jour = FinDApprentissage si TOUJOURS => Avance,
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
             diplome_prepare: DiplomePrepare = DiplomePrepare si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
-            deja_ce_niveau: bool = DejaCeNiveau si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
+            deja_ce_niveau: socle::conditions::DejaCeNiveau = DejaCeNiveau si Ouverture::Si(F::PeriodeDApprentissage) => Avance,
             fin_de_professionnalisation: Jour = FinDeProfessionnalisation si TOUJOURS => Avance,
-            bac_pro: bool = BacPro si Ouverture::Si(F::PeriodeDeProfessionnalisation) => Avance,
+            bac_pro: socle::conditions::BacPro = BacPro si Ouverture::Si(F::PeriodeDeProfessionnalisation) => Avance,
         }
         du_motif {}
     }
@@ -486,7 +486,7 @@ nature! {
             debut: Jour = Debut si TOUJOURS => Base,
             fin: Jour = Fin si TOUJOURS => Base,
             motif_recours: MotifDeRecours = MotifRecours si TOUJOURS => Base,
-            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Brut, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
@@ -514,7 +514,7 @@ nature! {
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: HeuresSupplementaires = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
-            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: socle::conditions::FauteGrave = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
             engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
@@ -522,10 +522,10 @@ nature! {
             preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
             transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
-            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
-            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            en_droit_a_la_retraite: socle::conditions::EnDroitALaRetraite = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: socle::conditions::PreavisNonEffectue = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
-            precarite_due: bool = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
+            precarite_due: socle::conditions::PrecariteDue = PrecariteDue si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
             precarite_pourquoi: String = PrecaritePourquoi si Ouverture::Si(F::DuMotif(D::PrecariteDue)) => Imprevu,
         }
         du_motif {
@@ -545,11 +545,11 @@ nature! {
             fin: Jour = Fin si TOUJOURS => Base,
             annee_d_apprentissage: AnneeDApprentissage = AnneeDApprentissage si TOUJOURS => Base,
             diplome_prepare: DiplomePrepare = DiplomePrepare si TOUJOURS => Base,
-            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Brut, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
-            deja_ce_niveau: bool = DejaCeNiveau si TOUJOURS => Avance,
+            deja_ce_niveau: socle::conditions::DejaCeNiveau = DejaCeNiveau si TOUJOURS => Avance,
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
@@ -570,7 +570,7 @@ nature! {
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: HeuresSupplementaires = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
-            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: socle::conditions::FauteGrave = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
             engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
@@ -578,8 +578,8 @@ nature! {
             preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
             transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
-            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
-            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            en_droit_a_la_retraite: socle::conditions::EnDroitALaRetraite = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: socle::conditions::PreavisNonEffectue = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
         }
         du_motif {}
@@ -595,11 +595,11 @@ nature! {
             salarie: IdSalarie = Salarie si TOUJOURS => Base,
             debut: Jour = Debut si TOUJOURS => Base,
             fin: Jour = Fin si TOUJOURS => Base,
-            salaire_mensuel: Par<Montant, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
+            salaire_mensuel: Par<Brut, NombreDeMois> = SalaireMensuel ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
             quotite_contrat: Par<Heures, NombreDeMois> = QuotiteContrat ecrite("socle::grandeurs::ecrit::nombre_json::serialize", "socle::grandeurs::ecrit::nombre_json::option::serialize") si TOUJOURS => Base,
         }
         facultatif {
-            bac_pro: bool = BacPro si TOUJOURS => Base,
+            bac_pro: socle::conditions::BacPro = BacPro si TOUJOURS => Base,
             numero: crate::numeros::NumeroContrat = Numero si Ouverture::Si(F::NumeroADire) => Base,
             etablissement: droit::fiche::Nic = Etablissement si Ouverture::Si(F::PlusieursEtablissements) => Base,
             metier: droit::emplois::CodeEmploi = Metier si TOUJOURS => Base,
@@ -620,7 +620,7 @@ nature! {
             heures_en_plus_avant: Heures = HeuresEnPlusAvant ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMois) => Avance,
             heures_en_plus_avant_a_50: HeuresSupplementaires = HeuresEnPlusAvantA50 ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::ChangeCeMoisParSemaine) => Avance,
             indemnite_licenciement: Montant = IndemniteLicenciement ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::FinCeMois) => Imprevu,
-            faute_grave: bool = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
+            faute_grave: socle::conditions::FauteGrave = FauteGrave si Ouverture::Si(F::FinCeMois) => Imprevu,
             motif_rupture: MotifDeRupture = MotifRupture si Ouverture::Si(F::FinCeMois) => Imprevu,
             notification_rupture: Jour = NotificationRupture si Ouverture::Si(F::DuMotif(D::NotificationRupture)) => Imprevu,
             engagement_licenciement: Jour = EngagementLicenciement si Ouverture::Si(F::DuMotif(D::EngagementLicenciement)) => Imprevu,
@@ -628,8 +628,8 @@ nature! {
             preavis: Preavis = Preavis si Ouverture::Si(F::MotifAvantTerme) => Imprevu,
             transaction: droit::preavis::TransactionEnCours = Transaction si Ouverture::Si(F::DuMotif(D::Transaction)) => Imprevu,
             dernier_jour_paye: Jour = DernierJourPaye si Ouverture::Si(F::PreavisNonEffectue) => Imprevu,
-            en_droit_a_la_retraite: bool = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
-            preavis_non_effectue: bool = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
+            en_droit_a_la_retraite: socle::conditions::EnDroitALaRetraite = EnDroitALaRetraite si Ouverture::Si(F::DuMotif(D::EnDroitALaRetraite)) => Imprevu,
+            preavis_non_effectue: socle::conditions::PreavisNonEffectue = PreavisNonEffectue si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
             preavis_mois: NombreDeMois = PreavisMois ecrite("socle::grandeurs::ecrit::nombre_json::option::serialize") si Ouverture::Si(F::DuMotif(D::PreavisNonEffectue)) => Imprevu,
         }
         du_motif {}
@@ -1775,15 +1775,15 @@ changements! {
     AnneeDApprentissage(AnneeDApprentissage) = "annee_d_apprentissage" => annee_d_apprentissage,
     FinDApprentissage(Jour) = "fin_d_apprentissage" => fin_d_apprentissage,
     FinDeProfessionnalisation(Jour) = "fin_de_professionnalisation" => fin_de_professionnalisation,
-    SuiteDuCdd(bool) = "suite_du_cdd" => suite_du_cdd,
-    PrimeAnciennete(bool) = "prime_anciennete" => prime_anciennete,
-    BacPro(bool) = "bac_pro" => bac_pro,
-    DejaCeNiveau(bool) = "deja_ce_niveau" => deja_ce_niveau,
+    SuiteDuCdd(socle::conditions::SuiteDuCdd) = "suite_du_cdd" => suite_du_cdd,
+    PrimeAnciennete(socle::conditions::PrimeAnciennete) = "prime_anciennete" => prime_anciennete,
+    BacPro(socle::conditions::BacPro) = "bac_pro" => bac_pro,
+    DejaCeNiveau(socle::conditions::DejaCeNiveau) = "deja_ce_niveau" => deja_ce_niveau,
     DiplomePrepare(DiplomePrepare) = "diplome_prepare" => diplome_prepare,
     QuotiteContrat(Par<Heures, NombreDeMois>) = "quotite_contrat" => quotite_contrat,
     QuotiteReference(Par<Heures, NombreDeMois>) = "quotite_reference" => quotite_reference,
     ModaliteTempsTravail(ModaliteDuTempsDeTravail) = "modalite_temps_travail" => modalite_temps_travail,
-    SalaireMensuel(Par<Montant, NombreDeMois>) ="salaire_mensuel" => salaire_mensuel,
+    SalaireMensuel(Par<Brut, NombreDeMois>) ="salaire_mensuel" => salaire_mensuel,
     GratificationHoraire(Par<Montant, Heures>) = "gratification_horaire" => gratification_horaire,
     /// L'emploi entier, chacun de ses sous-champs dit ou non (`droit::emplois::EmploiEcrit`) ; un objet qui n'en dit
     /// aucun vide la case.
@@ -1810,7 +1810,7 @@ changements! {
     CoutVise(Montant) = "cout_vise" => cout_vise,
     SalairePerdu(Montant) = "salaire_perdu" => salaire_perdu,
     IndemniteLicenciement(Montant) = "indemnite_licenciement" => indemnite_licenciement,
-    FauteGrave(bool) = "faute_grave" => faute_grave,
+    FauteGrave(socle::conditions::FauteGrave) = "faute_grave" => faute_grave,
     MotifRupture(MotifDeRupture) = "motif_rupture" => motif_rupture,
     NotificationRupture(Jour) = "notification_rupture" => notification_rupture,
     EngagementLicenciement(Jour) = "engagement_licenciement" => engagement_licenciement,
@@ -1818,12 +1818,12 @@ changements! {
     Preavis(Preavis) = "preavis" => preavis,
     Transaction(droit::preavis::TransactionEnCours) = "transaction" => transaction,
     DernierJourPaye(Jour) = "dernier_jour_paye" => dernier_jour_paye,
-    EnDroitALaRetraite(bool) = "en_droit_a_la_retraite" => en_droit_a_la_retraite,
-    PreavisNonEffectue(bool) = "preavis_non_effectue" => preavis_non_effectue,
+    EnDroitALaRetraite(socle::conditions::EnDroitALaRetraite) = "en_droit_a_la_retraite" => en_droit_a_la_retraite,
+    PreavisNonEffectue(socle::conditions::PreavisNonEffectue) = "preavis_non_effectue" => preavis_non_effectue,
     PreavisMois(NombreDeMois) = "preavis_mois" => preavis_mois,
-    PrecariteDue(bool) = "precarite_due" => precarite_due,
+    PrecariteDue(socle::conditions::PrecariteDue) = "precarite_due" => precarite_due,
     PrecaritePourquoi(String) = "precarite_pourquoi" => precarite_pourquoi,
-    SalaireReconstitue(Par<Montant, NombreDeMois>) = "salaire_reconstitue" => salaire_reconstitue,
+    SalaireReconstitue(Par<Brut, NombreDeMois>) = "salaire_reconstitue" => salaire_reconstitue,
     CongeParentalPartiel(Jour) = "conge_parental_partiel" => conge_parental_partiel,
 }
 
@@ -2072,7 +2072,7 @@ fn la_fin_que_le_motif_ecrit(
     qui: &impl Fn(&Brouillon) -> String,
 ) -> R<()> {
     let nat = b.nature().proprietes()?;
-    if nat.duree_indeterminee || nat.mensuelle() || fin_envoyee {
+    if nat.duree_indeterminee.vraie() || nat.mensuelle() || fin_envoyee {
         return Ok(());
     }
     let mut c = b.en_carte();
@@ -2110,7 +2110,7 @@ fn la_fin_que_le_motif_ecrit(
 /// l'engagement ecrit (`stock::refuser_une_rupture_avant_des_jours_joues`).
 fn la_rupture_se_dit_le_mois_de_sa_fin(b: &Brouillon, avant: &Carte, mois: socle::mois::Mois, qui: &impl Fn(&Brouillon) -> String) -> R<()> {
     let nat = b.nature().proprietes()?;
-    if nat.duree_indeterminee || nat.mensuelle() {
+    if nat.duree_indeterminee.vraie() || nat.mensuelle() {
         return Ok(());
     }
     let c = b.en_carte();

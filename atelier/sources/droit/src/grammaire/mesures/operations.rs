@@ -1,11 +1,11 @@
 //! LES OPERATIONS QU'UNE PHRASE DIT : les mots qui la nomment, et ce que le calcul fait alors.
 
 use super::{notion, FaconDeFaire, NIE};
-use crate::avis::{Avis, PhraseCourte, Selon};
 use crate::grammaire::arrondis::MotDesArrondis;
 use crate::grammaire::seuils::Effet;
 use crate::grammaire::{Lecteur, Lu, MotDeLaPaie, Regle};
 use crate::source::Fondement;
+use socle::conditions::CaisseDesConges;
 use socle::arrondi::{Arrondi, Unite, Vers};
 use socle::date::{Anciennete, Duree, EnMois, Jour};
 use socle::echec::R;
@@ -56,8 +56,6 @@ operations! {
     pub struct AuTauxDuJour: [notion("taux_officiel"), notion("jour"), notion("mission")];
     /// Recu le jour du paiement.
     pub struct RecuAuPaiement: [notion("reception"), notion("jour"), notion("paiement")];
-    /// Ce qui n'est plus a jour vaut encore, et se dit.
-    pub struct ContinueDeValoir: [notion("continuer_de_valoir"), notion("avertissement")];
     /// La derniere tranche vaut pour tout ce qui suit.
     pub struct PourLesSuivantes: [notion("les_suivantes")];
     /// Etre dans la liste officielle.
@@ -197,12 +195,6 @@ impl RecuAuPaiement {
     }
 }
 
-impl ContinueDeValoir {
-    pub fn avertir(&self, phrase: PhraseCourte, selon: impl Into<Selon>) -> Avis {
-        Avis::avertir(phrase, selon.into().joint(&self.source))
-    }
-}
-
 impl PourLesSuivantes {
     pub fn de<'p, T>(&self, tranches: &'p AuMoinsUn<T>) -> &'p T {
         tranches.dernier()
@@ -261,9 +253,9 @@ impl FinSignalee {
 }
 
 impl HistoriqueReconstitue {
-    /// Ce que la DSN sait d'un contrat commence un mois d'avant ; `du_spectacle` : il est declare a la caisse des Conges Spectacles.
-    pub fn connu(&self, du_spectacle: bool) -> crate::natures::ConnuDeLaDsn {
-        match du_spectacle {
+    /// Ce que la DSN sait d'un contrat commence un mois d'avant ; `a_la_caisse` : il est declare a la caisse des Conges Spectacles.
+    pub fn connu(&self, a_la_caisse: CaisseDesConges) -> crate::natures::ConnuDeLaDsn {
+        match a_la_caisse.vraie() {
             true => crate::natures::ConnuDeLaDsn::Reconstitue,
             false => crate::natures::ConnuDeLaDsn::DejaDeclare,
         }

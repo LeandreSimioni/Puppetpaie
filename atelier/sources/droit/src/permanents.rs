@@ -8,6 +8,7 @@ use crate::grammaire::mesures::{CongesDeLaLoi, EffetSurLIndemnite, EffetSurLePre
 use crate::mois_de_salaire::par_tranches;
 use crate::natures::{MotifDeRupture, Nature};
 use crate::source::{regle, regles};
+use socle::conditions::DureeIndeterminee;
 use socle::anciennetes::Anciennetes;
 use socle::date::{Anciennete, Duree, EnJours, EnMois, Jour, Periode};
 use socle::fichiers::CheminRelatif;
@@ -16,7 +17,7 @@ use socle::fichiers::CheminRelatif;
 pub const BASE: CheminRelatif = CheminRelatif::du_moteur("permanents-base.json");
 use socle::echec::R;
 use socle::valeur_de_texte::{MajorationDeSalaire, Mots};
-use socle::grandeurs::{HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul};
+use socle::grandeurs::{HeuresSupplementaires, Jours, JoursOuvrables, MoisDeSalaire, Montant, NombreDeMois, NonNul, SalaireDeReferenceDeLaRupture};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
@@ -524,7 +525,7 @@ pub fn indemnite_des_jours(
 /// `None` si l'indemnite de fin de CDD est due, sinon pourquoi elle ne l'est pas.
 pub fn precarite_due(nature: &Nature, motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
     let r = crate::grammaire::calculs()?.mesures.precarite.clone();
-    if nature.duree_indeterminee {
+    if nature.duree_indeterminee.vraie() {
         return Ok(Some(Raison::de(dit!("un CDI n'en a pas"), &r.indemnite.source).en_detail(crate::detail!("Elle compense la précarité d'un contrat à durée déterminée."))));
     }
     if let Some(raison) = r.natures_exclues.get(&nature.cle) {
@@ -539,16 +540,16 @@ pub fn indemnite_precarite(remuneration_totale: Montant) -> R<Montant> {
 }
 
 /// Pourquoi cette fin de contrat a cet effet sur le preavis, si elle l'a.
-fn raison_si(voulu: EffetSurLePreavis, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
+fn raison_si(voulu: EffetSurLePreavis, motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<Raison>> {
     let calculs = crate::grammaire::calculs()?;
-    Ok(motif_rupture.and_then(|m| calculs.mesures.preavis.de_la_fin(m, cdd)).filter(|(effet, _)| *effet == voulu).map(|(_, r)| r.clone()))
+    Ok(motif_rupture.and_then(|m| calculs.mesures.preavis.de_la_fin(m, contrat)).filter(|(effet, _)| *effet == voulu).map(|(_, r)| r.clone()))
 }
 
 /// La duree du preavis, en mois de salaire ; zero : le motif n'en ouvre pas ; `None` : la loi ne la donne pas, ou une autre.
-pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<NombreDeMois>> {
+pub fn preavis_mois(anciennete: Anciennete, motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<NombreDeMois>> {
     let calculs = crate::grammaire::calculs()?;
     let preavis = &calculs.mesures.preavis;
-    Ok(match motif_rupture.and_then(|m| preavis.de_la_fin(m, cdd)) {
+    Ok(match motif_rupture.and_then(|m| preavis.de_la_fin(m, contrat)) {
         Some((EffetSurLePreavis::Aucun, _)) => Some(NombreDeMois::ZERO),
         Some((EffetSurLePreavis::UneAutreDuree, _)) => None,
         None => preavis.atteint(anciennete).map(|p| p.duree.en_nombre()),
@@ -571,13 +572,13 @@ pub fn textes_du_preavis(motif_rupture: Option<MotifDeRupture>) -> R<Selon> {
 }
 
 /// Le preavis que la loi donne pour ce motif sans que le moteur sache le compter.
-pub fn regle_du_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
-    raison_si(EffetSurLePreavis::UneAutreDuree, motif_rupture, cdd)
+pub fn regle_du_preavis(motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<Raison>> {
+    raison_si(EffetSurLePreavis::UneAutreDuree, motif_rupture, contrat)
 }
 
 /// Pourquoi la loi ne donne aucun preavis pour ce motif.
-pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, cdd: bool) -> R<Option<Raison>> {
-    raison_si(EffetSurLePreavis::Aucun, motif_rupture, cdd)
+pub fn raison_sans_preavis(motif_rupture: Option<MotifDeRupture>, contrat: DureeIndeterminee) -> R<Option<Raison>> {
+    raison_si(EffetSurLePreavis::Aucun, motif_rupture, contrat)
 }
 
 /// Ce que les textes disent des indemnites d'une fin de contrat.
@@ -588,11 +589,6 @@ pub fn fin_de_contrat() -> R<Arc<FinDeContrat>> {
 pub fn raison_sans_indemnite(motif_rupture: Option<MotifDeRupture>) -> R<Option<Raison>> {
     let fin = fin_de_contrat()?;
     Ok(motif_rupture.and_then(|m| fin.licenciement.sans_indemnite.get(&m)).map(|(_, r)| r.clone()))
-}
-
-/// Ce motif n'ouvre-t-il aucun preavis (sans la regle d'un CDD) ?
-pub fn sans_preavis(motif_rupture: Option<MotifDeRupture>) -> R<bool> {
-    Ok(raison_sans_preavis(motif_rupture, false)?.is_some())
 }
 
 /// Ce que le texte fait du preavis non effectue, pour ce motif.
@@ -659,9 +655,9 @@ pub fn delai_de_prevenance(debut: &Jour, notification: &Jour) -> R<DelaiDePreven
 /// Le salaire de reference de l'indemnite de licenciement : ses deux formules, et celle qui est retenue.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SalaireDeReference {
-    pub moyenne_12_mois: Montant,
-    pub tiers_3_mois: Montant,
-    pub retenu: Montant,
+    pub moyenne_12_mois: SalaireDeReferenceDeLaRupture,
+    pub tiers_3_mois: SalaireDeReferenceDeLaRupture,
+    pub retenu: SalaireDeReferenceDeLaRupture,
     /// Laquelle des deux, telle que la phrase la dit.
     pub regle: String,
 }
@@ -761,9 +757,9 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
     let primes: Montant = trois.iter().map(|m| m.primes_annuelles).sum();
     let tiers = regle.part.de(ordinaire + licenciement.prime_annuelle.de(primes, regle.mois_proches)).au_centime();
     Ok(SalaireDeReference {
-        moyenne_12_mois: moyenne,
-        tiers_3_mois: tiers,
-        retenu: regle.formule.de(moyenne, tiers),
+        moyenne_12_mois: SalaireDeReferenceDeLaRupture::dit(moyenne),
+        tiers_3_mois: SalaireDeReferenceDeLaRupture::dit(tiers),
+        retenu: SalaireDeReferenceDeLaRupture::dit(regle.formule.de(moyenne, tiers)),
         regle: match moyenne >= tiers {
             true => format!("la moyenne des {} derniers mois", regle.derniers_mois.compte()),
             false => format!("{} des {} derniers mois", regle.part, regle.mois_proches.compte()),
@@ -775,7 +771,7 @@ pub fn salaire_de_reference(mois: &[BrutDuMoisDeReference]) -> R<SalaireDeRefere
 /// l'indemnite sue due, car sans paies precedentes il refuse. De meme pour chaque indemnite de fin de CDI.
 pub fn indemnite_licenciement(
     anciennete: Anciennete,
-    reference: &mut dyn FnMut() -> R<Montant>,
+    reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>,
     motif_rupture: Option<MotifDeRupture>,
 ) -> R<IndemniteLegale> {
     let r = &fin_de_contrat()?.licenciement;
@@ -794,7 +790,7 @@ pub fn indemnite_licenciement(
 
 /// CE QUE LA CSG LAISSE D'UNE INDEMNITE DE LICENCIEMENT QUE LA LOI NE DOIT PAS. `mensuel` : le salaire de son contrat ;
 /// `reference` ne se lit que quand l'anciennete y est, car sans paies precedentes il refuse.
-pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<Montant>) -> R<Montant> {
+pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<Montant> {
     let fin = fin_de_contrat()?;
     if !fin.licenciement.droit.ouvert(anciennete) {
         return Ok(fin.regime.csg_sans_l_anciennete.de(mensuel));
@@ -803,17 +799,17 @@ pub fn indemnite_que_la_csg_laisse(anciennete: Anciennete, mensuel: Montant, ref
 }
 
 /// L'INDEMNITE SPECIALE DE LICENCIEMENT de l'inaptitude d'origine professionnelle ; `reference` est son salaire a elle.
-pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
+pub fn indemnite_speciale_licenciement(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<IndemniteLegale> {
     let (montant, annees) = bareme_licenciement(anciennete, reference()?)?;
     let montant = fin_de_contrat()?.licenciement.inaptitude_professionnelle.de(montant);
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
 /// Le bareme de la loi, sans condition ni exclusion, et l'anciennete qu'il compte.
-fn bareme_licenciement(anciennete: Anciennete, reference: Montant) -> R<(Montant, Anciennete)> {
+fn bareme_licenciement(anciennete: Anciennete, reference: SalaireDeReferenceDeLaRupture) -> R<(Montant, Anciennete)> {
     let licenciement = &fin_de_contrat()?.licenciement;
     let comptee = licenciement.annee_incomplete.de(anciennete);
-    Ok(((reference * par_tranches(&licenciement.tranches, comptee))?, comptee))
+    Ok(((reference.montant() * par_tranches(&licenciement.tranches, comptee))?, comptee))
 }
 
 // ------------------------------------- les trois autres fins d'un CDI
@@ -876,7 +872,7 @@ pub fn code_52_permis(code: Option<crate::type_de_prime::TypeDePrime>, motif_rup
 
 /// L'indemnite de mise a la retraite : le bareme du licenciement, sans ses
 /// exclusions de motif.
-pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteLegale> {
+pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<IndemniteLegale> {
     let fin = fin_de_contrat()?;
     let droit = &fin.licenciement.droit;
     if !droit.ouvert(anciennete) {
@@ -890,7 +886,7 @@ pub fn indemnite_mise_a_la_retraite(anciennete: Anciennete, reference: &mut dyn 
     Ok(IndemniteLegale { montant, du: true, pourquoi: None, annees: Some(annees) })
 }
 
-pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<PlancherDeLaRupture> {
+pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<PlancherDeLaRupture> {
     let fin = fin_de_contrat()?;
     let licenciement = &fin.licenciement;
     if !licenciement.droit.ouvert(anciennete) {
@@ -922,7 +918,7 @@ pub fn indemnite_rupture_conventionnelle(anciennete: Anciennete, reference: &mut
 
 /// L'indemnite de depart volontaire a la retraite : un PALIER, pas un cumul,
 /// et rien sous le premier.
-pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<Montant>) -> R<IndemniteDuDepart> {
+pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnMut() -> R<SalaireDeReferenceDeLaRupture>) -> R<IndemniteDuDepart> {
     let paliers = &fin_de_contrat()?.depart_a_la_retraite.paliers;
     let Some(premier) = paliers.first() else {
         return Err(socle::echec::livree(&BASE, "depart_a_la_retraite.paliers"));
@@ -933,7 +929,7 @@ pub fn indemnite_depart_retraite(anciennete: Anciennete, reference: &mut dyn FnM
     };
     let mois = palier.mois_de_salaire;
     Ok(IndemniteDuDepart {
-        montant: (reference()? * mois)?,
+        montant: (reference()?.montant() * mois)?,
         du: true,
         mois,
         palier: Some(palier.debut()),
@@ -963,8 +959,8 @@ pub fn droit_au_maintien(nature: Option<&Nature>, anciennete: Anciennete) -> R<O
 }
 
 /// Les jours que le maintien de la loi ne paie pas.
-pub fn jours_de_carence(accident_du_travail: bool, accident_de_trajet: bool) -> R<Duree<EnJours>> {
-    Ok(crate::grammaire::calculs()?.mesures.maintien_de_salaire.carence.jours(accident_du_travail, accident_de_trajet))
+pub fn jours_de_carence(origine: crate::maintien::Origine) -> R<Duree<EnJours>> {
+    Ok(crate::grammaire::calculs()?.mesures.maintien_de_salaire.carence.jours(origine))
 }
 
 /// Les tranches d'indemnisation, allongees par l'anciennete : chacune dure des jours.
@@ -1017,11 +1013,11 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     // Un contrat a duree indeterminee dont le motif ouvre un preavis, et dont le preavis non effectue se paie : pas
     // celui que le texte n'indemnise pas (`preavis.indemnite_compensatrice.par_motif`).
     let sans_indemnite = matches!(indemnite_de_preavis(Some(m))?, IndemniteDePreavis::Aucune(_));
-    if n.duree_indeterminee && !sans_indemnite && !sans_preavis(Some(m))? {
+    if n.duree_indeterminee.vraie() && !sans_indemnite && raison_sans_preavis(Some(m), n.duree_indeterminee)?.is_none() {
         faits.push(F::PreavisNonEffectue);
     }
     // Un CDD dont l'indemnite de fin de contrat est due.
-    if !n.duree_indeterminee && precarite_due(n, Some(m))?.is_none() {
+    if !n.duree_indeterminee.vraie() && precarite_due(n, Some(m))?.is_none() {
         faits.push(F::PrecariteDue);
     }
     // LES DATES ET LA TRANSACTION SELON LE MOTIF : une rupture decidee par l'un des deux se NOTIFIE ; un licenciement
@@ -1050,7 +1046,7 @@ pub fn faits_de_rupture(n: &Nature, motif: Option<MotifDeRupture>) -> R<Vec<Fait
     // partiel la prend sur sa remuneration a temps complet (CJUE 08/05/2019 C-486/18 ; Cass. soc. 18/03/2020
     // n° 16-27.825, atelier/reference/sources/salaire-de-reference-suspension/). La DSN ne le declare pas (un temps
     // partiel n'est pas une suspension) : seule la compagnie le sait, et le dit par sa date.
-    if n.duree_indeterminee && matches!(m, LicenciementEconomique | LicenciementAutreMotif | InaptitudeNonProfessionnelle) {
+    if n.duree_indeterminee.vraie() && matches!(m, LicenciementEconomique | LicenciementAutreMotif | InaptitudeNonProfessionnelle) {
         faits.push(F::CongeParentalPartiel);
     }
     Ok(faits)

@@ -382,7 +382,7 @@ pub struct ContratAtteste {
     pub(crate) cachets: Cachets,
     pub(crate) jours: Jours,
     /// Le brut en euros, deux décimales.
-    pub(crate) brut: socle::grandeurs::Montant,
+    pub(crate) brut: socle::grandeurs::Brut,
     /// Le numero de l'attestation (zone 36..42), et sa date de signature (858..866, AAAA-MM-JJ si c'en est une).
     pub(crate) numero_attestation: String,
     pub(crate) date_attestation: Option<socle::date::Jour>,
@@ -540,7 +540,7 @@ pub fn lire_aem(dossier: &Path) -> Result<(Vec<ContratAtteste>, Vec<NoteDUneAem>
                     heures,
                     cachets: c1 + c2,
                     jours,
-                    brut,
+                    brut: socle::grandeurs::Brut::dit(brut),
                     numero_attestation: tranche(&l, 36, 42).trim_matches(blanc).to_string(),
                     date_attestation,
                     fichier: NomDeFichier::lire(&nom)?,

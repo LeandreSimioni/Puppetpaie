@@ -6,6 +6,7 @@ use droit::clauses::{self, Prime, RUBRIQUE_PRIME_ANCIENNETE};
 use droit::contexte::Contexte;
 use droit::fiche::Lue;
 use droit::{detail, dit};
+use socle::conditions::PrimeAnciennete;
 use socle::date::{Duree, EnJours, Jour, Periode};
 use socle::echec::R;
 use socle::grandeurs::ecrit::texte;
@@ -80,14 +81,14 @@ pub fn prime_due(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, 
 
 fn heures_de_travail(lignes: &[LignePaie], rubriques: &[Rubrique]) -> R<Heures> {
     let mut heures = Heures::ZERO;
-    for (l, r) in lignes.iter().zip(rubriques).filter(|(_, r)| r.nature == NatureDeRubrique::Salaire && !r.retabli) {
+    for (l, r) in lignes.iter().zip(rubriques).filter(|(_, r)| r.nature == NatureDeRubrique::Salaire && !r.retabli.vraie()) {
         heures += r.sens.de(l.heures_comptees(r.unite, r.heures_par_unite(l.heures()))?);
     }
     Ok(heures)
 }
 
 pub(crate) fn ligne_de_la_prime(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, e: &Carte, lignes: &[LignePaie], mois: Mois) -> R<(Option<LignePaie>, Option<Avis>)> {
-    if e.prime_anciennete == Some(false) {
+    if e.prime_anciennete == Some(PrimeAnciennete::si(false)) {
         return Ok((None, None));
     }
     let rubriques = rubriques_des_lignes(ctx, lignes, mois)?;

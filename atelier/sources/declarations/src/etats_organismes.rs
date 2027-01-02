@@ -54,9 +54,10 @@ fn plus_grand<G: PartialOrd>(a: G, b: G) -> G {
 /// bareme livre en vigueur au 1er janvier de cette annee. `Ok(Err)` : le bareme n'a pas encore de valeur ce jour-la
 /// (`ligne_sans_valeur`).
 fn hors_bulletin(an: Annee, idcc: &Idcc) -> R<Result<Option<HorsBulletinDeLAnnee>, droit::contexte::SansValeur>> {
+    let calculs = droit::grammaire::calculs()?;
     Ok(droit::contexte::socle_livre_au(&an.premier_jour())?.map(|socle| {
         let hb = socle.par_convention.get(idcc).and_then(|c| c.hors_bulletin.clone())?;
-        let formation = hb.formation.map(|champ| socle.formation_des_permanents.de(champ).to_vec());
+        let formation = hb.formation.map(|champ| calculs.mesures.formation_des_permanents.de(champ).to_vec());
         Some(HorsBulletinDeLAnnee { paritarisme: hb.financement_paritarisme, avertissement: hb.avertissement_paritarisme, dialogue_social: hb.cpnef_dialogue_social, formation })
     }))
 }
@@ -65,7 +66,7 @@ struct HorsBulletinDeLAnnee {
     paritarisme: Option<droit::forme_bareme::Paritarisme>,
     avertissement: Option<droit::avis::Raison>,
     dialogue_social: Option<droit::forme_bareme::DialogueSocial>,
-    formation: Option<Vec<droit::forme_bareme::TauxDeFormation>>,
+    formation: Option<Vec<droit::grammaire::mesures::TauxDeFormation>>,
 }
 
 pub fn textes_de_la_contribution(contribution: ContributionAnnuelle, an: Annee, idcc: &Idcc) -> R<Option<Selon>> {
@@ -713,7 +714,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let hb = match hors_bulletin(an, &idcc)? {
             Ok(hb) => hb,
             Err(sans_valeur) => {
-                lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
+                lignes.push(ligne_sans_valeur(an, masse.montant(), sans_valeur));
                 continue;
             }
         };
@@ -724,7 +725,7 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let mut cpnef = Montant::ZERO;
         if let Some(c) = &hb.dialogue_social {
             fondements.push((&c.source).into());
-            cpnef = plus_grand(c.plancher, plus_petit(c.plafond, droit::regles::cotisation(masse, c.taux)?));
+            cpnef = plus_grand(c.plancher, plus_petit(c.plafond, droit::regles::cotisation(masse.montant(), c.taux)?));
         }
         let tranches = hb.formation.as_ref().ok_or_else(|| socle::fichiers::absent("formation").reclasser(Classe::DefautDuLogiciel))?;
         let tranche = |eff: Option<socle::grandeurs::Effectif>| {
@@ -738,17 +739,17 @@ pub fn afdas_2642(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             false => {
                 let t = tranche(ctx.effectif()?.valeur(an))?;
                 fondements.push((&t.source).into());
-                t.taux.map(|t| t.taux())
+                t.taux
             }
         };
         let permanents = match taux_p {
-            Some(t) => droit::regles::cotisation(masse_permanents, t)?,
+            Some(t) => droit::regles::cotisation(masse_permanents.montant(), t)?,
             None => Montant::ZERO,
         };
         let mut l = Ligne::nouvelle();
         l.t(C::Annee, an.to_string())
-            .montant(C::Masse, masse)
-            .montant(C::MassePermanents, masse_permanents)
+            .montant(C::Masse, masse.montant())
+            .montant(C::MassePermanents, masse_permanents.montant())
             .montant(C::Cpnef, cpnef)
             .taux(C::TauxPermanents, taux_p)
             .montant(C::Permanents, permanents);
@@ -806,7 +807,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         let f = match hors_bulletin(an, &idcc)? {
             Ok(hb) => hb.and_then(|h| h.paritarisme.map(|p| (p, h.avertissement))),
             Err(sans_valeur) => {
-                lignes.push(ligne_sans_valeur(an, masse, sans_valeur));
+                lignes.push(ligne_sans_valeur(an, masse.montant(), sans_valeur));
                 continue;
             }
         };
@@ -819,7 +820,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         };
         fondements.push((&f.source).into());
         let taux = f.taux;
-        let mut m = droit::regles::cotisation(masse, taux)?;
+        let mut m = droit::regles::cotisation(masse.montant(), taux)?;
         if let Some(pl) = f.plancher {
             m = plus_grand(m, pl);
         }
@@ -832,7 +833,7 @@ pub fn paritarisme_branche(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             fondements.push(a.selon().clone());
         }
         let mut l = Ligne::nouvelle();
-        l.t(C::Annee, an.to_string()).montant(C::Masse, masse).taux(C::Taux, Some(taux)).montant(C::Montant, m).t(C::APayer, a_payer);
+        l.t(C::Annee, an.to_string()).montant(C::Masse, masse.montant()).taux(C::Taux, Some(taux)).montant(C::Montant, m).t(C::APayer, a_payer);
         lignes.push(l);
     }
     avert.push("Assiette : le brut du livre de paie, tous salariés. Le texte parle de masse salariale ou de masse déclarée en retraite complémentaire : pour une compagnie du spectacle, c'est le même brut.".to_string());

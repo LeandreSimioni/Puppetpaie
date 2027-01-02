@@ -313,6 +313,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "compilateur"
+version = "0.1.0"
+dependencies = [
+ "officiel",
+ "rust_decimal",
+ "serde",
+ "serde_json",
+ "socle",
+]
+
+[[package]]
 name = "const-oid"
 version = "0.9.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -515,6 +526,8 @@ dependencies = [
 name = "droit"
 version = "0.1.0"
 dependencies = [
+ "compilateur",
+ "equivalence",
  "indexmap",
  "officiel",
  "serde",
@@ -596,6 +609,16 @@ dependencies = [
  "socle",
  "ureq",
  "zip",
+]
+
+[[package]]
+name = "equivalence"
+version = "0.1.0"
+dependencies = [
+ "quote",
+ "serde",
+ "serde_json",
+ "syn 2.0.119",
 ]
 
 [[package]]

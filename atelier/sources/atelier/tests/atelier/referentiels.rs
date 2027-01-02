@@ -107,7 +107,7 @@ fn chaque_referentiel_livre_et_chaque_table_sont_ce_que_les_textes_deposes_donne
     redonne_le_livre(r.unwrap(), "spst-base.json", "moteur extraire spst", &[x]);
 
     // Le versement mobilite et les communes livres : ce que le moteur lit des tables de l'Urssaf et de La Poste deposees.
-    for (nom, contenu) in textes::releve::tables_livrees::reduire(&reference("sources"), &jour).unwrap() {
+    for (nom, contenu) in textes::releve::tables_livrees::reduire(&reference("sources")).unwrap() {
         let chemin = code_livre().join(nom);
         if std::fs::read_to_string(&chemin).unwrap() != contenu {
             assert!(reecrire_oracles(), "{} n'est pas ce que son texte depose donne : textes reduire-tables atelier/reference/sources logiciel/donnees", nom);

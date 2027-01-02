@@ -88,7 +88,7 @@ impl Lecteur<'_> {
             formation_d_une_petite_entreprise: self.code_du_bordereau(&t.formation_d_une_petite_entreprise, &[formation.clone(), Lu::Cas(petite, true)], formules)?,
             formation_d_une_grande_entreprise: self.code_du_bordereau(&t.formation_d_une_grande_entreprise, &[formation, Lu::Cas(petite, false)], formules)?,
             contribution_pour_l_emploi_des_handicapes: self.code_du_bordereau(&t.contribution_pour_l_emploi_des_handicapes, &[OBLIGATION_D_EMPLOI, n("contribution_annuelle")], formules)?,
-            depenses_non_engagees_d_un_accord: self.code_du_bordereau(&t.depenses_non_engagees_d_un_accord, &[OBLIGATION_D_EMPLOI, n("accord_collectif"), n("depenses"), n("non_engage")], formules)?,
+            depenses_non_engagees_d_un_accord: self.code_du_bordereau(&t.depenses_non_engagees_d_un_accord, &[OBLIGATION_D_EMPLOI, n("accord_collectif"), n("frais"), n("non_engage")], formules)?,
             versement_mobilite: self.code_du_bordereau(&t.versement_mobilite, &[mobilite.clone()], formules)?,
             versement_mobilite_des_artistes: self.code_du_bordereau(&t.versement_mobilite_des_artistes, &[mobilite.clone(), ARTISTES, minore.clone()], formules)?,
             versement_mobilite_additionnel: self.code_du_bordereau(&t.versement_mobilite_additionnel, &[mobilite.clone(), additionnel.clone()], formules)?,

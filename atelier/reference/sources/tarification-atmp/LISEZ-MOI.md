@@ -64,17 +64,17 @@ la sécurité sociale qu'ils appliquent (D. 242-6-2, D. 242-6-14) sont relevés 
 
 ## Où le moteur s'en sert
 
-- `logiciel/donnees/bareme.json` (2025 à 2027), `risques_atmp` : les cinq codes (92.3AD, 92.1CC, 91.3EA, 92.7CC,
-  999ZZ), leur libellé tel que l'annexe 1 l'écrit, leur taux, leur « TC » et leur groupe de l'annexe 3 ; `_source` cite ce
-  dossier.
-- `droit::bareme::risques_atmp`, `droit::bareme::taux_de_l_arrete` : la lecture de cette table ; le taux d'un risque TC
+- `logiciel/donnees/vocabulaire.json`, `mesures.arretes_de_tarification` : le titre de chaque arrêté et les rangées des quatre
+  codes (92.3AD, 92.1CC, 91.3EA, 92.7CC). `droit::grammaire::mesures::ArreteDeTarification` y lit l'année, le libellé, le taux,
+  la colonne d'Alsace-Moselle, les lettres « TC » et les notes appelées.
+- `droit::bareme::risques_de`, `droit::bareme::taux_de_l_arrete` : ce que l'année en prend ; le taux d'un risque TC
   (et celui d'un autre établissement nouvellement créé, D. 242-6-17) ; en Alsace-Moselle, le taux de sa colonne à partir de 2027, rien avant.
 - Le code risque et le taux du siège et de chaque autre établissement sont une case de la configuration, datée
   (`taux_atmp` : code, taux, `depuis`, `provenance` ; `routes::atmp`) : chaque ligne vaut à partir de sa date,
   écrite par l'import, la notification reçue, la saisie, et le taux collectif de l'annexe 1 de l'arrêté pour un risque
   « TC » (D. 242-6-14, I), que `routes::atmp::inscrire_l_arrete` inscrit au 1er janvier, à l'ouverture, dès que
-  le socle livré porte l'arrêté de cette année : l'arrêté est « pour l'année » qu'il nomme (son titre), et `risques_atmp`
-  porte cette année (`annee`, lue par `droit::bareme::arrete_de_l_annee`) ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_applique`) ; la ligne d'un
+  le socle livré porte l'arrêté de cette année : l'arrêté est « pour l'année » qu'il nomme, lue dans
+  son titre ; l'arrêté de 2026 ne s'inscrit pas en 2027. La paie ne lit que la case (`droit::bareme::taux_atmp_applique`) ; la ligne d'un
   risque sans TC (ou en Alsace-Moselle) continue une année au plus, avec un avis, et le taux notifié se demande. La
   fiche Employeur dit, dans le « i » de la case AT/MP, le taux en vigueur, celui d'avant et celui à venir (`routes::atmp::dit_de_la_case`),
   `declarations::demarrage::poses` dans « Pour démarrer ».

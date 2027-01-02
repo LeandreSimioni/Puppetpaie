@@ -20,11 +20,11 @@ pub struct Plafond {
 /// classement conventionnel du salarie (S21.G00.40.002), `artiste` dit s'il est artiste du spectacle, `idcc` la
 /// convention de la compagnie. `None` quand le texte ne permet pas de le dire (un CDD sans terme, un CDI d'une
 /// categorie que la loi ne nomme pas, ou sans classement).
-pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate::fiche::StatutConventionnel>, artiste: bool, idcc: Option<&crate::fiche::Idcc>) -> R<Option<Plafond>> {
+pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate::fiche::StatutConventionnel>, statut: crate::fiche::Statut, idcc: Option<&crate::fiche::Idcc>) -> R<Option<Plafond>> {
     let debut = &contrat.debut();
     let calculs = crate::grammaire::calculs()?;
     let essai = &calculs.mesures.essai;
-    if !nat.duree_indeterminee {
+    if !nat.duree_indeterminee.vraie() {
         let Some(ferme) = contrat.fermee() else { return Ok(None) };
         let fin = &ferme.fin();
         let r = &essai.cdd;
@@ -50,7 +50,7 @@ pub fn plafond(nat: &Nature, contrat: &PeriodeOuverte, classement: Option<crate:
             peut_etre_moindre: true,
         }));
     }
-    if artiste && idcc == Some(&crate::fiche::IDCC_3090) {
+    if statut == crate::fiche::Statut::Artiste && idcc == Some(&crate::fiche::IDCC_3090) {
         let duree = essai.artistes_3090.duree;
         let jours = duree.en_jours_depuis(debut)?;
         return Ok(Some(Plafond {

@@ -68,7 +68,7 @@ pub enum Prelevement {
 }
 
 impl Prelevement {
-    pub fn prelevement(&self) -> socle::grandeurs::Montant {
+    pub fn prelevement(&self) -> socle::grandeurs::ImpotPreleve {
         match self {
             Prelevement::Calcule(v) => v.prelevement,
             Prelevement::Importe(p) => p.prelevement,
@@ -77,7 +77,7 @@ impl Prelevement {
 
     /// L'impot que la paie retient : le prelevement, ou la retenue d'un salarie domicilie hors de France
     /// (`droit::pas::Versement::impot_retenu`) ; d'une paie importee, le prelevement que ses pieces disent.
-    pub fn impot_retenu(&self) -> socle::grandeurs::Montant {
+    pub fn impot_retenu(&self) -> socle::grandeurs::ImpotPreleve {
         match self {
             Prelevement::Calcule(v) => v.impot_retenu(),
             Prelevement::Importe(p) => p.prelevement,

@@ -12,12 +12,13 @@ use droit::taux_connus::TauxConnus;
 use crate::importe::{CotisationImprimee, Importe, PaieVersee};
 use droit::bulletins::{LogicielDUnBulletin, RegroupementDeComparaison, TotalDuBulletin};
 use droit::contexte::{Contexte, LuDeLaCompagnie};
+use socle::conditions::Cadre;
 use socle::date::Jour;
 use std::sync::Arc;
 use socle::echec::{de_cote, refus, Echec, R};
 use socle::fichiers::{Empreinte, EmpreinteCourte};
 use socle::mois::Mois;
-use socle::grandeurs::{Coefficient, Heures, Montant, NombreDeMois, NonNul, Par, Taux};
+use socle::grandeurs::{Brut, Coefficient, CotisationsDeLEmployeur, CotisationsDuSalarie, Heures, Montant, NetImposable, NetSocial, NombreDeMois, NonNul, Par, Taux};
 
 /// Ce que l'on compare d'une ligne, et qui differe (`MesureDeLEcart::ce_qui_differe`).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -162,7 +163,7 @@ pub struct Comparaison {
     pub nature: Option<NatureDeContrat>,
     pub statut: Option<droit::fiche::Statut>,
     /// Cadre (`true`) ou non cadre, quand le bulletin le dit.
-    pub cadre: Option<bool>,
+    pub cadre: Option<Cadre>,
     /// D'ou vient le taux AT/MP du calcul.
     pub taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Les ecarts : ceux de ses lignes lues une a une (`lignes_imprimees`), et ceux que toute la paie ajoute quand elle se
@@ -404,7 +405,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 mois,
                 statut: statut.or(emploi.and_then(|e| e.statut)),
                 au_mois: nature.proprietes().ok().map(|n| n.mensuelle()),
-                remunerations: socle::compte::Compte::de(p.lignes.iter().filter(|l| l.soumis)),
+                remunerations: socle::compte::Compte::de(p.lignes.iter().filter(|l| l.soumis.vraie())),
             };
             let cotisations = p.cotisations.as_deref()?;
             let lignes = taux_de_la_periode(lu, aujourdhui, mois).and_then(|t| lignes_imprimees::lire(cotisations, situation, t.as_ref()));
@@ -413,7 +414,7 @@ pub fn comparer(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, compagnie: &Variabl
                 Err(e) => (LignesLues::default(), Err(e)),
             };
             let mut non_rattachees = lignes.non_rattachees;
-            for l in p.lignes.iter().filter(|l| l.soumis && l.rubrique.is_none()) {
+            for l in p.lignes.iter().filter(|l| l.soumis.vraie() && l.rubrique.is_none()) {
                 if !non_rattachees.contains(&l.libelle) {
                     non_rattachees.push(l.libelle.clone());
                 }
@@ -507,7 +508,7 @@ pub fn annees_du_taux_atmp_a_dire(ctx: &Contexte, an: socle::mois::Annee) -> R<s
 #[derive(Default)]
 struct Suivi {
     statut: Option<droit::fiche::Statut>,
-    cadre: Option<bool>,
+    cadre: Option<Cadre>,
     taux_atmp: Option<OrigineDuTauxAtmp>,
     /// Le logiciel ne livre pas de quoi la calculer (`droit::contexte::RienDeLivre`).
     rien_de_livre: Option<SorteDeNonComparaison>,
@@ -608,7 +609,7 @@ fn refaire<'a>(
     // du salarie ne les dit pas a sa place.
     let emploi = p.emploi_des_pieces()?;
     c.statut = emploi.as_ref().and_then(|e| e.statut);
-    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s == droit::fiche::StatutCategorielRc::Cadre);
+    c.cadre = emploi.as_ref().and_then(|e| e.statut_categoriel_rc).map(|s| s.cadre());
     let Some(cotisations) = &p.cotisations else {
         return Err(socle::refus!("la paie importée n'a pas de bulletin : la DSN seule ne porte pas ses lignes de cotisation"));
     };
@@ -685,7 +686,7 @@ fn refaire<'a>(
     for l in &p.lignes {
         let libelle = &l.libelle;
         let Some(r) = &l.rubrique else {
-            if !l.soumis {
+            if !l.soumis.vraie() {
                 continue;
             }
             return Err(socle::refus!("la ligne de rémunération « {} » ne se rattache à aucune rubrique du catalogue", libelle));
@@ -833,7 +834,7 @@ fn refaire<'a>(
     Ok(Refaite { paie, garanties, atmp_lu, cotisations })
 }
 
-fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
+fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Par<Brut, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     use crate::ligne::PaiementDeLigne;
     let libelle = &l.libelle;
     let montant = l.montant.ok_or_else(|| socle::refus!("le bulletin imprime « {} » sans son montant : le salaire mensuel du contrat ne s'y lit pas", libelle))?;
@@ -865,7 +866,7 @@ fn salaire_et_heures(l: &crate::importe::LigneImprimee, p: &PaieVersee) -> R<(Pa
         },
         (Some(_), _) => return Err(socle::refus!("le bulletin imprime « {} » dans une autre unité que des heures ou le mois : le salaire mensuel du contrat ne s'y lit pas", libelle)),
     };
-    Ok((montant.par(NonNul::une()), heures))
+    Ok((Brut::dit(montant).par(NonNul::une()), heures))
 }
 
 /// Les dates `o` couvrent-elles le mois `mois` entier ? Le mois paye entier se juge ainsi, sur le contrat et sur la
@@ -884,7 +885,7 @@ pub(crate) fn couvre_le_mois(o: Option<socle::date::PeriodeOuverte>, mois: Mois)
 /// de ce bulletin (`routes::importation::bulletins`) : elle couvre le mois entier. Une paie que la DSN declare a les dates
 /// du contrat, que la DSN porte, et non celles du bulletin : le mois qu'elle paie se lit sur sa ligne de salaire, des
 /// heures que la DSN declare pour le contrat, ou le mois (`salaire_et_heures`).
-fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Montant, NombreDeMois>, Par<Heures, NombreDeMois>)> {
+fn contrat_au_mois(imp: &Importe, p: &PaieVersee, mois: Mois, ligne: Option<&crate::importe::LigneImprimee>) -> R<(socle::date::PeriodeOuverte, Par<Brut, NombreDeMois>, Par<Heures, NombreDeMois>)> {
     let Some(l) = ligne else {
         return Err(socle::refus!("le bulletin d'un contrat payé au mois n'imprime pas la ligne de son salaire mensuel"));
     };
@@ -1081,10 +1082,10 @@ fn confronter(r: &Refaite, p: &PaieVersee, mois: Mois, c: &mut Suivi) -> R<Vec<E
         nos.iter().filter(|(k, _)| hors_total.contains(k)).flat_map(|(_, v)| v.iter()).fold(Montant::ZERO, |a, l| a + f(l))
     };
     for (cle, leur) in [
-        (TotalDuBulletin::CotisationsSalariales, p.cotisations_salariales),
-        (TotalDuBulletin::CotisationsPatronales, p.cotisations_patronales),
-        (TotalDuBulletin::NetSocial, p.net_social),
-        (TotalDuBulletin::NetImposable, p.nets.net_imposable),
+        (TotalDuBulletin::CotisationsSalariales, p.cotisations_salariales.map(CotisationsDuSalarie::montant)),
+        (TotalDuBulletin::CotisationsPatronales, p.cotisations_patronales.map(CotisationsDeLEmployeur::montant)),
+        (TotalDuBulletin::NetSocial, p.net_social.map(NetSocial::montant)),
+        (TotalDuBulletin::NetImposable, p.nets.net_imposable.map(NetImposable::montant)),
     ] {
         let Some(leur) = leur else { continue };
         // Un total de cotisations est leur somme : ce qu'une cotisation imprimee a tort, deja relevee, y fait cotiser n'en
@@ -1112,14 +1113,14 @@ fn taux_de_la_periode(lu: &Arc<LuDeLaCompagnie>, aujourdhui: Jour, mois: Mois) -
     let Some(mut connus) = taux_du_socle(mois)? else { return Ok(None) };
     let ctx = Contexte::de(lu.clone(), aujourdhui, fin);
     if let Some(Some(pile)) = de_cote(ctx.entreprise_lue(&fin).and_then(|e| Ok(de_cote(ctx.bareme_lu(&fin, &e))?)))? {
-        connus.ajouter(&pile);
+        connus.ajouter(&pile)?;
     }
     Ok(Some(connus))
 }
 
 /// Ceux du seul socle livre, sans compagnie.
 fn taux_du_socle(mois: Mois) -> R<Option<TauxConnus>> {
-    Ok(droit::contexte::socle_livre_au(&mois.dernier_jour())?.ok().map(|p| TauxConnus::de(&p)))
+    droit::contexte::socle_livre_au(&mois.dernier_jour())?.ok().map(|p| TauxConnus::de(&p)).transpose()
 }
 
 /// LA LECTURE D'UN BULLETIN DEPOSE QUI N'EST D'AUCUN ENGAGEMENT (la page des droits), ligne par ligne, par le meme chemin

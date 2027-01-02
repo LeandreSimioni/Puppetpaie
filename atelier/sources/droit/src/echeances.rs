@@ -1,6 +1,7 @@
 use crate::avis::{textes, Selon};
 use serde::Serialize;
 
+use socle::conditions::DureeIndeterminee;
 use socle::date::Jour;
 use socle::echec::R;
 use socle::paris::ecrit::jour_et_heure;
@@ -105,10 +106,10 @@ pub fn dpae_au_plus_tot(debut: &Jour) -> R<Jour> {
 /// `idcc` donne tant de jours ouvres apres l'accord (3090, art. 7.1 ; 1285, V.3 : « au plus tard 15 jours ouvrés après
 /// l'accord verbal des parties »), pour la nature de contrat que l'article vise (`duree_indeterminee` : le contrat est a
 /// duree indeterminee ; la 3090 ne le dit que de ceux-la).
-pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: bool, idcc: Option<&crate::fiche::Idcc>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Echeance> {
+pub fn avenant_ecrit(accord: &Jour, effet: &Jour, duree_indeterminee: DureeIndeterminee, idcc: Option<&crate::fiche::Idcc>, chomes: Option<crate::fiche::JoursFeriesChomes>) -> R<Echeance> {
     let loi = *effet.max(accord);
     let releve = crate::clauses::releve(idcc)?.and_then(|c| c.avenant_ecrit);
-    if let Some(a) = releve.filter(|a| duree_indeterminee || !a.duree_indeterminee_seulement) {
+    if let Some(a) = releve.filter(|a| duree_indeterminee.vraie() || !a.duree_indeterminee_seulement) {
         let jour = a.jours_ouvres_apres.apres(*accord, |an| crate::feries::chomes(an, chomes))?;
         if jour < loi {
             let selon = Selon::from(&a.source).precise(crate::detail!("L'avenant s'écrit {} après votre accord, compté depuis la validation du {} : au plus tard le {}.", a.jours_ouvres_apres, accord.jj_mm_aaaa(), jour.jj_mm_aaaa()));

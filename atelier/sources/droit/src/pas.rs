@@ -8,13 +8,15 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
-use crate::forme_bareme::{GrillePas, Pile};
+use crate::regles_typees::SesDates;
 use crate::type_taux_pas::TypeDeTauxPas;
+use crate::valeur_datee::au_jour;
+use socle::conditions::ContratCourt;
 use socle::date::Jour;
 use socle::mois::Mois;
 use socle::fichiers::repr;
 use socle::echec::R;
-use socle::grandeurs::{Montant, Taux};
+use socle::grandeurs::{ImpotPreleve, Montant, Taux};
 
 /// UN TAUX DE PAS, dans la forme de la norme (S21.G00.50.006 : un ou deux chiffres, un point, deux chiffres,
 /// `[0-9]{1,2}\.[0-9]{2}`, `formats-dsn-*-base.json` ; `atelier/reference/norme-dsn/texte/bloc-S21.G00.50.txt`). Il se lit
@@ -36,7 +38,7 @@ impl TauxDePas {
     /// Le taux nul, ses deux decimales ecrites (`0.00`).
     pub const ZERO: TauxDePas = TauxDePas(Taux::ZERO);
 
-    /// Le taux `t` (la grille du bareme, une DSN lue, une paie importee, une description de l'atelier), ses deux
+    /// Le taux `t` (une grille, une DSN lue, une paie importee, une description de l'atelier), ses deux
     /// decimales ecrites, s'il a la forme de la norme : deux decimales au plus, de 0 a moins de 100 (un ou deux chiffres
     /// avant le point) ; `None` sinon. Le seul chemin d'un taux a un taux de PAS ; un texte entre par `lire`.
     pub fn du_taux(t: Taux) -> Option<TauxDePas> {
@@ -50,8 +52,8 @@ impl TauxDePas {
     }
 
     /// Le prelevement que ce taux prend sur le montant soumis `soumis`, exact (`Montant::au_centime` le fixe).
-    pub fn prelevement(self, soumis: Montant) -> Montant {
-        soumis.fois_taux(self.0)
+    pub fn prelevement(self, soumis: Montant) -> ImpotPreleve {
+        ImpotPreleve::dit(soumis.fois_taux(self.0))
     }
 }
 
@@ -189,7 +191,8 @@ pub fn est_perime(e: &TauxRecu, le: Jour) -> R<bool> {
     if !e.r#type.is_some_and(TypeDeTauxPas::transmis) {
         return Ok(false);
     }
-    Ok(le > fin_de_validite(e)?)
+    let dates = SesDates::du_au(None, Some(fin_de_validite(e)?)).puis_ce_que_dit_son_texte();
+    Ok(au_jour([(dates, e)], le)?.is_none())
 }
 
 // ------------------------------------------------------------------ lecture
@@ -269,34 +272,15 @@ pub enum ZoneDuPas {
     GuyaneMayotte,
 }
 
-pub fn grille(bareme: &Pile, le: Jour, zone: ZoneDuPas) -> R<&GrillePas> {
-    let grilles = &bareme.pas_taux_par_defaut.grilles;
-    let (cle, de_la_zone) = match zone {
-        ZoneDuPas::Metropole => ("metropole", &grilles.metropole),
-        ZoneDuPas::GuadeloupeReunionMartinique => ("guadeloupe_reunion_martinique", &grilles.guadeloupe_reunion_martinique),
-        ZoneDuPas::GuyaneMayotte => ("guyane_mayotte", &grilles.guyane_mayotte),
-    };
-    match de_la_zone.iter().rev().find(|g| g.depuis <= le) {
-        Some(g) => Ok(&g.valeur),
-        None => Err(socle::echec::cle(socle::refus!("Le logiciel n'a pas de grille du prélèvement à la source au {}.", le.jj_mm_aaaa()).phrase, cle)),
-    }
-}
-
-/// `(taux, type de taux)` pour un montant DEJA abattu.
-pub fn taux_par_defaut(bareme: &Pile, montant: Montant, le: Jour, zone: ZoneDuPas) -> R<(TauxDePas, TypeDeTauxPas)> {
-    let g = grille(bareme, le, zone)?;
-    for t in &g.tranches {
-        if t.retient(montant) {
-            // Le taux de la grille (CGI 204 H, III) a deux decimales au plus : il s'ecrit avec ses deux decimales.
-            let taux = t.taux.0.a_deux_decimales();
-            return match TauxDePas::du_taux(taux) {
-                Some(t) => Ok((t, g.genre)),
-                None => Err(socle::refus!(socle::du_logiciel!("La grille du PAS porte le taux {} : un taux de PAS s'écrit en un ou deux chiffres et deux décimales."), socle::grandeurs::ecrit::sans_zero::dit(taux))),
-            };
+impl ZoneDuPas {
+    /// Le type que la DSN donne a un taux pris dans la grille de cette zone.
+    pub(crate) fn type_du_taux(self) -> TypeDeTauxPas {
+        match self {
+            ZoneDuPas::Metropole => TypeDeTauxPas::BaremeMensuelMetropole,
+            ZoneDuPas::GuadeloupeReunionMartinique => TypeDeTauxPas::BaremeMensuelGuadeloupeReunionMartinique,
+            ZoneDuPas::GuyaneMayotte => TypeDeTauxPas::BaremeMensuelGuyaneMayotte,
         }
     }
-    // Seul un montant negatif tombe ici : taux zero.
-    Ok((TauxDePas::ZERO, g.genre))
 }
 
 /// LE PRELEVEMENT D'UN VERSEMENT, par l'un des deux chemins : tel que la paie l'ecrit et le relit (les montants en
@@ -317,18 +301,18 @@ pub struct Versement {
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
     pub montant_soumis: Montant,
     #[serde(with = "socle::grandeurs::ecrit::nombre")]
-    pub prelevement: Montant,
+    pub prelevement: ImpotPreleve,
     /// LA RETENUE A LA SOURCE d'un salarie domicilie hors de France (CGI 182 A et 182 A bis), a la place du
     /// prelevement (`non_resident`) : retenue sur la paie, elle se declare en cotisation 077 (S21.G00.81) et se verse au
     /// Tresor, pas a la DGFiP du prelevement. Vide pour un salarie domicilie en France, et pour celui dont une convention
     /// reserve l'impot a son pays.
     #[serde(default, skip_serializing_if = "Option::is_none", with = "socle::grandeurs::ecrit::nombre::option")]
-    pub retenue_non_resident: Option<Montant>,
+    pub retenue_non_resident: Option<ImpotPreleve>,
 }
 
 impl Versement {
     /// L'impot que la paie retient au salarie : le prelevement, ou la retenue d'un salarie domicilie hors de France.
-    pub fn impot_retenu(&self) -> Montant {
+    pub fn impot_retenu(&self) -> ImpotPreleve {
         match self.retenue_non_resident {
             Some(r) => self.prelevement + r,
             None => self.prelevement,
@@ -339,22 +323,27 @@ impl Versement {
 /// Tout le bloc 50 cote PAS quand aucun taux DGFiP ne s'applique ; pas
 /// d'identifiant (S21.G00.50.008 est interdite hors taux DGFiP).
 pub fn rubriques_par_defaut(
-    bareme: &Pile,
     remuneration_nette_fiscale: Montant,
     le: Jour,
-    contrat_court: bool,
+    contrat_court: ContratCourt,
     zone: ZoneDuPas,
 ) -> R<Versement> {
     let rnf = remuneration_nette_fiscale.au_centime();
-    let abat = if contrat_court { bareme.pas_taux_par_defaut.abattement_contrats_courts.montant } else { Montant::ZERO };
+    let calculs = crate::grammaire::calculs()?;
+    let sans_taux = &calculs.mesures.prelevement_sans_taux_transmis;
+    let sans_valeur = |quoi: &str| socle::echec::Echec::from(crate::contexte::SansValeur { case: crate::contexte::CaseDuBareme(format!("mesures.prelevement_sans_taux_transmis.{quoi}")), jour: le });
+    let abat = match contrat_court.vraie() {
+        true => sans_taux.abattement_d_un_contrat_court.au(&le).ok_or_else(|| sans_valeur("abattement_d_un_contrat_court"))?.valeur,
+        false => Montant::ZERO,
+    };
     // L'abattement ne creuse pas : il se limite a ce qu'il y a a abattre.
     let abat = abat.min(plancher(rnf)).au_centime();
     let soumis = plancher(rnf - abat).au_centime();
-    let (taux, type_taux) = taux_par_defaut(bareme, soumis, le, zone)?;
+    let taux = sans_taux.grilles.de(zone).au(&le).ok_or_else(|| sans_valeur("grilles"))?.valeur.taux(soumis);
     let prelevement = taux.prelevement(soumis).au_centime();
     Ok(Versement {
         taux,
-        type_taux: Some(type_taux),
+        type_taux: Some(zone.type_du_taux()),
         identifiant: None,
         abattement: abat,
         montant_soumis: soumis,
@@ -387,14 +376,13 @@ pub fn sans_taux_recus(fiche: &crate::fiche::ChampsSalarie) -> crate::fiche::Cha
 /// remuneration nette fiscale entiere, sans abattement.
 pub fn du_versement(
     taux: Option<&TauxRecu>,
-    bareme: &Pile,
     remuneration_nette_fiscale: Montant,
     le: Jour,
-    contrat_court: bool,
+    contrat_court: ContratCourt,
     zone: ZoneDuPas,
 ) -> R<Versement> {
     let Some(t) = taux else {
-        return rubriques_par_defaut(bareme, remuneration_nette_fiscale, le, contrat_court, zone);
+        return rubriques_par_defaut(remuneration_nette_fiscale, le, contrat_court, zone);
     };
     let taux = t.taux;
     let (soumis, prelevement) = au_taux_transmis(taux, remuneration_nette_fiscale);
@@ -412,7 +400,7 @@ pub fn du_versement(
 /// LE PRELEVEMENT D'UN VERSEMENT AU TAUX QUE LA DGFiP A TRANSMIS `taux` : le montant soumis (la remuneration nette fiscale
 /// au centime, sans abattement) et l'impot preleve au centime. Le chemin d'un taux recu (`du_versement`), et celui d'un
 /// taux qu'une paie importee imprime (`engagement::etats::pas_au_taux_imprime`).
-pub fn au_taux_transmis(taux: TauxDePas, remuneration_nette_fiscale: Montant) -> (Montant, Montant) {
+pub fn au_taux_transmis(taux: TauxDePas, remuneration_nette_fiscale: Montant) -> (Montant, ImpotPreleve) {
     // UNE REMUNERATION NETTE FISCALE NEGATIVE N'EST PAS UNE ASSIETTE NEGATIVE. Fiche DSN 1810 « Remuneration nette fiscale
     // negative » (`atelier/reference/sources/suspension-non-remuneree/net-entreprises-fiche1810-rnf-negative-pas-20250322.txt`) :
     // « La rubrique « Montant soumis au PAS - S21.G00.50.013 » ne peut pas etre renseignee avec une valeur negative. Il
@@ -458,14 +446,14 @@ impl std::ops::Add for BaseDeLaRetenue {
 }
 
 /// La retenue d'un mois de `base`, au tarif du jour ou la paie se verse (`verse_le`).
-pub fn retenue_du_mois(bar: &Pile, verse_le: Jour, base: BaseDeLaRetenue) -> R<Montant> {
-    let nr = &bar.non_residents;
+pub fn retenue_du_mois(verse_le: Jour, base: BaseDeLaRetenue) -> R<ImpotPreleve> {
+    let calculs = crate::grammaire::calculs()?;
+    let dite = &calculs.retenue_des_non_residents;
     let abattu = |m: Montant, t: Taux| plancher(m - m * t.en_coefficient());
     let mut retenue = Montant::ZERO;
-    let salaires = abattu(base.salaires, nr.abattement_des_salaires.taux.taux()).au_centime();
+    let salaires = abattu(base.salaires, dite.abattement_des_salaires).au_centime();
     if salaires > Montant::ZERO {
-        let calculs = crate::grammaire::calculs()?;
-        let tarif = calculs.retenue_des_non_residents.tarif(verse_le)?;
+        let tarif = dite.tarif(verse_le)?;
         let mut bas = Montant::ZERO;
         for t in &tarif.tranches {
             // La derniere tranche n'a pas de limite : elle va jusqu'au salaire.
@@ -482,23 +470,23 @@ pub fn retenue_du_mois(bar: &Pile, verse_le: Jour, base: BaseDeLaRetenue) -> R<M
             }
         }
     }
-    let artistes = abattu(base.artistes, nr.retenue_des_artistes.abattement).au_centime();
-    retenue += artistes * nr.retenue_des_artistes.taux.en_coefficient();
+    let artistes = abattu(base.artistes, dite.des_artistes.abattement).au_centime();
+    retenue += artistes * dite.des_artistes.taux.en_coefficient();
     let retenue = retenue.au_centime();
-    Ok(if nr.sans_retenue.par_mois.retient(retenue) { Montant::ZERO } else { retenue })
+    Ok(ImpotPreleve::dit(if retenue <= dite.sans_retenue_jusqu_a { Montant::ZERO } else { retenue }))
 }
 
 /// LE VERSEMENT D'UNE PAIE D'UN SALARIE DOMICILIE HORS DE FRANCE : ni taux ni prelevement (CGI 204 D ; fiche
 /// net-entreprises 2981, l. 82-96 : 50.006, 50.009 et 50.013 a 0.00, 50.007 « 13 - Barème mensuel métropole ») ; sa
 /// retenue (`retenue_du_mois`), sauf si une convention reserve l'impot a son pays (`retenue` vide).
-pub fn non_resident(retenue: Option<Montant>) -> Versement {
+pub fn non_resident(retenue: Option<ImpotPreleve>) -> Versement {
     Versement {
         taux: TauxDePas::ZERO,
         type_taux: Some(TypeDeTauxPas::BaremeMensuelMetropole),
         identifiant: None,
         abattement: Montant::ZERO,
         montant_soumis: Montant::ZERO,
-        prelevement: Montant::ZERO,
+        prelevement: ImpotPreleve::ZERO,
         retenue_non_resident: retenue,
     }
 }

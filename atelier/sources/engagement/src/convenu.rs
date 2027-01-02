@@ -36,7 +36,7 @@ use droit::catalogue::{RegleDeRubrique, Unite};
 use droit::contexte::Contexte;
 use socle::date::Jour;
 use socle::echec::R;
-use socle::grandeurs::{Montant, NombreDeMois, Par};
+use socle::grandeurs::{Brut, Montant, NombreDeMois, Par};
 use socle::mois::Mois;
 
 /// Ce que dit une version d'un engagement : sa saisie, et la version dont les paies ecrites la paient.
@@ -294,9 +294,9 @@ impl AuMinimum<'_> {
     }
 
     /// Le salaire du mois `salaire`, tel que la paie de `mois` le paie.
-    fn du_salaire(&mut self, mois: Mois, salaire: Par<Montant, NombreDeMois>) -> R<bool> {
+    fn du_salaire(&mut self, mois: Mois, salaire: Par<Brut, NombreDeMois>) -> R<bool> {
         let regles = self.ctx.lu.regles()?;
-        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire)))
+        self.de(mois, |p| p.remuneration.iter().position(|l| regles.de(&l.code) == crate::conges::MOIS_PAYE && l.paiement.par_mois() == Some(salaire.montant())))
     }
 
     fn de(&mut self, mois: Mois, laquelle: impl Fn(&Paie) -> Option<usize>) -> R<bool> {
@@ -327,7 +327,7 @@ impl AuMinimum<'_> {
 /// (`arret_de_travail`, `retabli`).
 fn remunerations_baissees(o: &Objet, lu: &droit::contexte::LuDeLaCompagnie, signe: Version, dit: Version, mois: &BTreeSet<Mois>) -> R<BTreeSet<RegleDeRubrique>> {
     let regles = lu.regles()?;
-    let convenue = |l: &&crate::calcul::LigneBrut| !l.arret_de_travail && !l.retabli;
+    let convenue = |l: &&crate::calcul::LigneBrut| !l.arret_de_travail.vraie() && !l.retabli.vraie();
     let mut totaux: BTreeMap<RegleDeRubrique, (Montant, Montant)> = BTreeMap::new();
     for m in mois {
         let paie = |v: Version| crate::etats::paie_ecrite_de_la_version(&lu.racine, o, v, *m);

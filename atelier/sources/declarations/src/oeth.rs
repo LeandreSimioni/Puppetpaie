@@ -14,7 +14,7 @@ use socle::mois::Annee;
 use socle::fichiers::repr;
 use socle::texte::{euros, virgule};
 use socle::grandeurs::ecrit::sans_zero;
-use socle::grandeurs::{Coefficient, Effectif, Heures, Montant, Par};
+use socle::grandeurs::{Coefficient, Effectif, Heures, Montant, Par, Smic};
 use std::collections::BTreeMap;
 
 /// Le fichier des chiffres OETH de la compagnie, un par millesime.
@@ -36,7 +36,7 @@ pub struct Declaration {
     pub beneficiaires: Effectif,
     pub manquants: Effectif,
     pub coefficient: Coefficient,
-    pub smic: Par<Montant, Heures>,
+    pub smic: Par<Smic, Heures>,
     pub brute: Montant,
     pub nette: Montant,
     /// Les deductions non plafonnees, telles qu'elles se declarent (code -> montant).
@@ -203,7 +203,7 @@ fn montant(v: Option<Montant>, nom: &str, millesime: Annee) -> R<Option<Montant>
 
 /// La declaration d'un millesime, depuis son entree de `config/oeth.json` et le
 /// SMIC horaire brut au 31/12 de ce millesime.
-pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Montant, Heures>) -> R<Declaration> {
+pub fn calculer(millesime: Annee, donnees: &EntreeOeth, smic: Par<Smic, Heures>) -> R<Declaration> {
     let ou = format!("La déclaration OETH de {}", millesime);
     let calculs = droit::grammaire::calculs()?;
     let r = &calculs.mesures.travailleurs_handicapes;
@@ -326,9 +326,9 @@ pour le dire. Rien n'est écrit.",
     };
     let fois = r.fois_le_smic(eff, sans_action);
     d.coefficient = fois.nombre();
-    d.brute = fois.le_prix(smic).pour_chacune_des_personnes(d.manquants).au_centime();
+    d.brute = fois.le_prix(smic).montant().pour_chacune_des_personnes(d.manquants).au_centime();
 
-    let ecap = r.aptitude_particuliere.fois.le_prix(smic).pour_chacune_des_personnes(positif(ecap, "ecap", millesime)?).au_centime();
+    let ecap = r.aptitude_particuliere.fois.le_prix(smic).montant().pour_chacune_des_personnes(positif(ecap, "ecap", millesime)?).au_centime();
     d.deductions.insert(CotisationDEtablissement::DeductionEcap, ecap);
     if let Some(s) = sous_traitance {
         d.deductions.insert(CotisationDEtablissement::DeductionSousTraitance, s);
@@ -408,13 +408,8 @@ d'une entreprise créée à ce seuil, L5212-4 ; seuil pas encore franchi, L. 130
 
 /// Le SMIC horaire brut au 31/12 du millesime (D5212-20, dernier alinea) : national,
 /// lu dans le bareme livre ; un bareme sans valeur ce jour-la refuse (`SansValeur`).
-pub fn smic_au_31_decembre(millesime: Annee) -> R<Par<Montant, Heures>> {
-    let jour = millesime.dernier_jour();
-    let socle = droit::contexte::socle_livre_au(&jour)??;
-    match droit::contexte::smic_en_vigueur(&socle.smic_horaire, &jour) {
-        Some((_, smic)) => Ok(smic),
-        None => Err(socle::refus!("Aucun SMIC au {} dans le barème.", jour.iso())),
-    }
+pub fn smic_au_31_decembre(millesime: Annee) -> R<Par<Smic, Heures>> {
+    droit::contexte::smic(&millesime.dernier_jour())
 }
 
 /// L'effectif dit-il l'entreprise assujettie pour ce millesime ? Le code A04 du 118 l'emporte s'il est la et sous le

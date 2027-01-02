@@ -8,6 +8,7 @@
 
 use serde::Deserialize;
 use crate::autre_revenu_brut::AutreElementDeRevenuBrut;
+use socle::conditions::{ArretDeTravail, AuSalaireDeBase, CongesSpectacles, CsgSansAbattement, Imposable, Retabli, Soumis, Suspension};
 use socle::echec::Lieu;
 use socle::fichiers::repr;
 use socle::echec::R;
@@ -380,9 +381,9 @@ pub struct Rubrique {
     pub unite: Unite,
     pub nature: NatureDeRubrique,
     pub saisie: Vec<CaseSaisie>,
-    pub soumis: bool,
-    pub imposable: bool,
-    pub conges_spectacles: bool,
+    pub soumis: Soumis,
+    pub imposable: Imposable,
+    pub conges_spectacles: CongesSpectacles,
     pub fondement: Option<crate::source::Fondement>,
     pub sens: socle::grandeurs::Signe,
     pub heures_forfait: Option<socle::grandeurs::HeuresParUnite>,
@@ -392,11 +393,11 @@ pub struct Rubrique {
     pub dsn_autres_bruts: Option<crate::autre_revenu_brut::AutreElementDeRevenuBrut>,
     pub annexe: Option<crate::emplois::AnnexeChomage>,
     pub compte_pour: ComptePour,
-    pub salaire_de_base: bool,
-    pub retabli: bool,
-    pub suspension: bool,
-    pub arret_de_travail: bool,
-    pub conges_pris: bool,
+    pub salaire_de_base: AuSalaireDeBase,
+    pub retabli: Retabli,
+    pub suspension: Suspension,
+    pub arret_de_travail: ArretDeTravail,
+    pub conges_pris: socle::conditions::CongesPris,
     pub dsn_bloc52: Option<crate::type_de_prime::TypeDePrime>,
     /// SA PIECE : `Piece::Permanent` pour une rubrique livree rangee dans `au_mois` de `rubriques-base.json`, que seul le
     /// calcul d'un contrat paye au mois paie, quand ses autres cases ne le disent pas : l'indemnite de conges d'un
@@ -406,7 +407,8 @@ pub struct Rubrique {
     /// SES HEURES SONT DEJA COMPTEES par une ligne de travail : une rubrique livree rangee dans `heures_deja_comptees` de
     /// `rubriques-base.json` (`HeuresDejaComptees`). Ses lignes ne comptent aucune heure (`heures_par_unite`).
     pub heures_deja_comptees: bool,
-    pub part_perdue_aux_conges: Option<socle::grandeurs::Coefficient>,
+    /// Les Conges Spectacles n'en comptent qu'une part (`mesures::SalairePerduAuxConges`).
+    pub perdue_en_partie_aux_conges: bool,
     /// ELLE PAIE LA RUPTURE D'UN CONTRAT A DUREE INDETERMINEE : une rubrique livree rangee dans `ruptures_d_un_cdi` de
     /// `rubriques-base.json` (`RuptureDUnCdi`). Lue par `hors_d_un_contrat_d_usage`.
     pub rupture_d_un_cdi: bool,
@@ -451,7 +453,7 @@ impl Rubrique {
     /// Les refus d'une rubrique mal formee.
     fn verifier(&self) -> R<()> {
         let code = &self.code;
-        if self.conges_spectacles && !self.soumis {
+        if self.conges_spectacles.vraie() && !self.soumis.vraie() {
             return Err(mal_decrite(code, format!(
                 "Rubrique {} : `conges_spectacles` sans `soumis`. Les Congés \
                  Spectacles sont une cotisation : leur assiette ne peut pas \
@@ -489,11 +491,11 @@ impl Rubrique {
 
     /// La population a laquelle la rubrique est reservee : au mois, a l'activite, ou aucune.
     pub fn reservee_a(&self) -> Option<crate::natures::Paie> {
-        if self.salaire_de_base
-            || self.retabli
-            || self.suspension
-            || self.arret_de_travail
-            || self.conges_pris
+        if self.salaire_de_base.vraie()
+            || self.retabli.vraie()
+            || self.suspension.vraie()
+            || self.arret_de_travail.vraie()
+            || self.conges_pris.vraie()
             || self.dsn_bloc52.is_some()
             || self.piece == Some(Piece::Permanent)
         {
@@ -515,11 +517,11 @@ impl Rubrique {
             Some(HorsDUnContratDUsage::RuptureDUnCdi)
         } else if self.piece == Some(Piece::Permanent) {
             Some(HorsDUnContratDUsage::PieceDuSalarieAuMois)
-        } else if self.salaire_de_base {
+        } else if self.salaire_de_base.vraie() {
             Some(HorsDUnContratDUsage::SalaireDUnMois)
-        } else if self.conges_pris {
+        } else if self.conges_pris.vraie() {
             Some(HorsDUnContratDUsage::CongesPris)
-        } else if self.suspension || self.arret_de_travail {
+        } else if self.suspension.vraie() || self.arret_de_travail.vraie() {
             Some(HorsDUnContratDUsage::RetenueSurLeMois)
         } else {
             None
@@ -639,18 +641,12 @@ crate::source::regle! {
     }
 }
 
-crate::source::regle! {
-    pub struct PartDuSalairePerdu {
-        pub part: socle::valeur_de_texte::Fois,
-    }
-}
-
 crate::source::regles! {
     pub struct RegimeDeRubrique {
         pub soumis: ReponseDuRegime,
         pub imposable: ReponseDuRegime,
         pub conges_spectacles: ReponseDuRegime,
-        pub part_perdue_aux_conges_spectacles: Option<PartDuSalairePerdu>,
+        pub part_perdue_aux_conges_spectacles: Option<ReponseDuRegime>,
         pub abattement_de_la_csg: Option<ReponseDuRegime>,
     }
 }
@@ -733,16 +729,17 @@ impl Base {
         let rangee = |c: CodeDeRubrique, v: RubriqueLivree, piece: Option<Piece>| {
             let faute = || socle::echec::livree(&const { socle::fichiers::CheminRelatif::du_moteur("rubriques-base.json") }, c.as_str());
             let regime = regimes.get(&v.regime).ok_or_else(faute)?;
-            let csg_sans_abattement = match &regime.abattement_de_la_csg {
+            let csg_sans_abattement = CsgSansAbattement::si(match &regime.abattement_de_la_csg {
                 Some(r) => !r.oui,
                 None if regime.soumis.oui => return Err(faute()),
                 None => false,
-            };
+            });
             let mut cases = v.cases;
-            for (case, reponse) in [(&mut cases.soumis, &regime.soumis), (&mut cases.imposable, &regime.imposable), (&mut cases.conges_spectacles, &regime.conges_spectacles)] {
-                if case.replace(reponse.oui).is_some() {
-                    return Err(faute());
-                }
+            let soumis = cases.soumis.replace(Soumis::si(regime.soumis.oui));
+            let imposable = cases.imposable.replace(Imposable::si(regime.imposable.oui));
+            let conges_spectacles = cases.conges_spectacles.replace(CongesSpectacles::si(regime.conges_spectacles.oui));
+            if soumis.is_some() || imposable.is_some() || conges_spectacles.is_some() {
+                return Err(faute());
             }
             let place = Place {
                 piece,
@@ -750,7 +747,7 @@ impl Base {
                 rupture_d_un_cdi: ruptures.contains(&c),
                 prime_annuelle: annuelles.contains(&c),
                 csg_sans_abattement,
-                part_perdue_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().map(|p| p.part.nombre()),
+                perdue_en_partie_aux_conges: regime.part_perdue_aux_conges_spectacles.as_ref().is_some_and(|r| r.oui),
                 fondement: Some(v.fondement),
             };
             Ok((c, cases, place))
@@ -770,8 +767,8 @@ struct Place {
     heures_deja_comptees: bool,
     rupture_d_un_cdi: bool,
     prime_annuelle: bool,
-    csg_sans_abattement: bool,
-    part_perdue_aux_conges: Option<socle::grandeurs::Coefficient>,
+    csg_sans_abattement: CsgSansAbattement,
+    perdue_en_partie_aux_conges: bool,
     fondement: Option<crate::source::Fondement>,
 }
 
@@ -963,12 +960,12 @@ impl RubriqueDuMois {
 
     /// Le code `code` est-il celui de ce qu'une indemnite de rupture verse sans qu'un texte le doive ?
     pub fn au_dela_du_du(code: &CodeDeRubrique) -> R<bool> {
-        Ok(RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::IndemniteSansCsgImposable.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)?
+        Ok(RubriqueDuMois::IndemniteSansCsg.nomme(code) || RubriqueDuMois::IndemniteSansCsgImposable.nomme(code) || (RubriqueDuMois::csg_sans_abattement(code)?.vraie()
                 && ![RubriqueDuMois::RuptureConventionnelleSoumise, RubriqueDuMois::MiseALaRetraiteSoumise, RubriqueDuMois::IndemniteDueAuDelaDesPlafonds, RubriqueDuMois::IndemniteDueSoumise].iter().any(|r| r.nomme(code))))
     }
 
-    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<bool> {
-        Ok(livree()?.rangees.iter().any(|(c, _, place)| c == code && place.csg_sans_abattement))
+    pub fn csg_sans_abattement(code: &CodeDeRubrique) -> R<CsgSansAbattement> {
+        Ok(CsgSansAbattement::si(livree()?.rangees.iter().any(|(c, _, place)| c == code && place.csg_sans_abattement.vraie())))
     }
 
     /// Son code au catalogue : ne le prennent que les lignes qui la composent, avec la cle (`engagement::LignePaie`).
@@ -1164,7 +1161,7 @@ fn construire(code: CodeDeRubrique, f: ChampsRubrique, origine: OrigineDeRubriqu
         dsn_bloc52: f.dsn_bloc52,
         piece: place.piece,
         heures_deja_comptees: place.heures_deja_comptees,
-        part_perdue_aux_conges: place.part_perdue_aux_conges,
+        perdue_en_partie_aux_conges: place.perdue_en_partie_aux_conges,
         rupture_d_un_cdi: place.rupture_d_un_cdi,
         prime_annuelle: place.prime_annuelle,
         origine,

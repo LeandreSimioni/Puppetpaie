@@ -653,7 +653,7 @@ impl Frais {
 }
 
 /// UN TERRITOIRE HORS DE LA METROPOLE qu'une ligne de nuitee ou de repas dit (le choix « Hors métropole », sous
-/// « Avancé » ; absent : la metropole) : un territoire de `frais_hors_metropole` du bareme (`dom`, `pacifique`,
+/// « Avancé » ; absent : la metropole) : un territoire de `mesures::FraisHorsMetropole` (`dom`, `pacifique`,
 /// `monaco`), ou les Terres australes et antarctiques (`taaf`), ou aucun forfait ne vaut. Le choix les propose apres la
 /// metropole, dans cet ordre (`TOUS`), chacun dit par `dit`. Il s'ecrit par sa cle et se lit a la porte par elle.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -668,7 +668,7 @@ pub enum TerritoireHorsMetropole {
 impl TerritoireHorsMetropole {
     pub const TOUS: [TerritoireHorsMetropole; 4] = [TerritoireHorsMetropole::Dom, TerritoireHorsMetropole::Pacifique, TerritoireHorsMetropole::Taaf, TerritoireHorsMetropole::Monaco];
 
-    /// Sa cle : celle du bareme (`frais_hors_metropole`), ou `taaf`.
+    /// Sa cle : celle qu'une ligne ecrit.
     pub fn texte(self) -> &'static str {
         match self {
             TerritoireHorsMetropole::Dom => "dom",
@@ -982,11 +982,11 @@ pub struct LigneDHeures {
 /// paie des heures effectuees, pas un salaire maintenu (`retabli`). Les majorations d'heures (`lignes_d_heures`) et la case
 /// d'amplitude d'un jour (`CaseCochee::Amplitude`) ne visent qu'elle.
 pub fn paie_des_heures_de_travail(r: &droit::catalogue::Rubrique) -> bool {
-    r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees && !r.retabli
+    r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Heure && !r.heures_deja_comptees && !r.retabli.vraie()
 }
 
 pub fn compte_dans_la_semaine(r: &droit::catalogue::Rubrique) -> bool {
-    paie_des_heures_de_travail(r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Service && !r.heures_deja_comptees && !r.retabli
+    paie_des_heures_de_travail(r) || r.nature == droit::catalogue::NatureDeRubrique::Salaire && r.unite == Unite::Service && !r.heures_deja_comptees && !r.retabli.vraie()
 }
 
 /// La ligne d'heures (`LigneDHeures`) qu'est la ligne `l`, de rubrique `r` ; `None` : elle n'en est pas une.

@@ -273,7 +273,7 @@ const SANS_TARIF: &str = "le logiciel n'a pas le tarif de la convention à ce jo
 /// tete, prend la majoration de la ligne de grille qu'il reprend et l'abattement de sa categorie ; une case de sa fiche
 /// qui manque pour le lire se dit comme un tarif qui ne se lit pas ; sans salarie, le minimum entier), au `jour` (celui
 /// du tarif d'une rubrique sans minimums : `engagement::minima::minimum_de_la_rubrique` ; celui du SMIC `smic` que
-/// l'aide met par-dessus les minimums de la convention, `droit::contexte::Contexte::smic_livre`).
+/// l'aide met par-dessus les minimums de la convention, `droit::contexte::smic_au`).
 #[allow(clippy::too_many_arguments)]
 fn aide_de_l_annexe(
     lu: &LuPour,
@@ -285,7 +285,7 @@ fn aide_de_l_annexe(
     fiche: Option<FicheLue>,
     salarie: Option<droit::minima::SalarieLu>,
     jour: &Jour,
-    smic: Option<socle::grandeurs::Par<socle::grandeurs::Montant, socle::grandeurs::Heures>>,
+    smic: Option<socle::grandeurs::Par<socle::grandeurs::Smic, socle::grandeurs::Heures>>,
 ) -> R<AideDeLAnnexe> {
     let idcc = &f.idcc;
     let titre = titre_de(f.convention()?, &a.annexe)?;
@@ -616,7 +616,7 @@ impl AideDeLaRubrique {
 /// chaque rubrique de salaire `sans_minimum` d'un metier qu'elle nomme sans rien lui fixer, pour une compagnie ou un
 /// contrat depose (`lu`), ou de la seule rubrique `seule` (la ligne dont on ouvre la bulle) : ce que le salarie compte dans le mois (`compte`, et ce qui empeche de le compter,
 /// `manque`), ce que sa fiche dit (`fiche`) et le salarie tel qu'un minimum le lit (`salarie`) ; le SMIC du calcul a ce
-/// jour par-dessus les minimums de la convention (`LuPour::smic` ; une annee dont le logiciel n'a pas le bareme ne
+/// jour par-dessus les minimums de la convention (`droit::contexte::smic_au` ; une annee dont le logiciel n'a pas le bareme ne
 /// ferme pas l'aide : elle ne compare alors rien). Le seul chemin de l'aide d'une ligne (route `convention-du-metier`)
 /// et de ce que la relecture d'un contrat dit sous « Avancé » (`aide_d_un_contrat`).
 #[allow(clippy::too_many_arguments)]
@@ -633,7 +633,7 @@ fn aide_des_rubriques(
     jour: &Jour,
 ) -> R<Vec<AideDeLaRubrique>> {
     let jour = *jour;
-    let smic = lu.smic(&jour)?;
+    let smic = droit::contexte::smic_au(&jour)?;
     // La tete de l'aide d'une rubrique dont les minimums dependent des representations du salarie dans le mois.
     let compte_dit = match (&compte, &manque) {
         (Some(x), _) => format!("Convention {} : {} dans le mois.", f.idcc, representations_dites(x.representations)),

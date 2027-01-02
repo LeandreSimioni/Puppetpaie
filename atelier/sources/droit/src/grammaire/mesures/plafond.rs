@@ -8,7 +8,7 @@ use crate::mots::{TextesDeLaPrevoyance, TextesDesAutresPlafonds};
 use crate::source::Fondement;
 use socle::arrondi::{Arrondi, Unite};
 use socle::echec::R;
-use socle::grandeurs::{Heures, Montant, NonNul, Par, Taux};
+use socle::grandeurs::{Heures, Montant, NonNul, Par, PlafondDeLaSecuriteSociale, Taux};
 use socle::mois::Annee;
 use socle::valeur_de_texte::Fois;
 
@@ -33,17 +33,18 @@ mesures! {
 }
 
 impl AutresPlafonds {
-    pub fn d_une_annee(&self, mensuel: Montant) -> Montant {
-        self.annuel.le_montant(mensuel)
+    pub fn d_une_annee(&self, mensuel: PlafondDeLaSecuriteSociale) -> PlafondDeLaSecuriteSociale {
+        PlafondDeLaSecuriteSociale::dit(self.annuel.le_montant(mensuel.montant()))
     }
 
-    pub fn d_une_heure(&self, mensuel: Montant) -> Par<Montant, Heures> {
-        self.arrondi.de(self.fois_le_mois.le_montant(mensuel).par(self.heures_de_l_annee))
+    pub fn d_une_heure(&self, mensuel: PlafondDeLaSecuriteSociale) -> Par<PlafondDeLaSecuriteSociale, Heures> {
+        Par::<PlafondDeLaSecuriteSociale, Heures>::dit(self.arrondi.de(self.fois_le_mois.le_montant(mensuel.montant()).par(self.heures_de_l_annee)))
     }
 }
 
 impl LimiteDeLaPrevoyance {
-    pub fn de(&self, plafond_annuel: Montant, remunerations: Montant) -> Montant {
+    pub fn de(&self, plafond_annuel: PlafondDeLaSecuriteSociale, remunerations: Montant) -> Montant {
+        let plafond_annuel = plafond_annuel.montant();
         let somme = plafond_annuel.fois_taux(self.du_plafond) + remunerations.fois_taux(self.de_la_remuneration);
         self.arrondi.de(somme.min(plafond_annuel.fois_taux(self.au_plus_du_plafond)))
     }
@@ -52,8 +53,8 @@ impl LimiteDeLaPrevoyance {
 impl Lecteur<'_> {
     pub(super) fn autres_plafonds(&self, t: &TextesDesAutresPlafonds, source: Fondement, formules: &mut Vec<String>) -> R<AutresPlafonds> {
         let n = notion;
-        let annuel = self.selon(&t.annuel, &[PLAFOND, n("mensuel"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
-        let fois_le_mois = self.selon(&t.horaire, &[PLAFOND, n("horaire"), n("mensuel"), Lu::Regle(Regle::Divise), n("heure"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
+        let annuel = self.selon(&t.annuel, &[n("different"), PLAFOND, n("mensuel"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
+        let fois_le_mois = self.selon(&t.horaire, &[n("different"), PLAFOND, n("horaire"), n("mensuel"), Lu::Regle(Regle::Divise), n("heure"), ANNUEL], formules, |x| x.posee(Rapport::Vaut))?;
         let heures_de_l_annee = self.selon(&t.heures_de_l_annee, &[SI, ANNUEL, Lu::DesSeuils(MotDesSeuils::HeureSupplementaire), n("heure"), Lu::Regle(Regle::Effectue)], formules, |x| {
             NonNul::de(x.posee::<Heures>(Rapport::AuDela)?).ok_or_else(|| x.faute("rien ne se divise par zéro"))
         })?;

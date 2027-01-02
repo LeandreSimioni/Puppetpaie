@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 use serde::Deserialize;
 
 use crate::fiche::Lue;
+use socle::conditions::{ChomeDeDroit, CinquanteSalaries3241, DerogationAnnexeIii3097, EmissionTv1734, Experimente3241, ForfaitJours};
 use socle::date::{Duree, EnJours, EnMois, Jour};
 use socle::fichiers::CheminRelatif;
 
@@ -256,7 +257,7 @@ regles! {
     designe {
         pub dit: PhraseDeRegle,
         #[serde(default)]
-        pub chome_de_droit: bool,
+        pub chome_de_droit: ChomeDeDroit,
     }
 }
 
@@ -752,7 +753,7 @@ impl PhraseDeRegle {
 pub struct RegleDeLAnnexe {
     pub dit: PhraseDeRegle,
     source: Option<crate::source::Fondement>,
-    pub chome_de_droit: bool,
+    pub chome_de_droit: ChomeDeDroit,
 }
 
 #[derive(Deserialize)]
@@ -762,7 +763,7 @@ struct RegleEcrite {
     source: Option<crate::source::Fondement>,
     /// Absente : la regle ne parle pas d'une fete chomee de droit.
     #[serde(default)]
-    chome_de_droit: bool,
+    chome_de_droit: ChomeDeDroit,
 }
 
 impl TryFrom<RegleEcrite> for RegleDeLAnnexe {
@@ -2141,7 +2142,7 @@ fn lue<T: PartialEq>(attendu: &Option<T>, case: &Option<T>) -> Option<bool> {
 #[serde(deny_unknown_fields)]
 pub struct SiSpectacle {
     pub genre_audiovisuel: Option<crate::fiche::GenreAudiovisuel>,
-    pub derogation_annexe_iii_3097: Option<bool>,
+    pub derogation_annexe_iii_3097: Option<DerogationAnnexeIii3097>,
 }
 
 impl SiSpectacle {
@@ -2160,7 +2161,7 @@ impl SiSpectacle {
 #[serde(deny_unknown_fields)]
 pub struct SiEntreprise {
     pub type_radio_1922: Option<crate::fiche::TypeRadio1922>,
-    pub cinquante_salaries_3241: Option<bool>,
+    pub cinquante_salaries_3241: Option<CinquanteSalaries3241>,
 }
 
 impl SiEntreprise {
@@ -2177,8 +2178,8 @@ impl SiEntreprise {
 pub struct SiSalarie {
     pub echelon_ccneac: Option<crate::fiche::EchelonCcneac>,
     pub stagiaire_ccneac: Option<crate::fiche::StagiaireCcneac>,
-    pub experimente_3241: Option<bool>,
-    pub forfait_jours: Option<bool>,
+    pub experimente_3241: Option<Experimente3241>,
+    pub forfait_jours: Option<ForfaitJours>,
 }
 
 impl SiSalarie {
@@ -2573,7 +2574,7 @@ fn la_table_livree_se_tient() {
 /// Ce que l'IDCC d'un contrat lit du spectacle : s'il est une emission de television de la 1734 (`emission_tv_1734`),
 /// et sa clé (le message de refus le nomme par elle).
 pub struct SpectacleDuContrat<'a> {
-    pub emission_tv_1734: bool,
+    pub emission_tv_1734: EmissionTv1734,
     pub cle: &'a crate::contexte::IdSpectacle,
 }
 
@@ -2585,7 +2586,7 @@ pub struct SpectacleDuContrat<'a> {
 /// refuse (règle 1).
 pub fn idcc_du_contrat(idcc: &crate::fiche::Idcc, sp: &SpectacleDuContrat, sal: &crate::fiche::ChampsSalarie, metier: Option<&crate::emplois::Metier>) -> R<crate::fiche::Idcc> {
     let idcc = idcc.clone();
-    if (idcc != crate::fiche::IDCC_2642 && idcc != crate::fiche::IDCC_3241) || !sp.emission_tv_1734 || sal.statut.dite().is_some_and(|s| *s != crate::fiche::Statut::Artiste) {
+    if (idcc != crate::fiche::IDCC_2642 && idcc != crate::fiche::IDCC_3241) || !sp.emission_tv_1734.vraie() || sal.statut.dite().is_some_and(|s| *s != crate::fiche::Statut::Artiste) {
         return Ok(idcc);
     }
     match metier.and_then(|m| m.famille()) {

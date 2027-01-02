@@ -47,8 +47,8 @@ fn le_seuil_de_la_page_des_limites_est_celui_du_moteur() {
     let (_, suite) = page.split_once("data-smic-mensuels=\"").expect("le paragraphe du seuil");
     let (combien, suite) = suite.split_once("\" data-mois=\"").unwrap();
     let (mois, texte) = suite.split_once('"').unwrap();
-    let smic = droit::contexte::smic_livre_au(&crate::outils::le_jour(&format!("{}-01", mois))).unwrap().expect("le Smic du mois");
-    let seuil = droit::contrat_d_apprentissage::smic_mensuel(smic).unwrap() * socle::grandeurs::lu::en_texte::<socle::grandeurs::Coefficient>(combien).unwrap();
+    let smic = droit::contexte::smic_au(&crate::outils::le_jour(&format!("{}-01", mois))).unwrap().expect("le Smic du mois");
+    let seuil = droit::contrat_d_apprentissage::smic_mensuel(smic).unwrap().montant() * socle::grandeurs::lu::en_texte::<socle::grandeurs::Coefficient>(combien).unwrap();
     let dit = socle::texte::euros(seuil);
     let (euros, _) = dit.split_once(',').unwrap();
     let paragraphe = texte.split("</p>").next().unwrap().replace("&nbsp;", " ");

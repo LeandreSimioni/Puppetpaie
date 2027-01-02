@@ -1312,17 +1312,14 @@ pub(crate) fn pays_de_nationalite() -> R<Vec<Choix>> {
 pub(crate) fn metiers_d_une_fiche(ctx: &Contexte) -> R<Vec<Choix>> {
     Ok(crate::metiers::metiers_d_une_fiche(&crate::metiers::metiers(ctx)?)
         .into_iter()
-        .map(|m| Choix::de(&m.code, format!("{}{}", m.libelle, if m.cadre_par_defaut { " (cadre)" } else { "" })).sous(Some(m.famille.to_string())))
+        .map(|m| Choix::de(&m.code, format!("{}{}", m.libelle, if m.cadre_par_defaut.vraie() { " (cadre)" } else { "" })).sous(Some(m.famille.to_string())))
         .collect())
 }
 
 /// LA COMPLEMENTAIRE SANTE D'UN SALARIE AU MOIS, telle que la fiche la fait dire : la convention ne la fait pas choisir
-/// sur la fiche (d'ou elle vient : `bareme::sante_hors_fiche`), le bareme du jour ne se compose pas (ce qui manque), ou
-/// les niveaux de garantie du bareme, ou l'on choisit. Elle ne se lit que quand sa case s'ouvre : elle compose le bareme
-/// du jour.
+/// sur la fiche (d'ou elle vient : `bareme::sante_hors_fiche`), ou les niveaux de garantie, ou l'on choisit.
 enum SanteDuSalarie {
     HorsFiche(String),
-    PourPayer(String),
     Niveaux(Vec<Choix>),
 }
 
@@ -1330,10 +1327,10 @@ impl SanteDuSalarie {
     fn lire(ctx: &Contexte) -> R<SanteDuSalarie> {
         Ok(match droit::bareme::sante_hors_fiche(&ctx.entreprise)? {
             Some(d) => SanteDuSalarie::HorsFiche(d),
-            None => match crate::ouverture::niveaux_sante(ctx)? {
-                Ok(niveaux) => SanteDuSalarie::Niveaux(std::iter::once(Choix::de("", "— pas encore dite —")).chain(niveaux.iter().map(|n| Choix::de(&n.niveau, &n.libelle))).collect()),
-                Err(manque) => SanteDuSalarie::PourPayer(manque),
-            },
+            None => {
+                let niveaux = crate::ouverture::niveaux_sante(ctx)?;
+                SanteDuSalarie::Niveaux(std::iter::once(Choix::de("", "— pas encore dite —")).chain(niveaux.iter().map(|n| Choix::de(&n.niveau, &n.libelle))).collect())
+            }
         })
     }
 }
@@ -1522,7 +1519,7 @@ fn completer_le_salarie(ctx: &Contexte, de_quoi: &CeQuiCompleteUnSalarie<'_>, ca
                 case.dit.push("Obligatoire pour un salarié au mois, et la paie la demande. Elle se lit sur son bulletin d'adhésion.".to_string());
                 case.lire.extend(droit::avis::Selon::from(&droit::avis::textes()?.sante_obligatoire).liens());
             }
-            Some(SanteDuSalarie::HorsFiche(dit) | SanteDuSalarie::PourPayer(dit)) => {
+            Some(SanteDuSalarie::HorsFiche(dit)) => {
                 // Rien a y choisir ici : la valeur de la fiche se lit et se garde telle quelle.
                 case.forme = Forme::Objet;
                 case.parties = None;
@@ -1634,7 +1631,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
             case.lire.push(droit::source::TexteALire::page(droit::naf::SIRENE_LIBELLE, &droit::naf::SIRENE));
         }
     } else if est(CaseEntreprise::TaxeSurLesSalaires) {
-        let (q, r) = super::regime_de_la_taxe(ctx, e, ctx.aujourdhui.annee())?;
+        let (q, r) = super::regime_de_la_taxe(e, ctx.aujourdhui.annee())?;
         use documents::taxe_sur_les_salaires::CaseDeLaTaxe;
         let nom = |c: CaseDeLaTaxe| droit::fiche::NomDeCase::from(c).nom();
         if let Some(parties) = case.parties.as_mut() {
@@ -1643,9 +1640,7 @@ fn completer_l_entreprise(ctx: &Contexte, e: &ChampsEntreprise, case: &mut CaseD
         for p in case.parties.iter_mut().flatten() {
             if p.cle == nom(CaseDeLaTaxe::SousFranchise) {
                 p.choix = Some(ChoixDeLaCase::Liste(vec![Choix::de("true", &q.sous), Choix::de("false", &q.dessus)]));
-                if let Some(survol) = &q.survol {
-                    p.aide = Some(survol.clone());
-                }
+                p.aide = Some(q.survol.clone());
             }
         }
         case.dit = std::iter::once(r.consequence.texte()).chain(r.consequence.detail().lines()).map(str::to_string).collect();

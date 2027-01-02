@@ -193,6 +193,10 @@ pub struct LimiteDUnFrais<B: Grandeur> {
 }
 
 impl<B: Grandeur> LimiteDUnFrais<B> {
+    pub(super) fn de(au_plus: Par<Montant, B>, source: Fondement) -> LimiteDUnFrais<B> {
+        LimiteDUnFrais { au_plus, source }
+    }
+
     pub fn au_plus(&self) -> Par<Montant, B> {
         self.au_plus
     }
@@ -300,9 +304,10 @@ impl Lecteur<'_> {
         let mut limites = Limites { dites: Vec::new(), renvois: Vec::new() };
         let (mut rappels, mut par_un_article) = (Vec::new(), Vec::new());
         for s in textes.sources() {
-            let dites = match s.annee {
-                Some(annee) => vec![self.phrase(s)?.limite_d_un_tableau(annee)?],
-                None => self.phrase(s)?.limites_d_un_frais()?,
+            let phrase = self.phrase(s)?;
+            let dites = match phrase.son_annee() {
+                Some(annee) => vec![phrase.limite_d_un_tableau(annee)?],
+                None => phrase.limites_d_un_frais()?,
             };
             for d in dites {
                 for m in d.montants {
@@ -373,6 +378,10 @@ impl Indemnite {
 }
 
 impl Phrase<'_> {
+    fn son_annee(&self) -> Option<socle::mois::Annee> {
+        self.reste.clone().find_map(|l| if let Lu::Annee(a) = l { Some(a) } else { None })
+    }
+
     /// LA LIMITE QU'UN TABLEAU DIT POUR UNE ANNEE : son titre annonce des depenses et des faits, la rangee en retient une.
     fn limite_d_un_tableau(mut self, annee: socle::mois::Annee) -> R<Dite> {
         use MotDesFrais as M;

@@ -4,9 +4,9 @@ use crate::num::{self, Decimal};
 use std::marker::PhantomData;
 
 pub struct Par<A, B> {
-    haut: Decimal,
-    bas: Decimal,
-    mots: PhantomData<fn() -> (A, B)>,
+    pub(super) haut: Decimal,
+    pub(super) bas: Decimal,
+    pub(super) mots: PhantomData<fn() -> (A, B)>,
 }
 
 impl<A, B> Clone for Par<A, B> {
@@ -346,17 +346,19 @@ pub fn moyenne<G: Fractionnable + std::ops::Add<Output = G>>(de: impl IntoIterat
     Some(de_decimal(num::div(decimal(total), combien.en_decimal())))
 }
 
-impl<B: Grandeur> Par<Montant, B> {
-    pub(crate) fn tant_de_fois(self, n: Decimal) -> Montant {
-        Montant(num::div(num::mul(self.haut, n), self.bas))
+impl<A: super::EnCentimes, B: Grandeur> Par<A, B> {
+    pub(crate) fn tant_de_fois(self, n: Decimal) -> A {
+        de_decimal(num::div(num::mul(self.haut, n), self.bas))
     }
 
+    pub fn au_centime(self) -> Par<A, B> {
+        Par::pour_un(self.pour_un_seul().arrondie_au_centime())
+    }
+}
+
+impl<B: Grandeur> Par<Montant, B> {
     pub fn dans_sa_case(self) -> MontantUnitaire {
         MontantUnitaire(decimal(self))
-    }
-
-    pub fn au_centime(self) -> Par<Montant, B> {
-        Par::pour_un(self.pour_un_seul().au_centime())
     }
 }
 

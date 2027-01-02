@@ -35,6 +35,7 @@ use droit::autre_revenu_brut::AutreElementDeRevenuBrut;
 use droit::catalogue::Rubrique;
 use droit::contexte::{Contexte, IdSalarie};
 use engagement::{self};
+use socle::conditions::BacPro;
 use socle::echec::{erreur, Classe, R};
 use socle::mois::Mois;
 use crate::catalogue::{Ecran, Place};
@@ -121,7 +122,7 @@ const LES_I: &[(engagement::saisie::Champ, fn(&TextesDesAvis) -> R<CeQueDitLeI>)
             let p = socle::texte::virgule::<socle::grandeurs::Taux>;
             Ok(CeQueDitLeI::regle(
                 detail!("Son salaire minimum en dépend jusqu'à {} ans : {} % du Smic avant {} ans, {} % ensuite ; {} % et {} % s'il a un bac pro, ou plus.", ans(&r.adultes.age), p(avant.sans), ans(&r.jeunes.avant), p(ensuite.sans), p(avant.au_bac_pro), p(ensuite.au_bac_pro)),
-                droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: false }.textes_des_minimums()?,
+                droit::alternance::ContratDAlternance::Professionnalisation { bac_pro: BacPro::si(false) }.textes_des_minimums()?,
             ))
         }),
         (Champ::DejaCeNiveau, |_| {
@@ -1532,18 +1533,10 @@ pub(crate) struct NiveauDeSante {
     pub(crate) libelle: String,
 }
 
-pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Result<Vec<NiveauDeSante>, String>> {
-    let pile = match ctx.bareme_fondu(&ctx.aujourdhui) {
-        Ok(Ok(p)) => p,
-        Ok(Err(sans_valeur)) => return Ok(Err(socle::echec::Echec::from(sans_valeur).phrase)),
-        Err(e) if e.dit_un_manque() => return Ok(Err(e.phrase)),
-        Err(e) => return Err(e),
-    };
-    Ok(Ok(pile
-        .niveaux_de_sante
-        .iter()
-        .map(|(n, t)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(t.assure.taux.taux())) })
-        .collect()))
+pub(crate) fn niveaux_sante(ctx: &Contexte) -> R<Vec<NiveauDeSante>> {
+    let calculs = droit::grammaire::calculs()?;
+    let au_jour = calculs.mesures.sante_des_permanents.niveaux().filter_map(|(n, t)| t.assure.au(&ctx.aujourdhui).map(|v| (n, v.valeur)));
+    Ok(au_jour.map(|(n, taux)| NiveauDeSante { niveau: n.clone(), libelle: format!("niveau {} — {} du PMSS pour l'assuré seul", n, socle::texte::pourcent(taux)) }).collect())
 }
 
 // -------------------------------------------------------------------- l'etat

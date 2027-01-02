@@ -18,6 +18,7 @@ use droit::fiche::{
     CaseDeFiche, CaseEntreprise, ChampsEntreprise, ChampsSalarie, ChampsSpectacle, FauteDeCase, FicheDatee, FicheEntrepriseDatee, FicheNommee, FicheSaisie, FicheSalarieDatee,
     FicheSpectacleDatee, Lue as _, MotEcrit, NomDeFiche, ValeurDeCase,
 };
+use socle::conditions::MoinsDeOnzeDansLaZone;
 use socle::date::Jour;
 use socle::echec::{erreur, Classe, Echec, R};
 
@@ -979,8 +980,8 @@ fn deriver_etablissements(p: &mut ChampsEntreprise) -> R<Vec<FauteDeCase>> {
         // nul, que la table de l'Urssaf remplace, ne se garde pas.
         let reste_ecrite = o.ancien_zero() && o.commune_du_versement_mobilite()?.is_none();
         if !reste_ecrite {
-            if o.moins_de_onze_au(&aujourdhui)? {
-                o.moins_de_onze_salaries = Some(true);
+            if o.moins_de_onze_au(&aujourdhui)?.vraie() {
+                o.moins_de_onze_salaries = Some(MoinsDeOnzeDansLaZone::si(true));
             }
             o.versement_mobilite = match o.commune_de_l_adresse()? {
                 Some(_) => None,

@@ -1,9 +1,10 @@
 use std::path::Path;
 
 use droit::fiche::{NumeroObjetSpectacle, Statut};
+use socle::conditions::Cadre;
 use socle::date::{Jour, Periode};
 use socle::echec::{refus, R};
-use socle::grandeurs::{Cachets, Heures, Jours};
+use socle::grandeurs::{Brut, Cachets, Heures, Jours};
 use socle::mois::Mois;
 use socle::piece::{format, EntierDUneZone, Zone};
 use fabrique_pdf::mesure;
@@ -131,7 +132,7 @@ pub struct Aem {
     pub emploi: Option<String>,
     /// Le numero d'objet imprime ; aucun hors de sa forme (`NumeroObjetSpectacle::d_une_piece`).
     pub numero_objet: Option<NumeroObjetSpectacle>,
-    pub cadre: Option<bool>,
+    pub cadre: Option<Cadre>,
     /// Artiste (annexe 10) ou technicien (annexe 8).
     pub statut: Option<Statut>,
     /// La date d'embauche et la date de fin du contrat, telles qu'imprimees.
@@ -144,7 +145,7 @@ pub struct Aem {
     pub cachets_isoles: Option<Cachets>,
     pub cachets_groupes: Option<Cachets>,
     pub jours: Option<Jours>,
-    pub brut: Option<socle::grandeurs::Montant>,
+    pub brut: Option<socle::grandeurs::Brut>,
     /// Complementaire ou rectificative quand la case est cochee.
     pub corrige: Option<NatureDUneAem>,
     /// Le formulaire qu'elle est : tous attestent au meme rang.
@@ -895,7 +896,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
                         && (((o.cy() - w.cy()).abs() <= LIGNE && w.x0 - o.x1 >= Mesure::ZERO && w.x0 - o.x1 < mesure!("8"))
                             || ((o.x0 - w.x0).abs() <= mesure!("3") && w.cy() - o.cy() > mesure!("2") && w.cy() - o.cy() < mesure!("12")))
                 });
-                a.cadre = Some(!non);
+                a.cadre = Some(Cadre::si(!non));
             }
             _ => {}
         }
@@ -963,7 +964,7 @@ fn lire_page(mots: &[Mot], inconnus: &[Inconnu], page: usize) -> Option<Aem> {
             .filter(|m| m.y0 > r.y1 && m.y0 < r.y1 + mesure!("40") && (m.cx() - cx).abs() <= (r.x1 - r.x0) * mesure!("0.5") + mesure!("10"))
             .filter_map(|m| crate::bulletin_lu::lire_montant(&m.texte).filter(|_| m.texte.chars().any(|c| c.is_ascii_digit())).map(|n| (m.y0, n)))
             .min_by(|a, b| a.0.cmp(&b.0))
-            .map(|x| x.1);
+            .map(|x| Brut::dit(x.1));
     }
     a.faute = match inconnu.into_inner() {
         Some(i) => Some(i),
@@ -1337,14 +1338,14 @@ pub fn lire_sur_image(largeur: u32, mots: &[crate::bulletin_lu::MotSurImage<'_>]
     // LE BRUT : sous « Salaires bruts », de son bord gauche a l'intitule suivant ; puis le soumis, a sa droite.
     let mut bruts: Vec<&IntituleSurImage> = intitules.iter().filter(|r| r.cle == "brut").collect();
     bruts.sort_by_key(|r| r.b[0]);
-    let sous = |r: &IntituleSurImage| -> Option<(socle::grandeurs::Montant, [u32; 4])> {
+    let sous = |r: &IntituleSurImage| -> Option<(Brut, [u32; 4])> {
         let suivant = intitules.iter().filter(|o| o.b[0] > r.b[2] && meme_ligne(o.ligne, r.ligne)).map(|o| o.b[0]).min();
         mots.iter()
             .enumerate()
             .filter(|(k, m)| !pris[*k] && m.b[1] > r.b[3] && m.b[1] < r.b[3] + pt(40) && m.b[0] + pt(2) >= r.b[0] && suivant.is_none_or(|s| m.b[0] < s))
             .filter_map(|(_, m)| crate::bulletin_lu::lire_montant(&m.texte).filter(|_| m.texte.chars().any(|c| c.is_ascii_digit())).map(|n| (m.b[1], n, m.b)))
             .min_by_key(|x| x.0)
-            .map(|x| (x.1, x.2))
+            .map(|x| (Brut::dit(x.1), x.2))
     };
     let premier = bruts.first().copied();
     let soumis = premier.and_then(|p| bruts.iter().find(|r| r.b[0] > p.b[2] && meme_ligne(r.ligne, p.ligne))).copied();

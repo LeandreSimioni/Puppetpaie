@@ -18,6 +18,7 @@ use crate::imprevus::GesteDeRoute;
 use compagnie::avant::sauver_avant;
 use droit::contexte::{Contexte, LuDeLaCompagnie};
 use droit::emplois::{self, FamilleDeMetier, MetierDuDeroulant};
+use socle::conditions::Cadre;
 use socle::echec::R;
 
 /// Ce que rendent les deux routes de l'ecran des metiers.
@@ -616,7 +617,7 @@ fn metier_cree(ctx: &Contexte, c: MetierACreer) -> R<MetierCreeRendu> {
         None => 1,
     };
     let cadre = c.cadre == emplois::Encadrement::Cadre;
-    let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), cadre)?;
+    let mut neuf = emplois::MetierCree::copie(emplois::CodeEmploi::cree(numero), &de, c.libelle.to_string(), Cadre::si(cadre))?;
     match c.statut_conventionnel {
         // Un metier cadre se declare cadre (04) : une categorie ne se dit que d'un metier non cadre.
         Some(_) if cadre => return Err(socle::refus!("La catégorie ne se dit que d'un métier non cadre : retirez-la, ou choisissez « {} ». Rien n'est écrit.", socle::liste::ListeFermee::libelle(&emplois::Encadrement::NonCadre)?)),
@@ -642,7 +643,7 @@ charge! {
     struct MetierAModifier {
         code: emplois::CodeEmploi = dit("Métier", "le code du métier créé (CIE-1…), ou d'un métier du catalogue dont le code Insee change"),
         libelle: Option<socle::forme::TexteDit> = LIBELLE,
-        cadre: Option<bool> = dit("Cadre", "vrai : cadre ; faux : non cadre ; absent : inchangé"),
+        cadre: Option<Cadre> = dit("Cadre", "vrai : cadre ; faux : non cadre ; absent : inchangé"),
         feminin: Option<socle::forme::TexteDit> = dit("Au féminin", "son nom au féminin"),
         emploi: Option<socle::forme::TexteDit> = dit("Emploi déclaré", "le libellé de l'emploi que la DSN déclare (S21.G00.40.006)"),
         #[serde(default, deserialize_with = "crate::declaration::ou_videe")]
@@ -723,7 +724,7 @@ fn metier_modifie(ctx: &Contexte, c: MetierAModifier) -> R<MetiersEcrits> {
         m.declarer(v)?;
     }
     m.classement_qui_se_declare()?;
-    let phrase =socle::phrase!("Métier modifié : {} ({}), {}.", m.fiche.libelle, m.code, if m.fiche.cadre_par_defaut { "cadre" } else { "non cadre" });
+    let phrase =socle::phrase!("Métier modifié : {} ({}), {}.", m.fiche.libelle, m.code, if m.fiche.cadre_par_defaut.vraie() { "cadre" } else { "non cadre" });
     ecrire_les_crees(ctx, crees)?;
     Ok(MetiersEcrits { phrase })
 }

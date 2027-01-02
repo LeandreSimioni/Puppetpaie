@@ -144,9 +144,10 @@ fn completer_par(ligne: &mut PaieVersee, b: &PaieVersee) {
             l.clone_from(b);
         }
     }
-    for (l, x) in [(&mut ligne.brut, &b.brut), (&mut ligne.nets.net_imposable, &b.nets.net_imposable), (&mut ligne.net_a_payer, &b.net_a_payer), (&mut ligne.nets.pas, &b.nets.pas)] {
-        gagne(l, x);
-    }
+    gagne(&mut ligne.brut, &b.brut);
+    gagne(&mut ligne.nets.net_imposable, &b.nets.net_imposable);
+    gagne(&mut ligne.net_a_payer, &b.net_a_payer);
+    gagne(&mut ligne.nets.pas, &b.nets.pas);
     // Le brut que la compagnie a dit d'une paie que ses pieces taisaient reste a cote d'elle (`PaieVersee::brut_lu` : une
     // piece qui le dit fait foi).
     remplit(&mut ligne.brut_dit, &b.brut_dit);
@@ -166,15 +167,11 @@ fn completer_par(ligne: &mut PaieVersee, b: &PaieVersee) {
     for (l, x) in [(&mut ligne.spectacle, &b.spectacle), (&mut ligne.analytique, &b.analytique)] {
         gagne(l, x);
     }
-    for (l, x) in [
-        (&mut ligne.cotisations_salariales, &b.cotisations_salariales),
-        (&mut ligne.cotisations_patronales, &b.cotisations_patronales),
-        (&mut ligne.cout_employeur, &b.cout_employeur),
-        (&mut ligne.net_social, &b.net_social),
-        (&mut ligne.net_avant_impot, &b.net_avant_impot),
-    ] {
-        gagne(l, x);
-    }
+    gagne(&mut ligne.cotisations_salariales, &b.cotisations_salariales);
+    gagne(&mut ligne.cotisations_patronales, &b.cotisations_patronales);
+    gagne(&mut ligne.cout_employeur, &b.cout_employeur);
+    gagne(&mut ligne.net_social, &b.net_social);
+    gagne(&mut ligne.net_avant_impot, &b.net_avant_impot);
     if !b.lignes.is_empty() {
         ligne.lignes.clone_from(&b.lignes);
     }

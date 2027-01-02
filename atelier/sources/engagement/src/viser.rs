@@ -16,7 +16,7 @@ use crate::variables::VariablesDeLaCompagnie;
 use droit::catalogue::Catalogues;
 use droit::contexte::Contexte;
 use socle::echec::Echec;
-use socle::grandeurs::{Coefficient, Montant, MontantUnitaire, ParUnite};
+use socle::grandeurs::{NombreDeMois, Par, Brut, Coefficient, Montant, MontantUnitaire, ParUnite};
 use socle::mois::Mois;
 
 /// CE QUI SE VISE : les trois montants de la carte, le brut, le net a payer (`Paie::net_a_payer`, indemnites de frais
@@ -289,9 +289,9 @@ fn sans_la_ligne(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueD
 /// La `cible` de la paie `p`.
 fn montant_de(p: &Paie, cible: Cible) -> Montant {
     match cible {
-        Cible::Net => p.net_a_payer,
-        Cible::Brut => p.brut,
-        Cible::Cout => p.cout_employeur,
+        Cible::Net => p.net_a_payer.montant(),
+        Cible::Brut => p.brut.montant(),
+        Cible::Cout => p.cout_employeur.montant(),
     }
 }
 
@@ -397,7 +397,7 @@ fn a_l_echelle(catalogues: &Catalogues, e: &mut Carte, mois: Mois, ligne: Option
     }
     let mut touche = false;
     if let Some(s) = e.salaire_mensuel {
-        e.salaire_mensuel = mis_a_l_echelle(ParUnite::Mois(s), facteur, fin).par_mois();
+        e.salaire_mensuel = mis_a_l_echelle(ParUnite::Mois(s.montant()), facteur, fin).par_mois().map(Par::<Brut, NombreDeMois>::dit);
         touche = true;
     }
     for l in e.lignes.iter_mut().flatten() {
@@ -529,7 +529,7 @@ pub fn viser(ctx: &Contexte, compagnie: &VariablesDeLaCompagnie, data: &VueDuMoi
     if cible != Cible::Cout {
         return Ok(fin);
     }
-    let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur).into_iter().sum::<Montant>();
+    let de_la_carte = vise + sans.as_ref().map(|p| p.cout_employeur.montant()).into_iter().sum::<Montant>();
     let mut saisie = fin.saisie.clone();
     engagement_de(&mut saisie, i)?.cout_vise = Some(de_la_carte);
     let (paie, atteint) = atteint_par(&saisie)?;

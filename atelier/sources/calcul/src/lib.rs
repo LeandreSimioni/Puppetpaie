@@ -6,6 +6,7 @@
 
 extern crate alloc;
 
+use socle::grandeurs::SorteDHeures as _;
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
@@ -15,7 +16,7 @@ use droit::forme_bareme::Rubrique;
 use droit::plafond::Regularisees;
 use droit::reduction::ReductionGenerale;
 use socle::echec::{refus_avec, Echec, Lieu, R};
-use socle::grandeurs::{Heures, Montant, Taux};
+use socle::grandeurs::{AssietteDeLaCsg, AssietteDuChomage, Brut, CotisationsDeLEmployeur, CotisationsDuSalarie, CoutEmployeur, Heures, HeuresDAbsence, HeuresRemunerees, HeuresTravaillees, Montant, NetAvantImpot, NetImposable, NetSocial, SalaireDeBase, SalaireRetabli, Smic, Taux};
 
 pub mod apprenti;
 pub mod assiettes;
@@ -40,31 +41,31 @@ use entrees::Entrees;
 
 /// LES CHIFFRES D'UNE PAIE, tels que son calcul les rend.
 pub struct Chiffres {
-    pub brut: Montant,
-    pub base_csg: Montant,
+    pub brut: Brut,
+    pub base_csg: AssietteDeLaCsg,
     /// Le SMIC de ses heures, que la DSN retient.
-    pub plafond: Montant,
+    pub smic_des_heures: Smic,
     pub part_abattue_csg: Montant,
-    pub heures: Heures,
-    pub heures_absence: Heures,
-    pub heures_travaillees: Heures,
+    pub heures: HeuresRemunerees,
+    pub heures_absence: HeuresDAbsence,
+    pub heures_travaillees: HeuresTravaillees,
     /// Les heures du SMIC de reference de la reduction generale : celles de la paie, ou, quand une absence retire du salaire,
     /// ce que le rapport des remunerations en laisse (`reduction::smic_d_une_absence`). La reduction d'un mois decoupe se
     /// fait sur leur somme (`engagement::periodes::assembler`).
-    pub heures_de_la_reduction: Heures,
+    pub heures_de_la_reduction: HeuresRemunerees,
     pub bases: BTreeMap<Assiette, BaseDeCotisation>,
     pub lignes: Vec<LigneCotisation>,
-    pub total_pat: Montant,
-    pub total_sal: Montant,
-    pub net_a_payer: Montant,
-    pub net_social: Montant,
-    pub net_imposable: Montant,
-    pub cout_employeur: Montant,
+    pub total_pat: CotisationsDeLEmployeur,
+    pub total_sal: CotisationsDuSalarie,
+    pub net_a_payer: NetAvantImpot,
+    pub net_social: NetSocial,
+    pub net_imposable: NetImposable,
+    pub cout_employeur: CoutEmployeur,
     pub reduction_generale: Option<ReductionGenerale>,
     pub deduction_forfaitaire: Option<DeductionForfaitaire>,
-    pub salaire_de_base: Montant,
-    pub salaire_retabli: Montant,
-    pub assiette_chomage: Montant,
+    pub salaire_de_base: SalaireDeBase,
+    pub salaire_retabli: SalaireRetabli,
+    pub assiette_chomage: AssietteDuChomage,
     pub prevoyance_reintegree: Montant,
     /// Ce que la deduction forfaitaire specifique a a dire de cette paie, puis ce qu'en disent ses heures en plus.
     pub avis_de_la_deduction: Vec<droit::avis::Avis>,
@@ -79,32 +80,32 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     // du tout sinon (BOSS, exoneration contrat d'apprentissage, § 110 et sa derniere remarque : « dépend de
     // l'assujettissement de la rémunération de l'apprenti »).
     let brut = e.brut();
-    let brut_csg = match &e.apprenti {
+    let qui_s_abat = match &e.apprenti {
         Some(a) => a.exoneration.soumis_a_la_csg(brut),
-        None => e.brut_qui_s_abat(),
+        None => e.qui_s_abat(),
     };
-    let plafonnees = plafonds::plafonnees(e, brut, brut_csg)?;
+    let plafonnees = plafonds::plafonnees(e, brut.montant(), qui_s_abat)?;
     let journalier = plafonds::Journalier::de(e)?;
 
     let regularisees: Regularisees = plafonnees.regularisees;
     let garanties = garanties::garanties(e, brut, &regularisees, &journalier)?;
-    let assiettes = Assiettes::de(e, brut, brut_csg, regularisees.abattue_csg, garanties.contributions)?;
+    let assiettes = Assiettes::de(e, brut, qui_s_abat, regularisees.abattue_csg, garanties.contributions)?;
     // Une indemnite de rupture au-dela du du y entre, meme sans cotiser (CSS L. 136-1-1, III, 5°, a).
-    let au_dela_du_du = e.remuneration.iter().filter(|l| !l.soumis && l.csg_sans_abattement).fold(Montant::ZERO, |a, l| a + l.montant);
+    let au_dela_du_du = AssietteDeLaCsg::dit(e.remuneration.iter().filter(|l| !l.soumis.vraie() && l.csg_sans_abattement.vraie()).fold(Montant::ZERO, |a, l| a + l.montant));
     let base_csg = assiettes.csg + au_dela_du_du;
 
     let faites = e.heures();
     let heures = e.heures_du_smic();
-    let plafond = (heures * e.smic).au_centime();
+    let smic_des_heures = (heures.en_heures() * e.smic).au_centime();
     let assiette_minimale = (Heures::ZERO.max(e.heures_hors_cachets()) * e.smic).au_centime();
 
-    let mut abattue = deduction::abattre(e, brut, assiette_minimale)?;
+    let mut abattue = deduction::abattre(e, brut, assiette_minimale.montant())?;
     let reintegree = assiettes::reintegrer_la_prevoyance(e, &assiettes, &mut abattue, plafonnees, garanties.contributions)?;
     let retraite = assiettes::retraite(e, reintegree.cotise, abattue.as_ref())?;
-    let brut_abattu = abattue.as_ref().map(|a| a.brut);
+    let apres_deduction = abattue.as_ref().map(|a| a.assiette);
 
     // 7.6 et 7.7 : les bases, puis les cotisations.
-    let mut bases = bases::bases(e, &assiettes, base_csg, &reintegree, retraite.as_ref(), brut_abattu, &journalier)?;
+    let mut bases = bases::bases(e, &assiettes, base_csg, &reintegree, retraite.as_ref(), apres_deduction, &journalier)?;
     let mut c = cotisations::cotisations(e, &bases, garanties.lignes, reintegree.cotise, abattue.as_ref().map(|a| &a.deduction))?;
     // La paie ne porte l'assiette du forfait social que si elle en porte la ligne : c'est la seule decision, et la DSN
     // declare la base 05 et la cotisation 071 si et seulement si la paie porte cette assiette (`dsn::cotisations`). Une
@@ -114,29 +115,29 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     }
 
     // 7.9 : ce qui allege les cotisations calculees : la reduction generale, l'exoneration d'un apprenti, les heures en plus.
-    let (reduction_generale, heures_de_la_reduction) = reduction::reduire(e, &mut bases, &mut c, brut, reintegree.cotise, brut_abattu)?;
+    let (reduction_generale, heures_de_la_reduction) = reduction::reduire(e, &mut bases, &mut c, brut, reintegree.cotise, apres_deduction)?;
     if let Some(a) = &e.apprenti {
         let (exonere, ligne) = apprenti::exonere_de_la_paie(&a.exoneration, &c.lignes)?;
         if let Some(l) = ligne {
-            c.salariales += l.montant_sal;
+            c.salariales += CotisationsDuSalarie::dit(l.montant_sal);
             c.lignes.push(l);
         }
         bases.insert(Assiette::ApprentiExonere, exonere);
         // Sous onze salaries, sa remuneration n'est soumise ni a la taxe d'apprentissage (C. trav. L. 6241-1-1, I) ni a la taxe
         // sur les salaires (BOSS, exoneration contrat d'apprentissage, § 110, remarque).
-        if a.moins_de_onze {
-            bases.insert(Assiette::ApprentiSansTaxes, brut);
+        if a.moins_de_onze.vraie() {
+            bases.insert(Assiette::ApprentiSansTaxes, brut.montant());
         }
     }
-    let suites = e.heures_en_plus.as_ref().map(|h| heures_en_plus::apres_les_cotisations(e, h, &c.lignes, &assiettes, c.patronales)).transpose()?;
+    let suites = e.heures_en_plus.as_ref().map(|h| heures_en_plus::apres_les_cotisations(e, h, &c.lignes, &assiettes, c.patronales.montant())).transpose()?;
     let mut exonere = Montant::ZERO;
     let mut avis_des_heures = Vec::new();
     // Le nombre des heures en plus se range dans la grandeur que son assiette compte.
     let mut heures_en_plus = None;
     if let Some(h) = suites {
         c.lignes.extend(h.lignes);
-        c.salariales -= h.reduction;
-        c.patronales -= h.deduction;
+        c.salariales -= CotisationsDuSalarie::dit(h.reduction);
+        c.patronales -= CotisationsDeLEmployeur::dit(h.deduction);
         exonere = h.exonere;
         bases.insert(Assiette::HeuresEnPlus, h.remuneration);
         bases.insert(Assiette::HeuresEnPlusExonere, h.exonere);
@@ -154,14 +155,14 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
 
     // La CSG et la CRDS de l'indemnite d'activite partielle, une fois connu ce que le salaire laisse.
     if let Some(d) = remplacement::csg_du_remplacement(e, brut, c.salariales)? {
-        c.salariales += d.lignes.iter().map(|l| l.montant_sal).sum();
+        c.salariales += d.lignes.iter().map(|l| CotisationsDuSalarie::dit(l.montant_sal)).sum();
         bases.extend(remplacement::assiettes(&d));
         c.lignes.extend(d.lignes);
     }
 
     // La contribution de l'employeur sur l'indemnite d'une rupture conventionnelle ou d'une mise a la retraite.
     if let Some((ligne, assiette)) = rupture::contribution(e)? {
-        c.patronales += ligne.montant_pat;
+        c.patronales += CotisationsDeLEmployeur::dit(ligne.montant_pat);
         bases.insert(Assiette::ContributionDeRupture, assiette);
         c.lignes.push(ligne);
     }
@@ -170,8 +171,8 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     let nets = net::nets(e, &c.lignes, brut, c.salariales, c.patronales, exonere)?;
     let mut net_imposable = nets.imposable;
     if let Some(reste) = &e.reste_non_imposable {
-        let part = if net_imposable <= Montant::ZERO { Montant::ZERO } else { net_imposable.min(reste.clone()?) };
-        net_imposable -= part;
+        let part = if net_imposable <= NetImposable::ZERO { Montant::ZERO } else { net_imposable.montant().min(reste.clone()?) };
+        net_imposable -= NetImposable::dit(part);
         bases.insert(Assiette::ApprentiNonImposable, part);
     }
     let r51 = net::remunerations_51(e, brut, reintegree.cotise);
@@ -182,11 +183,11 @@ pub fn calculer(e: &Entrees) -> R<Chiffres> {
     Ok(Chiffres {
         brut,
         base_csg,
-        plafond,
+        smic_des_heures,
         part_abattue_csg: assiettes.abattue,
         heures,
-        heures_absence: -e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes),
-        heures_travaillees: Heures::ZERO.max(faites),
+        heures_absence: HeuresDAbsence::dites(-e.remuneration.iter().filter(|l| l.heures_annexes < Heures::ZERO).fold(Heures::ZERO, |a, l| a + l.heures_annexes)),
+        heures_travaillees: HeuresTravaillees::ZERO.max(faites),
         heures_de_la_reduction,
         bases: bases
             .into_iter()

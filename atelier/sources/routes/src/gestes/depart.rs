@@ -19,7 +19,7 @@
 
 use droit::fiche::{Lue as _, Nic};
 use socle::echec::Classe;
-use socle::grandeurs::Montant;
+use socle::grandeurs::{Brut, Montant, NetAvantImpot, NetDeclareEnDsn, NetImposable, NetSocial};
 use socle::fichiers::{Empreinte, EmpreinteCourte, NomDeFichier};
 use socle::mode::Mode;
 use socle::mois::{Graphie, Mois};
@@ -359,21 +359,21 @@ fn dsn_partie(
                 avant: apres.clone(),
                 declare: declarations::versement_declare::VersementDeclare {
                     declaree: None,
-                    net_imposable: Montant::ZERO,
+                    net_imposable: NetImposable::ZERO,
                     non_imposable: Montant::ZERO,
-                    net_verse: Montant::ZERO,
-                    net_social: Montant::ZERO,
-                    rappels_net_social: Montant::ZERO,
+                    net_verse: NetDeclareEnDsn::ZERO,
+                    net_social: NetSocial::ZERO,
+                    rappels_net_social: NetSocial::ZERO,
                     rappels_en_net: Default::default(),
                     frais: Montant::ZERO,
-                    brut: Montant::ZERO,
+                    brut: Brut::ZERO,
                     lignes: Vec::new(),
                     affiliations: Vec::new(),
                     taux_pas: None,
                     debut_contrat: None,
                 },
                 apres,
-                net_deja_verse: Montant::ZERO,
+                net_deja_verse: NetAvantImpot::ZERO,
                 decidee_le,
             },
         });

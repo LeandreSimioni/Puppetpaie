@@ -1,32 +1,9 @@
 {
   "quoi": "LA CASC-SVP (IDCC 3090) : ce que la DSN en déclare chaque mois sous l'adhésion CASCSVP (`dsn`), et la régularisation de la cotisation qu'une DSN n'a pas portée, par virement et par courriel (la route `exporter`, état `regularisation-casc-svp`, `moteur::import::casc`). Lue par sa forme (`droit::adhesions::CascSvp`).",
   "idcc": "3090",
-  "taux": [
-    {
-      "depuis": 2024,
-      "taux": 0.4,
-      "source": {
-        "idcc": "3090",
-        "emetteur": "convention",
-        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050800194",
-        "phrases": ["La contribution à", "– à 0,40 % de la masse"]
-      }
-    },
-    {
-      "depuis": 2026,
-      "taux": 0.5,
-      "source": {
-        "idcc": "3090",
-        "emetteur": "convention",
-        "lien": "https://www.legifrance.gouv.fr/conv_coll/id/KALIARTI000050800194",
-        "phrases": ["La contribution à", "– à 0,50 % de la masse"]
-      }
-    }
-  ],
   "dsn": {
     "contrat": "CASCSVP",
     "organisme": "P0983",
-    "depuis": "2025-01-01",
     "identifiant": "100",
     "lignes_bulletin": [
       "ccn"
@@ -51,6 +28,7 @@
           "emetteur": "casc_svp",
           "article": "page Informations générales employeurs",
           "lien": "https://casc-svp.portailce.com/Article/Article/9",
+          "datee": "La déclaration des",
           "phrases": ["La déclaration des"]
         },
         {

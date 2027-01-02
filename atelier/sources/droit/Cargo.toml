@@ -12,10 +12,15 @@ publish = false
 [dependencies]
 socle = { path = "../socle" }
 officiel = { path = "../officiel" }
+# Les regles que les textes disent, lues a la fabrication (`build.rs`) et calculees ici.
+compilateur = { path = "../compilateur" }
 serde = { workspace = true }
 indexmap = { workspace = true }
 
 # Les phrases que les donnees designent se prennent dans les textes deposes (`build.rs`).
 [build-dependencies]
+# Le Rust des regles ecrites en francais type.
+equivalence = { path = "../equivalence" }
+compilateur = { path = "../compilateur" }
 socle = { path = "../socle" }
 officiel = { path = "../officiel" }

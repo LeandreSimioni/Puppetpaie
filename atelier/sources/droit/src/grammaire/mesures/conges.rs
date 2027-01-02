@@ -2,12 +2,13 @@
 
 use super::fin_de_contrat::{Fautes, ANNUEL, OUVRE_DROIT};
 use super::{notion, AuMoinsLeMaintien, Rapport, ValeurLue, LORSQUE, NIE, REMUNERATION, SI};
-use crate::grammaire::{Lecteur, Lu, Regle};
+use crate::grammaire::{Lecteur, Lu, Pour, Regle};
+use crate::mots::TextesDesMajorationsDesConges;
 use crate::permanents::CongesPayes;
 use crate::source::Fondement;
 use socle::date::{Duree, EnJours};
 use socle::echec::R;
-use socle::grandeurs::{JoursOuvrables, NombreDeMois, NonNul, Par};
+use socle::grandeurs::{JoursOuvrables, NombreDeMois, NonNul, Par, Taux};
 use socle::valeur_de_texte::{Borne, FractionDeTexte, JourDUneAnnee, TempsDit};
 
 mesures! {
@@ -22,6 +23,11 @@ mesures! {
     }
     pub struct PeriodeDeReference {
         pub debut: JourDUneAnnee,
+    }
+    /// CE QU'UN EMPLOYEUR AFFILIE A UNE CAISSE DE CONGES AJOUTE A L'ASSIETTE de ses contributions.
+    pub struct MajorationsDesConges {
+        pub droit_commun: Taux,
+        pub apprentissage_d_un_intermittent: Taux,
     }
 }
 
@@ -56,7 +62,15 @@ impl ValeurLue for JoursOuvrables {
     }
 }
 
-impl Lecteur<'_> {
+impl<'a> Lecteur<'a> {
+    pub(super) fn majorations_des_conges(&self, t: &TextesDesMajorationsDesConges, formules: &mut Vec<String>) -> R<MajorationsDesConges> {
+        let droit_commun = self.selon(&t.droit_commun, &[notion("majorations")], formules, |x| x.posee(Rapport::Vaut))?;
+        let sujets = [super::loi::taxe_d_apprentissage(), notion("contribution_supplementaire"), Lu::Pour(Pour::Intermittent)];
+        let apprentissage_d_un_intermittent = self.selon(&t.apprentissage_d_un_intermittent, &sujets, formules, |x| x.posee(Rapport::Vaut))?;
+        let source = Fondement::reunis(vec![&t.droit_commun, &t.apprentissage_d_un_intermittent]).ok_or_else(|| socle::fichiers::absent("le texte des majorations des congés"))?;
+        Ok(MajorationsDesConges { droit_commun, apprentissage_d_un_intermittent, source })
+    }
+
     pub(super) fn conges(&self, t: &CongesPayes, formules: &mut Vec<String>) -> R<CongesDeLaLoi> {
         let n = notion;
         let mut f = Fautes::default();
