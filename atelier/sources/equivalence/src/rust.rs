@@ -11,7 +11,7 @@ type Lu<T> = Result<T, String>;
 const CE_QU_ELLE_PREND: &str = "use super::*;\n";
 
 /// Le jour qu'on lui donne, quand son texte ne dit pas lequel il regarde.
-const CE_JOUR: (&str, &str) = ("ce_jour", "Jour");
+pub(crate) const CE_JOUR: (&str, &str) = ("ce_jour", "Jour");
 
 /// « chacun = … de lui-meme » : ce qui entre ressort sous son propre type.
 pub(crate) const CHACUN: &str = "Chacun";
@@ -79,12 +79,7 @@ impl Mots {
             let etat = if f.avant_le_suivant { AVANT_LE_SUIVANT } else { REGLEE };
             (format!("<{}>", rangs.join(", ")), format!("{}, {}", CHACUN, etat))
         } else if f.vise.is_empty() && !f.avant_le_suivant {
-            let resultats = f.pas.iter().filter_map(|p| match p {
-                Pas::Si(_, r) => Some(r),
-                Pas::Soit(..) => None,
-            });
-            let ecrite = resultats.chain([&f.sinon]).all(|r| matches!(r, Resultat::Vaut(Valeur::Nombre(..))));
-            (String::new(), if ecrite { format!("{}, {}", f.rend, ECRITE) } else { f.rend.clone() })
+            (String::new(), if f.ecrite() { format!("{}, {}", f.rend, ECRITE) } else { f.rend.clone() })
         } else {
             return Err("« POUR CHAQUE » et « AVANT LE CALCUL SUIVANT » vont avec « chacun »".to_string());
         };

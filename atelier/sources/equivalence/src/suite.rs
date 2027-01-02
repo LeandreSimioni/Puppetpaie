@@ -1,0 +1,118 @@
+//! L'ENCHAINEMENT DES REGLES : ce que chacune demande dit qui vient avant elle ; ce que chaque texte vise, ou il regle une somme.
+
+use crate::formule::{Formule, Validite};
+use crate::mots::{variable_de, Mots, Sorte};
+use crate::rust::{CE_JOUR, CHACUN};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Regle<'a> = (&'a str, Formule);
+
+/// Une fonction en train de s'ecrire : ce que la paie lui donne, ses lignes, les sommes deja faites, celles en cours.
+#[derive(Default)]
+struct Suite {
+    donne: BTreeMap<String, String>,
+    lignes: String,
+    faites: BTreeSet<String>,
+    en_cours: BTreeSet<String>,
+}
+
+impl Mots {
+    /// Une fonction par somme qu'aucune autre regle ne demande : tout son calcul, dans l'ordre.
+    pub(crate) fn suite(&self, regles: &[Regle]) -> Result<String, String> {
+        let somme = |t: &str| self.du_type(t).map(|m| m.sorte == Sorte::Montant);
+        let mut demandees = BTreeSet::new();
+        let mut rendues: BTreeMap<&str, &Regle> = BTreeMap::new();
+        for r in regles.iter().filter(|(_, f)| f.rend != CHACUN) {
+            demandees.extend(r.1.recoit.iter().map(String::as_str));
+            if somme(&r.1.rend)? {
+                if let Some((autre, _)) = rendues.insert(&r.1.rend, r) {
+                    return Err(format!("{} et {} rendent la même somme", autre, r.0));
+                }
+            }
+        }
+        let mut s = String::new();
+        for t in rendues.keys().chain(demandees.iter().filter(|t| !rendues.contains_key(*t))) {
+            if somme(t)? && regle_par(regles, t)?.is_none() && !rendues.get(t).is_some_and(|(_, f)| f.ecrite()) {
+                s += &format!("impl PasseTelleQuelle for {} {{}}\n", t);
+            }
+        }
+        for t in rendues.keys().filter(|t| !demandees.contains(*t)) {
+            let mut suite = Suite::default();
+            self.fait(regles, &rendues, t, &mut suite)?;
+            let v = variable_de(t);
+            let du = match regle_par(regles, t)? {
+                Some((_, f)) if !f.avant_le_suivant => v.clone(),
+                _ => format!("{}.montant()", v),
+            };
+            let donne: Vec<String> = suite.donne.iter().map(|(v, t)| format!("{}: {}", v, t)).collect();
+            s += &format!("\n/// Tout le calcul : {}.\npub fn {}({}) -> socle::echec::R<(socle::grandeurs::Montant, Compte)> {{\n    compte(|compte| {{\n{}        Ok({})\n    }})\n}}\n", self.du_type(t)?.francais, v, donne.join(", "), suite.lignes, du);
+        }
+        Ok(s)
+    }
+
+    /// Cette somme, prete a servir.
+    fn fait(&self, regles: &[Regle], rendues: &BTreeMap<&str, &Regle>, t: &str, suite: &mut Suite) -> Result<(), String> {
+        let v = variable_de(t);
+        if suite.faites.contains(t) {
+            return Ok(());
+        }
+        if !suite.en_cours.insert(t.to_string()) {
+            return Err(format!("« {} » se demande lui-même", self.du_type(t)?.francais));
+        }
+        if self.du_type(t)?.sorte != Sorte::Montant {
+            suite.donne.insert(v, t.to_string());
+        } else {
+            let regle = regle_par(regles, t)?;
+            let rendue = match rendues.get(t) {
+                Some((module, f)) => {
+                    for d in &f.recoit {
+                        self.fait(regles, rendues, d, suite)?;
+                    }
+                    let donne: Vec<String> = regarde(f, suite).into_iter().chain(f.recoit.iter().map(|d| variable_de(d))).collect();
+                    Some((format!("{}::{}({})", module, v, donne.join(", ")), f.ecrite()))
+                }
+                None => {
+                    suite.donne.insert(v.clone(), format!("Calcule<{}>", t));
+                    None
+                }
+            };
+            let lignes = match (rendue, regle) {
+                (Some((r, true)), _) => format!("        let {} = {}.pour_le_calcul_suivant(compte)?;\n", v, r),
+                (rendue, None) => match rendue {
+                    Some((r, _)) => format!("        let {} = {}.telle_quelle(compte)?;\n", v, r),
+                    None => format!("        let {} = {}.telle_quelle();\n", v, v),
+                },
+                (rendue, Some((module, f))) => {
+                    let calculee = rendue.map(|(r, _)| format!("        let {} = {}.a_regler(compte)?;\n", v, r)).unwrap_or_default();
+                    let donne: Vec<String> = regarde(f, suite).into_iter().chain([v.clone()]).collect();
+                    let prise = if f.avant_le_suivant { "pour_le_calcul_suivant" } else { "montant" };
+                    format!("{}        let {} = {}::{}({}).{}(compte)?;\n", calculee, v, module, variable_de(CHACUN), donne.join(", "), prise)
+                }
+            };
+            suite.lignes += &lignes;
+        }
+        suite.faites.insert(t.to_string());
+        Ok(())
+    }
+}
+
+/// Le jour ou l'annee que son texte regarde, que la paie donne.
+fn regarde(f: &Formule, suite: &mut Suite) -> Option<String> {
+    let (v, t) = match &f.validite {
+        Validite::Jours { jour: Some(t), .. } | Validite::Annee(t, _) => (variable_de(t), t.as_str()),
+        Validite::Jours { jour: None, .. } => (CE_JOUR.0.to_string(), CE_JOUR.1),
+        Validite::Signee(_) => return None,
+    };
+    suite.donne.insert(v.clone(), t.to_string());
+    Some(v)
+}
+
+/// La regle de « chacun » qui vise cette somme : de tout ce qu'elle nomme, les textes disent qu'elle en est.
+fn regle_par<'a, 'b>(regles: &'a [Regle<'b>], t: &str) -> Result<Option<&'a Regle<'b>>, String> {
+    let est = |famille: &String| regles.iter().flat_map(|(_, f)| &f.est).any(|(s, d, _)| s == t && d == famille);
+    let mut visent = regles.iter().filter(|(_, f)| f.rend == CHACUN && f.vise.iter().all(|noms| noms.iter().any(est)));
+    match (visent.next(), visent.next()) {
+        (Some(a), Some(b)) => Err(format!("{} et {} règlent la même somme, et aucun texte ne dit lequel d'abord", a.0, b.0)),
+        (un, _) => Ok(un),
+    }
+}

@@ -3,7 +3,7 @@
 use super::{Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, Taux};
 use crate::arrondi::{Arrondi, Unite, Vers};
 pub use crate::date::Jour;
-use crate::echec::R;
+use crate::echec::{Echec, R};
 use rust_decimal::Decimal;
 use std::cmp::Ordering;
 use std::marker::PhantomData;
@@ -39,17 +39,35 @@ pub struct Perimee {
     pub selon: (&'static str, &'static str),
 }
 
-/// Ce que les formules ont a dire a la personne : aucune somme ne se prend sans lui.
+/// CE QUE LES FORMULES ONT FAIT, et ce qu'elles ont a dire a la personne : aucune somme ne se prend sans lui.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub struct Avertissements(Vec<Perimee>);
+pub struct Compte {
+    pub etapes: Vec<Etape>,
+    pub perimees: Vec<Perimee>,
+}
 
-impl Avertissements {
-    pub fn tous(&self) -> &[Perimee] {
-        &self.0
-    }
+/// Une somme du compte : son nom, son calcul ou pourquoi rien n'est du, son texte et l'adresse de ce texte.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Etape {
+    pub nom: &'static str,
+    pub dit: String,
+    pub selon: (&'static str, &'static str),
+}
 
-    fn ajoute(&mut self, t: &TexteApplique) {
-        self.0.extend(t.perimee.clone().filter(|p| !self.0.contains(p)));
+/// Ce qui arrete un compte.
+pub enum Arret {
+    /// Un texte dit que rien n'est du : aucun calcul ne suit.
+    RienNEstDu,
+    Refus(Echec),
+}
+
+/// Le compte entier : la somme due, et lui.
+pub fn compte(calcul: impl FnOnce(&mut Compte) -> Result<Montant, Arret>) -> R<(Montant, Compte)> {
+    let mut c = Compte::default();
+    match calcul(&mut c) {
+        Ok(du) => Ok((du, c)),
+        Err(Arret::RienNEstDu) => Ok((Montant::ZERO, c)),
+        Err(Arret::Refus(e)) => Err(e),
     }
 }
 
@@ -170,6 +188,10 @@ pub trait PretePourLaSuite {}
 impl PretePourLaSuite for AvantLeCalculSuivant {}
 impl PretePourLaSuite for Ecrite {}
 
+/// Une somme qu'aucun texte ne regle : elle passe telle quelle. Le module d'equivalence la declare.
+#[diagnostic::on_unimplemented(message = "un texte doit d'abord régler « {Self} »")]
+pub trait PasseTelleQuelle: Somme {}
+
 /// Son texte l'a reglee.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Reglee;
@@ -185,6 +207,13 @@ impl<T: Somme> Calcule<T> {
 
     pub fn pose(self) -> Pose {
         self.0.pose()
+    }
+
+    pub fn telle_quelle(self) -> T
+    where
+        T: PasseTelleQuelle,
+    {
+        self.0
     }
 }
 
@@ -214,48 +243,47 @@ impl<T: Copy> Rendue<T> {
 
 impl<T: Somme> Rendue<T> {
     /// Elle, a regler par un texte.
-    pub fn a_regler(&self, dits: &mut Avertissements) -> R<Calcule<T>> {
-        self.prise(dits).map(Calcule::par_la_paie)
+    pub fn a_regler(&self, compte: &mut Compte) -> Result<Calcule<T>, Arret> {
+        self.prise(compte).map(Calcule::par_la_paie)
+    }
+
+    pub fn telle_quelle(&self, compte: &mut Compte) -> Result<T, Arret>
+    where
+        T: PasseTelleQuelle,
+    {
+        self.prise(compte).map(|m| T::dit(m, Cle(())))
     }
 }
 
 impl<T: Somme, E: PretePourLaSuite> Rendue<T, E> {
-    pub fn pour_le_calcul_suivant(&self, dits: &mut Avertissements) -> R<T> {
-        self.prise(dits).map(|m| T::dit(m, Cle(())))
+    pub fn pour_le_calcul_suivant(&self, compte: &mut Compte) -> Result<T, Arret> {
+        self.prise(compte).map(|m| T::dit(m, Cle(())))
     }
 }
 
 impl<T: Somme> Rendue<T, Reglee> {
     /// Ce qui est du.
-    pub fn montant(&self, dits: &mut Avertissements) -> R<Montant> {
-        self.prise(dits)
+    pub fn montant(&self, compte: &mut Compte) -> Result<Montant, Arret> {
+        self.prise(compte)
     }
 }
 
 impl<T: Somme, E> Rendue<T, E> {
-    fn prise(&self, dits: &mut Avertissements) -> R<Montant> {
-        dits.ajoute(&self.selon);
-        self.du()
-    }
-
-    fn du(&self) -> R<Montant> {
-        match &self.resultat {
-            Resultat::Vaut { valeur, .. } | Resultat::Choisi(valeur) => Ok(valeur.montant()),
-            Resultat::RienNEstDu(_) | Resultat::Aucun(_) => Ok(Montant::ZERO),
-            Resultat::HorsDeSaDate => Err(crate::refus!("{} : le logiciel n'a pas le texte qui valait à cette date ({}).", T::NOM, self.selon.texte.nom)),
-        }
-    }
-
-    /// Elle, telle qu'on la lit : le calcul fait, ou pourquoi rien n'est du, et son texte.
-    pub fn ecrite(&self) -> R<String> {
-        let du = crate::texte::euros(self.du()?);
-        let dit = match &self.resultat {
-            Resultat::RienNEstDu(pourquoi) => format!("rien n'est dû, {}", pourquoi),
-            Resultat::Aucun(pourquoi) => format!("aucune, {}", pourquoi),
-            Resultat::Vaut { calcul, .. } if *calcul != du => format!("{} = {}", calcul, du),
-            Resultat::Vaut { .. } | Resultat::Choisi(_) | Resultat::HorsDeSaDate => du,
+    fn prise(&self, compte: &mut Compte) -> Result<Montant, Arret> {
+        let (du, dit) = match &self.resultat {
+            Resultat::Vaut { valeur, calcul } => {
+                let du = crate::texte::euros(valeur.montant());
+                (Ok(valeur.montant()), if *calcul == du { du } else { format!("{} = {}", calcul, du) })
+            }
+            Resultat::Choisi(valeur) => (Ok(valeur.montant()), crate::texte::euros(valeur.montant())),
+            Resultat::RienNEstDu(pourquoi) => (Err(Arret::RienNEstDu), format!("rien n'est dû, {}", pourquoi)),
+            Resultat::Aucun(pourquoi) => (Ok(Montant::ZERO), format!("aucune, {}", pourquoi)),
+            Resultat::HorsDeSaDate => return Err(Arret::Refus(crate::refus!("{} : le logiciel n'a pas le texte qui valait à cette date ({}).", T::NOM, self.selon.texte.nom))),
         };
-        Ok(format!("{} : {} ({})", T::NOM, dit, self.selon.texte.nom))
+        compte.etapes.push(Etape { nom: T::NOM, dit, selon: (self.selon.texte.nom, self.selon.texte.lien) });
+        let neuve = self.selon.perimee.clone().filter(|p| !compte.perimees.contains(p));
+        compte.perimees.extend(neuve);
+        du
     }
 }
 

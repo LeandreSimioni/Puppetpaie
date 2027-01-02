@@ -23,6 +23,17 @@ pub struct Formule {
     pub sinon: Resultat,
 }
 
+impl Formule {
+    /// Un montant que le texte ecrit en chiffres, dans tous ses cas.
+    pub(crate) fn ecrite(&self) -> bool {
+        let cas = self.pas.iter().filter_map(|p| match p {
+            Pas::Si(_, r) => Some(r),
+            Pas::Soit(..) => None,
+        });
+        cas.chain([&self.sinon]).all(|r| matches!(r, Resultat::Vaut(Valeur::Nombre(..))))
+    }
+}
+
 /// Quand elle vaut (un jour s'ecrit `2014-01-01`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Validite {

@@ -109,6 +109,9 @@ la main. Un morceau qui manque en Rust veut dire que le français typé n'est pa
 **Une décision de l'éditeur entre comme un texte, par son français typé, et n'est écrite nulle part ailleurs.** La D18 devient la fonction
 `regle_a_appliquer`, que toute règle datée consulte : sans elle, la règle ne rend rien. Les versions d'une règle se suivent dans un même fichier,
 la plus ancienne d'abord : c'est ainsi que l'on sait s'il y en a une suivante. Et aucune somme ne se prend sans recevoir les avertissements.
+**Le module écrit aussi l'enchaînement** : une seule fonction par somme à payer, qui appelle les règles dans l'ordre. Ce que chacune demande dit qui
+passe avant, et ce que chaque texte vise dit quel arrondi va où ; une somme qu'aucun texte n'arrondit passe telle quelle. Qui branche donne ce que la paie sait, et reçoit la
+somme, chaque étape avec son texte, et les avertissements. « Rien n'est dû » arrête le compte ; « il n'y en a pas » le laisse continuer.
 **On ajoute ce qu'un texte dit, jamais ce qu'on en comprend.** Un morceau qui manque se cherche dans un autre texte, et entre sous le nom de ce texte.
 Que la décote se retire de la taxe, c'est le commentaire officiel (BOFiP, BOI-TPS-TS-30, § 360) qui l'écrit : elle « réduit le montant de la taxe ». Si aucun texte ne le dit, c'est une
 décision, que Léandre signe.

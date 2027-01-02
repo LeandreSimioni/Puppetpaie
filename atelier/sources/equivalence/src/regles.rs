@@ -8,7 +8,7 @@ use std::path::Path;
 impl Mots {
     /// Chaque regle, son nom puis son francais type.
     pub fn regles_en_rust(&self, regles: &[(String, String)]) -> Result<String, String> {
-        let (mut noms, mut modules, mut dehors) = (BTreeSet::new(), String::new(), String::new());
+        let (mut noms, mut modules, mut dehors, mut lues) = (BTreeSet::new(), String::new(), String::new(), Vec::new());
         for (nom, texte) in regles {
             let ici = |e: String| format!("{} : {}", nom, e);
             let regle = self.du_francais(texte).map_err(ici)?;
@@ -21,6 +21,7 @@ impl Mots {
             if let Some(f) = regle.first().filter(|f| self.du_type(&f.rend).is_ok_and(|m| m.sorte == Sorte::Choix)) {
                 dehors += &format!("pub use {}::{};\n", nom, crate::mots::variable_de(&f.rend));
             }
+            lues.extend(regle.into_iter().next().map(|f| (nom.as_str(), f)));
         }
         let mut types = String::new();
         for nom in noms {
@@ -35,7 +36,7 @@ impl Mots {
                 Sorte::Quantite | Sorte::Choix | Sorte::Valeur => continue,
             };
         }
-        Ok(format!("pub use socle::grandeurs::formule::*;\n{}\n{}{}", dehors, types, modules))
+        Ok(format!("pub use socle::grandeurs::formule::*;\n{}\n{}{}{}", dehors, types, self.suite(&lues)?, modules))
     }
 
     /// Celles de ce dossier : un fichier `.txt` par regle.
