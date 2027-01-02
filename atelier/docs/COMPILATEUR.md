@@ -38,6 +38,29 @@ français vulgaire  →  français typé  =  code Rust  →  paie
 vaut autant, et le logiciel n'a pas à le savoir. La différence ne compte que quand on travaille sur le compilateur, dont le but est
 d'écrire lui-même, petit à petit, le français typé de tous les articles.
 
+### Rien n'a besoin de passer en force
+
+Léandre, 01/01/2027 : « Si on peut pas, pas grave, on passe au suivant. » Le français typé vaut autant, que le compilateur l'écrive ou nous : il y
+a donc toujours une autre sortie que de tordre quelque chose.
+
+- **Le compilateur ne lit pas l'article** : on écrit le français typé, l'article en face.
+- **Le module ne sait pas écrire une ligne** : on améliore le module, à un autre moment ; la ligne ne change pas.
+- **Le texte ne dit pas quelque chose** : un autre texte le dit, et entre sous son propre nom, ou Léandre signe une décision.
+- **Rien de tout cela ne marche** : on le dit, et on passe à la règle suivante.
+
+**Les déviances à éviter.** Elles sont toutes arrivées, plusieurs fois, et c'est toujours la même : vouloir que le Rust marche, et plier le reste
+pour ça.
+
+- Revenir au texte ou au compilateur pendant qu'on fait le Rust ; penser au Rust pendant qu'on lit le texte.
+- Écrire une ligne « parce que sinon ça ne marche pas ». La seule raison d'écrire une ligne, c'est que le texte la dit.
+- Dire « c'est bon » parce que l'aller-retour est exact ou que les montants tombent juste : cela ne dit rien du sens.
+- Compiler ou essayer le logiciel quand rien n'est branché.
+- Demander à Léandre ce que les textes disent, ou s'arrêter au premier texte sans chercher les autres (notice, commentaire officiel).
+- Changer un français typé validé sans le dire.
+- Tordre le compilateur, ou y ajouter un lien, pour faire passer un seul article.
+
+**Le signe** : ça coince, et l'on cherche comment le faire passer. C'est là qu'on s'arrête, et qu'on dit « ça ne passe pas, et voici pourquoi ».
+
 ### Ce qu'un français typé porte, toujours
 
 Il se tire de l'**article complet**, notes de date comprises, jamais d'un extrait. Il est entier, ou ce n'en est pas un :
@@ -46,7 +69,7 @@ Il se tire de l'**article complet**, notes de date comprises, jamais d'un extrai
 2. **ses dates** : ce qui se date (le jour du versement, la fin du contrat…), à partir de quand, jusqu'à quand ;
 3. **de quoi il parle** : la notion entière (« taxe sur les salaires de l'année », pas « taxe »), et chaque nom est celui d'un type ;
 4. **ce qu'il faut pour le calculer** ;
-5. **tous les cas, jusqu'au dernier**, celui que l'article laisse entendre compris ;
+5. **tous les cas que le texte dit, jusqu'au dernier** ; ce qu'il laisse seulement entendre se cherche dans un autre texte ;
 6. **quand rien n'est dû, pourquoi** : la condition elle-même le dit.
 
 Le module refuse celui à qui il manque son texte, sa date ou un type. Il ne voit pas un cas oublié ni un extrait : cela se relit, l'article
@@ -56,7 +79,7 @@ aujourd'hui, du français vulgaire mis en ordre.
 **Ce qui manque au format se trouve en déroulant un article entier, jamais de tête** : les dates, le texte et les fractions n'y sont
 entrés qu'au premier article complet.
 
-L'article 1679 du code général des impôts, le premier passé d'un bout à l'autre :
+La décote de la taxe sur les salaires, dans l'article 1679 du code général des impôts :
 
 ```
 SELON code général des impôts, article 1679
@@ -70,16 +93,6 @@ SI montant annuel de la taxe sur les salaires > 1 200 € ET montant annuel de l
 SINON il n'y en a pas
 ```
 
-```
-SELON notice du formulaire 2502-SD, année 2025, II, C, 3
-LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt
-VALABLE pour année de la taxe : 2025
-taxe sur les salaires due IL FAUT montant annuel de la taxe sur les salaires ; décote
-SI montant annuel de la taxe sur les salaires ≤ 1 200 €
-  ALORS rien n'est dû
-SINON taxe sur les salaires due = montant annuel de la taxe sur les salaires − décote
-```
-
 **Un texte ne dit que ce qu'il dit** (Léandre, 02/01/2027 : « si il faut ajouter des articles des articles s'ajoute mais on ajoute pas un sens
 a un article qui ne l'as pas »). L'arrondi n'est pas dans l'article 1679 : il vient de l'article 1724 et de la notice du formulaire, chacun avec son
 français typé. La notice dit 2025, et reste à 2025 : qu'elle continue de valoir ensuite, c'est la décision D18 qui le dit, avec le sien.
@@ -88,7 +101,8 @@ traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVA
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
 brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
 
-**Ce qu'est un montant pour un texte se dit aussi en français typé** : « décote EST montant porté sur la déclaration (II, C, 3 : Décote, case K) », avec l'endroit qui le dit.
+**Ce qu'est un montant pour un texte se dit aussi en français typé**, par une ligne « EST », dans les mots du texte et avec l'endroit qui le dit ; jamais
+par une catégorie que nous aurions faite.
 Les français typés sont dans `sources/equivalence/regles/`, un fichier par règle. Le module en sort tout le Rust, les types compris : rien ne s'en écrit à
 la main. Un morceau qui manque en Rust veut dire que le français typé n'est pas fini : on retourne au texte.
 
@@ -96,7 +110,7 @@ la main. Un morceau qui manque en Rust veut dire que le français typé n'est pa
 `regle_a_appliquer`, que toute règle datée consulte : sans elle, la règle ne rend rien. Les versions d'une règle se suivent dans un même fichier,
 la plus ancienne d'abord : c'est ainsi que l'on sait s'il y en a une suivante. Et aucune somme ne se prend sans recevoir les avertissements.
 **On ajoute ce qu'un texte dit, jamais ce qu'on en comprend.** Un morceau qui manque se cherche dans un autre texte, et entre sous le nom de ce texte.
-« Taxe due = montant annuel − décote » est dans la notice, pas dans l'article 1679 : il se range sous la notice. Si aucun texte ne le dit, c'est une
+Que la décote se retire de la taxe, c'est le commentaire officiel (BOFiP, BOI-TPS-TS-30, § 360) qui l'écrit : elle « réduit le montant de la taxe ». Si aucun texte ne le dit, c'est une
 décision, que Léandre signe.
 **Un doute sur le sens se règle ici, avant l'équivalence** : elle transcrit tout, le faux comme le juste.
 
@@ -231,11 +245,11 @@ pas changé.
 On n'ajoute jamais au compilateur ni aux liens une exception pour une seule phrase. Il y a le moins de réécritures
 possible, et il y en aura.
 
-**Devant une phrase mal lue, on part de la formule**, pas de la phrase (Léandre, 01/01/2027 : « partir de la finalité, c'est-à-dire de
+**Quand on travaille sur le compilateur, et là seulement : devant une phrase mal lue, on part de la formule**, pas de la phrase (Léandre, 01/01/2027 : « partir de la finalité, c'est-à-dire de
 la formule telle qu'on a à la fin, et de comprendre pourquoi une phrase n'est pas bien lue, plutôt que d'essayer de partir de la phrase
 et de lui faire dire ce qu'on a envie qu'elle dise »). Si la phrase est claire et la tournure courante, il manque un lien général. Si
 c'est la phrase qui est bancale, elle se réécrit. Dans le doute, on réécrit : une réécriture se voit et s'enlève, une exception fausse
-d'autres phrases sans bruit. La même réécriture faite une dizaine de fois dit un lien qui manque.
+d'autres phrases sans bruit. Cela sert à trouver le lien qui manque, jamais à plier un français typé au calcul que le logiciel fait déjà. La même réécriture faite une dizaine de fois dit un lien qui manque.
 
 Une tournure qui a deux sens se refuse : « augmenté de 50 euros, dans la limite de 1 000 euros » ne dit pas si c'est l'augmentation ou le
 résultat qui est limité ; « si A et si B ou si C » ne dit pas ce que le « ou » sépare.
