@@ -316,6 +316,7 @@ dependencies = [
 name = "compilateur"
 version = "0.1.0"
 dependencies = [
+ "officiel",
  "rust_decimal",
  "serde",
  "serde_json",

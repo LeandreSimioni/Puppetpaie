@@ -8,6 +8,7 @@
 pub mod arbre;
 pub mod branche;
 pub mod calcul;
+pub mod francais_type;
 pub mod langue;
 pub mod lecture;
 pub mod mots;

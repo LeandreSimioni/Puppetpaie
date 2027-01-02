@@ -77,8 +77,7 @@ Il se tire de l'**article complet**, notes de date comprises, jamais d'un extrai
 6. **quand rien n'est dû, pourquoi** : la condition elle-même le dit.
 
 Le module refuse celui à qui il manque son texte, sa date ou un type. Il ne voit pas un cas oublié ni un extrait : cela se relit, l'article
-en face. **Des SI et des ALORS avec les mots de la loi dedans ne sont pas du français typé** : c'est ce que le compilateur sort encore
-aujourd'hui, du français vulgaire mis en ordre.
+en face. **Des SI et des ALORS avec les mots de la loi dedans ne sont pas du français typé** : c'est du français vulgaire mis en ordre.
 
 **Ce qui manque au format se trouve en déroulant un article entier, jamais de tête** : les dates, le texte et les fractions n'y sont
 entrés qu'au premier article complet.
@@ -163,7 +162,55 @@ décision, que Léandre signe.
    changées et gagnées se relisent une à une** : « lue » ne veut pas dire juste. Une seule phrase devenue fausse, et le lien se corrige ou s'enlève.
 6. On note ce qui reste, et on passe à la règle suivante.
 
-Le nombre de phrases lues n'est pas le but : on ne cherche pas à le faire monter, on cherche à ne plus lire de travers.
+**On ne change jamais le compilateur pour qu'un article passe** (Léandre, 02/01/2027 : « C'est jamais pour résoudre un article qu'on change le
+compilateur »). Un article qu'il ne lit pas montre un besoin, et c'est ce besoin qu'on traite. L'ordre compte, et il ne s'inverse pas :
+
+1. **Avant de rien écrire, la question** : « Qu'est-ce que cet article me donne à besoin pour améliorer la structure générale ? » La réponse parle de la
+   langue de tous les textes, pas de l'article. Si elle ne parle que de lui, on s'arrête : nous écrivons son français typé nous-mêmes.
+2. **Toujours avant d'écrire, l'ampleur** : combien de phrases du groupe de contrôle butent sur ce même besoin. C'est elle qui décide de ce qu'on fait
+   d'abord.
+3. **La modification**, faite pour toutes ces phrases.
+4. **Le compte**, sur le même groupe de contrôle, avant et après, ajout par ajout. S'il ne s'ajoute que l'article dont on est parti, la modification est
+   manquée et s'enlève. « Soit ça sert à tout le monde, soit on ne fait pas. »
+
+**Le groupe de contrôle** est tiré au hasard dans tous les textes déposés, sans l'article dont on est parti, et se compte par curseurs, de l'original au
+français typé :
+
+| Curseur | Où il doit être |
+|---|---|
+| le numéro de l'article, le lien, le titre du texte, ses dates | 100 % : ils se recopient |
+| les articles que le texte cite (`RENVOIE`) | 100 % : sans eux, aucune référence ne tient |
+| les phrases, leurs conditions et leurs calculs | le plus possible, modèle après modèle |
+
+Ce compte juge une modification ; il n'est pas le but. On ne cherche pas à le faire monter, on cherche à ne plus lire de travers.
+
+## Ce que le compilateur doit rendre : notre français typé, et rien d'autre
+
+Léandre, 02/01/2027 : « que le français typé corresponde à l'article et que le compilateur puisse sortir le maximum d'informations pour qu'on puisse
+ensuite construire, grâce au module équivalence, un Rust ». On lui donne **un article entier**, tel que le fichier officiel le porte ; il rend un français
+typé **dans le format exact du module**, celui que nous écrivons à la main. Il n'y a pas deux formats, ni d'étape entre les deux : c'est le
+compilateur lui-même qui va jusqu'au français typé.
+
+**Quand il n'y arrive pas, ce n'est pas grave : on l'écrit nous-mêmes**, et ce français typé lui sert ensuite de modèle. Léandre, 02/01/2027 : « petit à
+petit, on va l'améliorer, modèle après modèle », « il y aura de moins en moins de non traduits ».
+
+**On ne touche alors ni au module, ni aux règles déjà branchées : seulement au compilateur.**
+
+| Ligne | Où il la prend |
+|---|---|
+| `SELON`, `LIEN` | le fichier officiel : il les recopie |
+| `VALABLE` | les dates du fichier ; la phrase, quand le texte raisonne par année ou par jour de versement |
+| `RENVOIE` | la phrase : « visée à l'article 231 », et ce qui s'y rapporte |
+| `QUI` | la phrase : ceux que le texte nomme |
+| `EST`, `POUR CHAQUE`, `AVANT LE CALCUL SUIVANT` | la phrase, et elle seule |
+| `IL FAUT` | se déduit du calcul |
+| `SI`, `ALORS`, `SINON`, `TOUJOURS` | la phrase ; chaque nom y est celui d'un type (`equivalence/mots.json`) |
+
+- **Ce qu'il ne sait pas dire, il le signale à sa place, par une ligne « À COMPLÉTER »** : une phrase qu'il ne lit pas, un nom sans type, un cas dont le
+  texte ne parle pas. Il ne l'invente jamais, et le module refuse un français typé où il en reste.
+- **Ce qu'il a lu sans lui donner d'effet se dit à côté**, pour être relu.
+- **Nos français typés servent de modèle** : on lui donne le même article, et l'on regarde ligne par ligne s'il retrouve la même chose. Un écart se
+  regarde dans le texte avant de se corriger dans le compilateur.
 
 ## Ce qui sort se branche à la place de la formule
 

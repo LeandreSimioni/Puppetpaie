@@ -14,7 +14,7 @@
   {"fait": "renvoi", "dit": ["le [nombre N] °", "[nombre N] °", "[texte N]", "le [texte N]", "un [texte N]", "le présent [texte N]", "le même [texte N]", "ce même [texte N]", "ledit [texte N]", "le [texte N] précité"], "donne": "N"},
   {"fait": "renvoi", "dit": ["ce [texte N]"], "donne": "N", "penche": -2},
   {"fait": "renvoi", "dit": ["le présent [code N]"], "donne": "N"},
-  {"fait": "renvoi", "dit": ["le [texte N] [numéro M]", "le [partie-de-texte N] [nombre M]", "le [texte N] [nombre M]", "[texte N] n ° [renvoi M]", "le [texte N] n ° [renvoi M]"], "donne": "avec(N, M)"},
+  {"fait": "renvoi", "dit": ["le [texte N] [numéro M]", "le [partie-de-texte N] [nombre M]", "le [partie-de-texte N] [numéro M]", "le [partie-de-texte N] [numéro M] er", "le [texte N] [numéro M] er", "le [texte N] [nombre M]", "[texte N] n ° [renvoi M]", "le [texte N] n ° [renvoi M]"], "donne": "avec(N, M)"},
   {"fait": "renvoi", "dit": ["[renvoi A] de [date B]"], "donne": "de(A, B)"},
   {"fait": "renvoi", "dit": ["[renvoi A] et [renvoi B]", "[renvoi A] et à [renvoi B]", "[renvoi A] ou à [renvoi B]", "[renvoi A], de [renvoi B]", "[renvoi A] ou de [renvoi B]"], "donne": "liste(A, B)"},
   {"fait": "modalité", "dit": ["selon les modalités [mention R]", "selon de les modalités [mention R]", "dans les limites [mention R]", "dans le délai [mention R]", "dans les conditions [participial R]", "selon les modalités [participial R]", "dans de les conditions [participial R]", "selon de les modalités [participial R]"], "donne": "R"},

@@ -13,5 +13,7 @@ publish = false
 serde = { workspace = true }
 serde_json = { workspace = true }
 rust_decimal = { workspace = true }
+# Les articles officiels, tels que leurs fichiers les portent.
+officiel = { path = "../officiel" }
 # Les jours du calendrier.
 socle = { path = "../socle" }

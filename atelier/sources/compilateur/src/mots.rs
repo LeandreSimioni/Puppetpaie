@@ -15,6 +15,33 @@ pub fn duree(mot: &str) -> Option<(&'static str, u8)> {
     }
 }
 
+/// Le rang d'un article insere : « 239 quater D », « 182 A bis ».
+const RANGS: [&str; 9] = ["bis", "ter", "quater", "quinquies", "sexies", "septies", "octies", "nonies", "decies"];
+
+/// Combien de signes fait le rang qui suit un numero : « quater », « quater D », « A bis ».
+fn rang(suite: &str) -> usize {
+    let mut longueur = 0;
+    let mut un_rang = false;
+    for m in suite.split_inclusive([' ', '\u{a0}']).skip(1).take(3) {
+        let mot = m.trim_end().trim_end_matches([',', '.', ';', ')']);
+        let lettre = mot.len() == 1 && mot.chars().all(|c| c.is_ascii_uppercase());
+        if !lettre && !RANGS.contains(&mot) || un_rang && !lettre {
+            break;
+        }
+        un_rang |= !lettre;
+        longueur += 1 + mot.chars().count();
+        if mot.len() < m.trim_end().len() {
+            break;
+        }
+    }
+    if un_rang { longueur } else { 0 }
+}
+
+/// Un mot qui dit l'annee : « une année », « son montant annuel ».
+pub(crate) fn annee(mot: &str) -> bool {
+    ["année", "annuel", "annuellement"].contains(&mot)
+}
+
 /// Un morceau de la phrase, et sa place dans elle (en octets).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Morceau {
@@ -61,6 +88,7 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
             if apres.len() < suite.len() && apres.starts_with(|d: char| d.is_ascii_digit()) {
                 i += suite.chars().count() - apres.chars().count() + chiffres;
                 let numero: String = apres.chars().take(chiffres).collect();
+                i += rang(&t[i..].iter().map(|(_, d)| *d).collect::<String>());
                 dits.push(Morceau { mot: format!("{}.{}", c, numero.trim_end_matches('-')), debut: place(depart), fin: place(i) });
                 continue;
             }
@@ -77,6 +105,7 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
                     _ => break,
                 }
             }
+            i += rang(&t[i..].iter().map(|(_, d)| *d).collect::<String>());
         } else if c.is_alphabetic() {
             while t.get(i).is_some_and(|(_, d)| d.is_alphanumeric() || *d == '-') {
                 i += 1;
@@ -96,6 +125,11 @@ pub fn decoupe(phrase: &str) -> Vec<Morceau> {
             if let Some(si) = dits.last_mut().filter(|m| m.mot == "se" && phrase[m.debut..m.fin].ends_with(['\'', '’'])) {
                 si.mot = "si".to_string();
             }
+        }
+        // « livre Ier » : le numero, puis ce qui en fait un rang.
+        if let Some(chiffre) = ecrit.strip_suffix("er").filter(|c| !c.is_empty() && c.chars().all(|c| "ivx".contains(c)) && phrase[debut..fin].starts_with(|c: char| c.is_uppercase())) {
+            dits.extend([chiffre, "er"].map(|m| Morceau { mot: m.to_string(), debut, fin }));
+            continue;
         }
         match CONTRACTIONS.iter().find(|(e, _)| *e == ecrit) {
             Some((_, mots)) => dits.extend(mots.iter().map(|m| Morceau { mot: (*m).to_string(), debut, fin })),

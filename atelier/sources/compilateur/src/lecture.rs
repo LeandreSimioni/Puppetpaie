@@ -101,6 +101,55 @@ impl<'a> Table<'a> {
         Table { langue, phrase, morceaux, debuts: bouts.clone(), bouts, cases: vec![vec![Case::new(); n + 1]; n], ou_dits, liens, noms: (0..n).map(noms_de).collect(), participes: (0..n).map(participe_de).collect() }
     }
 
+    fn pleine(langue: &'a Langue, phrase: &'a str, morceaux: &'a [Morceau]) -> Table<'a> {
+        let mut table = Table::neuve(langue, phrase, morceaux);
+        table.remplit();
+        table
+    }
+
+    /// LES TEXTES QUE LA PHRASE NOMME, et pour quoi : « la taxe sur les salaires visee a l'article 231 » renvoie « a l'article 231 pour :
+    /// taxe sur les salaires ». Une partie de son propre texte (« au premier alinea ») n'en est pas un autre.
+    fn renvois(&self) -> Vec<String> {
+        let n = self.morceaux.len();
+        let un_texte = |i: usize, j: usize| (i..j).any(|k| self.cases[k][k + 1].keys().any(|nature| [NUMERO, TEXTE, CODE].contains(&nature.as_str())) && !self.est_une_partie(k)) && !(i - 1..j).any(|k| self.morceaux[k].mot == PRESENT);
+        let (mut i, mut out) = (1, Vec::new());
+        while i < n {
+            let Some(j) = (i + 1..=n).rev().find(|j| self.cases[i][*j].contains_key(RENVOI) && un_texte(i, *j)) else {
+                i += 1;
+                continue;
+            };
+            // La preposition part avec le texte : « a l'article », « par le decret ».
+            let ou = self.texte(i - 1, j);
+            out.push(match i.checked_sub(2).and_then(|p| self.ce_qu_il_precise(p)) {
+                Some(nom) => format!("{} pour : {}", ou, nom),
+                None => ou.to_string(),
+            });
+            i = j;
+        }
+        out
+    }
+
+    fn est_une_partie(&self, k: usize) -> bool {
+        self.langue.mots.iter().any(|(facons, m)| m.est.as_deref() == Some(PARTIE) && facons.iter().any(|f| f.len() == 1 && s_ecrit(&m.nature, &f[0], &self.morceaux[k].mot)))
+    }
+
+    /// Le nom auquel se rapporte le participe ecrit en « i », avec ce qui le precise.
+    fn ce_qu_il_precise(&self, i: usize) -> Option<&str> {
+        self.participes[i]?;
+        let mut debut = (0..i).rev().find(|d| self.noms[*d].iter().any(|(x, _, m)| x.len() <= i - d && self.se_rapporte(i, Some(&m.mot), *d, i)))?;
+        // « les conditions et delais » : le participe parle des deux.
+        let avant = |fin: usize| (0..fin).rev().find(|d| self.noms[*d].iter().any(|(x, ..)| x.len() == fin - d));
+        if let Some(premier) = debut.checked_sub(1).filter(|et| self.morceaux[*et].mot == "et").and_then(avant) {
+            debut = premier;
+        }
+        // « les delais qui sont fixes par » : les delais.
+        let qui = i.checked_sub(2).filter(|q| *q > debut && self.morceaux[*q].mot == "qui" && self.ou_dits.get(ETRE).is_some_and(|ou| ou[q + 1]));
+        Some(self.texte(debut, match qui {
+            Some(q) => q,
+            None => i,
+        }))
+    }
+
     fn texte(&self, i: usize, j: usize) -> &str {
         &self.phrase[self.morceaux[i].debut..self.morceaux[j - 1].fin]
     }
@@ -114,7 +163,7 @@ impl<'a> Table<'a> {
         };
         let la = &self.morceaux[i..j];
         if let [seul] = la {
-            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
+            if seul.mot.contains('.') && seul.mot.starts_with(char::is_alphabetic) || seul.mot.chars().all(|c| "ivx".contains(c)) || (seul.mot.contains('-') || seul.mot.matches('.').count() > 1 || seul.mot.contains(' ')) && seul.mot.starts_with(|c: char| c.is_ascii_digit()) {
                 pose(NUMERO, Arbre::Mot(seul.mot.clone(), None));
             }
             if let Ok(n) = seul.mot.replace(',', ".").parse::<Decimal>() {
@@ -382,6 +431,15 @@ pub(crate) const TERME: &str = "terme";
 pub(crate) const NOM: &str = "nom";
 const PARTICIPE: &str = "participe";
 
+/// Les natures d'un texte qu'on nomme, et la sorte d'un morceau de texte (« alinéa »).
+const RENVOI: &str = "renvoi";
+const TEXTE: &str = "texte";
+const CODE: &str = "code";
+const PARTIE: &str = "partie d'un texte";
+/// « le present article » : celui qu'on lit.
+const PRESENT: &str = "présent";
+const ETRE: &str = "être";
+
 /// La nature des mots qui relient sans rien changer.
 pub(crate) const LIAISON: &str = "liaison";
 
@@ -394,11 +452,21 @@ pub const REGLE: &str = "règle";
 /// La nature d'un titre, quand la phrase entiere ne regle rien.
 const INTITULE: &str = "intitulé";
 
+/// Une phrase d'un article : telle qu'elle s'ecrit, ce qu'elle a donne, et les textes qu'elle nomme.
+pub(crate) struct PhraseLue {
+    pub ecrite: String,
+    pub lecture: Result<Lecture, Refus>,
+    pub renvois: Vec<String>,
+}
+
+/// Ce dont les phrases d'avant ont parle, la derniere d'abord : ce que « il », « ce montant » reprennent.
+fn deja_dit<'a>(lues: impl DoubleEndedIterator<Item = &'a Lecture>) -> Vec<&'a Arbre> {
+    lues.rev().flat_map(|l| l.regle.sujet().into_iter().chain([&l.regle])).collect()
+}
+
 impl Langue {
-    fn lit_une_phrase(&self, phrase: &str, morceaux: &[Morceau], avant: &[&Arbre]) -> Result<Lecture, Refus> {
-        let n = morceaux.len();
-        let mut table = Table::neuve(self, phrase, morceaux);
-        table.remplit();
+    fn lit_une_phrase(&self, table: &Table<'_>, avant: &[&Arbre]) -> Result<Lecture, Refus> {
+        let n = table.morceaux.len();
         // Le lien le plus precis l'emporte : « dans la limite de » n'est pas « dans » suivi d'un nom.
         let entieres = |nature: &str| table.cases[0][n].get(nature).into_iter().flatten().filter(|(l, _)| l.regle.sorte() == Some(Sorte::Regle)).collect();
         let mut toutes: Vec<(&Lecture, &Poids)> = entieres(REGLE);
@@ -450,29 +518,59 @@ impl Langue {
         if morceaux.is_empty() || morceaux.iter().any(|m| m.mot.chars().any(char::is_alphabetic) && !self.connait(&m.mot)) {
             return None;
         }
-        let mut table = Table::neuve(self, texte, &morceaux);
-        table.remplit();
+        let table = Table::pleine(self, texte, &morceaux);
         let lues = table.cases[0][morceaux.len()].get(nature)?;
         lues.iter().max_by_key(|(_, d)| **d).map(|(l, _)| l.regle.resolu())
     }
 
     /// Un texte, phrase par phrase : chaque phrase rend sa regle, ou le texte entier se refuse.
     pub fn lit(&self, texte: &str) -> Result<Vec<Lecture>, Refus> {
-        let (morceaux, ecartes) = self.sans_les_mots_de_liaison(self.sans_synonyme(en_ligne(decoupe(texte))));
-        let inconnus: Vec<String> = morceaux.iter().filter(|m| m.mot.chars().any(char::is_alphabetic) && !m.mot.contains('.') && !self.connait(&m.mot)).map(|m| m.mot.clone()).collect();
+        let (morceaux, ecartes) = self.prets(texte);
+        let inconnus = self.inconnus(&morceaux);
         if !inconnus.is_empty() {
             return Err(Refus::MotsInconnus(inconnus));
         }
         let mut lues: Vec<Lecture> = Vec::new();
         for p in morceaux.split(|m| m.mot == ".").filter(|p| !p.is_empty()) {
-            let avant: Vec<&Arbre> = lues.iter().rev().flat_map(|l| l.regle.sujet().into_iter().chain([&l.regle])).collect();
-            let lue = self.lit_une_phrase(texte, p, &avant)?;
+            let lue = self.lit_une_phrase(&Table::pleine(self, texte, p), &deja_dit(lues.iter()))?;
             lues.push(lue);
         }
         if let Some(premiere) = lues.first_mut() {
             premiere.sans_effet.extend(ecartes);
         }
         Ok(lues)
+    }
+
+    /// Un article, phrase par phrase : celle qui ne se lit pas le dit, et n'arrete pas les autres.
+    pub(crate) fn lit_un_article(&self, alineas: &[String]) -> Vec<PhraseLue> {
+        let mut lues: Vec<PhraseLue> = Vec::new();
+        for texte in alineas {
+            let (morceaux, mut ecartes) = self.prets(texte);
+            for p in morceaux.split(|m| m.mot == ".").filter(|p| !p.is_empty()) {
+                let table = Table::pleine(self, texte, p);
+                let inconnus = self.inconnus(p);
+                let lecture = if inconnus.is_empty() {
+                    self.lit_une_phrase(&table, &deja_dit(lues.iter().filter_map(|l| l.lecture.as_ref().ok())))
+                } else {
+                    Err(Refus::MotsInconnus(inconnus))
+                };
+                let lecture = lecture.map(|mut l| {
+                    l.sans_effet.append(&mut ecartes);
+                    l
+                });
+                lues.push(PhraseLue { ecrite: table.texte(0, p.len()).to_string(), lecture, renvois: table.renvois() });
+            }
+        }
+        lues
+    }
+
+    /// Les mots d'un texte, prets a se lire ; et ceux qu'on a mis de cote.
+    fn prets(&self, texte: &str) -> (Vec<Morceau>, Vec<String>) {
+        self.sans_les_mots_de_liaison(self.sans_synonyme(en_ligne(decoupe(texte))))
+    }
+
+    fn inconnus(&self, morceaux: &[Morceau]) -> Vec<String> {
+        morceaux.iter().filter(|m| m.mot.chars().any(char::is_alphabetic) && !m.mot.contains('.') && !self.connait(&m.mot)).map(|m| m.mot.clone()).collect()
     }
 
     /// Chaque synonyme, dit par le mot qu'il remplace ; le plus long d'abord.
@@ -548,6 +646,6 @@ impl Langue {
     }
 
     fn connait(&self, morceau: &str) -> bool {
-        morceau.chars().all(|c| "ivx".contains(c)) || self.mots.iter().any(|(facons, m)| facons.iter().flatten().any(|f| s_ecrit(&m.nature, f, morceau)))
+        morceau.chars().all(|c| "ivx".contains(c)) || morceau.starts_with(|c: char| c.is_ascii_digit()) || self.mots.iter().any(|(facons, m)| facons.iter().flatten().any(|f| s_ecrit(&m.nature, f, morceau)))
     }
 }

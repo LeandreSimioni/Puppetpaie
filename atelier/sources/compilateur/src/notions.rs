@@ -23,11 +23,11 @@ pub struct Designation {
 }
 
 /// Le mot au coeur de ce qui est nomme, ou de ce qu'un nombre compte : « le nombre de cachets ».
-fn coeur(nom: &Arbre) -> Option<&str> {
+pub(crate) fn coeur(nom: &Arbre) -> Option<&str> {
     nom.compte().or_else(|| nom.coeur())
 }
 
-fn mots(nom: &Arbre) -> Vec<String> {
+pub(crate) fn mots(nom: &Arbre) -> Vec<String> {
     let mut mots: Vec<String> = nom.to_string().replace(['[', ']'], "").split(' ').map(ToString::to_string).collect();
     mots.sort_unstable();
     mots
