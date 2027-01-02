@@ -1,4 +1,4 @@
-SELON notice du formulaire 2502-SD, année 2025, II, B, 4
+SELON notice du formulaire 2502-SD, année 2025, II, C, 4
 LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt
 VALABLE pour année de la taxe : 2025
 RENVOIE à l'article 1679 A du code général des impôts pour : qui y a droit

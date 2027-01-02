@@ -90,7 +90,7 @@ traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVA
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
 brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
 
-**Ce qu'est un montant pour un texte se dit aussi en français typé** : « décote EST calcul de report (II, B, 3 : case K) », avec l'endroit qui le dit.
+**Ce qu'est un montant pour un texte se dit aussi en français typé** : « décote EST calcul de report (II, C, 3 : Décote, case K) », avec l'endroit qui le dit.
 Les français typés sont dans `sources/equivalence/regles/`, un fichier par règle. Le module en sort tout le Rust, les types compris : rien ne s'en écrit à
 la main. Un morceau qui manque en Rust veut dire que le français typé n'est pas fini : on retourne au texte.
 
