@@ -1446,6 +1446,8 @@ lisent au-dessus du type, dans le code.
 | le nom en français de chaque type du logiciel, et ce qu'il désigne | `equivalence::Mots`, `Sorte` | `sources/equivalence/src/mots.rs` |
 | ce qu'une formule rend, et ce qu'on peut en faire : calculée, réglée avant le calcul suivant, réglée | `Rendue`, `Calculee`, `AvantLeCalculSuivant`, `Reglee` | `sources/socle/src/grandeurs/formule.rs` |
 | un montant qu'un texte doit encore régler | `Calcule` | `sources/socle/src/grandeurs/formule.rs` |
+| un texte dont la date a été regardée, qui peut rendre une somme | `TexteApplique` | `sources/socle/src/grandeurs/formule.rs` |
+| une règle qui n'est plus à jour et s'applique encore ; ce que les formules ont à dire à la personne | `Perimee`, `Avertissements` | `sources/socle/src/grandeurs/formule.rs` |
 | ce que les textes rangent sous un seul nom (un calcul intermédiaire, un montant net de l'impôt dû) | `EstUn`, `LUnDe` | `sources/socle/src/grandeurs/formule.rs` |
 | ce qu'un nom de phrase désigne dans la paie, et une façon de le dire | `compilateur::notions::Designation`, `Facon` | `sources/compilateur/src/notions.rs` |
 | une règle branchée : ce qu'un endroit de la paie lui donne, ce qu'elle rend | `compilateur::branche::Branchee`, `Donne` | `sources/compilateur/src/branche.rs` |

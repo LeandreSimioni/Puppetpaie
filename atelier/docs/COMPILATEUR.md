@@ -89,6 +89,10 @@ français typé. La notice dit 2025, et reste à 2025 : qu'elle continue de valo
 traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVANT » : une somme calculée n'entre dans aucun autre calcul tant que ce
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
 brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
+
+**Une décision de l'éditeur entre comme un texte, par son français typé, et n'est écrite nulle part ailleurs.** La D18 devient la fonction
+`regle_a_appliquer`, que toute règle datée consulte : sans elle, la règle ne rend rien. Les versions d'une règle se suivent dans un même fichier,
+la plus ancienne d'abord : c'est ainsi que l'on sait s'il y en a une suivante. Et aucune somme ne se prend sans recevoir les avertissements.
 **Un doute sur le sens se règle ici, avant l'équivalence** : elle transcrit tout, le faux comme le juste.
 
 ### L'ordre du travail : une règle à la fois

@@ -17,17 +17,43 @@ pub struct TexteDUneFormule {
     pub lien: &'static str,
     pub depuis: Option<Jour>,
     pub jusque: Option<Jour>,
-    pub notes: Vec<Note>,
+    pub renvois: Vec<&'static str>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Note {
-    SigneLe(Jour),
-    Renvoi(&'static str),
+/// UN TEXTE QU'ON APPLIQUE : sa date a ete regardee. Lui seul rend une somme.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TexteApplique {
+    texte: TexteDUneFormule,
+    /// Quand il continue de valoir au-dela du dernier jour qu'il dit.
+    perimee: Option<Perimee>,
+}
+
+/// Une regle qui n'est plus a jour et qui s'applique encore.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Perimee {
+    pub nom: &'static str,
+    pub lien: &'static str,
+    pub depuis: Jour,
+    /// Le nom et le lien du texte qui la fait continuer.
+    pub selon: (&'static str, &'static str),
+}
+
+/// Ce que les formules ont a dire a la personne : aucune somme ne se prend sans lui.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Avertissements(Vec<Perimee>);
+
+impl Avertissements {
+    pub fn tous(&self) -> &[Perimee] {
+        &self.0
+    }
+
+    fn ajoute(&mut self, t: &TexteApplique) {
+        self.0.extend(t.perimee.clone().filter(|p| !self.0.contains(p)));
+    }
 }
 
 pub fn selon(nom: &'static str, lien: &'static str) -> TexteDUneFormule {
-    TexteDUneFormule { nom, lien, depuis: None, jusque: None, notes: Vec::new() }
+    TexteDUneFormule { nom, lien, depuis: None, jusque: None, renvois: Vec::new() }
 }
 
 impl TexteDUneFormule {
@@ -44,25 +70,34 @@ impl TexteDUneFormule {
         TexteDUneFormule { depuis: Some(Jour { an: an as i32, mois: 1, jour: 1 }), jusque: Some(Jour { an: an as i32, mois: 12, jour: 31 }), ..self }
     }
 
-    fn note(mut self, n: Note) -> Self {
-        self.notes.push(n);
+    /// Une decision : le jour de sa signature.
+    pub fn signe_le(self, j: &'static str) -> TexteApplique {
+        TexteApplique { texte: self.a_partir_du(j), perimee: None }
+    }
+
+    pub fn renvoie(mut self, ou: &'static str) -> Self {
+        self.renvois.push(ou);
         self
     }
 
-    pub fn signe_le(self, j: &'static str) -> Self {
-        self.note(Note::SigneLe(jour(j)))
+    /// Lui, si `regle` dit de l'appliquer ce jour-la ; sinon lui encore, qui ne s'applique pas.
+    pub fn a_sa_date(self, quand: impl QuandVaut, suivante: RegleSuivanteDansLeLogiciel, regle: fn(RegleValableCeJour, RegleFinieAvantCeJour, RegleSuivanteDansLeLogiciel) -> Rendue<RegleAAppliquer>) -> Result<TexteApplique, TexteApplique> {
+        let jour = quand.jour();
+        let finie = self.jusque.filter(|f| *f < jour);
+        let valable = self.depuis.is_none_or(|d| d <= jour) && finie.is_none();
+        let choix = regle(RegleValableCeJour(valable), RegleFinieAvantCeJour(finie.is_some()), suivante);
+        let decision = (choix.selon.texte.nom, choix.selon.texte.lien);
+        let perimee = finie.map(|depuis| Perimee { nom: self.nom, lien: self.lien, depuis, selon: decision });
+        let applique = |perimee| TexteApplique { texte: self, perimee };
+        match choix.choix() {
+            Some(RegleAAppliquer::CelleCi) => Ok(applique(None)),
+            Some(RegleAAppliquer::CelleCiPerimee) => Ok(applique(perimee)),
+            Some(RegleAAppliquer::LaSuivante) | None => Err(applique(None)),
+        }
     }
+}
 
-    pub fn renvoie(self, ou: &'static str) -> Self {
-        self.note(Note::Renvoi(ou))
-    }
-
-    /// Vaut-il ce jour-la ?
-    pub fn est_valable(&self, quand: impl QuandVaut) -> bool {
-        let j = quand.jour();
-        self.depuis.is_none_or(|d| d <= j) && self.jusque.is_none_or(|f| j <= f)
-    }
-
+impl TexteApplique {
     fn rend<T, E>(self, resultat: Resultat<T>) -> Rendue<T, E> {
         Rendue { selon: self, resultat, etat: PhantomData }
     }
@@ -107,7 +142,7 @@ impl QuandVaut for Jour {
 /// CE QU'UNE FORMULE REND. Son etat dit ce qu'on peut en faire : calculee, elle n'entre dans aucun autre calcul.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Rendue<T, E = Calculee> {
-    selon: TexteDUneFormule,
+    selon: TexteApplique,
     resultat: Resultat<T>,
     etat: PhantomData<E>,
 }
@@ -164,30 +199,35 @@ impl<T: Copy> Rendue<T> {
 
 impl<T: Somme> Rendue<T> {
     /// Elle, a regler par un texte.
-    pub fn a_regler(&self) -> R<Calcule<T>> {
-        self.du().map(Calcule::par_la_paie)
+    pub fn a_regler(&self, dits: &mut Avertissements) -> R<Calcule<T>> {
+        self.prise(dits).map(Calcule::par_la_paie)
     }
 }
 
 impl<T: Somme> Rendue<T, AvantLeCalculSuivant> {
-    pub fn pour_le_calcul_suivant(&self) -> R<T> {
-        self.du().map(|m| T::dit(m, Cle(())))
+    pub fn pour_le_calcul_suivant(&self, dits: &mut Avertissements) -> R<T> {
+        self.prise(dits).map(|m| T::dit(m, Cle(())))
     }
 }
 
 impl<T: Somme> Rendue<T, Reglee> {
     /// Ce qui est du.
-    pub fn montant(&self) -> R<Montant> {
-        self.du()
+    pub fn montant(&self, dits: &mut Avertissements) -> R<Montant> {
+        self.prise(dits)
     }
 }
 
 impl<T: Somme, E> Rendue<T, E> {
+    fn prise(&self, dits: &mut Avertissements) -> R<Montant> {
+        dits.ajoute(&self.selon);
+        self.du()
+    }
+
     fn du(&self) -> R<Montant> {
         match &self.resultat {
             Resultat::Vaut { valeur, .. } | Resultat::Choisi(valeur) => Ok(valeur.montant()),
             Resultat::RienNEstDu(_) | Resultat::Aucun(_) => Ok(Montant::ZERO),
-            Resultat::HorsDeSaDate => Err(crate::refus!("{} : le logiciel n'a pas le texte qui valait à cette date ({}).", T::NOM, self.selon.nom)),
+            Resultat::HorsDeSaDate => Err(crate::refus!("{} : le logiciel n'a pas le texte qui valait à cette date ({}).", T::NOM, self.selon.texte.nom)),
         }
     }
 
@@ -200,7 +240,7 @@ impl<T: Somme, E> Rendue<T, E> {
             Resultat::Vaut { calcul, .. } if *calcul != du => format!("{} = {}", calcul, du),
             Resultat::Vaut { .. } | Resultat::Choisi(_) | Resultat::HorsDeSaDate => du,
         };
-        Ok(format!("{} : {} ({})", T::NOM, dit, self.selon.nom))
+        Ok(format!("{} : {} ({})", T::NOM, dit, self.selon.texte.nom))
     }
 }
 

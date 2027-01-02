@@ -7,7 +7,10 @@ use syn::{BinOp, Expr, Lit, Pat, Stmt};
 
 type Lu<T> = Result<T, String>;
 
-const CE_QU_ELLE_PREND: &str = "use socle::grandeurs::formule::*;";
+const CE_QU_ELLE_PREND: &str = "use socle::grandeurs::formule::*;\n";
+
+/// La decision de l'editeur sur la date d'une regle : toute regle datee la consulte.
+const SUR_SA_DATE: &str = "use super::regle_a_appliquer;\n";
 
 /// Le jour qu'on lui donne, quand son texte ne dit pas lequel il regarde.
 const CE_JOUR: (&str, &str) = ("ce_jour", "Jour");
@@ -25,8 +28,18 @@ fn du_au(depuis: &str, jusque: &Option<String>) -> String {
 }
 
 impl Mots {
-    /// Cette formule, en Rust.
-    pub fn en_rust(&self, f: &Formule) -> Lu<String> {
+    /// Cette regle, en Rust : la premiere version est la seule qu'on appelle, chacune passe a la suivante.
+    pub fn en_rust(&self, regle: &[Formule]) -> Lu<String> {
+        let Some(premiere) = regle.first() else { return Err("une règle a au moins une version".to_string()) };
+        let datee = |f: &Formule| !matches!(f.validite, Validite::Signee(_));
+        if regle.iter().any(|f| f.rend != premiere.rend || f.recoit != premiere.recoit || (regle.len() > 1 && !datee(f))) {
+            return Err("les versions d'une règle rendent et reçoivent la même chose, et chacune dit quand elle vaut".to_string());
+        }
+        let versions = regle.iter().enumerate().map(|(i, f)| self.une_en_rust(f, i, regle.len())).collect::<Lu<Vec<_>>>()?;
+        Ok(format!("{}{}\n{}", CE_QU_ELLE_PREND, if datee(premiere) { SUR_SA_DATE } else { "" }, versions.join("\n")))
+    }
+
+    fn une_en_rust(&self, f: &Formule, rang: usize, versions: usize) -> Lu<String> {
         // Le jour ou l'annee que son texte regarde ; une decision signee n'en regarde pas.
         let (regarde, valable) = match &f.validite {
             Validite::Jours { jour: Some(j), depuis, jusque } => (Some((variable_de(j), j.as_str())), du_au(depuis, jusque)),
@@ -63,9 +76,13 @@ impl Mots {
         } else {
             return Err("« POUR CHAQUE » et « AVANT LE CALCUL SUIVANT » vont avec « chacun »".to_string());
         };
-        let mut s = format!("{}\n\npub fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", CE_QU_ELLE_PREND, variable_de(&f.rend), generiques, recoit.join(", "), rendue, f.selon, f.lien, valable, renvois);
+        let nom = |rang: usize| if rang == 0 { variable_de(&f.rend) } else { format!("{}_{}", variable_de(&f.rend), rang + 1) };
+        let suit = rang + 1 < versions;
+        let mut s = format!("{}fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", if rang == 0 { "pub " } else { "" }, nom(rang), generiques, recoit.join(", "), rendue, f.selon, f.lien, renvois, valable);
         if let Some((v, _)) = &regarde {
-            s += &format!("    if !selon.est_valable({}) {{\n        return selon.hors_de_sa_date();\n    }}\n", v);
+            let donne: Vec<String> = std::iter::once(v.clone()).chain(f.recoit.iter().map(|t| variable_de(t))).collect();
+            let sinon = if suit { format!("Err(_) => return {}({})", nom(rang + 1), donne.join(", ")) } else { "Err(selon) => return selon.hors_de_sa_date()".to_string() };
+            s += &format!("    let selon = match selon.a_sa_date({}, RegleSuivanteDansLeLogiciel({}), regle_a_appliquer) {{\n        Ok(selon) => selon,\n        {},\n    }};\n", v, suit, sinon);
         }
         for p in &f.pas {
             s += &match p {
@@ -110,19 +127,24 @@ impl Mots {
         Ok(if le_sien < rang { format!("({})", dit) } else { dit })
     }
 
-    /// La formule que cette fonction ecrit.
-    pub fn du_rust(&self, texte: &str) -> Lu<Formule> {
+    /// La regle que ces fonctions ecrivent.
+    pub fn du_rust(&self, texte: &str) -> Lu<Vec<Formule>> {
         let lu = |t: &str| syn::parse_str::<syn::File>(t).map_err(|e| format!("ce n'est pas du Rust : {}", e));
         let fichier = lu(texte)?;
-        let [syn::Item::Use(_), syn::Item::Fn(f)] = &fichier.items[..] else { return Err("un fichier porte une formule, et une seule".to_string()) };
-        let formule = self.formule_du_rust(f)?;
-        let ici = self.en_rust(&formule)?;
+        let versions = fichier.items.iter().filter_map(|i| match i {
+            syn::Item::Use(_) => None,
+            syn::Item::Fn(f) => Some(self.formule_du_rust(f)),
+            autre => Some(Err(pas_d_ici(autre))),
+        });
+        let regle = versions.collect::<Lu<Vec<_>>>()?;
+        let ici = self.en_rust(&regle)?;
         let sans_son_titre = syn::File { attrs: Vec::new(), ..fichier.clone() };
-        if lu(&ici)?.to_token_stream().to_string() == sans_son_titre.to_token_stream().to_string() { Ok(formule) } else { Err(format!("cette formule s'écrit :\n{}", ici)) }
+        if lu(&ici)?.to_token_stream().to_string() == sans_son_titre.to_token_stream().to_string() { Ok(regle) } else { Err(format!("cette règle s'écrit :\n{}", ici)) }
     }
 
     fn formule_du_rust(&self, f: &syn::ItemFn) -> Lu<Formule> {
-        let rend = self.de_la_variable(&f.sig.ident.to_string())?.rust.clone();
+        let nom = f.sig.ident.to_string();
+        let rend = self.de_la_variable(nom.trim_end_matches(|c: char| c == '_' || c.is_ascii_digit()))?.rust.clone();
         let recoit = f.sig.inputs.iter().map(|a| match a {
             syn::FnArg::Typed(t) if dit(&t.pat) == CE_JOUR.0 => Ok(CE_JOUR.1.to_string()),
             syn::FnArg::Typed(t) => self.de_la_variable(&dit(&t.pat)).map(|m| m.rust.clone()),
@@ -141,10 +163,11 @@ impl Mots {
         let Expr::Call(c) = ici else { return Err(pas_d_ici(ici)) };
         let Ok([selon, lien]) = <[String; 2]>::try_from(c.args.iter().map(chaine).collect::<Lu<Vec<_>>>()?) else { return Err(pas_d_ici(c)) };
         let avant = match avant.split_first() {
-            Some((Stmt::Expr(Expr::If(date), _), suite)) if dit(&date.cond).starts_with("!selon.est_valable(") => suite,
+            Some((Stmt::Local(date), suite)) if dit(&date.pat) == "selon" => suite,
             _ => avant,
         };
         let mut appels = appels.into_iter().peekable();
+        let renvois = std::iter::from_fn(|| appels.next_if(|(a, _)| a == "renvoie").map(|(_, ou)| ou)).collect();
         let validite = match appels.next() {
             Some((a, depuis)) if a == "a_partir_du" && !recoit.is_empty() => {
                 let jour = Some(recoit.remove(0)).filter(|j| j != CE_JOUR.1);
@@ -154,7 +177,9 @@ impl Mots {
             Some((a, jour)) if a == "signe_le" => Validite::Signee(jour),
             _ => return Err("une formule dit quand son texte vaut".to_string()),
         };
-        let renvois = appels.map(|(a, dit)| if a == "renvoie" { Ok(dit) } else { Err(format!("« {} » ne se dit pas d'un texte", a)) }).collect::<Lu<Vec<_>>>()?;
+        if let Some((a, _)) = appels.next() {
+            return Err(format!("« {} » ne se dit pas d'un texte", a));
+        }
         let vise = f.sig.generics.type_params().flat_map(|p| &p.bounds).map(|b| {
             let b = dit(b);
             let noms = b.strip_prefix("EstUn<").and_then(|n| n.strip_suffix('>')).or_else(|| b.strip_prefix("LUnDe<(").and_then(|n| n.split_once(')')).map(|(n, _)| n));

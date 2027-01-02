@@ -35,8 +35,12 @@ fn unite_ecrite(n: &str, unite: &str) -> Result<String, String> {
 }
 
 impl Mots {
-    /// Cette formule, en francais type.
-    pub fn en_francais(&self, f: &Formule) -> Result<String, String> {
+    /// Cette regle, en francais type : ses versions, la plus ancienne d'abord.
+    pub fn en_francais(&self, regle: &[Formule]) -> Result<String, String> {
+        Ok(regle.iter().map(|f| self.une_en_francais(f)).collect::<Result<Vec<_>, _>>()?.join("\n"))
+    }
+
+    fn une_en_francais(&self, f: &Formule) -> Result<String, String> {
         let nom = |t: &String| self.du_type(t).map(|m| m.francais.as_str());
         let recoit = f.recoit.iter().map(nom).collect::<Result<Vec<_>, _>>()?;
         let valable = match &f.validite {
@@ -108,17 +112,28 @@ impl Mots {
         Ok(if le_sien < rang { format!("({})", dit) } else { dit })
     }
 
-    /// La formule que ce francais type ecrit.
-    pub fn du_francais(&self, texte: &str) -> Result<Formule, String> {
+    /// La regle que ce francais type ecrit : chaque « SELON » en ouvre une version.
+    pub fn du_francais(&self, texte: &str) -> Result<Vec<Formule>, String> {
         let range = |t: &str| t.split_whitespace().collect::<Vec<_>>().join(" ");
         let lignes: Vec<String> = texte.lines().map(range).filter(|l| !l.is_empty()).collect();
+        let mut versions: Vec<Vec<String>> = Vec::new();
+        for l in lignes {
+            match versions.last_mut() {
+                Some(v) if !l.starts_with("SELON ") => v.push(l),
+                _ => versions.push(vec![l]),
+            }
+        }
+        let regle = versions.iter().map(|v| self.une_du_francais(v)).collect::<Result<Vec<_>, _>>()?;
+        let ici = self.en_francais(&regle)?;
+        if range(&ici) == range(texte) { Ok(regle) } else { Err(format!("cette règle s'écrit :\n{}", ici)) }
+    }
+
+    fn une_du_francais(&self, lignes: &[String]) -> Result<Formule, String> {
         let debut = lignes.iter().position(|l| l.contains(" IL FAUT ")).ok_or("il manque « IL FAUT »")?;
         let (tete, suite) = lignes.split_at(debut);
         let suite = suite.join(" ");
         let mut l = Lecteur { mots: self, reste: &suite };
-        let f = l.formule(tete).map_err(|e| format!("{}, à « {} »", e, l.reste.chars().take(60).collect::<String>()))?;
-        let ici = self.en_francais(&f)?;
-        if range(&ici) == range(texte) { Ok(f) } else { Err(format!("cette formule s'écrit :\n{}", ici)) }
+        l.formule(tete).map_err(|e| format!("{}, à « {} »", e, l.reste.chars().take(60).collect::<String>()))
     }
 }
 
