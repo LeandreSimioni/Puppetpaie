@@ -123,7 +123,10 @@ décision, que Léandre signe.
 
 ### L'ordre du travail : une règle à la fois
 
-1. Le texte de loi, son français typé et son Rust se posent côte à côte.
+1. **Le français typé, et lui seul, jusqu'au bout.** Il est fini quand il est **fidèle** (chaque ligne est dite par le texte qu'elle nomme), **complet** (chaque
+   phrase du texte y est, et le calcul va d'un bout à l'autre) et **utilisable** (il ne demande que ce que la paie sait, et rien n'y reste à choisir). Ce
+   qu'un texte tranche ne se demande pas à Léandre et n'arrête pas le travail : on relit, on corrige, on finit.
+   Puis le texte de loi, le français typé et son Rust se posent côte à côte.
 2. Le français typé ou le Rust s'améliorent, jusqu'à être propres, équivalents et fidèles à l'article. **Le compilateur ne se touche pas.**
 3. La fonction se branche à sa place unique, et l'ancienne formule disparaît.
 4. Alors seulement : qu'apprend cette règle pour traduire **en général** ? Jamais pour elle, qui a déjà son français typé. Si rien ne
