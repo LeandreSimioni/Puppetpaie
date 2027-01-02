@@ -526,6 +526,7 @@ name = "droit"
 version = "0.1.0"
 dependencies = [
  "compilateur",
+ "equivalence",
  "indexmap",
  "officiel",
  "serde",

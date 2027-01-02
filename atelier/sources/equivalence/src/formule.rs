@@ -73,6 +73,8 @@ pub enum Valeur {
     Multiplie(Box<Valeur>, Box<Valeur>),
     /// Un taux d'une valeur.
     Part(Box<Valeur>, Box<Valeur>),
+    /// Une valeur changee dans la proportion des deux autres : « a × b / c ».
+    Proportion(Box<Valeur>, Box<Valeur>, Box<Valeur>),
     /// « 3/4 » d'une valeur.
     Fraction(String, Box<Valeur>),
     PlusPetit(Box<Valeur>, Box<Valeur>),

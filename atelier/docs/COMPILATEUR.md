@@ -113,7 +113,9 @@ la main. Un morceau qui manque en Rust veut dire que le français typé n'est pa
 la plus ancienne d'abord : c'est ainsi que l'on sait s'il y en a une suivante. Et aucune somme ne se prend sans recevoir les avertissements.
 **Le module écrit aussi l'enchaînement** : une seule fonction par somme à payer, qui appelle les règles dans l'ordre. Ce que chacune demande dit qui
 passe avant, et ce que chaque texte vise dit quel arrondi va où ; une somme qu'aucun texte n'arrondit passe telle quelle. Qui branche donne ce que la paie sait, et reçoit la
-somme, chaque étape avec son texte, et les avertissements. Un texte qui raisonne par année se date par l'année (« au titre d'une année »), pas par son entrée en
+somme, chaque étape avec son texte, et les avertissements. Une version qui demande une somme de plus que les autres ne la fait chercher que si c'est elle qui
+vaut, et une étape dont le calcul ne s'est pas servi ne se dit pas. Les règles de `equivalence/regles` entrent dans le logiciel à la fabrication
+(`droit::regles_typees`). Un texte qui raisonne par année se date par l'année (« au titre d'une année »), pas par son entrée en
 vigueur ; l'année suffit alors, et le module refuse un texte qui change un jour sans dire de quelle année. « Rien n'est dû » arrête le compte ; « il n'y en a pas » le laisse continuer.
 **Quand ce qui sort est confus, on relit d'abord le texte** : il est souvent plus clair que notre typé.
 **On ajoute ce qu'un texte dit, jamais ce qu'on en comprend.** Un morceau qui manque se cherche dans un autre texte, et entre sous le nom de ce texte.
@@ -124,7 +126,8 @@ décision, que Léandre signe.
 ### L'ordre du travail : une règle à la fois
 
 1. **Le français typé, et lui seul, jusqu'au bout.** Il est fini quand il est **fidèle** (chaque ligne est dite par le texte qu'elle nomme), **complet** (chaque
-   phrase du texte y est, et le calcul va d'un bout à l'autre) et **utilisable** (il ne demande que ce que la paie sait, et rien n'y reste à choisir). Ce
+   phrase du texte y est, et le calcul va d'un bout à l'autre) et **utilisable** (il ne demande que ce que la paie sait, et rien n'y reste à choisir).
+   On le vérifie **en partant du texte, phrase par phrase**, et non du typé : une phrase qui change un montant (« est relevé chaque année ») n'est jamais un simple renvoi. Ce
    qu'un texte tranche ne se demande pas à Léandre et n'arrête pas le travail : on relit, on corrige, on finit.
    Puis le texte de loi, le français typé et son Rust se posent côte à côte.
 2. Le français typé ou le Rust s'améliorent, jusqu'à être propres, équivalents et fidèles à l'article. **Le compilateur ne se touche pas.**

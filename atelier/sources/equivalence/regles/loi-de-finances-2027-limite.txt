@@ -1,0 +1,6 @@
+SELON loi n° 2026-1330 du 30 décembre 2026 de finances pour 2027, article 2, I, H, 1°, a
+LIEN https://www.legifrance.gouv.fr/eli/loi/2026/12/30/CPPX2622903L/jo/texte
+VALABLE pour année de la taxe : 2027
+RENVOIE à l'article 197 du code général des impôts, I, 1, pour : barème de l'impôt sur le revenu
+limite supérieure de la première tranche du barème de l'impôt sur le revenu IL FAUT rien d'autre
+TOUJOURS limite supérieure de la première tranche du barème de l'impôt sur le revenu = 11 855 €

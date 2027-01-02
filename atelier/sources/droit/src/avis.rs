@@ -653,6 +653,7 @@ socle::donnee_livree! {
         pub signalement_d_une_fin: TexteDAvis,
         pub estimation_comptable: TexteDAvis,
         pub franchise_de_tva: TexteDAvis,
+        pub liquidation_de_la_taxe_sur_les_salaires: TexteDAvis,
         pub abattement_des_associations: TexteDAvis,
         pub prelevement_a_la_source: TexteDAvis,
         pub reduction_generale: TexteDAvis,

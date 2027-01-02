@@ -19,6 +19,8 @@ indexmap = { workspace = true }
 
 # Les phrases que les donnees designent se prennent dans les textes deposes (`build.rs`).
 [build-dependencies]
+# Le Rust des regles ecrites en francais type.
+equivalence = { path = "../equivalence" }
 compilateur = { path = "../compilateur" }
 socle = { path = "../socle" }
 officiel = { path = "../officiel" }

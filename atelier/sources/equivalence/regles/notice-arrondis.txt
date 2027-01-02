@@ -6,3 +6,11 @@ POUR CHAQUE base imposable, montant net de l'impôt dû
 AVANT LE CALCUL SUIVANT
 chacun IL FAUT lui-même
 TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro
+
+SELON notice du formulaire 2501-SD, année 2026, III, Les arrondis fiscaux
+LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2501-sd-2026-notice.txt
+VALABLE pour année de la taxe : 2026
+POUR CHAQUE base imposable, montant net de l'impôt dû
+AVANT LE CALCUL SUIVANT
+chacun IL FAUT lui-même
+TOUJOURS chacun = arrondi de (lui-même) à l'euro le plus proche, 50 centimes comptant pour un euro

@@ -1,6 +1,6 @@
 //! CE QU'UNE FORMULE ECRIT, ET CE QU'ELLE REND : ses nombres, dans leur unite ; le calcul qu'elle fait, ecrit avec ses valeurs ; son texte.
 
-use super::{Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, Taux};
+use super::{Coefficient, Effectif, Heures, Jours, Montant, NombreDeMois, NonNul, Taux};
 use crate::arrondi::{Arrondi, Unite, Vers};
 pub use crate::date::Jour;
 use crate::echec::{Echec, R};
@@ -52,6 +52,36 @@ pub struct Etape {
     pub nom: &'static str,
     pub dit: String,
     pub selon: (&'static str, &'static str),
+    /// Les sommes dont elle s'est servie ; aucune liste : on ne le sait pas.
+    servie_de: Option<Vec<&'static str>>,
+    perimee: Option<Perimee>,
+    /// Son arrondi n'a rien change.
+    pub sans_effet: bool,
+}
+
+impl Compte {
+    /// Le compte fini : ce qui n'a servi a rien ne se dit pas.
+    fn fini(mut self) -> Compte {
+        let mut servent: Option<Vec<&'static str>> = self.etapes.last().map(|e| vec![e.nom]);
+        let mut gardees = Vec::new();
+        for e in self.etapes.into_iter().rev() {
+            if servent.as_ref().is_none_or(|s| s.contains(&e.nom)) {
+                match (&mut servent, &e.servie_de) {
+                    (Some(s), Some(d)) => s.extend(d),
+                    (s, _) => *s = None,
+                }
+                gardees.push(e);
+            }
+        }
+        gardees.reverse();
+        for p in gardees.iter().filter_map(|e| e.perimee.clone()) {
+            if !self.perimees.contains(&p) {
+                self.perimees.push(p);
+            }
+        }
+        self.etapes = gardees;
+        self
+    }
 }
 
 /// Ce qui arrete un compte.
@@ -65,8 +95,8 @@ pub enum Arret {
 pub fn compte(calcul: impl FnOnce(&mut Compte) -> Result<Montant, Arret>) -> R<(Montant, Compte)> {
     let mut c = Compte::default();
     match calcul(&mut c) {
-        Ok(du) => Ok((du, c)),
-        Err(Arret::RienNEstDu) => Ok((Montant::ZERO, c)),
+        Ok(du) => Ok((du, c.fini())),
+        Err(Arret::RienNEstDu) => Ok((Montant::ZERO, c.fini())),
         Err(Arret::Refus(e)) => Err(e),
     }
 }
@@ -132,7 +162,7 @@ impl TexteApplique {
     }
 
     pub fn vaut<T: Somme, E>(self, calcul: Pose) -> Rendue<T, E> {
-        self.rend(Resultat::Vaut { valeur: T::dit(calcul.valeur, Cle(())), calcul: calcul.ecrit })
+        self.rend(Resultat::Vaut { valeur: T::dit(calcul.valeur, Cle(())), calcul: calcul.ecrit, servie_de: calcul.noms, sans_effet: calcul.sans_effet })
     }
 
     pub fn choisit<T>(self, choix: T) -> Rendue<T> {
@@ -145,6 +175,10 @@ impl TexteApplique {
 
     pub fn il_n_y_en_a_pas<T, E>(self, pourquoi: &'static str) -> Rendue<T, E> {
         self.rend(Resultat::Aucun(pourquoi))
+    }
+
+    pub fn passe_a_la_suivante<T, E>(self) -> Rendue<T, E> {
+        self.rend(Resultat::PasseALaSuivante)
     }
 
     pub fn hors_de_sa_date<T, E>(self) -> Rendue<T, E> {
@@ -222,13 +256,15 @@ pub struct Cle(());
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 enum Resultat<T> {
-    Vaut { valeur: T, calcul: String },
+    Vaut { valeur: T, calcul: String, servie_de: Vec<&'static str>, sans_effet: bool },
     Choisi(T),
     /// La condition qui le dit.
     RienNEstDu(&'static str),
     Aucun(&'static str),
     /// Son texte ne vaut pas ce jour-la.
     HorsDeSaDate,
+    /// Une autre version vaut, qui demande autre chose.
+    PasseALaSuivante,
 }
 
 impl<T: Copy> Rendue<T> {
@@ -269,20 +305,29 @@ impl<T: Somme> Rendue<T, Reglee> {
 }
 
 impl<T: Somme, E> Rendue<T, E> {
+    /// Une autre version vaut ce jour-la.
+    pub fn passe(&self) -> bool {
+        matches!(self.resultat, Resultat::PasseALaSuivante)
+    }
+
     fn prise(&self, compte: &mut Compte) -> Result<Montant, Arret> {
         let (du, dit) = match &self.resultat {
-            Resultat::Vaut { valeur, calcul } => {
+            Resultat::Vaut { valeur, calcul, .. } => {
                 let du = crate::texte::euros(valeur.montant());
                 (Ok(valeur.montant()), if *calcul == du { du } else { format!("{} = {}", calcul, du) })
             }
             Resultat::Choisi(valeur) => (Ok(valeur.montant()), crate::texte::euros(valeur.montant())),
             Resultat::RienNEstDu(pourquoi) => (Err(Arret::RienNEstDu), format!("rien n'est dû, {}", pourquoi)),
             Resultat::Aucun(pourquoi) => (Ok(Montant::ZERO), format!("aucune, {}", pourquoi)),
-            Resultat::HorsDeSaDate => return Err(Arret::Refus(crate::refus!("{} : le logiciel n'a pas le texte qui valait à cette date ({}).", T::NOM, self.selon.texte.nom))),
+            Resultat::HorsDeSaDate | Resultat::PasseALaSuivante => return Err(Arret::Refus(crate::refus!("{} : le logiciel n'a pas le texte qui valait à cette date ({}).", T::NOM, self.selon.texte.nom))),
         };
-        compte.etapes.push(Etape { nom: T::NOM, dit, selon: (self.selon.texte.nom, self.selon.texte.lien) });
-        let neuve = self.selon.perimee.clone().filter(|p| !compte.perimees.contains(p));
-        compte.perimees.extend(neuve);
+        let servie_de = match &self.resultat {
+            Resultat::Vaut { servie_de, .. } => Some(servie_de.clone()),
+            Resultat::Aucun(_) => Some(Vec::new()),
+            _ => None,
+        };
+        let sans_effet = matches!(&self.resultat, Resultat::Vaut { sans_effet: true, .. });
+        compte.etapes.push(Etape { sans_effet, nom: T::NOM, dit, selon: (self.selon.texte.nom, self.selon.texte.lien), servie_de, perimee: self.selon.perimee.clone() });
         du
     }
 }
@@ -297,7 +342,7 @@ pub trait Somme: Copy {
 
     /// Elle, posee dans un calcul.
     fn pose(self) -> Pose {
-        Pose::seule(self.montant())
+        Pose { noms: vec![Self::NOM], ..Pose::seule(self.montant()) }
     }
 }
 
@@ -330,11 +375,16 @@ pub struct Pose {
     valeur: Montant,
     ecrit: String,
     rang: Rang,
+    /// Les sommes qu'elle prend.
+    noms: Vec<&'static str>,
+    /// Une somme seule, qu'un arrondi n'a pas changee.
+    sans_effet: bool,
 }
 
 /// Ce qui demande des parentheses a cote d'un autre signe.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 enum Rang {
+    Arrondie,
     Somme,
     Produit,
     Seule,
@@ -342,7 +392,7 @@ enum Rang {
 
 impl Pose {
     fn seule(valeur: Montant) -> Pose {
-        Pose { valeur, ecrit: crate::texte::euros(valeur), rang: Rang::Seule }
+        Pose { valeur, ecrit: crate::texte::euros(valeur), rang: Rang::Seule, noms: Vec::new(), sans_effet: false }
     }
 
     pub fn valeur(self) -> Montant {
@@ -350,23 +400,41 @@ impl Pose {
     }
 
     fn a_cote_de(&self, rang: Rang) -> String {
-        if self.rang < rang { format!("({})", self.ecrit) } else { self.ecrit.clone() }
+        match self.rang {
+            Rang::Arrondie => format!("({} = {})", self.ecrit, crate::texte::euros(self.valeur)),
+            r if r < rang => format!("({})", self.ecrit),
+            _ => self.ecrit.clone(),
+        }
+    }
+
+    fn avec(&self, autres: &[&Pose]) -> Vec<&'static str> {
+        self.noms.iter().chain(autres.iter().flat_map(|p| &p.noms)).copied().collect()
     }
 
     fn arrondie(self, a: Arrondi, dit: &str) -> Pose {
-        Pose { valeur: a.de(self.valeur), ecrit: format!("{} {}", self.a_cote_de(Rang::Seule), dit), rang: Rang::Somme }
+        let valeur = a.de(self.valeur);
+        let sans_effet = self.rang == Rang::Seule && valeur == self.valeur;
+        Pose { valeur, ecrit: format!("{} {}", self.a_cote_de(Rang::Seule), dit), rang: Rang::Arrondie, noms: self.noms, sans_effet }
     }
 
-    pub fn fois_taux(self, t: Taux) -> Pose {
-        Pose { valeur: self.valeur.fois_taux(t), ecrit: format!("{} % × {}", crate::texte::virgule(t), self.a_cote_de(Rang::Seule)), rang: Rang::Produit }
+    /// Elle, changee comme `avant` est devenu `apres`.
+    pub fn en_proportion(self, apres: Pose, avant: Pose) -> Pose {
+        let de = NonNul::de(avant.valeur).expect("un texte n'ecrit pas zero");
+        let ecrit = format!("{} × {} / {}", self.a_cote_de(Rang::Seule), apres.a_cote_de(Rang::Seule), avant.a_cote_de(Rang::Seule));
+        Pose { valeur: self.valeur.par(de) * apres.valeur, ecrit, rang: Rang::Produit, noms: self.avec(&[&apres, &avant]), sans_effet: false }
+    }
+
+    pub fn fois_taux(self, t: impl Into<Taux>) -> Pose {
+        let t = t.into();
+        Pose { valeur: self.valeur.fois_taux(t), ecrit: format!("{} % × {}", crate::texte::virgule(t), self.a_cote_de(Rang::Seule)), rang: Rang::Produit, noms: self.noms, sans_effet: false }
     }
 
     pub fn min(self, o: Pose) -> Pose {
-        Pose { valeur: self.valeur.min(o.valeur), ecrit: format!("le plus petit de ({} ; {})", self.ecrit, o.ecrit), rang: Rang::Seule }
+        Pose { valeur: self.valeur.min(o.valeur), ecrit: format!("le plus petit de ({} ; {})", self.ecrit, o.ecrit), rang: Rang::Seule, noms: self.avec(&[&o]), sans_effet: false }
     }
 
     pub fn max(self, o: Pose) -> Pose {
-        Pose { valeur: self.valeur.max(o.valeur), ecrit: format!("le plus grand de ({} ; {})", self.ecrit, o.ecrit), rang: Rang::Seule }
+        Pose { valeur: self.valeur.max(o.valeur), ecrit: format!("le plus grand de ({} ; {})", self.ecrit, o.ecrit), rang: Rang::Seule, noms: self.avec(&[&o]), sans_effet: false }
     }
 
     pub fn au_centime(self) -> Pose {
@@ -382,14 +450,14 @@ impl Pose {
 impl Add for Pose {
     type Output = Pose;
     fn add(self, o: Pose) -> Pose {
-        Pose { valeur: self.valeur + o.valeur, ecrit: format!("{} + {}", self.ecrit, o.a_cote_de(Rang::Produit)), rang: Rang::Somme }
+        Pose { valeur: self.valeur + o.valeur, ecrit: format!("{} + {}", self.a_cote_de(Rang::Somme), o.a_cote_de(Rang::Produit)), rang: Rang::Somme, noms: self.avec(&[&o]), sans_effet: false }
     }
 }
 
 impl Sub for Pose {
     type Output = Pose;
     fn sub(self, o: Pose) -> Pose {
-        Pose { valeur: self.valeur - o.valeur, ecrit: format!("{} − {}", self.ecrit, o.a_cote_de(Rang::Produit)), rang: Rang::Somme }
+        Pose { valeur: self.valeur - o.valeur, ecrit: format!("{} − {}", self.a_cote_de(Rang::Somme), o.a_cote_de(Rang::Produit)), rang: Rang::Somme, noms: self.avec(&[&o]), sans_effet: false }
     }
 }
 
@@ -411,7 +479,7 @@ pub struct FractionEcrite(u32, u32);
 
 impl FractionEcrite {
     pub fn de(self, p: Pose) -> Pose {
-        Pose { valeur: super::fraction_de(p.valeur, self.0, self.1), ecrit: format!("{}/{} × {}", self.0, self.1, p.a_cote_de(Rang::Seule)), rang: Rang::Produit }
+        Pose { valeur: super::fraction_de(p.valeur, self.0, self.1), ecrit: format!("{}/{} × {}", self.0, self.1, p.a_cote_de(Rang::Seule)), rang: Rang::Produit, noms: p.noms, sans_effet: false }
     }
 }
 
@@ -495,6 +563,21 @@ macro_rules! somme_d_une_formule {
 
             fn montant(self) -> $crate::grandeurs::Montant {
                 self.0
+            }
+        }
+    };
+}
+
+/// Un taux qu'une formule recoit.
+#[macro_export]
+macro_rules! taux_d_une_formule {
+    ($nom:ident) => {
+        #[derive(Debug, Clone, Copy, PartialEq)]
+        pub struct $nom(pub $crate::grandeurs::Taux);
+
+        impl From<$nom> for $crate::grandeurs::Taux {
+            fn from(t: $nom) -> $crate::grandeurs::Taux {
+                t.0
             }
         }
     };

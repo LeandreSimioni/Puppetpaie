@@ -277,8 +277,6 @@ regles! {
         pub taux: Fondement,
         pub taux_majores: BTreeMap<NomDeDefinition, Fondement>,
         pub limites: TextesDUnReleve,
-        pub allegements: Fondement,
-        pub abattement: TextesDeLAbattement,
     }
 }
 
@@ -288,13 +286,6 @@ regles! {
         pub montant: Fondement,
         pub proportion: Fondement,
         pub arrondi: Fondement,
-    }
-}
-
-regles! {
-    pub struct TextesDeLAbattement {
-        pub de_l_annee: BTreeMap<NomDeDefinition, Fondement>,
-        pub releve: TextesDUnReleve,
     }
 }
 

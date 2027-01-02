@@ -1229,11 +1229,6 @@ impl FractionDeTexte {
         FractionDeTexte { numerateur, denominateur }
     }
 
-    /// Tant de quarts.
-    pub fn quarts(combien: crate::grandeurs::Coefficient) -> Option<FractionDeTexte> {
-        FractionDeTexte::ecrite(&format!("{}/4", crate::texte::virgule(crate::grandeurs::courte(combien))))
-    }
-
     /// « sept cent trentième du », « dixième des », « deux tiers de » : tant de parts.
     pub fn en_lettres(mots: &[String]) -> Option<(FractionDeTexte, &[String])> {
         let tiers = |mots: &[String]| mots.first().is_some_and(|m| m == "tiers");

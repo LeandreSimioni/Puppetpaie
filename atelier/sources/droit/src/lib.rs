@@ -137,6 +137,7 @@ pub mod preavis;
 pub mod reduction;
 pub mod regles;
 pub mod regles_des_textes;
+pub mod regles_typees;
 pub mod forme_bareme;
 pub mod source;
 pub mod spst;

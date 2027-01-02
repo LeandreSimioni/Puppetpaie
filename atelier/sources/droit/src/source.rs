@@ -452,6 +452,13 @@ impl TexteALire {
     }
 }
 
+impl From<(&'static str, &'static str)> for TexteALire {
+    /// Le texte d'une regle typee : son nom, son adresse.
+    fn from((nom, lien): (&'static str, &'static str)) -> TexteALire {
+        TexteALire { libelle: nom.to_string(), adresse: lien.to_string() }
+    }
+}
+
 /// Le libelle du lien vers le texte de la convention.
 const VOIR_LA_CONVENTION: &str = "Voir la convention";
 

@@ -8,6 +8,8 @@ pub enum Sorte {
     Montant,
     /// Une quantite, une duree.
     Quantite,
+    /// Un taux, un rapport.
+    Taux,
     /// Le jour dont depend la version d'une formule.
     Jour,
     /// L'annee dont elle depend.

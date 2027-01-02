@@ -65,5 +65,13 @@ fn main() {
             Err(e) => panic!("LE LOGICIEL NE SE FABRIQUE PAS : la règle « {} » ne sort pas de son texte.\n{}", nom, e),
         }
     }
+    let typees = suivi(PathBuf::from("../equivalence/regles"));
+    for f in std::fs::read_dir(&typees).unwrap() {
+        suivi(f.unwrap().path());
+    }
+    match equivalence::Mots::du_logiciel().and_then(|m| m.du_dossier(&typees)) {
+        Ok(rust) => std::fs::write(sortie.join("regles_typees.rs"), rust).unwrap(),
+        Err(e) => panic!("LE LOGICIEL NE SE FABRIQUE PAS : une règle en français typé ne donne pas son Rust.\n{}", e),
+    }
     std::fs::write(sortie.join("donnees.rs"), format!("&[\n{}]", liste)).unwrap();
 }

@@ -1,6 +1,7 @@
 SELON BOFiP, BOI-TPS-TS-30, § 150, 240 et 250
 LIEN https://bofip.impots.gouv.fr/bofip/6686-PGP.html/identifiant=BOI-TPS-TS-30-20200624
 VALABLE à partir du 24/06/2020
+taxe brute EST taxe due par l'employeur (§ 250, exemple 2 : taxe due selon le droit commun)
 montant annuel de la taxe sur les salaires EST taxe due par l'employeur (§ 360 : montant annuel de la taxe due)
 POUR CHAQUE taxe due par l'employeur
 AVANT LE CALCUL SUIVANT

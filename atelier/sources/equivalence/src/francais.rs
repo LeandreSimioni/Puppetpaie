@@ -94,6 +94,7 @@ impl Mots {
             Valeur::Moins(a, b) => (0, format!("{} − {}", self.valeur(a, 0)?, self.valeur(b, 1)?)),
             Valeur::Multiplie(a, b) => (1, format!("{} × {}", self.valeur(a, 1)?, self.valeur(b, 2)?)),
             Valeur::Part(t, a) => (1, format!("{} × {}", self.valeur(t, 2)?, self.valeur(a, 2)?)),
+            Valeur::Proportion(v, a, b) => (1, format!("{} × {} / {}", self.valeur(v, 2)?, self.valeur(a, 2)?, self.valeur(b, 2)?)),
             Valeur::Fraction(n, a) => (1, format!("{} × {}", n, self.valeur(a, 2)?)),
             Valeur::PlusPetit(a, b) => (2, format!("le plus petit de ({} ; {})", self.valeur(a, 0)?, self.valeur(b, 0)?)),
             Valeur::PlusGrand(a, b) => (2, format!("le plus grand de ({} ; {})", self.valeur(a, 0)?, self.valeur(b, 0)?)),
@@ -322,7 +323,16 @@ impl<'a> Lecteur<'a> {
         let mut v = self.seule()?;
         while self.a(" × ") {
             let b = self.seule()?.into();
-            v = if matches!(v, Valeur::Nombre(_, "pour_cent")) { Valeur::Part(v.into(), b) } else { Valeur::Multiplie(v.into(), b) };
+            if self.a(" / ") {
+                v = Valeur::Proportion(v.into(), b, self.seule()?.into());
+                continue;
+            }
+            let taux = match &v {
+                Valeur::Nombre(_, u) => *u == "pour_cent",
+                Valeur::Nom(n) => self.mots.du_type(n)?.sorte == Sorte::Taux,
+                _ => false,
+            };
+            v = if taux { Valeur::Part(v.into(), b) } else { Valeur::Multiplie(v.into(), b) };
         }
         Ok(v)
     }
@@ -417,7 +427,7 @@ impl<'a> Lecteur<'a> {
 }
 
 fn chiffree(s: Sorte) -> bool {
-    matches!(s, Sorte::Montant | Sorte::Quantite)
+    matches!(s, Sorte::Montant | Sorte::Quantite | Sorte::Taux)
 }
 
 /// Ce qu'une formule peut recevoir.

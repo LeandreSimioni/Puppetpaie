@@ -1391,7 +1391,7 @@ lisent au-dessus du type, dans le code.
 | effectifs par année | `droit::contexte::EffectifsParAnnee` | `droit/src/contexte.rs` |
 | contrat dans l'effectif | `droit::effectif::ContratDansLEffectif`, `droit::effectif::TempsDansLEffectif` | `droit/src/effectif.rs` |
 | provenance d'un effectif | `droit::contexte::ProvenanceDeLEffectif` | `droit/src/contexte.rs` |
-| taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore`, `Allegement`, `AbattementDesAssociations` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
+| taxe sur les salaires, et ses parts | `droit::grammaire::taxe_sur_les_salaires::TaxeSurLesSalaires`, `TauxMajores`, `TauxMajore` | `droit/src/grammaire/taxe_sur_les_salaires.rs` |
 | la part des salaires que la taxe frappe, selon les recettes hors TVA | `droit::regles::PartTaxeeDesSalaires` | `droit/src/regles.rs` |
 | la première tranche de l'impôt, dont un montant se relève | `droit::grammaire::mesures::relevements::PremiereTranche` | `droit/src/grammaire/mesures/relevements.rs` |
 | ce qu'un texte remplace ou retire dans un autre, et à compter de quand | `droit::grammaire::remplacements::Remplacement`, `Retrait`, `ModificationDUnTexte`, `Modifies`, `Rediges` | `droit/src/grammaire/remplacements.rs` |
@@ -1449,6 +1449,7 @@ lisent au-dessus du type, dans le code.
 | un montant qu'un texte doit encore régler | `Calcule` | `sources/socle/src/grandeurs/formule.rs` |
 | un texte dont la date a été regardée, qui peut rendre une somme | `TexteApplique` | `sources/socle/src/grandeurs/formule.rs` |
 | une règle qui n'est plus à jour et s'applique encore ; le compte d'une somme due, ses étapes, ce qui l'arrête | `Perimee`, `Compte`, `Etape`, `Arret` | `sources/socle/src/grandeurs/formule.rs` |
+| les règles écrites en français typé, dans leur Rust : ce qui reste dû de la taxe sur les salaires d'une année | `droit::regles_typees`, `TaxeBrute`, `RapportDAssujettissement`, `MontantAnnuelDeLaTaxe`, `TaxeSurLesSalairesDue`, `TaxeSurLesSalairesExigible` | `droit/src/regles_typees.rs`, `equivalence/regles/` |
 | ce que les textes rangent sous un seul nom (un montant net de l'impôt dû) ; une somme qu'aucun texte ne règle | `EstUn`, `LUnDe`, `PasseTelleQuelle` | `sources/socle/src/grandeurs/formule.rs` |
 | ce qu'un nom de phrase désigne dans la paie, et une façon de le dire | `compilateur::notions::Designation`, `Facon` | `sources/compilateur/src/notions.rs` |
 | une règle branchée : ce qu'un endroit de la paie lui donne, ce qu'elle rend | `compilateur::branche::Branchee`, `Donne` | `sources/compilateur/src/branche.rs` |

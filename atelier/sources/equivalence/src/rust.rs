@@ -28,14 +28,14 @@ fn du_au(depuis: &str, jusque: &Option<String>) -> String {
 }
 
 impl Mots {
-    /// Cette regle, en Rust : la premiere version est la seule qu'on appelle, chacune passe a la suivante.
+    /// Cette regle, en Rust : chaque version passe a la suivante ; celle qui demande autre chose que la precedente s'appelle a part.
     pub fn en_rust(&self, regle: &[Formule]) -> Lu<String> {
         let Some(premiere) = regle.first() else { return Err("une règle a au moins une version".to_string()) };
         let datee = |f: &Formule| !matches!(f.validite, Validite::Signee(_));
-        if regle.iter().any(|f| f.rend != premiere.rend || f.recoit != premiere.recoit || (regle.len() > 1 && !datee(f))) {
-            return Err("les versions d'une règle rendent et reçoivent la même chose, et chacune dit quand elle vaut".to_string());
+        if regle.iter().any(|f| f.rend != premiere.rend || (regle.len() > 1 && !datee(f))) {
+            return Err("les versions d'une règle rendent la même chose, et chacune dit quand elle vaut".to_string());
         }
-        let versions = regle.iter().enumerate().map(|(i, f)| self.une_en_rust(f, i, regle.len())).collect::<Lu<Vec<_>>>()?;
+        let versions = regle.iter().enumerate().map(|(i, _)| self.une_en_rust(regle, i)).collect::<Lu<Vec<_>>>()?;
         if regle[1..].iter().any(|f| !f.est.is_empty()) {
             return Err("ce qu'une somme est pour un texte se dit une fois, dans sa première version".to_string());
         }
@@ -43,7 +43,8 @@ impl Mots {
         Ok(format!("{}\n{}{}", CE_QU_ELLE_PREND, est, versions.join("\n")))
     }
 
-    fn une_en_rust(&self, f: &Formule, rang: usize, versions: usize) -> Lu<String> {
+    fn une_en_rust(&self, regle: &[Formule], rang: usize) -> Lu<String> {
+        let f = &regle[rang];
         // Le jour ou l'annee que son texte regarde ; une decision signee n'en regarde pas.
         let (regarde, valable) = match &f.validite {
             Validite::Jours { jour: Some(j), depuis, jusque } => (Some((variable_de(j), j.as_str())), du_au(depuis, jusque)),
@@ -83,12 +84,18 @@ impl Mots {
         } else {
             return Err("« POUR CHAQUE » et « AVANT LE CALCUL SUIVANT » vont avec « chacun »".to_string());
         };
-        let nom = |rang: usize| if rang == 0 { variable_de(&f.rend) } else { format!("{}_{}", variable_de(&f.rend), rang + 1) };
-        let suit = rang + 1 < versions;
-        let mut s = format!("{}fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", if rang == 0 { "pub " } else { "" }, nom(rang), generiques, recoit.join(", "), rendue, f.selon, f.lien, renvois, valable);
+        let nom = |rang: usize| nom_de_la_version(&f.rend, rang);
+        let suivante = regle.get(rang + 1);
+        let suit = suivante.is_some();
+        let appelee = rang == 0 || regle[rang - 1].recoit != f.recoit;
+        let mut s = format!("{}fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", if appelee { "pub " } else { "" }, nom(rang), generiques, recoit.join(", "), rendue, f.selon, f.lien, renvois, valable);
         if let Some((v, _)) = &regarde {
             let donne: Vec<String> = std::iter::once(v.clone()).chain(f.recoit.iter().map(|t| variable_de(t))).collect();
-            let sinon = if suit { format!("Err(_) => return {}({})", nom(rang + 1), donne.join(", ")) } else { "Err(selon) => return selon.hors_de_sa_date()".to_string() };
+            let sinon = match suivante {
+                Some(s) if s.recoit == f.recoit => format!("Err(_) => return {}({})", nom(rang + 1), donne.join(", ")),
+                Some(_) => "Err(selon) => return selon.passe_a_la_suivante()".to_string(),
+                None => "Err(selon) => return selon.hors_de_sa_date()".to_string(),
+            };
             s += &format!("    let selon = match selon.a_sa_date({}, RegleSuivanteDansLeLogiciel({}), regle_a_appliquer) {{\n        Ok(selon) => selon,\n        {},\n    }};\n", v, suit, sinon);
         }
         for p in &f.pas {
@@ -109,6 +116,7 @@ impl Mots {
             Valeur::Moins(a, b) => (0, format!("{} - {}", self.valeur_en_rust(a, 0)?, self.valeur_en_rust(b, 1)?)),
             Valeur::Multiplie(a, b) => (1, format!("{} * {}", self.valeur_en_rust(a, 1)?, self.valeur_en_rust(b, 2)?)),
             Valeur::Part(t, a) => (2, format!("{}.fois_taux({})", self.valeur_en_rust(a, 2)?, self.valeur_en_rust(t, 0)?)),
+            Valeur::Proportion(v, a, b) => (2, format!("{}.en_proportion({}, {})", self.valeur_en_rust(v, 2)?, self.valeur_en_rust(a, 0)?, self.valeur_en_rust(b, 0)?)),
             Valeur::Fraction(n, a) => (2, format!("fraction({:?}).de({})", n, self.valeur_en_rust(a, 0)?)),
             Valeur::PlusPetit(a, b) => (2, format!("{}.min({})", self.valeur_en_rust(a, 2)?, self.valeur_en_rust(b, 0)?)),
             Valeur::PlusGrand(a, b) => (2, format!("{}.max({})", self.valeur_en_rust(a, 2)?, self.valeur_en_rust(b, 0)?)),
@@ -286,6 +294,7 @@ impl Mots {
             Expr::MethodCall(m) => match (m.method.to_string().as_str(), m.args.first()) {
                 ("pose", None) => self.valeur_du_rust(&m.receiver),
                 ("fois_taux", Some(t)) => deux(t, &m.receiver).map(|(t, a)| Valeur::Part(t, a)),
+                ("en_proportion", Some(a)) if m.args.len() == 2 => deux(a, &m.args[1]).and_then(|(a, b)| Ok(Valeur::Proportion(self.valeur_du_rust(&m.receiver)?.into(), a, b))),
                 ("min", Some(b)) => deux(&m.receiver, b).map(|(a, b)| Valeur::PlusPetit(a, b)),
                 ("max", Some(b)) => deux(&m.receiver, b).map(|(a, b)| Valeur::PlusGrand(a, b)),
                 (nom, None) => match Arrondi::TOUS.into_iter().find(|(_, rust, _)| *rust == nom) {
@@ -334,6 +343,11 @@ impl Mots {
             _ => Err(pas_d_ici(e)),
         }
     }
+}
+
+/// La fonction de cette version : la premiere porte le nom de ce que la regle rend.
+pub(crate) fn nom_de_la_version(rend: &str, rang: usize) -> String {
+    if rang == 0 { variable_de(rend) } else { format!("{}_{}", variable_de(rend), rang + 1) }
 }
 
 fn dit(t: &impl ToTokens) -> String {

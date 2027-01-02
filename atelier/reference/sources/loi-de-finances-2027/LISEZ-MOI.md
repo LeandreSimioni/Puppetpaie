@@ -8,7 +8,8 @@ Les `.xml` sont les articles tels que servis ; le `.txt` est leur transcription.
 **Où le moteur s'en sert.** `logiciel/donnees/vocabulaire.json`, `mesures.prelevement_sans_taux_transmis` : les trois grilles du taux non
 personnalisé, au premier jour du troisième mois suivant la loi (art. 2). `logiciel/donnees/vocabulaire.json`,
 `taxe_sur_les_salaires` : le relèvement de la première tranche de l'impôt (art. 2, I, H), dont se relèvent les limites de la
-taxe sur les salaires, l'abattement des associations et le tarif de la retenue à la source d'un non-résident (`droit/src/grammaire/mesures/relevements.rs`). `revenus_de_remplacement` : la
+taxe sur les salaires et le tarif de la retenue à la source d'un non-résident (`droit/src/grammaire/mesures/relevements.rs`) ;
+`atelier/sources/equivalence/regles/loi-de-finances-2027-*.txt` : la même tranche, dont se relève l'abattement des associations. `revenus_de_remplacement` : la
 CSG des indemnités journalières de maladie, d'accident du travail et de maladie professionnelle (art. 2, II et IV, B), lue par `mesures/revenus_de_remplacement.rs`.
 
 `permanents-base.json` : l'impôt des indemnités de rupture (art. 2, I, B) et des indemnités journalières d'accident (art. 2,

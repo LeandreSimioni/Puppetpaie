@@ -22,8 +22,7 @@ impl Mots {
             if let Some(f) = regle.first().filter(|f| self.du_type(&f.rend).is_ok_and(|m| m.sorte == Sorte::Choix)) {
                 dehors += &format!("pub use {}::{};\n", nom, crate::mots::variable_de(&f.rend));
             }
-            let seule = regle.len() == 1;
-            lues.extend(regle.into_iter().next().map(|f| Regle { module: nom, f, seule }));
+            lues.extend(Regle::de(nom, regle));
         }
         let mut types = String::new();
         for nom in noms {
@@ -31,6 +30,7 @@ impl Mots {
             types += &match m.sorte {
                 _ if m.du_logiciel || nom == crate::rust::CHACUN || nom == crate::rust::LUI_MEME => continue,
                 Sorte::Montant => format!("socle::somme_d_une_formule!({} = {:?});\n", nom, m.francais),
+                Sorte::Taux => format!("socle::taux_d_une_formule!({});\n", nom),
                 Sorte::Jour => format!("socle::jour_d_une_formule!({});\n", nom),
                 Sorte::Annee => format!("socle::annee_d_une_formule!({});\n", nom),
                 Sorte::Condition => format!("socle::fait_d_une_formule!({});\n", nom),

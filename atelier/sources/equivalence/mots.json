@@ -18,6 +18,10 @@
 
   {"rust": "SuiteDuCdd", "francais": "suite du contrat par un contrat à durée indéterminée", "sorte": "condition", "du_logiciel": true},
 
+  {"rust": "TaxeBrute", "francais": "taxe brute", "sorte": "montant"},
+  {"rust": "RapportDAssujettissement", "francais": "rapport d'assujettissement", "sorte": "taux"},
+  {"rust": "LimiteDeLaPremiereTranche", "francais": "limite supérieure de la première tranche du barème de l'impôt sur le revenu", "sorte": "montant"},
+  {"rust": "AncienneLimiteDeLaPremiereTranche", "francais": "ancienne limite supérieure de la première tranche du barème de l'impôt sur le revenu", "sorte": "montant"},
   {"rust": "MontantAnnuelDeLaTaxe", "francais": "montant annuel de la taxe sur les salaires", "sorte": "montant"},
   {"rust": "TaxeSurLesSalairesDue", "francais": "taxe sur les salaires due", "sorte": "montant"},
   {"rust": "TaxeSurLesSalairesExigible", "francais": "taxe sur les salaires exigible", "sorte": "montant"},

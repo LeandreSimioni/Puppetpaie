@@ -2,14 +2,29 @@
 
 use crate::formule::{Formule, Validite};
 use crate::mots::{variable_de, Mots, Sorte};
-use crate::rust::{CE_JOUR, CHACUN};
+use crate::rust::{nom_de_la_version, CE_JOUR, CHACUN};
 use std::collections::{BTreeMap, BTreeSet};
 
-/// Son module, et sa premiere version ; `seule`, elle n'en a pas d'autre.
+/// Son module et sa premiere version ; `seule`, elle n'en a pas d'autre ; `autres`, celles qui demandent autre chose que celle d'avant.
 pub(crate) struct Regle<'a> {
-    pub module: &'a str,
-    pub f: Formule,
-    pub seule: bool,
+    module: &'a str,
+    f: Formule,
+    seule: bool,
+    autres: Vec<(String, Vec<String>)>,
+}
+
+impl Regle<'_> {
+    pub(crate) fn de(module: &str, versions: Vec<Formule>) -> Option<Regle<'_>> {
+        let seule = versions.len() == 1;
+        let change = versions.windows(2).enumerate().filter(|(_, v)| v[0].recoit != v[1].recoit);
+        let autres = change.map(|(i, v)| (nom_de_la_version(&v[1].rend, i + 1), v[1].recoit.clone())).collect();
+        versions.into_iter().next().map(|f| Regle { module, f, seule, autres })
+    }
+
+    /// Ce que chacune de ses versions demande.
+    fn demande(&self) -> impl Iterator<Item = &str> {
+        self.f.recoit.iter().chain(self.autres.iter().flat_map(|(_, r)| r)).map(String::as_str)
+    }
 }
 
 /// Une fonction en train de s'ecrire : ce que la paie lui donne, ses lignes, les sommes deja faites, celles en cours.
@@ -30,7 +45,7 @@ impl Mots {
         let mut demandees = BTreeSet::new();
         let mut rendues: BTreeMap<&str, &Regle> = BTreeMap::new();
         for r in regles.iter().filter(|r| r.f.rend != CHACUN) {
-            demandees.extend(r.f.recoit.iter().map(String::as_str));
+            demandees.extend(r.demande());
             if somme(&r.f.rend)? {
                 if let Some(autre) = rendues.insert(&r.f.rend, r) {
                     return Err(format!("{} et {} rendent la même somme", autre.module, r.module));
@@ -88,8 +103,24 @@ impl Mots {
                     for d in &f.recoit {
                         self.fait(regles, rendues, d, suite)?;
                     }
-                    let donne: Vec<String> = regarde(r, suite).into_iter().chain(f.recoit.iter().map(|d| variable_de(d))).collect();
-                    Some((format!("{}::{}({})", r.module, v, donne.join(", ")), f.ecrite()))
+                    let date = regarde(r, suite);
+                    let appel = |nom: &str, recoit: &[String]| {
+                        let donne: Vec<String> = date.iter().cloned().chain(recoit.iter().map(|d| variable_de(d))).collect();
+                        format!("{}::{}({})", r.module, nom, donne.join(", "))
+                    };
+                    let mut appelee = appel(&v, &f.recoit);
+                    // Ce qu'une autre version demande ne se calcule que si c'est elle qui vaut.
+                    for (nom, recoit) in &r.autres {
+                        let (faites, avant) = (suite.faites.clone(), std::mem::take(&mut suite.lignes));
+                        for d in recoit {
+                            self.fait(regles, rendues, d, suite)?;
+                        }
+                        let siennes: String = suite.lignes.lines().map(|l| format!("    {}\n", l)).collect();
+                        suite.faites = faites;
+                        suite.lignes = format!("{}        let {v} = {};\n        let {v} = if {v}.passe() {{\n{}            {}\n        }} else {{\n            {v}\n        }};\n", avant, appelee, siennes, appel(nom, recoit));
+                        appelee = v.clone();
+                    }
+                    Some((appelee, f.ecrite()))
                 }
                 None => {
                     suite.donne.insert(v.clone(), format!("Calcule<{}>", t));
