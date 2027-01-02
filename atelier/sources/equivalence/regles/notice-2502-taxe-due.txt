@@ -1,0 +1,7 @@
+SELON notice du formulaire 2502-SD, année 2025, II, C, 3
+LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt
+VALABLE pour année de la taxe : 2025
+taxe sur les salaires due IL FAUT montant annuel de la taxe sur les salaires ; décote
+SI montant annuel de la taxe sur les salaires ≤ 1 200 €
+  ALORS rien n'est dû
+SINON taxe sur les salaires due = montant annuel de la taxe sur les salaires − décote

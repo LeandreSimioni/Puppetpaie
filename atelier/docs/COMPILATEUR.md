@@ -71,11 +71,9 @@ SINON il n'y en a pas
 ```
 
 ```
-SELON code général des impôts, article 1679
-LIEN https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000026950015
-VALABLE pour jour de versement des rémunérations à partir du 01/01/2014
-RENVOIE à l'article 231 pour : taxe sur les salaires
-RENVOIE à un décret pour : conditions et délais du versement
+SELON notice du formulaire 2502-SD, année 2025, II, C, 3
+LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/sources/code-general-des-impots/formulaires/impots-2502-sd-2025-notice.txt
+VALABLE pour année de la taxe : 2025
 taxe sur les salaires due IL FAUT montant annuel de la taxe sur les salaires ; décote
 SI montant annuel de la taxe sur les salaires ≤ 1 200 €
   ALORS rien n'est dû
@@ -90,13 +88,16 @@ traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVA
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
 brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
 
-**Ce qu'est un montant pour un texte se dit aussi en français typé** : « décote EST calcul de report (II, C, 3 : Décote, case K) », avec l'endroit qui le dit.
+**Ce qu'est un montant pour un texte se dit aussi en français typé** : « décote EST montant porté sur la déclaration (II, C, 3 : Décote, case K) », avec l'endroit qui le dit.
 Les français typés sont dans `sources/equivalence/regles/`, un fichier par règle. Le module en sort tout le Rust, les types compris : rien ne s'en écrit à
 la main. Un morceau qui manque en Rust veut dire que le français typé n'est pas fini : on retourne au texte.
 
 **Une décision de l'éditeur entre comme un texte, par son français typé, et n'est écrite nulle part ailleurs.** La D18 devient la fonction
 `regle_a_appliquer`, que toute règle datée consulte : sans elle, la règle ne rend rien. Les versions d'une règle se suivent dans un même fichier,
 la plus ancienne d'abord : c'est ainsi que l'on sait s'il y en a une suivante. Et aucune somme ne se prend sans recevoir les avertissements.
+**On ajoute ce qu'un texte dit, jamais ce qu'on en comprend.** Un morceau qui manque se cherche dans un autre texte, et entre sous le nom de ce texte.
+« Taxe due = montant annuel − décote » est dans la notice, pas dans l'article 1679 : il se range sous la notice. Si aucun texte ne le dit, c'est une
+décision, que Léandre signe.
 **Un doute sur le sens se règle ici, avant l'équivalence** : elle transcrit tout, le faux comme le juste.
 
 ### L'ordre du travail : une règle à la fois

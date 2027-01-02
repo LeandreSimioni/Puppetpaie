@@ -31,8 +31,7 @@
 
   {"rust": "BaseImposable", "francais": "base imposable", "sorte": "famille"},
   {"rust": "MontantNetDeLImpotDu", "francais": "montant net de l'impôt dû", "sorte": "famille"},
-  {"rust": "CalculIntermediaire", "francais": "calcul intermédiaire", "sorte": "famille"},
-  {"rust": "CalculDeReport", "francais": "calcul de report", "sorte": "famille"},
+  {"rust": "MontantPorteSurLaDeclaration", "francais": "montant porté sur la déclaration", "sorte": "famille"},
   {"rust": "LiquidationDeSommesARecevoir", "francais": "liquidation de sommes à recevoir, à quelque titre et pour quelque cause que ce soit", "sorte": "famille"},
   {"rust": "DecompteDUnImpot", "francais": "impôt ou taxe, au niveau de son décompte", "sorte": "famille"},
 
