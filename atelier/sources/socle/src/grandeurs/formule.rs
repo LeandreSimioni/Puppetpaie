@@ -135,18 +135,17 @@ impl TexteDUneFormule {
     }
 
     /// Lui, si `regle` dit de l'appliquer ce jour-la ; sinon lui encore, qui ne s'applique pas.
-    pub fn a_sa_date(self, quand: impl QuandVaut, suivante: RegleSuivanteDansLeLogiciel, regle: fn(RegleValableCeJour, RegleFinieAvantCeJour, RegleSuivanteDansLeLogiciel) -> Rendue<RegleAAppliquer>) -> Result<TexteApplique, TexteApplique> {
+    pub fn a_sa_date(self, quand: impl QuandVaut, suivante: RegleSuivanteDansLeLogiciel, regle: DecisionSurUneDate) -> Result<TexteApplique, TexteApplique> {
         let jour = quand.jour();
-        let finie = self.jusque.filter(|f| *f < jour);
-        let valable = self.depuis.is_none_or(|d| d <= jour) && finie.is_none();
-        let choix = regle(RegleValableCeJour(valable), RegleFinieAvantCeJour(finie.is_some()), suivante);
+        let dates = SesDates::du_au(self.depuis, self.jusque);
+        let (finie, choix) = (dates.finie_avant(jour), dates.au(jour, suivante, regle));
         let decision = (choix.selon.texte.nom, choix.selon.texte.lien);
         let perimee = finie.map(|depuis| Perimee { nom: self.nom, lien: self.lien, depuis, selon: decision });
         let applique = |perimee| TexteApplique { texte: self, perimee };
         match choix.choix() {
             Some(RegleAAppliquer::CelleCi) => Ok(applique(None)),
             Some(RegleAAppliquer::CelleCiPerimee) => Ok(applique(perimee)),
-            Some(RegleAAppliquer::LaSuivante) | None => Err(applique(None)),
+            Some(RegleAAppliquer::CeQueDitCetteDisposition | RegleAAppliquer::LaSuivante) | None => Err(applique(None)),
         }
     }
 }
@@ -631,6 +630,7 @@ macro_rules! fait_d_une_formule {
 crate::fait_d_une_formule!(RegleValableCeJour);
 crate::fait_d_une_formule!(RegleFinieAvantCeJour);
 crate::fait_d_une_formule!(RegleSuivanteDansLeLogiciel);
+crate::fait_d_une_formule!(DispositionContraire);
 
 /// Quelle version d'une regle s'applique un jour donne.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -639,4 +639,48 @@ pub enum RegleAAppliquer {
     /// Elle continue de valoir, et sa peremption se dit.
     CelleCiPerimee,
     LaSuivante,
+    /// Son texte dit lui-meme ce qui se fait ensuite.
+    CeQueDitCetteDisposition,
+}
+
+/// La decision de l'editeur sur la date d'une regle, telle que le module d'equivalence l'ecrit.
+pub type DecisionSurUneDate = fn(RegleValableCeJour, RegleFinieAvantCeJour, RegleSuivanteDansLeLogiciel, DispositionContraire) -> Rendue<RegleAAppliquer>;
+
+/// QUAND UNE VALEUR VAUT, tel que son texte le dit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SesDates {
+    pub depuis: Option<Jour>,
+    pub jusque: Option<Jour>,
+    contraire: DispositionContraire,
+}
+
+impl SesDates {
+    pub fn du_au(depuis: Option<Jour>, jusque: Option<Jour>) -> SesDates {
+        SesDates { depuis, jusque, contraire: DispositionContraire(false) }
+    }
+
+    /// Son texte dit lui-meme ce qui se fait ensuite.
+    pub fn puis_ce_que_dit_son_texte(self) -> SesDates {
+        SesDates { contraire: DispositionContraire(true), ..self }
+    }
+
+    /// La suivante prend sa place le jour ou elle commence.
+    pub fn puis(self, suivante: SesDates) -> R<SesDates> {
+        let veille = suivante.depuis.map(|d| d.veille()).transpose()?;
+        Ok(SesDates { jusque: self.jusque.into_iter().chain(veille).min(), ..self })
+    }
+
+    pub fn commencee(&self, jour: Jour) -> bool {
+        self.depuis.is_none_or(|d| d <= jour)
+    }
+
+    fn finie_avant(&self, jour: Jour) -> Option<Jour> {
+        self.jusque.filter(|f| *f < jour)
+    }
+
+    /// Ce que la decision en dit ce jour-la.
+    pub fn au(&self, jour: Jour, suivante: RegleSuivanteDansLeLogiciel, decision: DecisionSurUneDate) -> Rendue<RegleAAppliquer> {
+        let finie = self.finie_avant(jour).is_some();
+        decision(RegleValableCeJour(self.commencee(jour) && !finie), RegleFinieAvantCeJour(finie), suivante, self.contraire)
+    }
 }

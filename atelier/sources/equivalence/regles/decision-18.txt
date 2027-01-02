@@ -1,9 +1,11 @@
 SELON décisions de l'éditeur, D18
 LIEN https://github.com/LeandreSimioni/PuppetPaie/blob/main/atelier/reference/decisions-de-l-editeur.md
 SIGNÉ le 02/01/2027
-règle à appliquer IL FAUT règle valable ce jour-là ; règle finie avant ce jour-là ; règle suivante dans le logiciel
+règle à appliquer IL FAUT règle valable ce jour-là ; règle finie avant ce jour-là ; règle suivante dans le logiciel ; disposition contraire
 SI règle valable ce jour-là
   ALORS règle à appliquer = celle-ci
+SI règle finie avant ce jour-là ET disposition contraire
+  ALORS règle à appliquer = ce que dit cette disposition
 SI règle finie avant ce jour-là ET PAS règle suivante dans le logiciel
   ALORS règle à appliquer = celle-ci, avec un avertissement de sa péremption
 SINON règle à appliquer = la suivante

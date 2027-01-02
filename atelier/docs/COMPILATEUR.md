@@ -104,7 +104,9 @@ français typé. La notice de 2025 reste à 2025, celle de 2026 à 2026 : que la
 **Chaque ligne du français typé devient une contrainte en Rust, jamais une étiquette** (Léandre, 02/01/2027 : « Ça veut dire que c'est pas bien
 traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVANT » : une somme calculée n'entre dans aucun autre calcul tant que ce
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
-brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
+brancher, elle est mal traduite. **On branche ce qui sort de l'équivalence tel quel, sans aucune condition ajoutée** (Léandre, 02/01/2027 :
+« Toutes les conditions doivent être directement dans son français typé ») : une condition qui manque se dit dans le texte, puis dans son français
+typé, et le branchement attend. Une décision qui vaut pour tout se branche à un seul endroit (`droit::valeur_datee::au_jour` pour la D18). Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
 
 **Ce qu'est un montant pour un texte se dit aussi en français typé**, par une ligne « EST », dans les mots du texte et avec l'endroit qui le dit ; jamais
 par une catégorie que nous aurions faite.

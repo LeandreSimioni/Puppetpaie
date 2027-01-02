@@ -1052,7 +1052,8 @@ lisent au-dessus du type, dans le code.
 | plusieurs contrats du même métier, comptés une fois | `droit::grammaire::mesures::UnSeul` | `droit/src/grammaire/mesures/operations.rs` |
 | le taux officiel du jour de la mission | `droit::grammaire::mesures::AuTauxDuJour` | `droit/src/grammaire/mesures/operations.rs` |
 | un taux reçu le jour du paiement | `droit::grammaire::mesures::RecuAuPaiement` | `droit/src/grammaire/mesures/operations.rs` |
-| ce qui n'est plus à jour vaut encore, et se dit | `droit::grammaire::mesures::ContinueDeValoir` | `droit/src/grammaire/mesures/operations.rs` |
+| la valeur qui s'applique un jour donné, et l'avertissement de celle qui n'est plus à jour | `droit::valeur_datee::{au_jour, EnVigueur}` | `droit/src/valeur_datee.rs` |
+| quand une valeur vaut, et si son texte dit ce qui se fait ensuite | `SesDates`, `DispositionContraire` | `sources/socle/src/grandeurs/formule.rs` |
 | la dernière tranche, pour tout ce qui suit | `droit::grammaire::mesures::PourLesSuivantes` | `droit/src/grammaire/mesures/operations.rs` |
 | être dans la liste officielle | `droit::grammaire::mesures::DansLaListe` | `droit/src/grammaire/mesures/operations.rs` |
 | le pays de rattachement d'un territoire | `droit::grammaire::mesures::AuPaysDeRattachement` | `droit/src/grammaire/mesures/operations.rs` |

@@ -8,7 +8,9 @@ use serde::{Deserialize, Serialize, Serializer};
 
 use crate::contexte::{Contexte, IdSalarie};
 use crate::fiche::Lue;
+use crate::regles_typees::SesDates;
 use crate::type_taux_pas::TypeDeTauxPas;
+use crate::valeur_datee::au_jour;
 use socle::conditions::ContratCourt;
 use socle::date::Jour;
 use socle::mois::Mois;
@@ -189,7 +191,8 @@ pub fn est_perime(e: &TauxRecu, le: Jour) -> R<bool> {
     if !e.r#type.is_some_and(TypeDeTauxPas::transmis) {
         return Ok(false);
     }
-    Ok(le > fin_de_validite(e)?)
+    let dates = SesDates::du_au(None, Some(fin_de_validite(e)?)).puis_ce_que_dit_son_texte();
+    Ok(au_jour([(dates, e)], le)?.is_none())
 }
 
 // ------------------------------------------------------------------ lecture

@@ -664,7 +664,6 @@ regles! {
         pub personnel_du_spectacle: Fondement,
         pub emplois_du_mois: Fondement,
         pub taux_lu_dans_une_dsn: Fondement,
-        pub periode_finie: Fondement,
         pub absence_dans_l_anciennete: Fondement,
         pub mois_commence: Fondement,
         pub somme_partagee: Fondement,

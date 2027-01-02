@@ -1883,8 +1883,9 @@ pub struct Revision(Duree<EnMois>);
 impl Revision {
     pub const CHAQUE_ANNEE: Revision = Revision(Duree::annees(1));
 
-    pub fn vaut_encore(self, depuis: Jour, jour: Jour) -> R<bool> {
-        Ok(depuis <= jour && jour < depuis.apres(self.0)?)
+    /// Le dernier jour d'une valeur qui vaut `depuis` ce jour.
+    pub fn dernier_jour(self, depuis: Jour) -> R<Jour> {
+        depuis.apres(self.0)?.veille()
     }
 }
 

@@ -697,6 +697,16 @@
    "phrases": ["Pour le trouver,", "Les déclarations de"]
   }
  },
+ "valeur_perimee": {
+  "quoi": "Une valeur qui n'est plus à jour s'applique encore, et le logiciel le dit.",
+  "source": {
+   "fichier": "atelier/reference/decisions-de-l-editeur.md",
+   "emetteur": "decision",
+   "article": "D18",
+   "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
+   "phrases": ["Sauf disposition contraire, en"]
+  }
+ },
  "fin_d_un_contrat": {
   "quoi": "Ce que l'employeur remet et signale à la fin d'un contrat.",
   "source": {

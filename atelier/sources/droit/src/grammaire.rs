@@ -17,6 +17,8 @@ pub use frais::{LimiteDUnFrais, LogementPris, RepasPris};
 use crate::mots::{mots, Facons, MotsSeuls, NomDeCotisation, NomDeDefinition, NomDePublic, NomDeTableau, QuelleTranche2, UneCotisation, Vocabulaire};
 use crate::source::{Fondement, Source};
 use crate::regles::SeuilDEffectif;
+use crate::regles_typees::SesDates;
+use crate::valeur_datee::{au_jour, EnVigueur};
 use socle::conditions::Cadre;
 use socle::echec::R;
 use socle::date::{Duree, EnMois, Jour};
@@ -871,6 +873,11 @@ struct Version {
 }
 
 impl Version {
+    fn dates(&self) -> SesDates {
+        let derniers = self.parts.iter().map(|p| p.jusqu_au).collect::<Option<Vec<Jour>>>();
+        SesDates::du_au(self.a_compter_du, derniers.and_then(|d| d.into_iter().max()))
+    }
+
     /// Un texte qui ne change que l'unique taux d'une cotisation lui laisse ses assiettes.
     fn garde_l_assiette_de(&mut self, avant: &Version) -> R<()> {
         let [neuve] = &self.parts[..] else { return Ok(()) };
@@ -1040,7 +1047,7 @@ impl Calculs {
 
     fn part(&self, dite: Option<&Cotisation>, nom: &NomDeCotisation, part: PartDesignee, jour: Jour) -> R<Option<TauxLu>> {
         let c = dite.ok_or_else(|| socle::refus!("Le vocabulaire n'a pas cette cotisation : {}.", nom))?;
-        let Some(v) = c.versions.iter().rev().find(|v| v.a_compter_du.is_none_or(|d| d <= jour)) else {
+        let Some(EnVigueur { valeur: v, .. }) = au_jour(c.versions.iter().map(|v| (v.dates(), v)), jour)? else {
             return Ok(None);
         };
         let prelevee = |p: &&Part| match part.prelevee_au {

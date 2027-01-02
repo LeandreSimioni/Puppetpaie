@@ -2215,11 +2215,6 @@
     "impot": {"facons": ["impôt"]},
     "lire": {"facons": ["lu"]},
     "autre_logiciel": {"facons": ["autre logiciel"]},
-    "nouvelle_valeur": {"facons": ["nouvelle valeur"]},
-    "connu": {"facons": ["connue"]},
-    "continuer_de_valoir": {"facons": ["reste applicable"]},
-    "avertissement": {"facons": ["avertissement"]},
-    "peremption": {"facons": ["péremption"]},
     "conge_sans_solde": {"facons": ["congé sans solde"]},
     "compter": {"facons": ["compte", "comptés", "comptent"]},
     "mois_commence": {"facons": ["un mois commencé"]},
@@ -5124,13 +5119,6 @@
         "article": "D5",
         "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
         "phrases": ["le taux d'impôt lu dans la dernière DSN d'un autre logiciel est"]
-      },
-      "periode_finie": {
-        "fichier": "atelier/reference/decisions-de-l-editeur.md",
-        "emetteur": "decision",
-        "article": "D18",
-        "lien": "https://github.com/LeandreSimioni/Puppetpaie/blob/main/atelier/reference/decisions-de-l-editeur.md",
-        "phrases": ["En l'absence de nouvelle valeur"]
       },
       "absence_dans_l_anciennete": {
         "fichier": "atelier/reference/decisions-de-l-editeur.md",

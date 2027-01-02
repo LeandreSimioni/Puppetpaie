@@ -36,6 +36,8 @@ use ::calcul::entrees::{Apprenti, DeductionDuSalarie, DejaDansLeMois, Entrees, R
 use ::calcul::refus_detaille;
 use droit::forme_bareme::{IdDeCotisation, Pile};
 use droit::periodes::DU_MOIS;
+use droit::regles_typees::SesDates;
+use droit::valeur_datee::au_jour;
 use droit::plafond::{plafond_de_la_periode, pour_paie, EngagementPlafond};
 
 // ------------------------------------------------------ les lignes de brut
@@ -1656,16 +1658,16 @@ pub(crate) fn mutuelle_d_un_mois_commence(ctx: &Contexte, p: &Paie) -> R<Option<
 /// LES LIGNES DONT LE TEXTE NE DIT PLUS LE TAUX au jour de la paie.
 pub(crate) fn taux_d_une_periode_finie(ctx: &Contexte, p: &Paie) -> R<Vec<Avis>> {
     let (pile, calculs) = (pile_de_la_paie(ctx, p)?, droit::grammaire::calculs()?);
-    let decision = &calculs.mesures.decisions.periode_finie;
     let jour = p.engagement.periode_payee()?.fin();
     let mut dits = Vec::new();
     for (l, r) in p.lignes.iter().filter_map(|l| Some((l, pile.rubrique(&l.id)?))) {
         let textes = r.taux_pat.iter().chain(&r.taux_sal).filter_map(|t| t.dit_par());
-        let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin).filter(|(fin, _)| *fin < jour) else { continue };
-        dits.push(decision.avertir(
-            dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
-            droit::avis::Selon::from(&texte),
-        ));
+        let Some((fin, texte)) = textes.filter_map(|t| Some((calculs.dernier_jour(&t)?, t))).min_by_key(|(fin, _)| *fin) else { continue };
+        let Some(en_vigueur) = au_jour([(SesDates::du_au(None, Some(fin)), texte)], jour)? else { continue };
+        dits.extend(en_vigueur.avertissement(
+            |fin| dit!("{} : la paie garde le dernier taux publié, qui valait jusqu'au {}. À vérifier : le suivant n'est pas encore dans le logiciel.", l.libelle, fin.jj_mm_aaaa()),
+            &en_vigueur.valeur,
+        )?);
     }
     Ok(dits)
 }

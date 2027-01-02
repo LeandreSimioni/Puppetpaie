@@ -517,6 +517,7 @@ socle::donnee_livree! {
         pub taux_par_defaut: TexteDAvis,
         pub taux_recu_apres: TexteDAvis,
         pub taux_atmp_d_avant: TexteDAvis,
+        pub valeur_perimee: TexteDAvis,
         pub fin_d_un_contrat: TexteDAvis,
         pub lieu_dit_au_salarie: TexteDAvis,
         pub anciennete_dans_l_entreprise: TexteDAvis,

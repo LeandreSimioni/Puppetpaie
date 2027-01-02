@@ -42,8 +42,10 @@
   {"rust": "RegleValableCeJour", "francais": "règle valable ce jour-là", "sorte": "condition", "du_logiciel": true},
   {"rust": "RegleFinieAvantCeJour", "francais": "règle finie avant ce jour-là", "sorte": "condition", "du_logiciel": true},
   {"rust": "RegleSuivanteDansLeLogiciel", "francais": "règle suivante dans le logiciel", "sorte": "condition", "du_logiciel": true},
+  {"rust": "DispositionContraire", "francais": "disposition contraire", "sorte": "condition", "du_logiciel": true},
   {"rust": "RegleAAppliquer", "francais": "règle à appliquer", "sorte": "choix"},
   {"rust": "RegleAAppliquer::CelleCi", "francais": "celle-ci", "sorte": "valeur"},
   {"rust": "RegleAAppliquer::CelleCiPerimee", "francais": "celle-ci, avec un avertissement de sa péremption", "sorte": "valeur"},
-  {"rust": "RegleAAppliquer::LaSuivante", "francais": "la suivante", "sorte": "valeur"}
+  {"rust": "RegleAAppliquer::LaSuivante", "francais": "la suivante", "sorte": "valeur"},
+  {"rust": "RegleAAppliquer::CeQueDitCetteDisposition", "francais": "ce que dit cette disposition", "sorte": "valeur"}
 ]
