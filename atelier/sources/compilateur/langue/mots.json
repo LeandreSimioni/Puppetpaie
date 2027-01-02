@@ -6116,5 +6116,7 @@
   {"mot":"mise en œuvre","nature":"nom","genre":"f","aussi":["mise en oeuvre"]},
   {"mot":"mise en place","nature":"nom","genre":"f"},
   {"mot":"rtt","nature":"nom","genre":"f"},
-  {"mot":"époque","nature":"nom","genre":"f"}
+  {"mot":"époque","nature":"nom","genre":"f"},
+  {"mot":"limite","nature":"nom","unite":"durée","genre":"f"},
+  {"mot":"à jour","nature":"qualité"}
 ]

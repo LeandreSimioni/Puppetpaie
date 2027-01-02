@@ -97,7 +97,7 @@ SINON il n'y en a pas
 
 **Un texte ne dit que ce qu'il dit** (Léandre, 02/01/2027 : « si il faut ajouter des articles des articles s'ajoute mais on ajoute pas un sens
 a un article qui ne l'as pas »). L'arrondi n'est pas dans l'article 1679 : il vient de l'article 1724 et de la notice du formulaire, chacun avec son
-français typé. La notice dit 2025, et reste à 2025 : qu'elle continue de valoir ensuite, c'est la décision D18 qui le dit, avec le sien.
+français typé. La notice de 2025 reste à 2025, celle de 2026 à 2026 : que la dernière continue de valoir ensuite, c'est la décision D18 qui le dit, avec le sien.
 **Chaque ligne du français typé devient une contrainte en Rust, jamais une étiquette** (Léandre, 02/01/2027 : « Ça veut dire que c'est pas bien
 traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVANT » : une somme calculée n'entre dans aucun autre calcul tant que ce
 texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
@@ -133,14 +133,41 @@ décision, que Léandre signe.
 2. Le français typé ou le Rust s'améliorent, jusqu'à être propres, équivalents et fidèles à l'article. **Le compilateur ne se touche pas.**
 3. La fonction se branche à sa place unique, et l'ancienne formule disparaît.
 4. Alors seulement : qu'apprend cette règle pour traduire **en général** ? Jamais pour elle, qui a déjà son français typé. Si rien ne
-   vient, on passe à la suivante.
+   vient, on passe à la suivante. Sinon, on affine le compilateur, comme suit.
+
+### À cocher pour chaque règle, avant de la dire finie
+
+- [ ] J'ai ouvert l'article, ses versions, la notice, le formulaire et le commentaire officiel.
+- [ ] Chaque phrase de ces textes a sa ligne, ou je dis pourquoi elle ne change rien.
+- [ ] Chaque ligne nomme l'endroit exact qui la dit, et ses nombres y sont.
+- [ ] Chaque arrondi, ceux du milieu du calcul compris, a son texte ou une décision signée.
+- [ ] Un fait que la paie ne connaît pas a sa case ou son avertissement, jamais une valeur supposée.
+- [ ] L'ancien calcul et le nouveau sont comparés au centime, aux seuils et aux demi-euros ; tout écart a son texte, et Léandre le sait.
+- [ ] L'ancien calcul, ses mots et ses citations sont partis ; le texte montré est celui de l'année ; les mises en garde de l'écran sont toujours là.
+
+### Affiner le compilateur, après chaque règle branchée
+
+1. **On lui fait lire les textes de la règle, tels qu'ils sont**, sans rien changer, et on compare à notre français typé. Ce qui est lu **de travers**
+   passe avant ce qui n'est pas lu : une phrase refusée attend, une phrase fausse trompe.
+2. **On compte chaque tournure qui manque** dans tous les textes (les phrases que le logiciel cite, les codes, les conventions), avec ses voisines de
+   même sens, et on lit des exemples : une recherche par mots ramène des faux amis. On garde les **familles** fréquentes. Une tournure qu'on ne
+   trouve que dans un texte ne s'ajoute pas : ce serait tailler pour lui.
+3. **On vérifie que c'est bien elle qui manque** : on retire la tournure de la phrase et on la refait lire. Si elle passe sans et pas avec, c'est le
+   lien ; sinon, la phrase bute ailleurs, et c'est cet autre endroit qu'il faut chercher.
+4. **On écrit le lien une fois, à un seul endroit**, à la place des façons éparses qui disaient déjà la même chose. Ce qu'il laisse sans effet se voit.
+5. **On le juge sur un grand lot de textes qui n'ont pas servi à l'écrire**, et sur nos formules : phrases gagnées, perdues, changées. **Les phrases
+   changées et gagnées se relisent une à une** : « lue » ne veut pas dire juste. Une seule phrase devenue fausse, et le lien se corrige ou s'enlève.
+6. On note ce qui reste, et on passe à la règle suivante.
+
+Le nombre de phrases lues n'est pas le but : on ne cherche pas à le faire monter, on cherche à ne plus lire de travers.
 
 ## Ce qui sort se branche à la place de la formule
 
 Léandre, 01/01/2027 : « Qu'il puisse remplacer la formule à son endroit. » La règle sortie est du Rust de la paie ; le français qu'on
 relit n'en est qu'une autre écriture.
 
-- **Une règle entre par une seule liste**, `droit/src/regles_des_textes/liste.rs` : son nom, ce qu'elle reçoit, ce qu'elle rend, et la
+- **Une règle que nous avons écrite en français typé entre par `equivalence/regles`** (plus haut). **Une règle que le compilateur lit lui-même dans son texte
+  entre par une seule liste**, `droit/src/regles_des_textes/liste.rs` : son nom, ce qu'elle reçoit, ce qu'elle rend, et la
   donnée qui cite son texte. `droit/build.rs` prend la citation dans le texte déposé, ou sa réécriture écrite en face d'elle, et la
   compile ; **le logiciel ne se fabrique pas** si la règle n'en sort pas avec ces types-là. Aucun texte ne se relit chez la compagnie.
 - **On part du logiciel** : chaque endroit où une formule est écrite à la main, ce qu'elle reçoit, ce qu'elle rend. C'est la liste de ce
@@ -281,6 +308,7 @@ Une règle est **lue** quand ces quatre réponses sont oui. Une seule qui manque
 
 `droit::grammaire` prend dans les phrases les nombres, les taux, les dates et une partie des conditions. La formule et le
 reste des conditions sont le plus souvent écrits en Rust, sujet par sujet (`droit/src/grammaire/mesures/`) : pour le mois
-incomplet d'un artiste (convention 1285), seul le 21 est lu. Une seule règle va de la phrase à la formule, celle de la réduction générale
-(`droit/src/grammaire/formule_ecrite.rs`). La grammaire est dans le code, et environ la moitié de ses règles sont en fait des
+incomplet d'un artiste (convention 1285), seul le 21 est lu. Trois vont plus loin : la formule de la réduction générale sort de sa phrase
+(`droit/src/grammaire/formule_ecrite.rs`) ; ce qui reste dû de la taxe sur les salaires sort des français typés (`droit::regles_typees`) ; l'indemnité
+de fin de contrat est lue par le compilateur, mais la paie ne l'appelle pas encore (`regles_des_textes/liste.rs`). La grammaire est dans le code, et environ la moitié de ses règles sont en fait des
 mots. Tout cela tient jusqu'au branchement, et rien de neuf ne s'y ajoute.

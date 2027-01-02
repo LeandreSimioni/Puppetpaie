@@ -1746,6 +1746,8 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
         lignes.push(l);
     }
     let mut a_lire: Vec<AvertissementSitue> = Vec::new();
+    // Les textes dont le compte de cette annee s'est servi, et eux seuls.
+    let mut suivis: Vec<&'static str> = Vec::new();
     if let Some(pct_a) = part {
         use droit::regles_typees as typees;
         let incomplet = ecartees;
@@ -1755,6 +1757,7 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
             typees::RapportDAssujettissement(pct_a),
             typees::Calcule::par_la_paie(brute),
         )?;
+        suivis.extend(compte.etapes.iter().map(|e| e.selon.1));
         let etapes: Vec<String> = compte.etapes.iter().filter(|e| !e.sans_effet).map(|e| format!("{} : {}", e.nom, e.dit)).collect();
         a_lire.extend(compte.perimees.into_iter().map(|p| AvertissementSitue {
             lire: vec![(p.nom, p.lien).into(), p.selon.into()],
@@ -1804,8 +1807,12 @@ pub fn taxe_sur_les_salaires(ctx: &Contexte, d: &Demande) -> R<Tableau> {
     t.sources = SourcesDeLEtat::de(detail!("Les bases et les taxes sont celles des bulletins de l'année."))
         .selon(&regle.hors_de_la_taxe.source)
         .selon(&regle.rapport_reduit.source)
-        .selon(&droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires.source)
-        .selon(&textes.liquidation_de_la_taxe_sur_les_salaires);
+        .selon(&droit::grammaire::calculs()?.mesures.versements_de_la_taxe_sur_les_salaires.source);
+    for source in textes.liquidation_de_la_taxe_sur_les_salaires.source.sources() {
+        if suivis.contains(&source.page().texte()) {
+            t.sources = t.sources.selon(source);
+        }
+    }
     for source in taxe_lue.sources().chain([&majores.source]) {
         t.sources = t.sources.selon(source);
     }

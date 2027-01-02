@@ -800,6 +800,13 @@ impl Arbre {
         if let (Operation::Pour, [Arbre::Fait(Operation::Liste, l)]) = (*o, &p[..]) {
             return Arbre::Fait(Operation::Ou, l.iter().map(|x| Arbre::Fait(Operation::Pour, vec![x.clone()].into()).resolu()).collect());
         }
+        // « la base et l'impot sont arrondis » : chacun l'est. « Ne peuvent exceder » peut parler de leur somme : reste tel quel.
+        if let (Operation::Ajuste, [tous @ Arbre::Fait(Operation::Liste, l), suite]) = (*o, &p[..]) {
+            if !suite.contient(Operation::PlusPetit) && !suite.contient(Operation::PlusGrand) {
+                let chacun = l.iter().map(|x| Arbre::Fait(Operation::Ajuste, vec![x.clone(), suite.partout(&|a| (a == tous).then(|| x.clone()))].into()).resolu());
+                return chacun.reduce(|a, b| Arbre::Fait(Operation::Et, vec![a, b].into())).unwrap_or_else(|| self.clone());
+            }
+        }
         let fait = |x: &Arbre| x.contient(Operation::Ce);
         match (o, &p[..], self.deplie_un_nom()) {
             (Operation::Autrement, [a, b], _) => {
