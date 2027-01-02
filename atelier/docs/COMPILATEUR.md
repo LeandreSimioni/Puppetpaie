@@ -38,6 +38,10 @@ français vulgaire  →  français typé  =  code Rust  →  paie
 vaut autant, et le logiciel n'a pas à le savoir. La différence ne compte que quand on travaille sur le compilateur, dont le but est
 d'écrire lui-même, petit à petit, le français typé de tous les articles.
 
+**Le français typé est tenu pour vrai** (Léandre, 02/01/2027 : « On considère comme vrai le français typé »). Son sens se pèse une fois, en l'écrivant,
+le texte en face. Ensuite plus rien ne le recontrôle : ni outil, ni test, ni comparaison automatique avec le texte. Vérifier ce que lit le compilateur est
+un autre travail, à part, et c'est alors le français typé qui sert de corrigé.
+
 ### Rien n'a besoin de passer en force
 
 Léandre, 01/01/2027 : « Si on peut pas, pas grave, on passe au suivant. » Le français typé vaut autant, que le compilateur l'écrive ou nous : il y

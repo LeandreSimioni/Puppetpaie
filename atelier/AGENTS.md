@@ -4,7 +4,7 @@
 
 | Tu touches à… | Lis d'abord |
 |---|---|
-| un calcul, une phrase d'un texte, un mot, la grammaire | `docs/COMPILATEUR.md` |
+| un calcul, une phrase d'un texte, un français typé, un mot, un lien | `docs/COMPILATEUR.md` |
 | le corps, une forme, un type, un calcul | `docs/ARCHITECTURE.md` (les parties concernées ; il fait foi) |
 | l'import | `docs/IMPORT.md`, et « L'import » de `docs/ARCHITECTURE.md` |
 | une compilation, un test, une fusion, une publication | `docs/TESTER-ET-PUBLIER.md` |
@@ -61,21 +61,25 @@ geste), puis la graisse (taux, imports, fonctions avancées).
   rentre l'utilisateur, soit des données que rentre le moteur. Et les données que rentre le moteur, elles doivent être
   sourcées pour rentrer à l'intérieur ») : une case que la personne remplit, ou une règle livrée, le **petit engrenage** : la
   valeur, le côté qu'elle retient (« inférieur à 3 % »), la citation et le lien, ensemble (`droit::regles`, `regle!`,
-  `socle::valeur_de_texte`). La règle se refuse si sa citation ne dit pas sa valeur ou son sens. Le calcul, le « i » et la
+  `socle::valeur_de_texte`), ou son **français typé**, qui porte sa valeur, son texte et son lien. Une règle `regle!` se refuse si sa citation ne dit pas sa valeur ou son sens. Le calcul, le « i » et la
   veille du dimanche partent d'elle. **Aucun chiffre d'un texte ne s'écrit dans le code**, même avec son article en
   commentaire. Une division n'est pas une valeur ; une équivalence (une semaine, sept jours ; un pour cent) s'écrit une
   fois, au socle. Un mois en jours n'en est pas une : c'est un texte qui le dit.
 - **LA MÉTHODE D'UN CALCUL, et il n'y en a pas d'autre : une phrase entre, une règle en sort** (Léandre, 01/01/2027 : « on passe d'une
-  phrase à du Rust. Direct, il n'y a pas d'autre entrée », « Il n'y a pas de code écrit à la main »). Le compilateur lit la phrase entière et en
-  sort **la règle entière** : ses conditions, ses exceptions, ses personnes, ses dates et son calcul. **Lire le seul nombre d'une phrase, et
-  écrire la condition ou la formule en Rust, c'est ne pas l'avoir lue.** Les mots vont au **vocabulaire**, les liens logiques (« si », « sauf »,
-  « dans la limite de ») à la **grammaire**, chacun une fois ; une phrase pas claire se **réécrit** en face de sa citation ; le Rust ne contient que le
-  mécanisme et les opérations de base, et ne nomme aucun sujet de paie. Ce que c'est, pièce par pièce, et à quoi on voit qu'une règle est lue :
+  phrase à du Rust. Direct, il n'y a pas d'autre entrée », « Il n'y a pas de code écrit à la main »). Il y a **trois formats** : le texte de loi, le
+  **français typé** (la règle entière : ses conditions, ses exceptions, ses personnes, ses dates, son calcul), et le Rust, qui en est l'équivalent
+  exact et que le module `equivalence` écrit seul. **Lire le seul nombre d'une phrase, et écrire la condition ou la formule en Rust, c'est ne pas
+  l'avoir lue.** Le Rust ne contient que le mécanisme et les opérations de base, et ne nomme aucun sujet de paie.
+- **Brancher une règle et améliorer le compilateur sont deux travaux, jamais en même temps.** Brancher : le texte, son français typé fidèle,
+  complet et utilisable (`sources/equivalence/regles/`), le Rust qui en sort, et l'ancienne formule s'en va. **Le français typé est tenu pour vrai**
+  (Léandre, 02/01/2027 : « On considère comme vrai le français typé ») : son sens se pèse en l'écrivant, le texte en face ; ensuite, rien ne le
+  recontrôle, ni outil ni test, et le compilateur n'a rien à y voir. Améliorer le compilateur : lui apprendre à écrire lui-même le français typé, avec
+  les mots au **vocabulaire** et les **liens** logiques (« si », « sauf », « dans la limite de »), chacun une fois. Tout est dans
   **`docs/COMPILATEUR.md`, qui se lit avant de toucher à un calcul, un mot ou une phrase**.
-- **On regarde d'abord comment une phrase se lit déjà** (Léandre, 31/12/2026 : « Comment tu fais pour écrire quelque chose si tu sais pas déjà
-  comment c'est lu ? »), et cela dans cet ordre : 1. faire lire les phrases du paquet au lecteur tel qu'il est (`textes comment-se-lit "<phrase>"`) ;
-  2. comparer avec ce que chaque phrase veut dire : le mot lu **de travers** d'abord, le mot inconnu ensuite ; 3. corriger, puis n'ajouter que ce qui
-  manque ; 4. faire relire, ces phrases et toutes les autres. Aucun mot ni aucune règle ne s'écrit avant la première étape.
+- **Quand on travaille sur le compilateur, on regarde d'abord comment une phrase se lit déjà** (Léandre, 31/12/2026 : « Comment tu fais pour écrire
+  quelque chose si tu sais pas déjà comment c'est lu ? »), et cela dans cet ordre : 1. lui faire lire les phrases tel qu'il est ; 2. comparer avec ce
+  que chaque phrase veut dire : le mot lu **de travers** d'abord, le mot inconnu ensuite ; 3. corriger, puis n'ajouter que ce qui manque ; 4. faire
+  relire, ces phrases et toutes les autres. Aucun mot ni aucun lien ne s'y ajoute avant la première étape.
 - **Une notion, un type**, au glossaire (`docs/GLOSSAIRE.md`, une ligne courte) dans le lot qui le crée. **Avant d'écrire un mot, on cherche s'il
   existe** (Léandre, 29/12/2026 : « ne pas recréer des mots de vocabulaire si les mots existent déjà », « un peu comme les synonymes ») : les
   façons dont les textes disent la même chose sont les façons d'un seul mot, d'un seul calcul. **Un seul chemin pour chaque
@@ -371,7 +375,7 @@ une règle sans texte déposé est un souvenir.
   (`droit::avis::{Avis, Selon, Raison}`, `refus!(…).selon(…)`), que son « i » ouvre ; une explication du site, de
   `atelier/site/textes.json`. Aucune phrase ne nomme un texte à la main : le compilateur la refuse (`socle::texte`). Ce
   qu'aucun texte ne fonde ne s'explique pas : on l'apporte à Léandre.
-- **Un fondement** : un texte déposé qui dit la valeur, lu par la grammaire ; deux textes du même
+- **Un fondement** : un texte déposé qui dit la valeur, porté par son français typé ou lu par la grammaire ; deux textes du même
   mot disent le même calcul. L'usage du secteur ou la pratique d'un autre logiciel ne
   fondent rien. Un texte que nous n'avons pas se demande à Léandre, qui le relève.
 - **Ce qui ne se republie pas** : un document d'organisme privé entre par sa transcription et son URL, l'original va
