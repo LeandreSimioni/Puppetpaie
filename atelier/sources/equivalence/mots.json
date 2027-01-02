@@ -23,12 +23,10 @@
   {"rust": "TaxeSurLesSalairesAPayer", "francais": "taxe sur les salaires à payer", "sorte": "montant"},
   {"rust": "DecoteDeLaTaxe", "francais": "décote", "sorte": "montant"},
 
-  {"rust": "LiquidationDeLaSomme", "francais": "liquidation de la somme", "sorte": "montant"},
-  {"rust": "SommeARecevoir", "francais": "somme à recevoir", "sorte": "montant"},
+  {"rust": "Chacun", "francais": "chacun", "sorte": "montant"},
+  {"rust": "LuiMeme", "francais": "lui-même", "sorte": "montant"},
 
   {"rust": "AnneeDeLaTaxe", "francais": "année de la taxe", "sorte": "annee"},
-  {"rust": "MontantAArrondir", "francais": "montant à arrondir", "sorte": "montant"},
-  {"rust": "MontantArrondi", "francais": "montant arrondi", "sorte": "montant"},
 
   {"rust": "RegleValableCeJour", "francais": "règle valable ce jour-là", "sorte": "condition"},
   {"rust": "RegleFinieAvantCeJour", "francais": "règle finie avant ce jour-là", "sorte": "condition"},

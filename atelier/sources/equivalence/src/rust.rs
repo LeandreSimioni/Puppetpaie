@@ -12,6 +12,10 @@ const CE_QU_ELLE_PREND: &str = "use socle::grandeurs::formule::*;";
 /// Le jour qu'on lui donne, quand son texte ne dit pas lequel il regarde.
 const CE_JOUR: (&str, &str) = ("ce_jour", "Jour");
 
+/// « chacun = … de lui-meme » : ce qui entre ressort sous son propre type.
+const CHACUN: &str = "Chacun";
+const LUI_MEME: &str = "LuiMeme";
+
 fn du_au(depuis: &str, jusque: &Option<String>) -> String {
     format!(".a_partir_du({:?}){}", depuis, jusque.iter().map(|j| format!(".jusqu_au({:?})", j)).collect::<String>())
 }
@@ -31,14 +35,15 @@ impl Mots {
             Note::PourChaque(quoi) => format!(".pour_chaque({:?})", quoi),
             Note::AvantLeCalculSuivant => ".avant_le_calcul_suivant()".to_string(),
         }).collect();
-        let recoit: Vec<String> = regarde.iter().map(|(v, t)| format!("{}: {}", v, t)).chain(f.recoit.iter().map(|t| format!("{}: {}", variable_de(t), t))).collect();
+        let recoit: Vec<String> = regarde.iter().map(|(v, t)| format!("{}: {}", v, t)).chain(f.recoit.iter().map(|t| format!("{}: {}", variable_de(t), if t == LUI_MEME { CHACUN } else { t }))).collect();
         let resultat = |r: &Resultat, pourquoi: &str| match r {
             Resultat::Vaut(v) => Ok(format!("selon.vaut({})", self.valeur_en_rust(v, 0)?)),
             Resultat::RienNEstDu => Ok::<_, String>(format!("selon.rien_n_est_du({:?})", pourquoi)),
             Resultat::Aucun => Ok(format!("selon.il_n_y_en_a_pas({:?})", pourquoi)),
             Resultat::Choisi(c) => Ok(format!("selon.choisit({})", c)),
         };
-        let mut s = format!("{}\n\npub fn {}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", CE_QU_ELLE_PREND, variable_de(&f.rend), recoit.join(", "), f.rend, f.selon, f.lien, valable, notes);
+        let pour_chacun = if f.rend == CHACUN { format!("<{}: Somme>", CHACUN) } else { String::new() };
+        let mut s = format!("{}\n\npub fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", CE_QU_ELLE_PREND, variable_de(&f.rend), pour_chacun, recoit.join(", "), f.rend, f.selon, f.lien, valable, notes);
         if let Some((v, _)) = &regarde {
             s += &format!("    if !selon.est_valable({}) {{\n        return selon.hors_de_sa_date();\n    }}\n", v);
         }

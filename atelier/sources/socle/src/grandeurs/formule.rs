@@ -340,10 +340,6 @@ sommes! {
     TaxeSurLesSalairesDeLAnnee = "taxe sur les salaires de l'année";
     TaxeSurLesSalairesAPayer = "taxe sur les salaires à payer";
     DecoteDeLaTaxe = "décote";
-    LiquidationDeLaSomme = "liquidation de la somme";
-    SommeARecevoir = "somme à recevoir";
-    MontantAArrondir = "montant à arrondir";
-    MontantArrondi = "montant arrondi";
 }
 
 /// Le jour de versement des remunerations.
