@@ -1,6 +1,6 @@
 //! LE CODE RUST : une fonction par formule ; une variable porte le nom de son type.
 
-use crate::formule::{Arrondi, Comparaison, Condition, Formule, Note, Pas, Resultat, Validite, Valeur};
+use crate::formule::{Arrondi, Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
 use crate::mots::{variable_de, Mots, Sorte, UNITES};
 use quote::ToTokens;
 use syn::{BinOp, Expr, Lit, Pat, Stmt};
@@ -16,6 +16,10 @@ const CE_JOUR: (&str, &str) = ("ce_jour", "Jour");
 const CHACUN: &str = "Chacun";
 const LUI_MEME: &str = "LuiMeme";
 
+/// Ce qu'une regle de « chacun » rend : une somme qui peut entrer dans le calcul suivant, ou une somme reglee.
+const AVANT_LE_SUIVANT: &str = "AvantLeCalculSuivant";
+const REGLEE: &str = "Reglee";
+
 fn du_au(depuis: &str, jusque: &Option<String>) -> String {
     format!(".a_partir_du({:?}){}", depuis, jusque.iter().map(|j| format!(".jusqu_au({:?})", j)).collect::<String>())
 }
@@ -30,26 +34,42 @@ impl Mots {
             Validite::Annee(de, annee) => (Some((variable_de(de), de.as_str())), format!(".pour_l_annee({:?})", annee)),
             Validite::Signee(jour) => (None, format!(".signe_le({:?})", jour)),
         };
-        let notes: String = f.notes.iter().map(|n| match n {
-            Note::Renvoi(ou) => format!(".renvoie({:?})", ou),
-            Note::PourChaque(quoi) => format!(".pour_chaque({:?})", quoi),
-            Note::AvantLeCalculSuivant => ".avant_le_calcul_suivant()".to_string(),
-        }).collect();
-        let recoit: Vec<String> = regarde.iter().map(|(v, t)| format!("{}: {}", v, t)).chain(f.recoit.iter().map(|t| format!("{}: {}", variable_de(t), if t == LUI_MEME { CHACUN } else { t }))).collect();
+        let renvois: String = f.renvois.iter().map(|ou| format!(".renvoie({:?})", ou)).collect();
+        let recoit: Vec<String> = regarde.iter().map(|(v, t)| format!("{}: {}", v, t)).chain(f.recoit.iter().map(|t| format!("{}: {}", variable_de(t), if t == LUI_MEME { format!("Calcule<{}>", CHACUN) } else { t.clone() }))).collect();
         let resultat = |r: &Resultat, pourquoi: &str| match r {
             Resultat::Vaut(v) => Ok(format!("selon.vaut({})", self.valeur_en_rust(v, 0)?)),
             Resultat::RienNEstDu => Ok::<_, String>(format!("selon.rien_n_est_du({:?})", pourquoi)),
             Resultat::Aucun => Ok(format!("selon.il_n_y_en_a_pas({:?})", pourquoi)),
             Resultat::Choisi(c) => Ok(format!("selon.choisit({})", c)),
         };
-        let pour_chacun = if f.rend == CHACUN { format!("<{}: Somme>", CHACUN) } else { String::new() };
-        let mut s = format!("{}\n\npub fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", CE_QU_ELLE_PREND, variable_de(&f.rend), pour_chacun, recoit.join(", "), f.rend, f.selon, f.lien, valable, notes);
+        // Ce que son texte vise, et ce qu'on pourra faire de la somme qu'elle rend.
+        let (generiques, rendue) = if f.rend == CHACUN {
+            let mut rangs = Vec::new();
+            let bornes: Vec<String> = f.vise.iter().map(|noms| match &noms[..] {
+                [seul] => format!("EstUn<{}>", seul),
+                _ => {
+                    rangs.push(format!("Rang{}", rangs.len() + 1));
+                    format!("LUnDe<({}), Rang{}>", noms.join(", "), rangs.len())
+                }
+            }).collect();
+            if bornes.is_empty() {
+                return Err("« chacun » : il manque « POUR CHAQUE »".to_string());
+            }
+            rangs.push(format!("{}: {}", CHACUN, bornes.join(" + ")));
+            let etat = if f.avant_le_suivant { AVANT_LE_SUIVANT } else { REGLEE };
+            (format!("<{}>", rangs.join(", ")), format!("{}, {}", CHACUN, etat))
+        } else if f.vise.is_empty() && !f.avant_le_suivant {
+            (String::new(), f.rend.clone())
+        } else {
+            return Err("« POUR CHAQUE » et « AVANT LE CALCUL SUIVANT » vont avec « chacun »".to_string());
+        };
+        let mut s = format!("{}\n\npub fn {}{}({}) -> Rendue<{}> {{\n    let selon = selon({:?}, {:?}){}{};\n", CE_QU_ELLE_PREND, variable_de(&f.rend), generiques, recoit.join(", "), rendue, f.selon, f.lien, valable, renvois);
         if let Some((v, _)) = &regarde {
             s += &format!("    if !selon.est_valable({}) {{\n        return selon.hors_de_sa_date();\n    }}\n", v);
         }
         for p in &f.pas {
             s += &match p {
-                Pas::Soit(n, v) => format!("    let {} = {}::dit({}.valeur());\n", variable_de(n), n, self.valeur_en_rust(v, 2)?),
+                Pas::Soit(n, v) => format!("    let {}: {} = selon.nomme({});\n", variable_de(n), n, self.valeur_en_rust(v, 0)?),
                 Pas::Si(c, r) => format!("    if {} {{\n        return {};\n    }}\n", self.condition_en_rust(c, 0)?, resultat(r, &self.condition(c, 0)?)?),
             };
         }
@@ -134,17 +154,18 @@ impl Mots {
             Some((a, jour)) if a == "signe_le" => Validite::Signee(jour),
             _ => return Err("une formule dit quand son texte vaut".to_string()),
         };
-        let notes = appels.map(|(a, dit)| match a.as_str() {
-            "renvoie" => Ok(Note::Renvoi(dit)),
-            "pour_chaque" => Ok(Note::PourChaque(dit)),
-            "avant_le_calcul_suivant" => Ok(Note::AvantLeCalculSuivant),
-            _ => Err(format!("« {} » ne se dit pas d'un texte", a)),
+        let renvois = appels.map(|(a, dit)| if a == "renvoie" { Ok(dit) } else { Err(format!("« {} » ne se dit pas d'un texte", a)) }).collect::<Lu<Vec<_>>>()?;
+        let vise = f.sig.generics.type_params().flat_map(|p| &p.bounds).map(|b| {
+            let b = dit(b);
+            let noms = b.strip_prefix("EstUn<").and_then(|n| n.strip_suffix('>')).or_else(|| b.strip_prefix("LUnDe<(").and_then(|n| n.split_once(')')).map(|(n, _)| n));
+            noms.ok_or_else(|| format!("« {} » ne dit pas ce qu'un texte vise", b))?.split(',').map(|n| self.du_type(n).map(|m| m.rust.clone())).collect::<Lu<Vec<_>>>()
         });
-        let notes = notes.collect::<Lu<Vec<_>>>()?;
+        let vise = vise.collect::<Lu<Vec<_>>>()?;
+        let avant_le_suivant = dit(&f.sig.output).ends_with(&format!(",{}>", AVANT_LE_SUIVANT));
         let pas = avant.iter().map(|s| match s {
             Stmt::Local(l) => {
-                let Pat::Ident(nom) = &l.pat else { return Err(pas_d_ici(&l.pat)) };
-                let m = self.de_la_variable(&nom.ident.to_string())?;
+                let Pat::Type(nom) = &l.pat else { return Err(pas_d_ici(&l.pat)) };
+                let m = self.de_la_variable(&dit(&nom.pat))?;
                 let Some(init) = &l.init else { return Err(pas_d_ici(&l.pat)) };
                 Ok(Pas::Soit(m.rust.clone(), self.nommee(&init.expr)?))
             }
@@ -155,7 +176,7 @@ impl Mots {
             }
             autre => Err(pas_d_ici(autre)),
         });
-        Ok(Formule { selon, lien, validite, notes, rend, recoit, pas: pas.collect::<Lu<Vec<_>>>()?, sinon: self.resultat_du_rust(dernier)? })
+        Ok(Formule { selon, lien, validite, renvois, vise, avant_le_suivant, rend, recoit, pas: pas.collect::<Lu<Vec<_>>>()?, sinon: self.resultat_du_rust(dernier)? })
     }
 
     fn resultat_du_rust(&self, e: &Expr) -> Lu<Resultat> {
@@ -171,13 +192,10 @@ impl Mots {
         Err(pas_d_ici(e))
     }
 
-    /// `Type::dit(valeur.valeur())` : sa valeur.
+    /// `selon.nomme(valeur)` : sa valeur.
     fn nommee(&self, e: &Expr) -> Lu<Valeur> {
         match e {
-            Expr::Call(c) if dit(&c.func).ends_with("::dit") => match c.args.first() {
-                Some(Expr::MethodCall(m)) if m.method == "valeur" => self.valeur_du_rust(&m.receiver),
-                _ => Err(pas_d_ici(e)),
-            },
+            Expr::MethodCall(m) if m.method == "nomme" => m.args.first().map_or_else(|| Err(pas_d_ici(e)), |v| self.valeur_du_rust(v)),
             _ => Err(pas_d_ici(e)),
         }
     }

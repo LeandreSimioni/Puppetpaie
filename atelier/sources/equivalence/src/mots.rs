@@ -16,6 +16,8 @@ pub enum Sorte {
     Choix,
     /// L'une des valeurs d'une liste.
     Valeur,
+    /// Ce que les textes rangent sous un seul nom.
+    Famille,
     /// Un oui ou un non.
     Condition,
 }

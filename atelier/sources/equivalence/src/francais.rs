@@ -1,6 +1,6 @@
 //! LE FRANCAIS TYPE : il s'ecrit comme le compilateur montre une regle (`compilateur::arbre`), et chaque nom y est celui d'un type.
 
-use crate::formule::{Arrondi, Comparaison, Condition, Formule, Note, Pas, Resultat, Validite, Valeur};
+use crate::formule::{Arrondi, Comparaison, Condition, Formule, Pas, Resultat, Validite, Valeur};
 use crate::mots::{Mot, Mots, Sorte, UNITES};
 
 const RIEN: &str = "rien n'est dû";
@@ -49,11 +49,13 @@ impl Mots {
             Validite::Signee(jour) => format!("SIGNÉ le {}", jour_ecrit(jour)?),
         };
         let mut lignes = vec![format!("SELON {}", f.selon), format!("LIEN {}", f.lien), valable];
-        lignes.extend(f.notes.iter().map(|n| match n {
-            Note::Renvoi(ou) => format!("RENVOIE {}", ou),
-            Note::PourChaque(quoi) => format!("POUR CHAQUE {}", quoi),
-            Note::AvantLeCalculSuivant => AVANT_LE_SUIVANT.to_string(),
-        }));
+        lignes.extend(f.renvois.iter().map(|ou| format!("RENVOIE {}", ou)));
+        for noms in &f.vise {
+            lignes.push(format!("POUR CHAQUE {}", noms.iter().map(nom).collect::<Result<Vec<_>, _>>()?.join(", ")));
+        }
+        if f.avant_le_suivant {
+            lignes.push(AVANT_LE_SUIVANT.to_string());
+        }
         lignes.push(format!("{} IL FAUT {}", nom(&f.rend)?, recoit.join(" ; ")));
         let resultat = |r: &Resultat| match r {
             Resultat::Vaut(v) => Ok(format!("{} = {}", nom(&f.rend)?, self.valeur(v, 0)?)),
@@ -192,21 +194,32 @@ impl<'a> Lecteur<'a> {
     }
 
     fn formule(&mut self, tete: &[String]) -> Lu<Formule> {
-        let [selon, lien, valable, notes @ ..] = tete else { return Err("il manque « SELON », « LIEN » ou « VALABLE »".to_string()) };
+        let [selon, lien, valable, autres @ ..] = tete else { return Err("il manque « SELON », « LIEN » ou « VALABLE »".to_string()) };
         let selon = selon.strip_prefix("SELON ").ok_or("il manque « SELON »")?.to_string();
         let lien = lien.strip_prefix("LIEN ").ok_or("il manque « LIEN »")?.to_string();
         let validite = Self::validite(self.mots, valable)?;
-        let notes = notes.iter().map(|n| {
-            let renvoi = n.strip_prefix("RENVOIE ").map(|o| Note::Renvoi(o.to_string()));
-            let chaque = n.strip_prefix("POUR CHAQUE ").map(|q| Note::PourChaque(q.to_string()));
-            renvoi.or(chaque).or((n == AVANT_LE_SUIVANT).then_some(Note::AvantLeCalculSuivant)).ok_or_else(|| format!("« {} » n'est pas une ligne d'un français typé", n))
-        });
-        let notes = notes.collect::<Lu<Vec<_>>>()?;
+        let (mut renvois, mut vise, mut avant_le_suivant) = (Vec::new(), Vec::new(), false);
+        for l in autres {
+            if let Some(ou) = l.strip_prefix("RENVOIE ") {
+                renvois.push(ou.to_string());
+            } else if let Some(noms) = l.strip_prefix("POUR CHAQUE ") {
+                let mut l = Lecteur { mots: self.mots, reste: noms };
+                let mut dits = vec![l.nom(|s| s == Sorte::Famille)?];
+                while l.a(", ") {
+                    dits.push(l.nom(|s| s == Sorte::Famille)?);
+                }
+                vise.push(dits);
+            } else if l == AVANT_LE_SUIVANT {
+                avant_le_suivant = true;
+            } else {
+                return Err(format!("« {} » n'est pas une ligne d'un français typé", l));
+            }
+        }
         let rend = self.nom(|s| chiffree(s) || s == Sorte::Choix)?;
         self.il_faut(" IL FAUT ")?;
-        let mut recoit = vec![self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee))?];
+        let mut recoit = vec![self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee | Sorte::Famille))?];
         while self.a(" ; ") {
-            recoit.push(self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee))?);
+            recoit.push(self.nom(|s| !matches!(s, Sorte::Valeur | Sorte::Jour | Sorte::Annee | Sorte::Famille))?);
         }
         let mut pas = Vec::new();
         loop {
@@ -226,7 +239,7 @@ impl<'a> Lecteur<'a> {
             self.il_faut(" SINON ")?;
         }
         let sinon = self.resultat(&rend)?;
-        if self.reste.is_empty() { Ok(Formule { selon, lien, validite, notes, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
+        if self.reste.is_empty() { Ok(Formule { selon, lien, validite, renvois, vise, avant_le_suivant, rend, recoit, pas, sinon }) } else { Err("ce morceau est de trop".to_string()) }
     }
 
     /// L'une des valeurs de ce choix.

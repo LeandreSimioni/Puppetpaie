@@ -26,6 +26,12 @@
   {"rust": "Chacun", "francais": "chacun", "sorte": "montant"},
   {"rust": "LuiMeme", "francais": "lui-même", "sorte": "montant"},
 
+  {"rust": "BaseImposable", "francais": "base imposable", "sorte": "famille"},
+  {"rust": "MontantNetDeLImpotDu", "francais": "montant net de l'impôt dû", "sorte": "famille"},
+  {"rust": "CalculIntermediaire", "francais": "calcul intermédiaire", "sorte": "famille"},
+  {"rust": "LiquidationDeSommesARecevoir", "francais": "liquidation de sommes à recevoir, à quelque titre et pour quelque cause que ce soit", "sorte": "famille"},
+  {"rust": "DecompteDUnImpot", "francais": "impôt ou taxe, au niveau de son décompte", "sorte": "famille"},
+
   {"rust": "AnneeDeLaTaxe", "francais": "année de la taxe", "sorte": "annee"},
 
   {"rust": "RegleValableCeJour", "francais": "règle valable ce jour-là", "sorte": "condition"},

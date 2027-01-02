@@ -7,6 +7,7 @@ use crate::mois::Annee;
 use crate::echec::R;
 use rust_decimal::Decimal;
 use std::cmp::Ordering;
+use std::marker::PhantomData;
 use std::ops::{Add, Sub};
 
 /// LE TEXTE D'UNE FORMULE : son nom, l'adresse de la version qui la dit, quand il vaut, et ce qu'il dit d'autre.
@@ -23,8 +24,6 @@ pub struct TexteDUneFormule {
 pub enum Note {
     SigneLe(Jour),
     Renvoi(&'static str),
-    PourChaque(&'static str),
-    AvantLeCalculSuivant,
 }
 
 pub fn selon(nom: &'static str, lien: &'static str) -> TexteDUneFormule {
@@ -58,41 +57,38 @@ impl TexteDUneFormule {
         self.note(Note::Renvoi(ou))
     }
 
-    pub fn pour_chaque(self, quoi: &'static str) -> Self {
-        self.note(Note::PourChaque(quoi))
-    }
-
-    pub fn avant_le_calcul_suivant(self) -> Self {
-        self.note(Note::AvantLeCalculSuivant)
-    }
-
     /// Vaut-il ce jour-la ?
     pub fn est_valable(&self, quand: impl QuandVaut) -> bool {
         let j = quand.jour();
         self.depuis.is_none_or(|d| d <= j) && self.jusque.is_none_or(|f| j <= f)
     }
 
-    fn rend<T>(self, resultat: Resultat<T>) -> Rendue<T> {
-        Rendue { selon: self, resultat }
+    fn rend<T, E>(self, resultat: Resultat<T>) -> Rendue<T, E> {
+        Rendue { selon: self, resultat, etat: PhantomData }
     }
 
-    pub fn vaut<T: Somme>(self, calcul: Pose) -> Rendue<T> {
-        self.rend(Resultat::Vaut { valeur: T::dit(calcul.valeur), calcul: calcul.ecrit })
+    /// Une valeur nommee avant de servir, dans la meme formule.
+    pub fn nomme<T: Somme>(&self, calcul: Pose) -> T {
+        T::dit(calcul.valeur, Cle(()))
+    }
+
+    pub fn vaut<T: Somme, E>(self, calcul: Pose) -> Rendue<T, E> {
+        self.rend(Resultat::Vaut { valeur: T::dit(calcul.valeur, Cle(())), calcul: calcul.ecrit })
     }
 
     pub fn choisit<T>(self, choix: T) -> Rendue<T> {
         self.rend(Resultat::Choisi(choix))
     }
 
-    pub fn rien_n_est_du<T>(self, pourquoi: &'static str) -> Rendue<T> {
+    pub fn rien_n_est_du<T, E>(self, pourquoi: &'static str) -> Rendue<T, E> {
         self.rend(Resultat::RienNEstDu(pourquoi))
     }
 
-    pub fn il_n_y_en_a_pas<T>(self, pourquoi: &'static str) -> Rendue<T> {
+    pub fn il_n_y_en_a_pas<T, E>(self, pourquoi: &'static str) -> Rendue<T, E> {
         self.rend(Resultat::Aucun(pourquoi))
     }
 
-    pub fn hors_de_sa_date<T>(self) -> Rendue<T> {
+    pub fn hors_de_sa_date<T, E>(self) -> Rendue<T, E> {
         self.rend(Resultat::HorsDeSaDate)
     }
 }
@@ -108,15 +104,45 @@ impl QuandVaut for Jour {
     }
 }
 
-/// CE QU'UNE FORMULE REND.
+/// CE QU'UNE FORMULE REND. Son etat dit ce qu'on peut en faire : calculee, elle n'entre dans aucun autre calcul.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Rendue<T> {
-    pub selon: TexteDUneFormule,
-    pub resultat: Resultat<T>,
+pub struct Rendue<T, E = Calculee> {
+    selon: TexteDUneFormule,
+    resultat: Resultat<T>,
+    etat: PhantomData<E>,
 }
 
+/// Un texte doit encore la regler.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Resultat<T> {
+pub struct Calculee;
+
+/// Son texte l'a reglee « avant le calcul suivant » : elle peut y entrer.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AvantLeCalculSuivant;
+
+/// Son texte l'a reglee.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Reglee;
+
+/// Un montant qu'un texte doit encore regler : ce qu'une formule a calcule, ou ce que la paie a compte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Calcule<T>(T);
+
+impl<T: Somme> Calcule<T> {
+    pub fn par_la_paie(m: Montant) -> Calcule<T> {
+        Calcule(T::dit(m, Cle(())))
+    }
+
+    pub fn pose(self) -> Pose {
+        self.0.pose()
+    }
+}
+
+/// Ce qui seul fabrique une somme : ce fichier.
+pub struct Cle(());
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Resultat<T> {
     Vaut { valeur: T, calcul: String },
     Choisi(T),
     /// La condition qui le dit.
@@ -126,9 +152,38 @@ pub enum Resultat<T> {
     HorsDeSaDate,
 }
 
+impl<T: Copy> Rendue<T> {
+    /// Ce qu'une formule a choisi.
+    pub fn choix(&self) -> Option<T> {
+        match self.resultat {
+            Resultat::Choisi(c) => Some(c),
+            _ => None,
+        }
+    }
+}
+
 impl<T: Somme> Rendue<T> {
+    /// Elle, a regler par un texte.
+    pub fn a_regler(&self) -> R<Calcule<T>> {
+        self.du().map(Calcule::par_la_paie)
+    }
+}
+
+impl<T: Somme> Rendue<T, AvantLeCalculSuivant> {
+    pub fn pour_le_calcul_suivant(&self) -> R<T> {
+        self.du().map(|m| T::dit(m, Cle(())))
+    }
+}
+
+impl<T: Somme> Rendue<T, Reglee> {
     /// Ce qui est du.
     pub fn montant(&self) -> R<Montant> {
+        self.du()
+    }
+}
+
+impl<T: Somme, E> Rendue<T, E> {
+    fn du(&self) -> R<Montant> {
         match &self.resultat {
             Resultat::Vaut { valeur, .. } | Resultat::Choisi(valeur) => Ok(valeur.montant()),
             Resultat::RienNEstDu(_) | Resultat::Aucun(_) => Ok(Montant::ZERO),
@@ -138,7 +193,7 @@ impl<T: Somme> Rendue<T> {
 
     /// Elle, telle qu'on la lit : le calcul fait, ou pourquoi rien n'est du, et son texte.
     pub fn ecrite(&self) -> R<String> {
-        let du = crate::texte::euros(self.montant()?);
+        let du = crate::texte::euros(self.du()?);
         let dit = match &self.resultat {
             Resultat::RienNEstDu(pourquoi) => format!("rien n'est dû, {}", pourquoi),
             Resultat::Aucun(pourquoi) => format!("aucune, {}", pourquoi),
@@ -153,7 +208,7 @@ impl<T: Somme> Rendue<T> {
 pub trait Somme: Copy {
     const NOM: &'static str;
 
-    fn dit(m: Montant) -> Self;
+    fn dit(m: Montant, cle: Cle) -> Self;
 
     fn montant(self) -> Montant;
 
@@ -162,6 +217,24 @@ pub trait Somme: Copy {
         Pose::seule(self.montant())
     }
 }
+
+/// Une somme que les textes rangent sous ce nom.
+#[diagnostic::on_unimplemented(message = "le texte vise « {F} », et « {Self} » n'en est pas")]
+pub trait EstUn<F>: Somme {}
+
+/// Une somme que les textes rangent sous l'un de ces noms ; `Rang`, lequel.
+#[diagnostic::on_unimplemented(message = "le texte vise « {L} », et « {Self} » n'en est pas")]
+pub trait LUnDe<L, Rang>: Somme {}
+
+pub struct Premier;
+pub struct Deuxieme;
+pub struct Troisieme;
+
+impl<T: EstUn<A>, A, B> LUnDe<(A, B), Premier> for T {}
+impl<T: EstUn<B>, A, B> LUnDe<(A, B), Deuxieme> for T {}
+impl<T: EstUn<A>, A, B, C> LUnDe<(A, B, C), Premier> for T {}
+impl<T: EstUn<B>, A, B, C> LUnDe<(A, B, C), Deuxieme> for T {}
+impl<T: EstUn<C>, A, B, C> LUnDe<(A, B, C), Troisieme> for T {}
 
 /// UNE VALEUR POSEE DANS UN CALCUL, et l'ecriture de ce calcul.
 #[derive(Debug, Clone)]
@@ -318,14 +391,14 @@ pub fn euros(ecrit: &'static str) -> Pose {
 }
 
 macro_rules! sommes {
-    ($($nom:ident = $dit:literal;)*) => {$(
+    ($($nom:ident = $dit:literal, $($famille:ident)+;)*) => {$(
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
         pub struct $nom(Montant);
 
         impl Somme for $nom {
             const NOM: &'static str = $dit;
 
-            fn dit(m: Montant) -> $nom {
+            fn dit(m: Montant, _: Cle) -> $nom {
                 $nom(m)
             }
 
@@ -333,13 +406,23 @@ macro_rules! sommes {
                 self.0
             }
         }
+
+        $(impl EstUn<$famille> for $nom {})+
     )*};
 }
 
+/// Ce que les textes rangent sous un seul nom.
+pub struct BaseImposable;
+pub struct MontantNetDeLImpotDu;
+pub struct CalculIntermediaire;
+pub struct LiquidationDeSommesARecevoir;
+pub struct DecompteDUnImpot;
+
+// Chaque somme, son nom, et ce qu'elle est pour les textes.
 sommes! {
-    TaxeSurLesSalairesDeLAnnee = "taxe sur les salaires de l'année";
-    TaxeSurLesSalairesAPayer = "taxe sur les salaires à payer";
-    DecoteDeLaTaxe = "décote";
+    TaxeSurLesSalairesDeLAnnee = "taxe sur les salaires de l'année", CalculIntermediaire;
+    TaxeSurLesSalairesAPayer = "taxe sur les salaires à payer", MontantNetDeLImpotDu LiquidationDeSommesARecevoir DecompteDUnImpot;
+    DecoteDeLaTaxe = "décote", CalculIntermediaire;
 }
 
 /// Le jour de versement des remunerations.

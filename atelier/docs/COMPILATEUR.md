@@ -85,6 +85,10 @@ SINON taxe sur les salaires à payer = taxe sur les salaires de l'année − dé
 **Un texte ne dit que ce qu'il dit** (Léandre, 02/01/2027 : « si il faut ajouter des articles des articles s'ajoute mais on ajoute pas un sens
 a un article qui ne l'as pas »). L'arrondi n'est pas dans l'article 1679 : il vient de l'article 1724 et de la notice du formulaire, chacun avec son
 français typé. La notice dit 2025, et reste à 2025 : qu'elle continue de valoir ensuite, c'est la décision D18 qui le dit, avec le sien.
+**Chaque ligne du français typé devient une contrainte en Rust, jamais une étiquette** (Léandre, 02/01/2027 : « Ça veut dire que c'est pas bien
+traduit en rust, non ? Tu compte encore sur toi... »). « AVANT LE CALCUL SUIVANT » : une somme calculée n'entre dans aucun autre calcul tant que ce
+texte ne l'a pas réglée. « POUR CHAQUE … » : la fonction refuse toute somme que son texte ne vise pas. S'il faut penser à une règle au moment de
+brancher, elle est mal traduite. Seul un renvoi reste une mention : il dit où lire, il ne calcule rien.
 **Un doute sur le sens se règle ici, avant l'équivalence** : elle transcrit tout, le faux comme le juste.
 
 ### L'ordre du travail : une règle à la fois

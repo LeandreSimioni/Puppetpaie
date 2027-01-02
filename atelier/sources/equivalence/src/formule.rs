@@ -7,8 +7,12 @@ pub struct Formule {
     /// L'adresse de la version qui la dit.
     pub lien: String,
     pub validite: Validite,
-    /// Ce que le texte dit d'autre, dans son ordre.
-    pub notes: Vec<Note>,
+    /// Les textes auxquels il renvoie, mot pour mot.
+    pub renvois: Vec<String>,
+    /// Ce qu'il vise : une somme est de toutes ces lignes, et de l'un des noms de chacune.
+    pub vise: Vec<Vec<String>>,
+    /// Il regle une somme avant qu'elle entre dans le calcul suivant.
+    pub avant_le_suivant: bool,
     pub rend: String,
     pub recoit: Vec<String>,
     pub pas: Vec<Pas>,
@@ -24,14 +28,6 @@ pub enum Validite {
     Annee(String, String),
     /// Une decision : le jour de sa signature.
     Signee(String),
-}
-
-/// Ce qu'un texte dit a cote de son calcul : il se transcrit mot pour mot.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum Note {
-    Renvoi(String),
-    PourChaque(String),
-    AvantLeCalculSuivant,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
